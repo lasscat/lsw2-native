@@ -506,14 +506,14 @@ void OS_InitTick(void); /* 0x020ce5e8 */
 void OS_InitVAlarm(void); /* 0x020ce7a8 */
 s32 OS_IsRunOnEmulator(void); /* 0x020cd8b8 */
 s32 OS_JamMessage(ds_ptr, ds_ptr, s32); /* 0x020cda38 */
-s32 OS_LoadContext(void); /* 0x020cd874 */
+void OS_LoadContext(ds_ptr ctx); /* 0x020cd874 */
 void OS_LockCard(s32); /* 0x020cce58 */
 void OS_LockMutex(ds_ptr); /* 0x020cdaec */
 s32 OS_ReceiveMessage(ds_ptr, ds_ptr, s32); /* 0x020cd994 */
 s32 OS_ResetRequestIrqMask(s32); /* 0x020ccb64 */
 u32 OS_RestoreInterrupts(u32 state); /* 0x020ce818 */
 s32 OS_RestoreInterrupts_IrqAndFiq(void); /* 0x020ce844 */
-s32 OS_SaveContext(void); /* 0x020cd828 */
+s32 OS_SaveContext(ds_ptr ctx); /* 0x020cd828 */
 ds_ptr OS_SelectThread(void); /* 0x020cd574 */
 s32 OS_SendMessage(ds_ptr, ds_ptr, s32); /* 0x020cd900 */
 void OS_SetArenaHi(s32, s32); /* 0x020ce0fc */
@@ -824,7 +824,7 @@ f64 ds_fabs(f64 x); /* 0x020e0fec */
 s32 ds_fflush(ds_ptr); /* 0x020de690 */
 void float2str(void); /* 0x020dfadc fallback: no source proto */
 f64 ds_frexp(f64, ds_ptr); /* 0x020e100c */
-void func_01ff8000(s32); /* 0x01ff8000 */
+void func_01ff8000(ds_ptr src, ds_ptr dst, ds_ptr size_ptr); /* 0x01ff8000 */
 s32 func_01ff84a8(ds_ptr); /* 0x01ff84a8 */
 s32 func_01ff84bc(ds_ptr, ds_ptr); /* 0x01ff84bc */
 void func_01ff8874(void); /* 0x01ff8874 */
@@ -868,8 +868,8 @@ s32 func_02000950(void); /* 0x02000950 */
 s32 func_02000a0c(void); /* 0x02000a0c */
 void func_02000e0c(u32, u32, s32); /* 0x02000e0c */
 s32 func_02000e20(void); /* 0x02000e20 */
-void func_02001070(s32, s32, s32); /* 0x02001070 */
-s32 func_02001084(void); /* 0x02001084 */
+void func_02001070(ds_ptr dst, ds_ptr src, u32 len, ds_ptr coeff, ds_ptr hist); /* 0x02001070 */
+void func_02001084(ds_ptr dst, ds_ptr src, u32 len, ds_ptr coeff, ds_ptr hist); /* 0x02001084 */
 void func_0200138c(void); /* 0x0200138c */
 void func_020013a4(void); /* 0x020013a4 */
 void func_02001480(void); /* 0x02001480 */
@@ -917,7 +917,7 @@ void func_02004acc(ds_ptr); /* 0x02004acc */
 void func_02004b00(ds_ptr); /* 0x02004b00 */
 void func_02004b44(ds_ptr); /* 0x02004b44 */
 void func_02004b68(s32); /* 0x02004b68 */
-void func_02004b78(s32); /* 0x02004b78 */
+void func_02004b78(ds_ptr obj, s32 arg1); /* 0x02004b78 */
 void func_02004b88(ds_ptr, ds_ptr, s32); /* 0x02004b88 */
 void func_02004c80(ds_ptr, ds_ptr); /* 0x02004c80 */
 void func_02004dec(ds_ptr, ds_ptr); /* 0x02004dec */

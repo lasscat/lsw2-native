@@ -68,3 +68,10 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/canary_tests.c" AND TARGET lsw2game
     target_compile_options(lsw2_canary_tests PRIVATE ${LSW2_C_WARNINGS})
     add_test(NAME canary_tests COMMAND lsw2_canary_tests)
 endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/m2_tests.c" AND TARGET lsw2game)
+    add_executable(lsw2_m2_tests tests/m2_tests.c)
+    target_link_libraries(lsw2_m2_tests PRIVATE lsw2game lsw2runtime)
+    target_compile_options(lsw2_m2_tests PRIVATE ${LSW2_C_WARNINGS})
+    add_test(NAME m2_tests COMMAND lsw2_m2_tests)
+endif()

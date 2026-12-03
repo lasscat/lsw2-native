@@ -88,6 +88,12 @@ KNOWN_HLE_PROTOS = {
     "OS_RestoreInterrupts": "u32 OS_RestoreInterrupts(u32 state)",
     "OS_EnableInterrupts": "u32 OS_EnableInterrupts(void)",
     "OS_GetVBlankCount": "u32 OS_GetVBlankCount(void)",
+    "OS_SaveContext": "s32 OS_SaveContext(ds_ptr ctx)",
+    "OS_LoadContext": "void OS_LoadContext(ds_ptr ctx)",
+    # Hand-written ARM asm functions (M2 native C11 rewrites)
+    "func_01ff8000": "void func_01ff8000(ds_ptr src, ds_ptr dst, ds_ptr size_ptr)",
+    "func_02001070": "void func_02001070(ds_ptr dst, ds_ptr src, u32 len, ds_ptr coeff, ds_ptr hist)",
+    "func_02001084": "void func_02001084(ds_ptr dst, ds_ptr src, u32 len, ds_ptr coeff, ds_ptr hist)",
     # MSL libc-colliding functions (renamed ds_*)
     "memcpy": "ds_ptr ds_memcpy(ds_ptr dst, ds_ptr src, u32 n)",
     "memset": "ds_ptr ds_memset(ds_ptr dst, s32 c, u32 n)",
@@ -101,7 +107,8 @@ KNOWN_HLE_PROTOS = {
     "fabs": "f64 ds_fabs(f64 x)",
     "abort": "void ds_abort(void)",
     "exit": "void ds_exit(s32 status)",
-    # ARM32 implicit r2/r3 register-forwarding derived constructors verified against callers
+    # ARM32 implicit r1/r2/r3 register-forwarding thunks/constructors verified against callers
+    "func_02004b78": "void func_02004b78(ds_ptr obj, s32 arg1)",
     "func_02023c80": "ds_ptr func_02023c80(ds_ptr obj, s32 kind, u32 flags, ds_ptr transform)",
 }
 
