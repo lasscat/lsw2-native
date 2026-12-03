@@ -1,0 +1,514 @@
+#!/usr/bin/env python3
+"""Deterministic header generator for lsw2-native (Milestone M1).
+
+Reads (READ-ONLY) from ../lsw2-cpp:
+  - config/usa/**/symbols.txt and config/usa/arm9/lcf_symbols.txt
+  - src/auto/*.{c,cpp} (plus branch/job sources from config/source_manifest.json)
+  - include/m2c_protos.h
+
+Generates:
+  - include/ds_symbols.h  (compile-time 32-bit NDS symbol addresses for DS_ADDR)
+  - include/game_protos.h (normalized 32-bit NDS ABI prototypes for all game & SDK fns)
+
+Never modifies ../lsw2-cpp, ../lsw2port, or ../lsw2-repair-checkpoint.
+"""
+import json
+import re
+import subprocess
+from pathlib import Path
+
+NATIVE_ROOT = Path(__file__).resolve().parent.parent
+WS_ROOT = NATIVE_ROOT.parent
+CPP_ROOT = WS_ROOT / "lsw2-cpp"
+MANIFEST_PATH = NATIVE_ROOT / "config" / "source_manifest.json"
+INCLUDE_DIR = NATIVE_ROOT / "include"
+
+# DS function names that collide with host C/POSIX libc symbols.
+# Renamed to ds_<name> in native C code and game_protos.h.
+LIBC_COLLISIONS = {
+    "main", "Entry", "abort", "exit", "fabs", "frexp", "ldexp", "modf",
+    "memcpy", "memset", "memmove", "memcmp", "memchr",
+    "strcpy", "strncpy", "strcat", "strncat", "strchr", "strrchr", "strstr",
+    "strcmp", "strncmp", "strlen", "strspn", "strcspn", "strpbrk", "strtok",
+    "sprintf", "snprintf", "vsprintf", "vsnprintf", "printf", "vprintf", "sscanf",
+    "fprintf", "vfprintf", "fflush", "fopen", "fclose", "fread", "fwrite",
+    "fseek", "ftell", "fgets", "fputs", "fgetc", "fputc", "puts", "putchar", "getchar",
+    "wcstombs", "wctomb", "mbstowcs", "mbtowc", "mblen",
+    "malloc", "calloc", "realloc", "free", "qsort", "bsearch", "abs", "labs",
+    "div", "ldiv", "rand", "srand", "atoi", "atol", "strtol", "strtoul",
+    "sin", "cos", "tan", "sqrt", "pow", "floor", "ceil", "fmod", "log", "exp",
+    "atan", "atan2", "asin", "acos", "signal", "raise", "clock", "time",
+}
+
+# Well-known NitroSDK / BIOS SWI / MSL prototypes (overrides stale m2c_protos.h stubs).
+KNOWN_HLE_PROTOS = {
+    # BIOS SWIs
+    "SoftReset": "void SoftReset(u32 reset_flags)",
+    "Sqrt": "u32 Sqrt(u32 x)",
+    "IntrWait": "void IntrWait(s32 clear_flag, u32 irq_mask)",
+    "VBlankIntrWait": "void VBlankIntrWait(void)",
+    "Halt": "void Halt(void)",
+    "CpuSet": "void CpuSet(ds_ptr src, ds_ptr dst, u32 mode_cnt)",
+    "CpuFastSet": "void CpuFastSet(ds_ptr src, ds_ptr dst, u32 mode_cnt)",
+    "GetCRC16": "u16 GetCRC16(u16 initial, ds_ptr buf, u32 len)",
+    "IsDebugger": "s32 IsDebugger(void)",
+    "BitUnPack": "void BitUnPack(ds_ptr src, ds_ptr dst, ds_ptr info)",
+    "LZ77UnCompReadNormalWrite8bit": "void LZ77UnCompReadNormalWrite8bit(ds_ptr src, ds_ptr dst)",
+    "LZ77UnCompReadByCallbackWrite16bit": "s32 LZ77UnCompReadByCallbackWrite16bit(ds_ptr src, ds_ptr dst, ds_ptr param, ds_ptr cb)",
+    "RLUnCompReadNormalWrite8bit": "void RLUnCompReadNormalWrite8bit(ds_ptr src, ds_ptr dst)",
+    "RLUnCompReadByCallbackWrite16bit": "s32 RLUnCompReadByCallbackWrite16bit(ds_ptr src, ds_ptr dst, ds_ptr param, ds_ptr cb)",
+    "HuffUnCompReadByCallback": "s32 HuffUnCompReadByCallback(ds_ptr src, ds_ptr dst, ds_ptr param, ds_ptr cb)",
+    "WaitByLoop": "void WaitByLoop(s32 count)",
+    "Div": "s32 Div(s32 num, s32 den)",
+    "Mod": "s32 Mod(s32 num, s32 den)",
+    # Common NitroSDK FX / MI / G3 / OS functions with incomplete m2c_protos.h stubs
+    "FX_Div": "s32 FX_Div(s32 num, s32 den)",
+    "FX_DivAsync": "void FX_DivAsync(s32 num, s32 den)",
+    "FX_Inv": "s32 FX_Inv(s32 denom)",
+    "FX_InvAsync": "void FX_InvAsync(s32 denom)",
+    "FX_InvFx64c": "s64 FX_InvFx64c(s32 denom)",
+    "FX_Sqrt": "s32 FX_Sqrt(s32 x)",
+    "FX_InvSqrt": "s32 FX_InvSqrt(s32 x)",
+    "FX_AtanIdx": "u16 FX_AtanIdx(s32 x)",
+    "FX_Atan2Idx": "u16 FX_Atan2Idx(s32 y, s32 x)",
+    "MIi_CpuSend32": "void MIi_CpuSend32(ds_ptr src, u32 dst_mmio, u32 size)",
+    "MIi_CpuClear32": "void MIi_CpuClear32(u32 data, ds_ptr dst, u32 size)",
+    "MIi_CpuClear16": "void MIi_CpuClear16(u16 data, ds_ptr dst, u32 size)",
+    "MIi_CpuCopy32": "void MIi_CpuCopy32(ds_ptr src, ds_ptr dst, u32 size)",
+    "MIi_CpuCopy16": "void MIi_CpuCopy16(ds_ptr src, ds_ptr dst, u32 size)",
+    "MIi_CpuClearFast": "void MIi_CpuClearFast(u32 data, ds_ptr dst, u32 size)",
+    "MIi_CpuCopyFast": "void MIi_CpuCopyFast(ds_ptr src, ds_ptr dst, u32 size)",
+    "G3X_GetClipMtx": "s32 G3X_GetClipMtx(ds_ptr mtx_out)",
+    "G3X_GetVectorMtx": "s32 G3X_GetVectorMtx(ds_ptr mtx_out)",
+    "MTX_Copy44To43_": "void MTX_Copy44To43_(ds_ptr src, ds_ptr dst)",
+    "OS_SetIrqFunction": "void OS_SetIrqFunction(u32 irq_bit, ds_ptr fn_va)",
+    "OS_EnableIrqMask": "u32 OS_EnableIrqMask(u32 mask)",
+    "OS_DisableIrqMask": "u32 OS_DisableIrqMask(u32 mask)",
+    "OS_DisableInterrupts": "u32 OS_DisableInterrupts(void)",
+    "OS_RestoreInterrupts": "u32 OS_RestoreInterrupts(u32 state)",
+    "OS_EnableInterrupts": "u32 OS_EnableInterrupts(void)",
+    "OS_GetVBlankCount": "u32 OS_GetVBlankCount(void)",
+    # MSL libc-colliding functions (renamed ds_*)
+    "memcpy": "ds_ptr ds_memcpy(ds_ptr dst, ds_ptr src, u32 n)",
+    "memset": "ds_ptr ds_memset(ds_ptr dst, s32 c, u32 n)",
+    "memcmp": "s32 ds_memcmp(ds_ptr a, ds_ptr b, u32 n)",
+    "strcpy": "ds_ptr ds_strcpy(ds_ptr dst, ds_ptr src)",
+    "strncpy": "ds_ptr ds_strncpy(ds_ptr dst, ds_ptr src, u32 n)",
+    "strcat": "ds_ptr ds_strcat(ds_ptr dst, ds_ptr src)",
+    "strchr": "ds_ptr ds_strchr(ds_ptr s, s32 c)",
+    "sprintf": "s32 ds_sprintf(ds_ptr dst, ds_ptr fmt, ...)",
+    "vsnprintf": "s32 ds_vsnprintf(ds_ptr dst, u32 n, ds_ptr fmt, ds_ptr ap)",
+    "fabs": "f64 ds_fabs(f64 x)",
+    "abort": "void ds_abort(void)",
+    "exit": "void ds_exit(s32 status)",
+    # ARM32 implicit r2/r3 register-forwarding derived constructors verified against callers
+    "func_02023c80": "ds_ptr func_02023c80(ds_ptr obj, s32 kind, u32 flags, ds_ptr transform)",
+}
+
+IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def load_all_symbols():
+    """Return (all_syms: dict[name->addr], fn_syms: dict[name->addr])."""
+    all_syms = {}
+    fn_syms = {}
+    usa_dir = CPP_ROOT / "config" / "usa"
+
+    for sf in sorted(usa_dir.rglob("symbols.txt")):
+        for line in sf.read_text(errors="replace").splitlines():
+            m = re.match(r"(\S+)\s+(kind:\S+)\s+.*addr:0x([0-9a-fA-F]+)", line)
+            if not m:
+                continue
+            name, kind, addr = m.group(1), m.group(2), int(m.group(3), 16)
+            if not IDENT_RE.match(name):
+                continue
+            all_syms[name] = addr
+            if kind.startswith("kind:function"):
+                fn_syms[name] = addr
+
+    lcf = usa_dir / "arm9" / "lcf_symbols.txt"
+    if lcf.is_file():
+        for line in lcf.read_text(errors="replace").splitlines():
+            m = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*0x([0-9a-fA-F]+);", line)
+            if m:
+                all_syms.setdefault(m.group(1), int(m.group(2), 16))
+
+    # Add linker-provided region symbols used in src/auto/
+    all_syms.setdefault("SDK_AUTOLOAD_ITCM_START", 0x01FF8000)
+    all_syms.setdefault("SDK_AUTOLOAD_DTCM_START", 0x027E0000)
+    all_syms.setdefault("SDK_AUTOLOAD_DTCM_END", 0x027E4000)
+
+    # Add any data_XXXXXXXX referenced in src/auto/ whose address is in its name
+    for p in (CPP_ROOT / "src" / "auto").glob("*.c*"):
+        txt = p.read_text(errors="replace")
+        for m in re.findall(r"\bdata_([0-9a-f]{8})\b", txt):
+            sym = f"data_{m}"
+            all_syms.setdefault(sym, int(m, 16))
+
+    return all_syms, fn_syms
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    return text
+
+
+def infer_local_typedefs(clean_text):
+    """Inspect local typedef structs/scalars in a TU to classify by-value types."""
+    tmap = {}
+    # Simple typedef aliases: typedef s32 Fx;
+    for m in re.finditer(r"\btypedef\s+((?:unsigned\s+|signed\s+|volatile\s+|const\s+)*[A-Za-z_]\w*(?:\s*\*+)?)\s+([A-Za-z_]\w*)\s*;", clean_text):
+        src, dst = m.group(1).strip(), m.group(2).strip()
+        if "*" in src:
+            tmap[dst] = "ds_ptr"
+        else:
+            tmap[dst] = normalize_scalar_tokens(src)
+
+    # Struct typedefs: typedef struct [Tag] { ... } Name;
+    for m in re.finditer(r"\btypedef\s+struct\s*(?:[A-Za-z_]\w*)?\s*\{([^}]*)\}\s*([A-Za-z_]\w*)\s*;", clean_text):
+        body, name = m.group(1), m.group(2)
+        fields = [f.strip() for f in body.split(";") if f.strip()]
+        # Count scalar fields
+        if len(fields) == 1:
+            f0 = fields[0]
+            if "*" in f0:
+                tmap[name] = "ds_ptr"
+            elif re.search(r"\b(?:u16|s16|short)\b", f0):
+                tmap[name] = "u16" if "u16" in f0 or "unsigned" in f0 else "s16"
+            elif re.search(r"\b(?:u8|s8|char)\b", f0):
+                tmap[name] = "u8" if "u8" in f0 or "unsigned" in f0 else "s8"
+            elif re.search(r"\b(?:s32|u32|int|long|M2C_UNK)\b", f0) and "[" not in f0:
+                tmap[name] = "u32" if ("u32" in f0 or "unsigned" in f0) else "s32"
+        elif len(fields) == 3 and all(re.search(r"\b(?:s32|u32|fx32|int|long)\b", f) and "*" not in f and "[" not in f for f in fields):
+            tmap[name] = "ds_vec3"
+        elif len(fields) == 1 and re.search(r"\b(?:s32|u32)\b.*\[\s*3\s*\]", fields[0]):
+            tmap[name] = "ds_vec3"
+    return tmap
+
+
+def normalize_scalar_tokens(type_str):
+    s = re.sub(r"\b(const|volatile|register|static|inline|extern|struct|enum|union)\b", " ", type_str)
+    s = " ".join(s.split())
+    mapping = {
+        "void": "void",
+        "s8": "s8", "signed char": "s8", "char": "s8", "int8_t": "s8", "vs8": "s8",
+        "u8": "u8", "unsigned char": "u8", "uint8_t": "u8", "vu8": "u8",
+        "s16": "s16", "short": "s16", "signed short": "s16", "int16_t": "s16", "fx16": "s16", "vs16": "s16",
+        "u16": "u16", "unsigned short": "u16", "uint16_t": "u16", "vu16": "u16",
+        "s32": "s32", "int": "s32", "signed int": "s32", "signed": "s32", "long": "s32", "signed long": "s32",
+        "int32_t": "s32", "M2C_UNK": "s32", "fx32": "s32", "BOOL": "s32", "bool": "s32", "vs32": "s32",
+        "u32": "u32", "unsigned": "u32", "unsigned int": "u32", "unsigned long": "u32",
+        "uint32_t": "u32", "size_t": "u32", "ds_ptr": "ds_ptr", "vu32": "u32",
+        "s64": "s64", "long long": "s64", "signed long long": "s64", "int64_t": "s64", "fx64": "s64", "fx64c": "s64", "vs64": "s64",
+        "u64": "u64", "unsigned long long": "u64", "uint64_t": "u64", "vu64": "u64",
+        "f32": "f32", "float": "f32",
+        "f64": "f64", "double": "f64",
+        "ds_vec3": "ds_vec3",
+    }
+    if s in mapping:
+        return mapping[s]
+    return None
+
+
+def normalize_type(raw_type, local_typedefs, is_return=False):
+    t = raw_type.strip()
+    if not t:
+        return "void" if is_return else "s32"
+    if t == "...":
+        return "..."
+    # Function pointer or pointer or array decays to 32-bit ds_ptr
+    if "*" in t or "[" in t or "(" in t:
+        return "ds_ptr"
+    norm = normalize_scalar_tokens(t)
+    if norm is not None:
+        return norm
+    # Strip qualifiers and check local typedefs
+    toks = [x for x in re.findall(r"[A-Za-z_]\w*", t) if x not in ("const", "volatile", "register", "struct", "enum", "union")]
+    if toks:
+        base = toks[0]
+        if base in local_typedefs and local_typedefs[base] is not None:
+            return local_typedefs[base]
+        if base in ("Vec", "Vec3", "VecFx32", "UnkTriple"):
+            return "ds_vec3"
+        if base in ("UnkVal", "Scalar", "Fx", "Fx32"):
+            return "s32"
+        if base in ("HalfVal",):
+            return "s16"
+    # Fallback for unknown 32-bit scalar/enum typedefs
+    return "s32"
+
+
+def split_param_list(params_str):
+    """Split comma-separated parameter list respecting nested parens."""
+    params = []
+    cur = []
+    depth = 0
+    for ch in params_str:
+        if ch == "(":
+            depth += 1
+            cur.append(ch)
+        elif ch == ")":
+            depth -= 1
+            cur.append(ch)
+        elif ch == "," and depth == 0:
+            params.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(ch)
+    tail = "".join(cur).strip()
+    if tail:
+        params.append(tail)
+    return params
+
+
+def strip_param_name(param):
+    """Extract only the type portion of a C parameter declaration."""
+    p = param.strip()
+    if p in ("", "void", "..."):
+        return p
+    if "(" in p and "*" in p:
+        # Function pointer parameter -> ds_ptr
+        return "void *"
+    if "[" in p:
+        return "void *"
+    # Pointer parameter: anything with '*' becomes ds_ptr anyway
+    if "*" in p:
+        return "void *"
+    # Non-pointer: remove trailing parameter identifier if present
+    toks = p.split()
+    if len(toks) >= 2:
+        # Check if full string is already a multi-word primitive (e.g. "unsigned int", "long long")
+        if normalize_scalar_tokens(p) is not None:
+            return p
+        # Otherwise drop the last token (the variable name)
+        cand = " ".join(toks[:-1])
+        return cand
+    return p
+
+
+def extract_fn_def_proto(text, name):
+    """Parse `<ret> <name>(<params>) {` from source text and normalize to NDS ABI."""
+    clean = strip_comments(text)
+    tmap = infer_local_typedefs(clean)
+
+    # Match optional extern "C" and return type up to function name + params + '{'
+    pat = re.compile(
+        rf"(?:^|\n)[ \t]*(?:extern\s+\"C\"\s+)?([A-Za-z_][\w\s\*]*?)\b{re.escape(name)}\s*\(([^;{{}}]*)\)\s*\{{",
+        re.M,
+    )
+    m = pat.search(clean)
+    if not m:
+        return None
+    ret_raw = m.group(1).strip()
+    # Reject control-flow false positives or static helpers
+    if re.search(r"\bstatic\b", ret_raw):
+        return None
+    ret_type = normalize_type(ret_raw, tmap, is_return=True)
+
+    params_raw = m.group(2).strip()
+    if not params_raw or params_raw == "void":
+        norm_params = ["void"]
+    else:
+        norm_params = []
+        for p in split_param_list(params_raw):
+            p = p.strip()
+            if p == "...":
+                # Keep variadic marker only if needed; mwccarm register-save variadics
+                # in decomp still accept extra args when called with more args.
+                norm_params.append("...")
+            else:
+                pt = strip_param_name(p)
+                norm_params.append(normalize_type(pt, tmap, is_return=False))
+
+    c_name = f"ds_{name}" if name in LIBC_COLLISIONS else name
+    return f"{ret_type} {c_name}({', '.join(norm_params)})"
+
+
+def load_m2c_protos():
+    """Parse ../lsw2-cpp/include/m2c_protos.h into name -> normalized proto."""
+    protos = {}
+    pfile = CPP_ROOT / "include" / "m2c_protos.h"
+    if not pfile.is_file():
+        return protos
+    for line in pfile.read_text(errors="replace").splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or s.startswith("/") or s.startswith("/*"):
+            continue
+        m = re.match(r"^([A-Za-z_][\w\s\*]*?)\b([A-Za-z_]\w*)\s*\(([^;]*)\)\s*;$", s)
+        if not m:
+            continue
+        ret_raw, name, params_raw = m.group(1).strip(), m.group(2), m.group(3).strip()
+        ret_type = normalize_type(ret_raw, {}, is_return=True)
+        if not params_raw or params_raw == "void":
+            norm_params = ["void"]
+        else:
+            norm_params = []
+            for p in split_param_list(params_raw):
+                p = p.strip()
+                if p == "...":
+                    norm_params.append("...")
+                else:
+                    norm_params.append(normalize_type(strip_param_name(p), {}, is_return=False))
+        c_name = f"ds_{name}" if name in LIBC_COLLISIONS else name
+        protos[name] = f"{ret_type} {c_name}({', '.join(norm_params)})"
+    return protos
+
+
+def load_source_text_from_manifest_entry(entry):
+    tier = entry["source_tier"]
+    ref = entry["source_ref"]
+    if not ref:
+        return None
+    if tier in ("head", "job"):
+        p = Path(ref)
+        return p.read_text(errors="replace") if p.is_file() else None
+    if tier == "branch":
+        br, rel = ref.split(":", 1)
+        try:
+            return subprocess.check_output(
+                ["git", "-C", str(CPP_ROOT), "show", f"{br}:{rel}"],
+                stderr=subprocess.DEVNULL,
+            ).decode(errors="replace")
+        except subprocess.CalledProcessError:
+            return None
+    return None
+
+
+def load_callsite_protos() -> dict:
+    """Scan ../lsw2-cpp/src/auto/* for extern function prototypes (fallback for SDK/asm fns)."""
+    callsite = {}
+    for p in sorted((CPP_ROOT / "src" / "auto").glob("*.c*")):
+        if p.suffix not in (".c", ".cpp"):
+            continue
+        clean = strip_comments(p.read_text(errors="replace"))
+        for line in clean.splitlines():
+            s = line.strip()
+            if not s.endswith(";") or s.startswith(("return ", "if ", "while ", "for ")):
+                continue
+            m = re.match(
+                r'^(?:extern\s+(?:"C"\s+)?)?([A-Za-z_][\w\s\*]*?)\b([A-Za-z_]\w*)\s*\(([^;()]*)\)\s*;$',
+                s,
+            )
+            if not m:
+                continue
+            ret_raw, name, params_raw = m.group(1).strip(), m.group(2), m.group(3).strip()
+            if ret_raw in ("return", "goto", "else") or not params_raw:
+                continue
+            ret_type = normalize_type(ret_raw, {}, is_return=True)
+            if params_raw == "void":
+                norm_params = ["void"]
+            else:
+                norm_params = [
+                    "..." if pr.strip() == "..." else normalize_type(strip_param_name(pr), {}, is_return=False)
+                    for pr in split_param_list(params_raw)
+                ]
+            c_name = f"ds_{name}" if name in LIBC_COLLISIONS else name
+            proto = f"{ret_type} {c_name}({', '.join(norm_params)})"
+            # Prefer a declaration with explicit parameters over a void-only one
+            if name not in callsite or "(void)" in callsite[name]:
+                callsite[name] = proto
+    return callsite
+
+
+def main():
+    all_syms, fn_syms = load_all_symbols()
+
+    # 1. Write include/ds_symbols.h
+    sym_lines = [
+        "/*",
+        " * AUTO-GENERATED by tools/gen_headers.py — DO NOT EDIT BY HAND.",
+        " * Compile-time 32-bit NDS virtual addresses for DS_ADDR(sym) / DS_GLOBAL(T, sym).",
+        " */",
+        "#ifndef LSW2_DS_SYMBOLS_H",
+        "#define LSW2_DS_SYMBOLS_H",
+        "",
+    ]
+    for name in sorted(all_syms.keys()):
+        sym_lines.append(f"#define ds_sym_addr_{name} 0x{all_syms[name]:08x}u")
+    sym_lines += ["", "#endif /* LSW2_DS_SYMBOLS_H */", ""]
+    (INCLUDE_DIR / "ds_symbols.h").write_text("\n".join(sym_lines))
+
+    # 2. Extract prototypes for every function symbol
+    m2c_protos = load_m2c_protos()
+    callsite_protos = load_callsite_protos()
+    manifest = json.loads(MANIFEST_PATH.read_text())
+    manifest_by_name = {f["name"]: f for f in manifest["functions"]}
+
+    # Also scan ALL src/auto/* files (including SDK functions >= 0x020c0000)
+    auto_files = {}
+    for p in (CPP_ROOT / "src" / "auto").glob("*.c*"):
+        if p.suffix in (".c", ".cpp"):
+            auto_files[p.stem] = p
+
+    resolved = {}
+    counts = {"override": 0, "source": 0, "m2c_protos": 0, "callsite": 0, "fallback": 0}
+
+    for name in sorted(fn_syms.keys()):
+        if name in KNOWN_HLE_PROTOS:
+            resolved[name] = KNOWN_HLE_PROTOS[name]
+            counts["override"] += 1
+            continue
+
+        proto = None
+        if name in auto_files:
+            proto = extract_fn_def_proto(auto_files[name].read_text(errors="replace"), name)
+        elif name in manifest_by_name:
+            txt = load_source_text_from_manifest_entry(manifest_by_name[name])
+            if txt:
+                proto = extract_fn_def_proto(txt, name)
+
+        if proto:
+            resolved[name] = proto
+            counts["source"] += 1
+        elif name in m2c_protos:
+            resolved[name] = m2c_protos[name]
+            counts["m2c_protos"] += 1
+        elif name in callsite_protos:
+            resolved[name] = callsite_protos[name]
+            counts["callsite"] += 1
+        else:
+            c_name = f"ds_{name}" if name in LIBC_COLLISIONS else name
+            resolved[name] = f"void {c_name}(void) /* fallback: no source proto */"
+            counts["fallback"] += 1
+
+    proto_lines = [
+        "/*",
+        " * AUTO-GENERATED by tools/gen_headers.py — DO NOT EDIT BY HAND.",
+        " * Normalized 32-bit NDS ABI prototypes for all ARM9 game & SDK/HLE functions.",
+        " * All DS pointers use `ds_ptr` (uint32_t); libc-colliding names use `ds_` prefix.",
+        " */",
+        "#ifndef LSW2_GAME_PROTOS_H",
+        "#define LSW2_GAME_PROTOS_H",
+        "",
+        '#include "ds_types.h"',
+        "",
+        "#ifdef __cplusplus",
+        'extern "C" {',
+        "#endif",
+        "",
+    ]
+    for name in sorted(resolved.keys()):
+        addr = fn_syms[name]
+        decl = resolved[name]
+        if "/*" in decl:
+            proto_lines.append(f"{decl.split('/*')[0].strip()}; /* 0x{addr:08x} {decl.split('/*', 1)[1].strip()}")
+        else:
+            proto_lines.append(f"{decl}; /* 0x{addr:08x} */")
+    proto_lines += [
+        "",
+        "#ifdef __cplusplus",
+        "}",
+        "#endif",
+        "",
+        "#endif /* LSW2_GAME_PROTOS_H */",
+        "",
+    ]
+    (INCLUDE_DIR / "game_protos.h").write_text("\n".join(proto_lines))
+
+    print(f"Generated include/ds_symbols.h ({len(all_syms)} symbols)")
+    print(f"Generated include/game_protos.h ({len(resolved)} prototypes): {counts}")
+
+
+if __name__ == "__main__":
+    main()

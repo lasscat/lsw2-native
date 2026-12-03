@@ -1,0 +1,70 @@
+cmake_minimum_required(VERSION 3.20)
+project(lsw2-native LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Strict warning/error flags enforcing 64-bit-safe 32-bit NDS Virtual Arena rules
+set(LSW2_COMMON_WARNINGS
+    -Wall
+    -Wextra
+    -Wno-unused-parameter
+    -Wno-sign-compare
+    -Werror=return-type
+    -Werror=pointer-to-int-cast
+    -Werror=int-to-pointer-cast
+)
+
+set(LSW2_C_WARNINGS
+    ${LSW2_COMMON_WARNINGS}
+    -Werror=implicit-function-declaration
+    -Werror=int-conversion
+    -Werror=incompatible-pointer-types
+)
+
+# --------------------------------------------------------------------------
+# Core Native Runtime (32-bit NDS Virtual Arena, MMIO, Hardware Math, Dispatch)
+# --------------------------------------------------------------------------
+add_library(lsw2runtime STATIC
+    src/hle/ds_runtime.c
+)
+target_include_directories(lsw2runtime PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+target_compile_options(lsw2runtime PRIVATE ${LSW2_C_WARNINGS})
+
+# --------------------------------------------------------------------------
+# Pure Native Game Functions Archive (src/game/*.c / *.cpp)
+# --------------------------------------------------------------------------
+file(GLOB LSW2_GAME_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp"
+)
+
+if(LSW2_GAME_SOURCES)
+    add_library(lsw2game STATIC ${LSW2_GAME_SOURCES})
+    target_include_directories(lsw2game PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+    target_link_libraries(lsw2game PUBLIC lsw2runtime)
+    target_compile_options(lsw2game PRIVATE
+        $<$<COMPILE_LANGUAGE:C>:${LSW2_C_WARNINGS}>
+        $<$<COMPILE_LANGUAGE:CXX>:${LSW2_COMMON_WARNINGS}>
+    )
+endif()
+
+# --------------------------------------------------------------------------
+# M1 Canary & Core Runtime Unit/Differential Tests
+# --------------------------------------------------------------------------
+enable_testing()
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/canary_tests.c" AND TARGET lsw2game)
+    add_executable(lsw2_canary_tests tests/canary_tests.c)
+    target_link_libraries(lsw2_canary_tests PRIVATE lsw2game lsw2runtime)
+    target_compile_options(lsw2_canary_tests PRIVATE ${LSW2_C_WARNINGS})
+    add_test(NAME canary_tests COMMAND lsw2_canary_tests)
+endif()
