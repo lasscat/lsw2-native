@@ -1,0 +1,7 @@
+/* Converted from lsw2-cpp (func_0205e80c) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+ds_ptr func_0205e80c(u32 size, u32 heap_index, s32 alignment) {
+    return func_0205e540(size, heap_index, alignment);
+}

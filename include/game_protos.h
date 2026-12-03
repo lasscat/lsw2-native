@@ -88,7 +88,7 @@ void Card_HaltAfterRemoval(void); /* 0x020d60e4 */
 void Card_PushRemovalTagWord(s32, s32); /* 0x020d6178 */
 void CpuFastSet(ds_ptr src, ds_ptr dst, u32 mode_cnt); /* 0x020003e6 */
 void CpuSet(ds_ptr src, ds_ptr dst, u32 mode_cnt); /* 0x020005d4 */
-s32 DC_FlushRange(void); /* 0x020cdd40 */
+void DC_FlushRange(ds_ptr start, u32 size); /* 0x020cdd40 */
 s32 DC_InvalidateRange(void); /* 0x020cdd00 */
 s32 DC_StoreRange(void); /* 0x020cdd20 */
 void DC_WaitWriteBufferEmpty(void); /* 0x020cdd68 */
@@ -815,7 +815,7 @@ s32 _u32_div_f(s32, s32); /* 0x020e2e2c */
 void ds_abort(void); /* 0x020de118 */
 void addLink_(ds_ptr, ds_ptr); /* 0x020c39d4 */
 void calcSrtCameraMtx_(void); /* 0x020c4630 */
-void clearDataAndInstructionCache(s32, s32); /* 0x0201b26c */
+void clearDataAndInstructionCache(ds_ptr object, ds_ptr entry); /* 0x0201b26c */
 f64 copysign(f64, f64); /* 0x020e0fc4 */
 s32 disableBankForX_(ds_ptr); /* 0x020ca79c */
 void double2hex(void); /* 0x020df4dc fallback: no source proto */
@@ -1021,7 +1021,7 @@ void func_0200c724(ds_ptr, s32, s32, s32); /* 0x0200c724 */
 void func_0200c7dc(s32, s32); /* 0x0200c7dc */
 void func_0200c834(s32, s32); /* 0x0200c834 */
 void func_0200c848(s32, s32); /* 0x0200c848 */
-void func_0200c85c(void); /* 0x0200c85c */
+void func_0200c85c(ds_ptr object, s32 slot); /* 0x0200c85c */
 void func_0200c868(s32, s32); /* 0x0200c868 */
 void func_0200c894(s32, s32); /* 0x0200c894 */
 u16 func_0200c8c4(s32, s32); /* 0x0200c8c4 */
@@ -2590,9 +2590,9 @@ void func_0205e334(ds_ptr); /* 0x0205e334 */
 void func_0205e3d0(ds_ptr); /* 0x0205e3d0 */
 void func_0205e3f4(ds_ptr, s32, s32); /* 0x0205e3f4 */
 void func_0205e464(void); /* 0x0205e464 */
-s32 func_0205e4f8(s32, s32, u32); /* 0x0205e4f8 */
-s32 func_0205e540(s32, s32, s32); /* 0x0205e540 */
-void func_0205e560(s32, s32, s32); /* 0x0205e560 */
+ds_ptr func_0205e4f8(u32 size, u32 heap_index, s32 alignment); /* 0x0205e4f8 */
+ds_ptr func_0205e540(u32 size, u32 heap_index, s32 alignment); /* 0x0205e540 */
+ds_ptr func_0205e560(u32 heap_index, u32 size, s32 alignment); /* 0x0205e560 */
 s32 func_0205e5b0(s32); /* 0x0205e5b0 */
 ds_ptr func_0205e5e8(void); /* 0x0205e5e8 */
 s32 func_0205e5f4(s32, s32); /* 0x0205e5f4 */
@@ -2600,10 +2600,10 @@ ds_ptr func_0205e624(ds_ptr, u32, u32); /* 0x0205e624 */
 s32 func_0205e6e0(s32, s32, s32); /* 0x0205e6e0 */
 void func_0205e724(s32, s32, s32, s32, s32); /* 0x0205e724 */
 void func_0205e778(s32, s32, s32); /* 0x0205e778 */
-void func_0205e80c(void); /* 0x0205e80c */
-void func_0205e818(void); /* 0x0205e818 */
-void func_0205e824(s32); /* 0x0205e824 */
-void func_0205e838(s32); /* 0x0205e838 */
+ds_ptr func_0205e80c(u32 size, u32 heap_index, s32 alignment); /* 0x0205e80c */
+ds_ptr func_0205e818(u32 size, u32 heap_index, s32 alignment); /* 0x0205e818 */
+ds_ptr func_0205e824(u32 size); /* 0x0205e824 */
+ds_ptr func_0205e838(u32 size); /* 0x0205e838 */
 void func_0205e84c(s32); /* 0x0205e84c */
 void func_0205e860(s32); /* 0x0205e860 */
 ds_ptr func_0205e874(ds_ptr, u16); /* 0x0205e874 */
@@ -3593,7 +3593,7 @@ u32 func_0208d8cc(u16, u16); /* 0x0208d8cc */
 s32 func_0208da0c(s32, ds_ptr); /* 0x0208da0c */
 void func_0208da5c(s32, s32); /* 0x0208da5c */
 s32 func_0208da74(u32); /* 0x0208da74 */
-s32 func_0208dad8(s32); /* 0x0208dad8 */
+ds_ptr func_0208dad8(u32 id); /* 0x0208dad8 */
 s32 func_0208db80(u32); /* 0x0208db80 */
 s16 func_0208dc48(u32); /* 0x0208dc48 */
 ds_ptr func_0208dd20(void); /* 0x0208dd20 */
@@ -4334,7 +4334,7 @@ void func_020b91c8(void); /* 0x020b91c8 */
 void func_020b9204(void); /* 0x020b9204 */
 void func_020b9248(void); /* 0x020b9248 */
 s32 func_020b9284(s32); /* 0x020b9284 */
-void func_020b9304(void); /* 0x020b9304 */
+s32 func_020b9304(u32 handle); /* 0x020b9304 */
 s32 func_020b9310(s32); /* 0x020b9310 */
 void func_020b9360(s32); /* 0x020b9360 */
 void func_020b938c(s32); /* 0x020b938c */

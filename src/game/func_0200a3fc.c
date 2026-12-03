@@ -1,0 +1,122 @@
+/* Converted from lsw2-cpp (func_0200a3fc) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+typedef struct {
+    s32 x;
+    s32 y;
+    s32 z;} Vec3;
+
+typedef struct {
+    ds_ptr vptr;
+    Vec3 pos;
+    s32 f10;
+    Vec3 a;
+    s32 sum;
+    s8 flags[4];} Shape;
+
+typedef struct {
+    Shape base;
+    Vec3 b;} BoxShape;
+
+typedef struct {
+    BoxShape shape;
+    u16 angle;} Box;
+
+static inline void vec_assign(Vec3 *d, const Vec3 *v) {
+    if (d != v) {
+        d->x = v->x;
+        d->y = v->y;
+        d->z = v->z;
+    }
+}
+
+static inline void shape_init(Shape *sh) {
+    sh->vptr  = DS_ADDR(data_020fcd18);
+    sh->pos.x = 0;
+    sh->pos.y = 0;
+    sh->pos.z = 0;
+    sh->f10   = 0;
+    sh->a.x   = 0;
+    sh->a.y   = 0;
+    sh->a.z   = 0;
+    sh->sum   = 0;
+    func_0200af88(sh->flags, -1);
+    sh->flags[2] = 0;
+}
+
+static inline void box_shape_init(BoxShape *bs) {
+    shape_init(&bs->base);
+    bs->base.vptr     = DS_ADDR(data_020fe438);
+    bs->b.x           = 0;
+    bs->b.y           = 0;
+    bs->b.z           = 0;
+    bs->base.flags[1] = 5;
+}
+
+static inline void rot_fwd(Vec3 *o, s32 x, s32 z, s32 s, s32 c, s32 y) {
+    o->x = (s32) (((s64) x * c + 0x800) >> 12) - (s32) (((s64) z * s + 0x800) >> 12);
+    o->y = y;
+    o->z = (s32) (((s64) z * c + 0x800) >> 12) + (s32) (((s64) x * s + 0x800) >> 12);
+}
+
+static inline void rot_vel(Vec3 *o, const Vec3 *v, s32 s, s32 c) {
+    s32 x = v->x;
+    s32 z = v->z;
+    s32 nx;
+    s32 nz;
+
+    nx = (s32) (((s64) x * s + 0x800) >> 12);
+    nz = (s32) (((s64) z * c + 0x800) >> 12);
+    nz += nx;
+    nx = (s32) ((s * (s64) z + 0x800) >> 12);
+    nx = (s32) (((s64) x * (s64) c + 0x800) >> 12) - nx;
+    o->x = nx;
+    o->y = v->y;
+    o->z = nz;
+}
+
+static inline void vec_add3(Vec3 *o, const Vec3 *a, s32 bx, s32 by, s32 bz) {
+    s32 z = a->z + bz;
+    s32 y = a->y + by;
+    s32 x = a->x + bx;
+    o->x  = x;
+    o->y  = y;
+    o->z  = z;
+}
+
+static inline void rot_inv(Vec3 *o, const Vec3 *v, s64 s, s64 c) {
+    s64 x = v->x;
+    s64 z = v->z;
+    o->x  = (s32) ((x * c + 0x800) >> 12) + (s32) ((z * s + 0x800) >> 12);
+    o->y  = v->y;
+    o->z  = (s32) ((z * c + 0x800) >> 12) - (s32) ((x * s + 0x800) >> 12);
+}
+
+void func_0200a3fc(ds_ptr out, ds_ptr a1_va, ds_ptr a2_va, ds_ptr a3) {
+    Box *a1 = (a1_va != 0u) ? DS_PTR(Box, a1_va) : NULL;
+    BoxShape *a2 = (a2_va != 0u) ? DS_PTR(BoxShape, a2_va) : NULL;
+    Vec3 pos;
+    Vec3 vel;
+    BoxShape o;
+    Vec3 sum;
+    Vec3 hit;
+    s32 idx;
+    s32 s;
+    s32 c;
+
+    idx = (a1->angle >> 4) * 2;
+    s   = *(s16 *) ((s8 *) DS_ADDR(data_020f88c4) + idx * 2);
+    c   = *(s16 *) ((s8 *) DS_ADDR(data_020f88c4) + (idx + 1) * 2);
+    rot_fwd(&pos, a2->base.pos.x - a1->shape.base.pos.x, a2->base.pos.z - a1->shape.base.pos.z, s, c,
+            a2->base.pos.y - a1->shape.base.pos.y);
+    rot_vel(&vel, a3, s, c);
+
+    box_shape_init(&o);
+    vec_assign(&o.base.pos, DS_ADDR(data_020ff9b4));
+    vec_add3(&sum, &a1->shape.b, a2->b.y, a2->b.x, a2->b.y);
+    func_0204c594(&o, &sum);
+    func_02009770(&hit, &pos, &vel, &o);
+
+    rot_inv(out, &hit, s, c);
+}

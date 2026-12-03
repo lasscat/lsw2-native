@@ -1,0 +1,33 @@
+/* Converted from lsw2-cpp (func_0207da48) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+void func_0207da48(s32 arg0) {
+    u8 *b;
+    u8 *a;
+    u32 v;
+
+    a  = DS_ADDR(data_02107942);
+    *a = func_02094068(DS_FIELD_R(s32, arg0, 0));
+    b  = DS_ADDR(data_02107943);
+    *b = func_02094078(DS_FIELD_R(s32, arg0, 0));
+    func_0207f2b0(arg0);
+    v = DS_FIELD_R(u32, arg0, 0);
+    if (v >= 15) {
+        func_0205365c(DS_FIELD_R(s32, arg0, 0x10), 0);
+        DS_FIELD_W(u8, arg0, 0x27, 6);
+        func_020861bc(DS_ADDR(data_02104d90), 0xA, 0);
+        func_0205ecc4(DS_ADDR(data_02102900), 0xF, 0, 0, 0, 0);
+        func_0205ecc4(DS_ADDR(data_02102900), 0x1C, 1, 0x1A, 0xE, 0);
+    } else {
+        if (func_02085d20(DS_ADDR(data_02104d90), 0) != 0) {
+            func_0205365c(DS_FIELD_R(s32, arg0, 0x10), 0);
+            DS_FIELD_W(u8, arg0, 0x27, 6);
+            func_020861bc(DS_ADDR(data_02104d90), 0xA, 0);
+            func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 4, *a, *b);
+            func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+        } else {
+            func_0205ecc4(DS_ADDR(data_02102900), 0x1F, 0, 2, 0, 0);
+        }
+    }
+}

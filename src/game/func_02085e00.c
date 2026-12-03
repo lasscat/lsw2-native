@@ -1,0 +1,22 @@
+/* Converted from lsw2-cpp (func_02085e00) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+void func_02085e00(ds_ptr arg0, ds_ptr arg1) {
+    u32 var_r4;
+    ds_ptr temp_r2;
+    var_r4                    = 0;
+    DS_FIELD_W(s32, arg1, 0, 0x88CC44FF);
+    do {
+        temp_r2 = DS_ADDR(data_0210930c)[0x13 + var_r4];
+        if (temp_r2 != NULL) {
+            arg1[2 + var_r4] = (s16) DS_FIELD_R(u8, temp_r2, 0x6BB);
+        } else {
+            arg1[2 + var_r4] = 0x64;
+        }
+        var_r4 += 1;
+    } while (var_r4 < 2U);
+    DS_FIELD_W(u8, arg1, 8, (u8) DS_FIELD_R(u8, arg0, 0x455D));
+    DS_FIELD_W(u8, arg1, 9, (u8) DS_FIELD_R(u8, arg0, 0x455E));
+    func_020632b4(arg1, 0xC);
+}

@@ -1,0 +1,13 @@
+/* Converted from lsw2-cpp (func_0205d060) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+u32 func_0205d060(s32 arg0, s32 arg1, s32 arg2) {
+    u32 flags;
+
+    if (arg2 == 4) {
+        arg2 = *(u8 *) (arg0 + 0x2A);
+    }
+    flags = *(u16 *) (arg0 + arg2 * 10);
+    return (flags & (u16) arg1) != 0;
+}

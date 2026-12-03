@@ -1,0 +1,13 @@
+/* Converted from lsw2-cpp (func_02086f20) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+s32 func_02086f20(s32 arg0, s32 arg1) {
+    s32 var_r0;
+
+    var_r0 = 1;
+    if (!(DS_FIELD_R(s32, (arg0 + ((arg1 >> 5) * 4)), 0x4520) & (1 << (arg1 & 0x1F)))) {
+        var_r0 = 0;
+    }
+    return var_r0;
+}

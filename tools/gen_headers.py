@@ -90,6 +90,7 @@ KNOWN_HLE_PROTOS = {
     "OS_GetVBlankCount": "u32 OS_GetVBlankCount(void)",
     "OS_SaveContext": "s32 OS_SaveContext(ds_ptr ctx)",
     "OS_LoadContext": "void OS_LoadContext(ds_ptr ctx)",
+    "DC_FlushRange": "void DC_FlushRange(ds_ptr start, u32 size)",
     # Hand-written ARM asm functions (M2 native C11 rewrites)
     "func_01ff8000": "void func_01ff8000(ds_ptr src, ds_ptr dst, ds_ptr size_ptr)",
     "func_02001070": "void func_02001070(ds_ptr dst, ds_ptr src, u32 len, ds_ptr coeff, ds_ptr hist)",
@@ -110,6 +111,17 @@ KNOWN_HLE_PROTOS = {
     # ARM32 implicit r1/r2/r3 register-forwarding thunks/constructors verified against callers
     "func_02004b78": "void func_02004b78(ds_ptr obj, s32 arg1)",
     "func_02023c80": "ds_ptr func_02023c80(ds_ptr obj, s32 kind, u32 flags, ds_ptr transform)",
+    "clearDataAndInstructionCache": "void clearDataAndInstructionCache(ds_ptr object, ds_ptr entry)",
+    "func_0205e4f8": "ds_ptr func_0205e4f8(u32 size, u32 heap_index, s32 alignment)",
+    "func_0205e540": "ds_ptr func_0205e540(u32 size, u32 heap_index, s32 alignment)",
+    "func_0205e560": "ds_ptr func_0205e560(u32 heap_index, u32 size, s32 alignment)",
+    "func_0205e80c": "ds_ptr func_0205e80c(u32 size, u32 heap_index, s32 alignment)",
+    "func_0205e818": "ds_ptr func_0205e818(u32 size, u32 heap_index, s32 alignment)",
+    "func_0205e824": "ds_ptr func_0205e824(u32 size)",
+    "func_0205e838": "ds_ptr func_0205e838(u32 size)",
+    "func_0200c85c": "void func_0200c85c(ds_ptr object, s32 slot)",
+    "func_0208dad8": "ds_ptr func_0208dad8(u32 id)",
+    "func_020b9304": "s32 func_020b9304(u32 handle)",
 }
 
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")

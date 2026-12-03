@@ -1,0 +1,32 @@
+/* Converted from lsw2-cpp (func_0207b5dc) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+typedef struct {
+    s16 f00;
+    s16 f02;} ShortPair;
+
+typedef struct {
+    u8 f00;
+    u8 f01;
+    u8 f02;
+    u8 f03;} Byte4;
+
+typedef struct {
+    u8 pad00[0x14];
+    ds_ptr f14;} Unk_0207b5dc;
+
+typedef struct {
+    u8 f00[8];} Byte8;
+
+void func_0207b5dc(ds_ptr p_va, s32 a, s32 b) {
+    Unk_0207b5dc *p = (p_va != 0u) ? DS_PTR(Unk_0207b5dc, p_va) : NULL;
+    Byte8 out;
+    ShortPair pair;
+    Byte4 bytes;
+
+    pair.f00 = DS_ADDR(data_020ff02c)[a * 2];
+    pair.f02 = DS_ADDR(data_020ff02e)[a * 2];
+    bytes    = DS_ADDR(data_020ff024)[b];
+    func_02054c80(&out, p->f14, DS_ADDR(data_020ee670)[a], 269, a * 24 + 1, 64, 0, 0, &pair, bytes);
+}

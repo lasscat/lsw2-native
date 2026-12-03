@@ -1,0 +1,22 @@
+/* Converted from lsw2-cpp (func_02057b88) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+/* Reconstructed from USA ARM9 at 0x02057b88 (44 bytes).
+ * Names and types are inferred from the binary.
+ */
+
+s32 func_02057b88(s32 arg0, ds_ptr arg1_va) {
+    s32 *arg1 = (arg1_va != 0u) ? DS_PTR(s32, arg1_va) : NULL;
+    volatile s32 sp0;
+    volatile s32 sp4;
+    void *p;
+    s32 temp_r0;
+
+    temp_r0                    = *arg1 << 0xC;
+    sp4                        = temp_r0;
+    sp0                        = temp_r0;
+    p                          = func_020aaeb4();
+    DS_FIELD_W(s32, p, 0x364, sp4);
+    return (s32) p;
+}

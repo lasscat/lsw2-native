@@ -1,0 +1,12 @@
+/* Converted from lsw2-cpp (func_0206e6b0) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+/* Reconstructed from USA ARM9 at 0x0206e6b0 (28 bytes).
+ * Names and types are inferred from the binary.
+ */
+void func_0206e6b0(ds_ptr object) {
+    if (--DS_FIELD_R(u8, object, 0x26) == 0) {
+        DS_FIELD_W(s8, object, 0x28, DS_FIELD_R(s8, object, 0x25));
+    }
+}

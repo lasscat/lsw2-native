@@ -1,0 +1,18 @@
+/* Converted from lsw2-cpp (func_02052e7c) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+s32 func_02052e7c(s32 arg0, s32 arg1, s32 arg2) {
+    s32 var_r7;
+    s32 var_r6;
+
+    if (func_02052f9c() == 0) {
+        return 0;
+    }
+    var_r6 = 2;
+    do {
+        var_r7 = CARDi_RequestStreamCommand(arg0, arg2, arg1, 0, 0, 0, 6, 1, 0) != 0;
+    } while (var_r7 == 0 && var_r6-- > 0);
+    func_02052fd8();
+    return var_r7;
+}

@@ -348,7 +348,13 @@ static void mmio_after_write(u32 addr) {
     }
     u32 off  = addr - DS_MMIO_BASE;
     u32 word = off & ~3u;
-    if (word == 0x280u || (off >= 0x290u && off < 0x2A0u)) {
+    if (word == 0x208u) {
+        /* REG_IME (0x04000208): NDS hardware latches only bit 0; bits 1..31 read 0.
+         * Preserves exact 32-bit writes (e.g. Entry's 0x04000000 store) while
+         * ensuring 32-bit reads (func_01ffd2c8 / OS_IrqHandler) observe 0 or 1. */
+        u32 ime = mmio_load32_raw(0x208u) & 1u;
+        mmio_store32_raw(0x208u, ime);
+    } else if (word == 0x280u || (off >= 0x290u && off < 0x2A0u)) {
         mmio_run_divider();
     } else if (word == 0x2B0u || (off >= 0x2B8u && off < 0x2C0u)) {
         mmio_run_sqrt();

@@ -1,0 +1,118 @@
+/* Converted from lsw2-cpp (func_0202765c) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+typedef struct {
+    s32 v;} UnkVal;
+
+typedef struct {
+    u16 f0;
+    u8 f2;
+    u8 f3;
+    u8 f4;
+    u8 f5;} OutVec;
+
+void func_0202765c(ds_ptr arg0, ds_ptr arg1, s32 arg2, ds_ptr arg3_va, s32 arg4, u8 arg5, u8 arg6, ds_ptr arg7_va) {
+    u8 *arg3 = (arg3_va != 0u) ? DS_PTR(u8, arg3_va) : NULL;
+    u8 *arg7 = (arg7_va != 0u) ? DS_PTR(u8, arg7_va) : NULL;
+    UnkVal md;
+    OutVec out;
+    s32 v[3];
+    u8 *base;
+    s32 *node;
+    s16 *pv;
+    s32 a, b, c;
+    u8 changed;
+
+    base = (u8 *) DS_FIELD_R(s32, DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x38C), 4), 0x34);
+    md.v = 0xf000;
+    pv   = (s16 *) func_02067b0c((s32 *) (base + arg2 * 8), *arg3);
+    node = (s32 *) (base + arg2 * 8);
+    c    = pv[2] << 12;
+    b    = pv[1] << 12;
+    a    = pv[0] << 12;
+    v[0] = a;
+    v[1] = b;
+    v[2] = c;
+    func_0202732c(arg0);
+    changed = 0;
+    if (arg7) {
+        *arg7 = 0;
+    }
+    if (arg6 == 0) {
+        if (func_0200aef8(v, (s32 *) (arg1 + 0xB0), md)) {
+            goto do_switch;
+        }
+    }
+    if (arg6 != 0) {
+        if (func_0201eec4(v, (s32 *) (arg1 + 0xB0), md)) {
+            goto do_switch;
+        }
+    }
+    goto end;
+do_switch:
+    switch (arg4) {
+        case 0:
+        case 3:
+            if (arg5) {
+                u32 max;
+                *arg3 = *arg3 + 1;
+                max   = func_02067b18((void *) node);
+                if (*arg3 >= max) {
+                    *arg3 = 0;
+                }
+            } else {
+                *arg3 = *arg3 - 1;
+                if (*arg3 == 0) {
+                    *arg3 = func_02067b18((void *) node) - 1;
+                }
+            }
+            break;
+        case 1:
+        case 4:
+            if (arg5) {
+                u32 max = func_02067b18((void *) node);
+                if (*arg3 >= max - 1) {
+                    if (arg7) {
+                        *arg7 = 1;
+                    }
+                    return;
+                }
+                *arg3 = *arg3 + 1;
+            } else {
+                if (*arg3 == 0) {
+                    if (arg7) {
+                        *arg7 = 1;
+                    }
+                    return;
+                }
+                *arg3 = *arg3 - 1;
+            }
+            break;
+        case 2:
+        case 5:
+            if (arg5) {
+                u32 max = func_02067b18((void *) node);
+                if (*arg3 < max - 1) {
+                    *arg3 = *arg3 + 1;
+                } else {
+                    *arg3   = *arg3 - 1;
+                    changed = 1;
+                }
+            } else {
+                if (*arg3 == 0) {
+                    *arg3   = *arg3 + 1;
+                    changed = 1;
+                    break;
+                }
+                *arg3 = *arg3 - 1;
+            }
+            break;
+    }
+end:
+    func_020274e8(&out, arg1, v);
+    func_02027348(arg0, &out);
+    if (changed == 1) {
+        DS_FIELD_W(u8, arg0, 3, 1);
+    }
+}

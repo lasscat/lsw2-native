@@ -1,0 +1,22 @@
+/* Converted from lsw2-cpp (func_0208c7b0) for lsw2-native (32-bit NDS Virtual Arena). */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+/* Reconstructed from USA ARM9 at 0x0208c7b0 (56 bytes).
+ * Names and types are inferred from the binary.
+ */
+
+u32 func_0208c7b0(s32 arg0) {
+    u32 count;
+    u32 i;
+
+    count = 0;
+    i     = 0;
+    do {
+        if (func_0208c77c(arg0, i) != 0) {
+            count += 1;
+        }
+        i += 1;
+    } while (i < 0x10U);
+    return count;
+}

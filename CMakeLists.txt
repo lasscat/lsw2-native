@@ -32,6 +32,7 @@ set(LSW2_C_WARNINGS
 # --------------------------------------------------------------------------
 add_library(lsw2runtime STATIC
     src/hle/ds_runtime.c
+    src/hle/ds_boot.c
 )
 target_include_directories(lsw2runtime PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -74,4 +75,15 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/m2_tests.c" AND TARGET lsw2game)
     target_link_libraries(lsw2_m2_tests PRIVATE lsw2game lsw2runtime)
     target_compile_options(lsw2_m2_tests PRIVATE ${LSW2_C_WARNINGS})
     add_test(NAME m2_tests COMMAND lsw2_m2_tests)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/boot_contract_tests.c")
+    add_executable(lsw2_boot_contract_tests
+        tests/boot_contract_tests.c
+        src/game/AutoloadCallback.c
+        src/game/func_01ffd2c8.c
+    )
+    target_link_libraries(lsw2_boot_contract_tests PRIVATE lsw2runtime)
+    target_compile_options(lsw2_boot_contract_tests PRIVATE ${LSW2_C_WARNINGS})
+    add_test(NAME boot_contract_tests COMMAND lsw2_boot_contract_tests)
 endif()
