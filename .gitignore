@@ -1,0 +1,12 @@
+*.nds
+build/
+out/
+local/
+saves/
+work/runs/
+.venv/
+__pycache__/
+.DS_Store
+*.o
+*.d
+*.a
