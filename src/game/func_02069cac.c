@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 s32 func_02069cac(s32 arg0, s32 arg1) {
-    if (func_020861a0(DS_ADDR(data_02104d90)) == 0) {
+    if (func_020861a0(DS_ADDR(data_02104d90), arg1) == 0) {
         func_02085948(DS_ADDR(data_02104d90));
         if (func_02085e88(DS_ADDR(data_02104d90), arg1) != 0) {
             func_02086184(DS_ADDR(data_02104d90), arg1);

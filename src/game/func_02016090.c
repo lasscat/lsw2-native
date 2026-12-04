@@ -3,9 +3,9 @@
 #include "game_protos.h"
 
 void func_02016090(ds_ptr arg0, ds_ptr arg1) {
-    void *temp_r1;
+    ds_ptr temp_r1;
 
-    temp_r1 = *arg1;
+    temp_r1 = DS_FIELD_R(ds_ptr, arg1, 0);
     if (DS_FIELD_R(u16, temp_r1, 0xC) != 1) {
         return;
     }

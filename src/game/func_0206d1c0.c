@@ -12,7 +12,7 @@ void func_0206d1c0(s32 arg0) {
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
     func_0206d6cc(arg0 + 0x60);
     func_0206d7fc(arg0 + 0x60, 1);
-    func_020534f4(arg0 + 0x58, 1, 0, *(HalfWord *) DS_ADDR(data_020edeb4)[0]);
+    func_020534f4(arg0 + 0x58, 1, 0, DS_PTR(HalfWord, DS_ADDR(data_020edeb4))->v);
     func_0205365c(arg0 + 0x58, 0);
     func_02065600(arg0 + 0x28, 3);
     func_02065658(arg0 + 0x28, arg0 + 0x58);

@@ -10,8 +10,9 @@ ds_ptr func_02038610(ds_ptr arg0) {
     if (DS_FIELD_R(u8, arg0, 0x19) == 0) {
         func_02038aa8(arg0);
     }
-    if (DS_FIELD_R(s32, arg0, 0x14) != 0) {
-        func_020b973c();
+    const ds_ptr result = DS_FIELD_R(ds_ptr, arg0, 0x14);
+    if (result != 0) {
+        func_020b973c(result);
         DS_FIELD_W(s32, arg0, 0x14, 0);
     }
     return arg0;

@@ -10,6 +10,6 @@ ds_ptr func_020b9a60(ds_ptr arg0) {
     DS_FIELD_W(s32, arg0, 0x44, 0);
     DS_FIELD_W(s32, arg0, 0x48, 0);
     DS_FIELD_W(s32, arg0, 0x4C, 0);
-    func_020b9c4c(arg0);
+    func_020b9c4c(arg0, 0);
     return arg0;
 }

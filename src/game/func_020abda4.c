@@ -4,7 +4,7 @@
 
 s32 func_020abda4(s32 arg0, s32 arg1) {
     if (arg1 != 0) {
-        func_02064f90();
+        func_02064f90(arg0);
     }
     return arg0;
 }

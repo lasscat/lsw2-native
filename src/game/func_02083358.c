@@ -8,9 +8,9 @@ s32 func_02083358(ds_ptr p, s32 v) {
     if (v == 0x26 || v >= 0x28 || v == 0x27) {
         return -1;
     }
-    n = *(s32 *) (p + 0x160);
+    n = DS_FIELD_R(s32, p, 0x160);
     i = 0;
-    while (i < n && *(u8 *) (*(u32 *) (p + 0x15c) + i) != v) {
+    while (i < n && DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, p, 0x15c), (u32)i) != v) {
         i++;
     }
     if (i >= n) {

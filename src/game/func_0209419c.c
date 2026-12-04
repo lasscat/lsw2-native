@@ -14,5 +14,5 @@ void func_0209419c(ds_ptr arg0) {
     if (temp_r1 & 0xFF) {
         return;
     }
-    func_020940c4();
+    func_020940c4(arg0);
 }

@@ -8,7 +8,7 @@ void func_0205a060(ds_ptr arg0) {
     s32 temp_r0;
     s32 temp_r0_2;
 
-    temp_r0 = func_0205a348();
+    temp_r0 = func_0205a348(arg0);
     if (DS_FIELD_R(u8, arg0, 9) != 0) {
         return;
     }

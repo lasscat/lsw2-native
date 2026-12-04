@@ -15,8 +15,9 @@ ds_ptr func_0202f97c(ds_ptr arg0) {
         func_020184a0(DS_ADDR(data_02101ae4), DS_FIELD_R(s32, arg0, 0x28));
         DS_FIELD_W(s32, arg0, 0x28, 0);
     }
-    if (DS_FIELD_R(s32, arg0, 0x2C) != 0) {
-        func_020b973c();
+    const ds_ptr result = DS_FIELD_R(ds_ptr, arg0, 0x2C);
+    if (result != 0) {
+        func_020b973c(result);
         DS_FIELD_W(s32, arg0, 0x2C, 0);
     }
     func_0205e84c(arg0);

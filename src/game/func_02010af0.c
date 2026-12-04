@@ -5,11 +5,11 @@
 void func_02010af0(ds_ptr arg0) {
     s32 sp0;
     s32 *p;
-    s32 *temp_r0;
-    void *temp_r1;
+    ds_ptr temp_r0;
+    ds_ptr temp_r1;
 
     temp_r1 = DS_FIELD_R(ds_ptr, arg0, 0x190);
-    if (temp_r1 == NULL) {
+    if (temp_r1 == 0) {
         return;
     }
     if ((DS_FIELD_R(u8, temp_r1, 0x2E) == 0) && (DS_FIELD_R(u8, temp_r1, 0x2F) == 0)) {
@@ -17,8 +17,8 @@ void func_02010af0(ds_ptr arg0) {
     }
     temp_r0 = DS_FIELD_R(ds_ptr, arg0, 0x148);
     p       = &sp0;
-    if (temp_r0 != NULL) {
-        sp0 = *temp_r0;
+    if (temp_r0 != 0) {
+        sp0 = DS_FIELD_R(s32, temp_r0, 0x0);
     } else {
         sp0 = 0;
     }

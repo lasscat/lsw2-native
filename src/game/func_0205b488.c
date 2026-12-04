@@ -16,7 +16,7 @@ void func_0205b488(ds_ptr out_va, ds_ptr rec_va, s32 node) {
     Unk0205b488Rec *rec = (rec_va != 0u) ? DS_PTR(Unk0205b488Rec, rec_va) : NULL;
     s32 cur = node;
     if (node == rec->unk_08) {
-        func_0205b5d8(&node);
+        func_0205b5d8(ds_host_to_va(&node));
         rec->unk_08 = node;
     }
     *out = func_0205b850(cur, rec->unk_04);

@@ -3,8 +3,8 @@
 #include "game_protos.h"
 
 ds_ptr func_0205c0d0(ds_ptr arg0_va) {
-    s32 *arg0 = (arg0_va != 0u) ? DS_PTR(s32, arg0_va) : NULL;
+    s32 *arg0 = DS_PTR(s32, arg0_va);
     func_0205e5b0(*arg0);
     *arg0 = 0;
-    return arg0;
+    return arg0_va;
 }

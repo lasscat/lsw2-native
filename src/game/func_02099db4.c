@@ -22,9 +22,9 @@ ds_ptr func_02099db4(ds_ptr arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     DS_FIELD_W(s32, arg0, 0xc0, 0);
     DS_FIELD_W(s32, arg0, 0xc4, 0);
     DS_FIELD_W(s8, arg0, 0xc8, 0);
-    p                            = (s32 *) (arg0 + 0xd4);
+    p                            = DS_PTR(s32, arg0 + 0xd4);
     do {
         *p++ = 0;
-    } while (p < (s32 *) (arg0 + 0xe4));
+    } while (p < DS_PTR(s32, arg0 + 0xe4));
     return arg0;
 }

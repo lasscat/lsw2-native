@@ -11,7 +11,7 @@ typedef struct {
     u8 pad;
     u8 value;} Object;
 void func_0202cc80(ds_ptr object_va) {
-    Object *object = (object_va != 0u) ? DS_PTR(Object, object_va) : NULL;
-    object->value = func_0202cca0(object);
+    Object *object = DS_PTR(Object, object_va);
+    object->value = func_0202cca0(object_va);
     func_02004b78(object->data, (u8) object->value);
 }

@@ -7,7 +7,7 @@
  */
 
 s32 func_02086740(s32 arg0, s32 arg1) {
-    if (func_0208671c() == 0) {
+    if (func_0208671c(arg0, arg1) == 0) {
         goto ret0;
     }
     if (arg1 <= 0) {

@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_0209075c(ds_ptr arg0, s32 arg1) {
-    u8 *p = arg0 + 0x3E8 + (arg1 * 8);
+    u8 *p = DS_PTR(u8, arg0 + 0x3E8 + ((u32)arg1 << 3));
 
     if (--*(s32 *) p == 0) {
         if (p[6] != 0) {

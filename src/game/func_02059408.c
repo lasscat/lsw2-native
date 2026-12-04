@@ -3,8 +3,9 @@
 #include "game_protos.h"
 
 void func_02059408(s32 arg0, ds_ptr arg1) {
-    if (func_02067080(arg0, DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1)) == 0) {
+    s32 temp_r0 = func_02067080(arg0, DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1));
+    if (temp_r0 == 0) {
         return;
     }
-    func_02025198();
+    func_02025198(temp_r0);
 }

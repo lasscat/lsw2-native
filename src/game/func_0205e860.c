@@ -6,5 +6,5 @@ void func_0205e860(s32 arg0) {
     if (arg0 == 0) {
         return;
     }
-    func_0205e5b0();
+    func_0205e5b0(arg0);
 }

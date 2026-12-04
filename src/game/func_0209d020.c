@@ -6,5 +6,6 @@
  * Names and types are inferred from the binary.
  */
 void func_0209d020(s32 arg0, s32 arg1) {
-    *(u16 *) (arg0 + 0xDC + arg1 * 2) += 1;
+    ds_ptr va = (ds_ptr)((u32)arg0 + 0xDC + ((u32)arg1) * 2);
+    *DS_PTR(u16, va) += 1;
 }

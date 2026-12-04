@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_0208e82c(ds_ptr arg0, s32 arg1, s32 arg2) {
-    void *temp_r1;
+    ds_ptr temp_r1;
 
     if (arg1 == 0) {
         if ((u32) (DS_FIELD_R(s32, arg0, 0xEC) - 4) > 1U) {

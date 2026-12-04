@@ -26,8 +26,8 @@ void func_0208fa54(ds_ptr s_va) {
     for (i = 0; i < s->f47C; i++) {
         if (s->f47E[i].f00 == 0) {
             u8 *cnt = &s->f47C;
-            func_020675d8(s->f38C->f04 + 0x28, s->f47E[i].f03);
-            func_0206763c(s->f38C->f04 + 0x28, s->f47E[i].f02);
+            func_020675d8(DS_PTR(Ctx, s->f38C)->f04 + 0x28, s->f47E[i].f03);
+            func_0206763c(DS_PTR(Ctx, s->f38C)->f04 + 0x28, s->f47E[i].f02);
             if (i < s->f47C - 1) {
                 s->f47E[i].f00 = s->f47E[s->f47C - 1].f00;
                 s->f47E[i].f02 = s->f47E[s->f47C - 1].f02;

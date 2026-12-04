@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_0205e234(ds_ptr arg0) {
-    s32 *arr = (s32 *) arg0;
+    s32 *arr = DS_PTR(s32, arg0);
     s32 i    = 0;
 
     if ((s32) DS_FIELD_R(u8, arg0, 0x22) > 0) {

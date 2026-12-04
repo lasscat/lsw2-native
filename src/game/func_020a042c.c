@@ -5,5 +5,5 @@
 void func_020a042c(ds_ptr arg0, s32 arg1, s8 arg2) {
     DS_FIELD_W(s32, arg0, 0x220, arg1);
     DS_FIELD_W(s8, arg0, 0x23D, arg2);
-    func_020a99a8();
+    func_020a99a8(arg0);
 }

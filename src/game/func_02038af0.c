@@ -33,7 +33,7 @@ ds_ptr func_02038af0(ds_ptr arg0, s32 arg1, s32 arg2, s8 arg3) {
     DS_FIELD_W(s32, arg0, 0x64, 0);
     DS_FIELD_W(s32, arg0, 0x68, 0);
     DS_FIELD_W(s8, arg0, 0x6C, arg3);
-    temp_r0                        = func_02017800(DS_FIELD_R(s32, arg0, 0x10));
+    temp_r0                        = func_02017800(DS_FIELD_R(s32, arg0, 0x10), 0);
     DS_FIELD_W(s32, arg0, 0x14, temp_r0);
     DS_FIELD_W(s32, arg0, 0x18, func_02017820(temp_r0, DS_FIELD_R(s32, arg0, 0x10)));
     return arg0;

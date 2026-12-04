@@ -4,8 +4,9 @@
 
 ds_ptr func_0204657c(ds_ptr arg0) {
     DS_FIELD_W(ds_ptr, arg0, 0, DS_ADDR(data_020fe318));
-    if (DS_FIELD_R(s32, arg0, 0x20) != 0) {
-        func_020b973c();
+    const ds_ptr result = DS_FIELD_R(ds_ptr, arg0, 0x20);
+    if (result != 0) {
+        func_020b973c(result);
         DS_FIELD_W(s32, arg0, 0x20, 0);
     }
     return arg0;

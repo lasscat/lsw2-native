@@ -3,8 +3,7 @@
 #include "game_protos.h"
 
 void func_02080154(void) {
-    func_020aaeb4();
-    func_020aa048();
+    func_020aa048(func_020aaeb4());
     if (DS_GLOBAL(s32, data_027e02a4) == 0) {
         DS_GLOBAL(s32, data_027e02a4) = 1;
     } else {

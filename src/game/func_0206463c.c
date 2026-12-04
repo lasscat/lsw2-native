@@ -11,7 +11,7 @@ u32 func_0206463c(ds_ptr arg0_va) {
     if (temp_r0 != 0) {
         return temp_r0;
     }
-    TP_RequestAutoSamplingStartAsync(0x20, 4, arg0 + 2, 5);
+    TP_RequestAutoSamplingStartAsync(0x20, 4, arg0_va + 2, 5);
     TP_WaitBusy(2);
     var_r0 = func_020d39f4(2);
     if (var_r0 == 0) {

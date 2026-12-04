@@ -7,15 +7,15 @@
  */
 
 s32 func_02093b70(ds_ptr arg0, ds_ptr arg1) {
-    s32 temp_r0;
+    ds_ptr temp_r0;
     s32 var_r4;
 
     var_r4 = 0;
     do {
-        temp_r0 = arg0[0x13 + var_r4];
-        if ((temp_r0 != 0) && (func_0204a880(temp_r0 + 0x5CE) == 0) &&
-            (func_020111b0(arg0[0x13 + var_r4], DS_FIELD_R(s32, arg1, 0x194)) != 0)) {
-            return arg0[0x13 + var_r4];
+        temp_r0 = DS_FIELD_R(ds_ptr, arg0, (u32)var_r4 * 4u + 0x4cu);
+        if ((temp_r0 != 0) && (func_0204a880(temp_r0 + 0x5CEu) == 0) &&
+            (func_020111b0(temp_r0, DS_FIELD_R(s32, arg1, 0x194)) != 0)) {
+            return (s32)temp_r0;
         }
         var_r4 += 1;
     } while (var_r4 < 4);

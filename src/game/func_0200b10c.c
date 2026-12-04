@@ -16,12 +16,12 @@ typedef struct {
 void func_0200b10c(ds_ptr arg0, s32 arg1, ...) {
     s32 v;
     s32 *vp;
-    s32 *q;
+    ds_ptr q;
 
     q  = DS_FIELD_R(ds_ptr, arg0, 0x148);
     vp = &v;
     if (q != 0) {
-        v = *q;
+        v = DS_FIELD_R(s32, q, 0);
     } else {
         v = 0;
     }

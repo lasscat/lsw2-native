@@ -20,7 +20,7 @@ typedef struct {
 s32 func_0200ed14(s32 a0, u16 a1, s32 a2, s32 a3, ...) {
     /* The aggregate at +0xca of the object is the first argument of the
      * lookup, a1 is the second one. */
-    s32 res = func_0200ec08(a0, DS_FIELD_R(HalfVal, a0, 0xca), a1, a2, a3);
+    s32 res = func_0200ec08(a0, DS_FIELD_R(HalfVal, a0, 0xca).v, a1, a2, a3);
     if (res != 0) {
         func_02018200(a0, res, 0);
     }

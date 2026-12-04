@@ -11,5 +11,5 @@ ds_ptr func_02040078(ds_ptr arg0_va) {
         func_0202897c(temp_r4);
         func_0205e84c(temp_r4);
     }
-    return arg0;
+    return arg0_va;
 }

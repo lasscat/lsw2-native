@@ -11,7 +11,7 @@ void func_02087124(ds_ptr base_va) {
     u32 b;
 
     total = 0;
-    total += func_0208c840(base + 0x34);
+    total += func_0208c840(base_va + 0x34);
     a = 0;
     for (i = 0; i < 0x20; i++) {
         a += (*(u32 *) (base + 0x4520) >> i) & 1;

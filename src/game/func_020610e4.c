@@ -18,7 +18,7 @@ typedef struct {
     s32 v;} Unk_020610e4;
 
 s32 func_020610e4(s32 a0, ds_ptr a1, ds_ptr a2, s32 a3, s32 a4) {
-    void *p = func_0205e80c(0x2c, 3, 4);
+    ds_ptr p = func_0205e80c(0x2c, 3, 4);
     if (p == 0) {
         return p;
     }

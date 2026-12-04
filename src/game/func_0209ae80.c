@@ -14,7 +14,7 @@ typedef struct {
 
 void func_0209ae80(ds_ptr self_va, u16 value, s32 y, s32 x) {
     Object *self = (self_va != 0u) ? DS_PTR(Object, self_va) : NULL;
-    u16 *dst;
+    ds_ptr dst;
     s32 offset;
     s32 digit;
     u8 i;
@@ -23,13 +23,15 @@ void func_0209ae80(ds_ptr self_va, u16 value, s32 y, s32 x) {
         value = 999;
     }
     offset = (s16) (y / 8) + ((s16) (x / 8) << 5);
-    dst    = self->map + offset;
+    dst    = self->map + (u32)offset * 2u;
     i      = 0;
     do {
-        digit         = value % 10;
-        dst[2 - i]    = self->map[0x300 + digit];
-        dst[0x22 - i] = self->map[0x320 + digit];
-        value         = value / 10;
+        digit = value % 10;
+        DS_FIELD_W(u16, dst, (u32)(2 - i) * 2u,
+                   DS_FIELD_R(u16, self->map, (u32)(0x300 + digit) * 2u));
+        DS_FIELD_W(u16, dst, (u32)(0x22 - i) * 2u,
+                   DS_FIELD_R(u16, self->map, (u32)(0x320 + digit) * 2u));
+        value = value / 10;
         i++;
     } while (value != 0);
 }

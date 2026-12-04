@@ -13,10 +13,10 @@ void func_0205c5d4(ds_ptr arg0_va) {
     Obj *arg0 = (arg0_va != 0u) ? DS_PTR(Obj, arg0_va) : NULL;
     s32 i;
     for (i = 0; i < 7; i++) {
-        s32 *p = arg0->ptrs[i];
+        ds_ptr p = arg0->ptrs[i];
         if (p != 0) {
             func_0205c0d0(p);
-            func_0205e84c(p);
+            func_0205e84c((s32)p);
         }
         arg0->ptrs[i] = 0;
     }

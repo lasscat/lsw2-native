@@ -12,28 +12,27 @@
  */
 
 void func_02053b8c(ds_ptr arg0, s32 arg1, s32 arg2, u16 arg3) {
-    s32 base;
+    ds_ptr base;
     s32 size;
     s32 x;
     s32 y;
-    u16 *p;
+    ds_ptr p;
 
     if (func_020539c8(arg0) != 0) {
-        base = func_02053b14(arg0);
+        base = (ds_ptr) func_02053b14(arg0);
         size = func_02053ce4(arg0);
         x    = (arg2 * size) / 2;
         y    = arg1 / 2;
-        p    = (u16 *) (base + 2 * x + 2 * y);
+        p    = (ds_ptr) ((u32) base + ((u32) x << 1) + ((u32) y << 1));
         if (arg1 & 1) {
-            *p = (*p & 0xff) | (arg3 << 8);
+            DS_FIELD_W(u16, p, 0, (DS_FIELD_R(u16, p, 0) & 0xff) | ((u32) arg3 << 8));
         } else {
-            *p = (*p & 0xff00) | arg3;
+            DS_FIELD_W(u16, p, 0, (DS_FIELD_R(u16, p, 0) & 0xff00) | arg3);
         }
     } else {
-        base = func_02053b14(arg0);
+        base = (ds_ptr) func_02053b14(arg0);
         size = func_02053ce4(arg0);
-        p    = (u16 *) base + (arg2 * size);
-        p += arg1;
-        *p = arg3;
+        p    = (ds_ptr) ((u32) base + ((u32) (arg2 * size) << 1) + ((u32) arg1 << 1));
+        DS_FIELD_W(u16, p, 0, arg3);
     }
 }

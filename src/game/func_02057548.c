@@ -21,7 +21,7 @@ typedef struct {
 void func_02057548(s32 arg0, ds_ptr arg1_va) {
     UnkRotInput *arg1 = (arg1_va != 0u) ? DS_PTR(UnkRotInput, arg1_va) : NULL;
     UnkRot rot;
-    void *global;
+    ds_ptr global;
 
     rot.newAngle.v                       = (arg1->deg << 16) / 360;
     rot.newFlag.v                        = arg1->flag;

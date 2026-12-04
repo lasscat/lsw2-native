@@ -5,7 +5,7 @@
 typedef struct {
     u16 v;} H;
 
-static inline H getH(void *p) {
+static inline H getH(ds_ptr p) {
     H result;
     result.v = (u16) func_02053a9c(p);
     return result;

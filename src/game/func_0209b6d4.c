@@ -4,5 +4,5 @@
 
 void func_0209b6d4(ds_ptr arg0, s32 arg1) {
     DS_FIELD_W(s32, arg0, 0x34, arg1);
-    func_0209b6e4();
+    func_0209b6e4(arg0);
 }

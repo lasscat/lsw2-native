@@ -12,8 +12,8 @@ s32 func_020659ec(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5,
     sp10   = 0x7FFFFFFF;
     var_r1 = arg1;
     var_r8 = arg3;
-    while ((**arg6 != 0) && (arg5 >= (s32) DS_FIELD_R(s32, arg0, 0x18))) {
-        var_r1 = func_02065af8(arg0, var_r1, arg2, var_r8, arg4, arg6, arg7, sp10p);
+    while ((DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, arg6, 0), 0) != 0) && (arg5 >= (s32) DS_FIELD_R(s32, arg0, 0x18))) {
+        var_r1 = func_02065af8(arg0, var_r1, arg2, var_r8, arg4, arg6, arg7, ds_host_to_va(sp10p));
         var_r8 += DS_FIELD_R(s32, arg0, 0x18);
         arg5 -= DS_FIELD_R(s32, arg0, 0x18);
     }

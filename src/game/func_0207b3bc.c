@@ -6,7 +6,7 @@ void func_0207b3bc(ds_ptr arg0, s32 arg1) {
     s32 var_r4;
     u8 temp_r0;
 
-    if (func_0207b33c() == 0) {
+    if (func_0207b33c(arg0) == 0) {
         return;
     }
     temp_r0 = DS_FIELD_R(u8, arg0, 0x6C4);

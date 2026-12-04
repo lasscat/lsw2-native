@@ -46,7 +46,7 @@ ds_ptr func_020acd90(ds_ptr o_va) {
     o->m[4] = 0;
     o->m[5] = 0;
     o->m[6] = 0;
-    MTX_Identity44_((char *) o + 0x14);
+    MTX_Identity44_(o_va + 0x14);
     y       = DS_GLOBAL(V4, data_020ffc2c).y;
     x       = DS_GLOBAL(V4, data_020ffc2c).x;
     z       = DS_GLOBAL(V4, data_020ffc2c).z;
@@ -56,5 +56,5 @@ ds_ptr func_020acd90(ds_ptr o_va) {
     o->m[2] = x;
     o->m[3] = w;
     o->k    = -1;
-    return o;
+    return o_va;
 }

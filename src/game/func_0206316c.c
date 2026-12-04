@@ -5,7 +5,7 @@
 s32 func_0206316c(s32 arg0) {
     s32 var_r0;
 
-    func_02063074();
+    func_02063074(arg0);
     if (func_02063418(arg0) != 0) {
         var_r0 = 1;
     } else {

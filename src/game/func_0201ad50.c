@@ -17,11 +17,11 @@ typedef struct {
     s32 v;} UnkVal;
 
 void func_0201ad50(ds_ptr p0, ds_ptr p1, ds_ptr p2, s32 p3, s32 p4, u8 p5, ds_ptr p6) {
-    void *block;
+    ds_ptr block;
     block = func_0205e80c(0x80, 0, 4);
     if (block != 0) {
         block = func_0201abbc(block, p6);
     }
-    *(void **) p0 = block;
+    DS_FIELD_W(ds_ptr, p0, 0, block);
     func_0201adc4(p0, p1, p2, p3, p4, p5);
 }

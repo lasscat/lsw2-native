@@ -3,14 +3,14 @@
 #include "game_protos.h"
 
 void func_020612ac(ds_ptr arg0) {
-    void *var_r4;
+    ds_ptr var_r4;
 
     var_r4 = DS_FIELD_R(ds_ptr, arg0, 4);
-    if (var_r4 == NULL) {
+    if (var_r4 == 0) {
         return;
     }
     do {
-        func_02062550(DS_FIELD_R(s32, var_r4, 0));
+        func_02062550(DS_FIELD_R(ds_ptr, var_r4, 0));
         var_r4 = DS_FIELD_R(ds_ptr, var_r4, 4);
-    } while (var_r4 != NULL);
+    } while (var_r4 != 0);
 }

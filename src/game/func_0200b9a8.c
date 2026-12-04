@@ -16,7 +16,7 @@ void func_0200b9a8(ds_ptr o_va) {
         case 3:
             o->counter--;
             if (o->counter == 0) {
-                func_0200b998(o);
+                func_0200b998(o_va);
             }
             break;
         case 2:

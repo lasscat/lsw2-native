@@ -18,8 +18,8 @@ s32 func_0207df90(ds_ptr arg0) {
     i = 0;
     v = 0x45;
     for (; i < 2; i++) {
-        s32 *tmp = func_02066708(i + 0x151);
-        DS_FIELD_W(s32, arg0, 0x2c, func_02065be8(DS_FIELD_R(s32, arg0, 8), DS_FIELD_R(s32, arg0, 0x2c), 0x80, v, (s32) tmp, 1));
+        ds_ptr tmp = func_02066708(i + 0x151);
+        DS_FIELD_W(s32, arg0, 0x2c, func_02065be8(DS_FIELD_R(s32, arg0, 8), DS_FIELD_R(s32, arg0, 0x2c), 0x80, v, tmp, 1));
         v += 0x21;
     }
     DS_FIELD_W(u8, arg0, 0x27, 0xa);

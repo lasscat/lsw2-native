@@ -3,8 +3,9 @@
 #include "game_protos.h"
 
 void func_020ad3bc(void) {
-    if (DS_FIELD_R(s32, DS_ADDR(data_0210b320), 0x80) != 0) {
-        func_0205e860();
+    const s32 value = DS_FIELD_R(s32, DS_ADDR(data_0210b320), 0x80);
+    if (value != 0) {
+        func_0205e860(value);
     }
     DS_FIELD_W(s32, DS_ADDR(data_0210b320), 0x80, 0);
     DS_FIELD_W(s16, DS_ADDR(data_0210b320), 0x84, 0);

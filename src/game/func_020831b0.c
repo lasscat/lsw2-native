@@ -23,10 +23,10 @@ void func_020831b0(ds_ptr obj) { // name guessed from callers
     for (i = 0; i < CODE_COUNT; i++) {
         buf.codes[i] = func_020832b0((s32) obj, i);
     }
-    func_0208dd40(buf.codes, buf.text, CONVERT_SIZE);
+    func_0208dd40((ds_ptr) (uintptr_t) buf.codes, (ds_ptr) (uintptr_t) buf.text, CONVERT_SIZE);
     func_02053c2c(obj + 0x58, 0, 0, 0x20, 4, 0);
     width = NARROW_WIDTH;
-    if ((u32) func_020e0db0(buf.text) > LONG_TEXT_LEN) {
+    if ((u32) func_020e0db0((ds_ptr) (uintptr_t) buf.text) > LONG_TEXT_LEN) {
         func_02065600(obj + 0x70, 2);
         func_0206653c(0, 3, 7, 7, 7, 7, 0);
         width = WIDE_WIDTH;
@@ -34,5 +34,5 @@ void func_020831b0(ds_ptr obj) { // name guessed from callers
         func_02065600(obj + 0x70, 4);
         func_0206653c(0, 3, 7, 7, 7, 7, 0);
     }
-    func_02065be8(obj + 0x70, 0x100, 0x80, width, (s32) buf.text, 1);
+    func_02065be8(obj + 0x70, 0x100, 0x80, width, (ds_ptr) (uintptr_t) buf.text, 1);
 }

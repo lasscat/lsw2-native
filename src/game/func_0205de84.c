@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 s32 func_0205de84(s32 a0, s32 a1) {
-    s32 p   = *(s32 *) (a0 + 4);
+    s32 p   = DS_FIELD_R(s32, a0, 4);
     s32 ret = 0;
     s32 q;
     if (p == 0) {
@@ -18,7 +18,7 @@ s32 func_0205de84(s32 a0, s32 a1) {
             ret = 1;
             break;
         }
-        p = *(s32 *) (p + 4);
+        p = DS_FIELD_R(s32, p, 4);
         if (p == 0) {
             break;
         }

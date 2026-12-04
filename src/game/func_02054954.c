@@ -21,7 +21,7 @@ void func_02054954(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s
         return;
     }
     if (arg3 != 0) {
-        func_02055d58(func_02054da8() + (var_r5 * 2), arg4, var_r6, var_r4, 0, arg7);
+        func_02055d58(func_02054da8(arg0) + (var_r5 * 2), arg4, var_r6, var_r4, 0, arg7);
         return;
     }
     if (var_r6 == 0) {
@@ -29,5 +29,5 @@ void func_02054954(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s
         var_r4 -= 1;
         var_r6 = 1;
     }
-    func_02055b64(func_02054da8() + (var_r5 * 2), var_r6, var_r4, arg7);
+    func_02055b64(func_02054da8(arg0) + (var_r5 * 2), var_r6, var_r4, arg7);
 }

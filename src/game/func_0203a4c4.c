@@ -5,25 +5,25 @@
 void func_0203a4c4(ds_ptr arg0) {
     s32 temp_r0;
     u32 temp_r1;
-    s8 *var_r0;
-    s8 *var_r1;
-    s8 *var_r1_2;
+    ds_ptr var_r0;
+    ds_ptr var_r1;
+    ds_ptr var_r1_2;
 
     DS_FIELD_W(s8, arg0, 0x24, 1);
     var_r0                      = DS_FIELD_R(ds_ptr, arg0, 0x10);
     var_r1                      = var_r0;
-    if (var_r0 != NULL) {
+    if (var_r0 != 0) {
         var_r1 = var_r0 - 4;
     }
-    if (var_r1 == NULL) {
+    if (var_r1 == 0) {
         return;
     }
     var_r1_2 = var_r0;
-    if (var_r0 != NULL) {
+    if (var_r0 != 0) {
         var_r1_2 = var_r0 - 4;
     }
     if (DS_FIELD_R(s32, var_r1_2, 0x194) != 0) {
-        if (var_r0 != NULL) {
+        if (var_r0 != 0) {
             var_r0 -= 4;
         }
         DS_VCALL(var_r0, 0x3C, s32(*)(ds_ptr, ds_ptr), var_r0, DS_FIELD_R(ds_ptr, arg0, 4));

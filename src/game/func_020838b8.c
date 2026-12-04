@@ -16,10 +16,10 @@ typedef struct {
     u8 ids[3];
     Slot slots[3];} Owner;
 
-static inline s32 slot_matches(Slot *slot, void *item) {
+static inline s32 slot_matches(Slot *slot, ds_ptr item_va) {
     s32 match = 0;
 
-    if (slot->id == DS_FIELD_R(u8, item, 0x88) && slot->sub == DS_FIELD_R(u8, item, 0x89)) {
+    if (slot->id == DS_FIELD_R(u8, item_va, 0x88) && slot->sub == DS_FIELD_R(u8, item_va, 0x89)) {
         match = 1;
     }
     return match;
@@ -40,7 +40,7 @@ s32 func_020838b8(ds_ptr arg0_va, ds_ptr arg1_va) {
         }
         for (j = 0; j < 3; j++) {
             found = 0;
-            if (slot_matches(&arg0->slots[j], arg1)) {
+            if (slot_matches(&arg0->slots[j], arg1_va)) {
                 found = 1;
             }
             if (found) {

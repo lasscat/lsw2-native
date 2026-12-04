@@ -41,9 +41,9 @@ void func_020bf2e0(ds_ptr self_va, ds_ptr t_va, s32 scale) {
     s32 wz = FxMul(z0, f);
     s32 wy = FxMul(y0, f);
     s32 wx = FxMul(x0, f);
-    s32 dz = FxMul(wz, scale.value);
-    s32 dy = FxMul(wy, scale.value);
-    s32 dx = FxMul(wx, scale.value);
+    s32 dz = FxMul(wz, scale);
+    s32 dy = FxMul(wy, scale);
+    s32 dx = FxMul(wx, scale);
     Vec3 v;
     v.x = x0 - dx;
     v.y = y0 - dy;

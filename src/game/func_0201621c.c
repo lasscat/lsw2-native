@@ -6,7 +6,8 @@
  * Names and types are inferred from the binary.
  */
 void func_0201621c(ds_ptr arg0, ds_ptr arg1) {
-    switch (DS_FIELD_R(u16, *arg1, 0xC)) {
+    ds_ptr inner = DS_FIELD_R(ds_ptr, arg1, 0);
+    switch (DS_FIELD_R(u16, inner, 0xC)) {
         case 1:
             DS_FIELD_R(s16, arg0, 0x1BE)++;
             break;

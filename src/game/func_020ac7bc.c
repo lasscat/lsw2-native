@@ -14,7 +14,7 @@ void func_020ac7bc(ds_ptr arg0) {
     sp0[0] = 0x1000;
     sp0[1] = 0x1000;
     sp0[2] = 0x1000;
-    func_020c4304(sp0);
+    func_020c4304(ds_host_to_va(sp0));
     func_020c4234();
     NNS_G3dGeFlushBuffer();
     DS_FIELD_W(u16, arg0, 0x52, (u16) (DS_FIELD_R(u16, arg0, 0x52) & ~8));

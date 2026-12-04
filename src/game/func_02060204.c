@@ -7,6 +7,6 @@
  */
 void func_02060204(s32 unused, u32 index, u16 first, u16 second) {
     u32 byte_offset                        = index << 5;
-    *(u16 *) (DS_ADDR(data_021029fa) + byte_offset) = second;
-    *(u16 *) (DS_ADDR(data_021029fc) + byte_offset) = first;
+    *DS_PTR(u16, DS_ADDR(data_021029fa) + byte_offset) = second;
+    *DS_PTR(u16, DS_ADDR(data_021029fc) + byte_offset) = first;
 }

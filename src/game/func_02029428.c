@@ -12,7 +12,9 @@ void func_02029428(s32 arg0) {
     temp_r0 = func_0205e80c(0x10, 1, 4);
     var_r1  = temp_r0;
     if (var_r1 != 0) {
-        var_r1 = func_02037394(temp_r0, arg0, 0);
+        /* func_02037394 is declared void (see game_protos.h); ARM's
+         * `mov r1, r0` keeps the allocator result already held in var_r1. */
+        func_02037394(temp_r0, arg0, 0);
     }
     func_0202c1a8(arg0 + 0x5E0, var_r1);
 }

@@ -11,6 +11,6 @@ void func_0208afb0(s32 arg0, ds_ptr arg1_va, s32 arg2, s32 arg3) {
     if (*arg1 == (u8) arg2) {
         return;
     }
-    func_0208afd8(arg0, arg1, arg2, arg3);
+    func_0208afd8(arg0, arg1_va, arg2, arg3);
     *arg1 = arg2;
 }

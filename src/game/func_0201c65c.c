@@ -6,10 +6,10 @@
  * Names and types are inferred from the binary.
  */
 void func_0201c65c(ds_ptr object) {
-    typedef void (*Method)(void *, s32);
+    typedef void (*Method)(ds_ptr, s32);
     if (DS_FIELD_R(u8, object, 0xa4) == 0) {
         return;
     }
     DS_FIELD_W(u8, object, 0xa5, 1);
-    DS_FIELD_R(Method, DS_FIELD_R(ds_ptr, object, 0), 0x2c)(object, 1);
+    DS_VCALL(object, 0x2c, Method, object, 1);
 }

@@ -8,16 +8,17 @@
 s32 func_02067b7c(ds_ptr arg0, u32 arg1) {
     s32 sum;
     u32 i;
-    u8 *p;
+    ds_ptr p;
 
     sum = 0;
     if (arg1 == 0) {
         goto ret;
     }
+    p = DS_FIELD_R(ds_ptr, arg0, 0);
     for (i = 0; i < arg1; i++) {
-        p = *(u8 **) arg0 + i;
-        sum += p[4];
+        sum += DS_FIELD_R(u8, p, 4);
+        p = (ds_ptr)((u32)p + 1u);
     }
 ret:
-    return *(s32 *) (arg0 + 4) + sum;
+    return DS_FIELD_R(s32, arg0, 4) + sum;
 }

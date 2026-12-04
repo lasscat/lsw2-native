@@ -13,9 +13,9 @@ s32 func_0205cfe8(ds_ptr table, ds_ptr counter_va, s32 lo, s32 hi, s32 idx) {
     s32 result;
 
     if (idx == 4) {
-        idx = *(u8 *) (table + 0x2a);
+        idx = *DS_PTR(u8, (u32) table + 0x2a);
     }
-    flags = *(u16 *) (table + idx * 10 + 4);
+    flags = *DS_PTR(u16, (u32) table + (u32) idx * 10 + 4);
 
     result = 0;
     if (flags & 0x40) {

@@ -6,5 +6,6 @@ u8 func_02083340(ds_ptr arg0, s32 arg1) {
     if (arg1 == -1) {
         return 0x26U;
     }
-    return *(s8 *) (DS_FIELD_R(s32, arg0, 0x15C) + arg1);
+    ds_ptr slot = DS_FIELD_R(ds_ptr, arg0, 0x15C);
+    return *DS_PTR(u8, (u32)slot + (u32)arg1);
 }

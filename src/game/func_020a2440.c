@@ -43,17 +43,22 @@ static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
 void func_020a2440(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
     Vec3 np;
-    Vec3 off;
+    ds_ptr off_va;
+    Vec3 *off;
 
     if (obj->f242 == 0) {
         return;
     }
+    /* ARM builds `off` on sp (sp+0x0); a local handed to a DS callee as a
+     * ds_ptr must live in the DS scratch stack, not the host stack. */
+    off_va = ds_stack_alloc((u32)sizeof(Vec3));
+    off = DS_PTR(Vec3, off_va);
     vec_copy(&np, &obj->pos);
-    off.x = 0;
-    off.y = 0;
-    off.z = 0;
-    func_020aa794(obj, &off);
-    np.y = off.y + obj->f24c;
+    off->x = 0;
+    off->y = 0;
+    off->z = 0;
+    func_020aa794(obj_va, off_va);
+    np.y = off->y + obj->f24c;
     if (np.y > obj->f248) {
         np.y = obj->f248;
     }
@@ -64,5 +69,5 @@ void func_020a2440(ds_ptr obj_va) {
         vec_set(&obj->pos, &np);
         obj->f49 = 1;
     }
-    func_020a9634(obj, &obj->pos);
+    func_020a9634(obj_va, (u32)obj_va + 0x28u);
 }

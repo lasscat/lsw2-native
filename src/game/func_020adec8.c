@@ -13,7 +13,7 @@ s32 func_020adec8(void) {
         return 1;
     }
     if (temp_r0 != 2) {
-        func_020ad8b4();
+        func_020ad8b4(temp_r0);
         return 0;
     }
     func_020ad528(DS_ADDR(data_021000b4));

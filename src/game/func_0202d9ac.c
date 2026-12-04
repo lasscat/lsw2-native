@@ -16,7 +16,7 @@ s32 func_0202d9ac(s32 arg0, s32 arg1, s32 arg2, ...) {
     var_r7  = temp_r0;
     if (var_r7 != 0) {
         sp8.v  = 0;
-        var_r7 = func_02031f24(temp_r0, arg0, arg1, arg2, 0, 1, sp8);
+        var_r7 = func_02031f24(temp_r0, arg0, arg1, arg2, 0, 1, sp8.v);
     }
     func_0202c1a8(arg0 + 0x5E0, var_r7);
     return var_r7;

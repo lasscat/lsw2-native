@@ -2,31 +2,30 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u32 unk : 4;
-    u32 kind : 4;
-    u32 size : 24;} Header;
-
 u32 func_02059efc(ds_ptr src_va, ds_ptr dst) {
-    Header *src = (src_va != 0u) ? DS_PTR(Header, src_va) : NULL;
-    u32 kind = src->kind & ~8;
-    u32 size = src->size;
+    u32 word;
+    u32 kind;
+    u32 size;
+
+    word = DS_FIELD_R(u32, src_va, 0x0);
+    kind = ((word << 24) >> 28) & ~8u;
+    size = word >> 8;
 
     switch (kind) {
         case 0:
-            func_0205e6e0(dst, src + 1, src->size);
+            func_0205e6e0((s32) dst, (s32) (src_va + 4), (s32) size);
             break;
         case 2:
-            func_020cf544(src, dst);
+            func_020cf544(src_va, dst);
             break;
         case 6:
-            func_01ff8000(src + 1, dst, &size);
+            func_01ff8000(src_va + 4, dst, (ds_ptr) (uintptr_t) &size);
             break;
         case 8:
             break;
     }
-    if (src->kind & 8) {
+    if (((word << 24) >> 28) & 8u) {
         func_02059fa8(dst, size);
     }
-    return src->size;
+    return size;
 }

@@ -54,7 +54,7 @@ void func_02088f44(ds_ptr tbl_va, s32 idx) {
                     dst->a    = src->a;
                     dst->b    = src->b;
                     dst->c    = src->c;
-                    func_02089250(&tbl->items[j + *ps]);
+                    func_02089250(tbl_va + 0x22C0u + ((u32)(j + *ps) << 3));
                     j++;
                 } while (j < count);
             }

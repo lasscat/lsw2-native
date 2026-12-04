@@ -16,7 +16,7 @@ u32 func_0209f5d0(ds_ptr arg0) {
     var_r6 = arg0 + 0x74;
     var_r5 = 0;
     do {
-        slot = ((s32 *) (arg0 + 0x74))[var_r5 * 2];
+        slot = DS_FIELD_R(s32, arg0 + ((u32)var_r5 << 3), 0x74);
         if (slot != 0) {
             NNS_G3dRenderObjRemoveAnmObj(arg0 + 0x20, slot);
             func_0209f2cc(var_r6);

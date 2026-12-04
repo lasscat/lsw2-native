@@ -8,10 +8,10 @@
 
 void func_02093690(ds_ptr arg0, ds_ptr arg1) {
     s32 var_r5;
-    void *temp_r0;
+    ds_ptr temp_r0;
 
     temp_r0 = DS_FIELD_R(ds_ptr, arg0, 0x68);
-    if ((temp_r0 != NULL) && (DS_FIELD_R(s32, temp_r0, 0x384) != 0)) {
+    if ((temp_r0 != 0) && (DS_FIELD_R(s32, temp_r0, 0x384) != 0)) {
         var_r5 = 0;
         func_02010af0(arg1);
         func_02055128(arg0 + 0x1A0, arg1);

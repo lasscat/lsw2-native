@@ -9,7 +9,7 @@ void func_02066c80(ds_ptr dest_va, s32 arg1) {
     s32 len;
     u32 n;
 
-    len = ds_sprintf(p, DS_ADDR(data_020fe720), arg1);
+    len = ds_sprintf(ds_host_to_va(p), DS_ADDR(data_020fe720), arg1);
     n   = func_020c93c8(len, 3);
     if (n == 0) {
         n = 3;
@@ -21,7 +21,7 @@ void func_02066c80(ds_ptr dest_va, s32 arg1) {
     if (len != 0) {
         do {
             len     = len - 3;
-            *dest++ = *(u8 *) (DS_ADDR(data_02104914) + 1);
+            *dest++ = DS_FIELD_R(u8, DS_ADDR(data_02104914), 1);
             *dest++ = *p++;
             *dest++ = *p++;
             *dest++ = *p++;

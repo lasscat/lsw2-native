@@ -19,9 +19,12 @@ void func_0207b420(ds_ptr s_va, s32 idx) {
     s32 slot = idx % 5;
 
     if (idx < s->count) {
-        clearDataAndInstructionCache(s->arr5[slot], (u8 *) s->table[idx] + 2);
-        s->arr5[slot]->flags |= 1;
+        ds_ptr obj = s->arr5[slot];
+        ds_ptr entry = DS_FIELD_R(ds_ptr, s->table, (u32)idx * 4u) + 2u;
+        clearDataAndInstructionCache(obj, entry);
+        DS_FIELD_W(u32, obj, 0x8, DS_FIELD_R(u32, obj, 0x8) | 1u);
     } else {
-        s->arr5[slot]->flags &= ~1;
+        ds_ptr obj = s->arr5[slot];
+        DS_FIELD_W(u32, obj, 0x8, DS_FIELD_R(u32, obj, 0x8) & ~1u);
     }
 }

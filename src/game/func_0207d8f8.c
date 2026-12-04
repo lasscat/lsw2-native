@@ -25,9 +25,9 @@ void func_0207d8f8(ds_ptr self) {
         u8 *p42;
         n                         = n + 1;
         DS_FIELD_W(u32, self, 0, n);
-        p42                       = DS_ADDR(data_02107942);
+        p42                       = DS_PTR(u8, DS_ADDR(data_02107942));
         *p42                      = func_02094048(n);
-        p43                       = DS_ADDR(data_02107943);
+        p43                       = DS_PTR(u8, DS_ADDR(data_02107943));
         *p43                      = func_02094058(DS_FIELD_R(u32, self, 0));
         func_0207f2b0(self);
         if (func_02085d20(DS_ADDR(data_02104d90), 0) != 0) {

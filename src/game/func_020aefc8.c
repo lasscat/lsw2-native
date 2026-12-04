@@ -7,8 +7,9 @@ void func_020aefc8(ds_ptr arg0) {
     u16 temp_r2;
     u16 temp_r3;
 
-    if (DS_FIELD_R(u16, arg0, 2) != 0) {
-        func_020ad8b4();
+    const u16 result = DS_FIELD_R(u16, arg0, 2);
+    if (result != 0) {
+        func_020ad8b4(result);
         func_020ad7a4(9);
         return;
     }
@@ -25,7 +26,7 @@ void func_020aefc8(ds_ptr arg0) {
         func_020ad7a4(7);
         func_020ad528(DS_ADDR(data_021004b0));
     } else if (temp_r0 != 2) {
-        func_020ad8b4();
+        func_020ad8b4(temp_r0);
         func_020ad7a4(9);
     }
     DS_FIELD_W(s32, DS_ADDR(data_0210b320), 0x48, 0x19);

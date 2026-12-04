@@ -17,7 +17,7 @@ s32 func_020adaf0(void) {
     if (temp_r0 == 2) {
         return 1;
     }
-    func_020ad8b4();
+    func_020ad8b4(temp_r0);
     func_020ad7a4(9);
     return 0;
 }

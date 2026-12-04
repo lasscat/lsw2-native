@@ -4,10 +4,6 @@
 
 typedef struct {
     u16 x;
-    s16 y;} Point;
-
-typedef struct {
-    u16 x;
     u16 y;
     u16 w;
     u16 h;} Rect;
@@ -18,8 +14,10 @@ s32 func_02064998(s32 unused, s32 pt, ds_ptr rects_va, s32 count, ds_ptr out_va)
     s32 i;
 
     for (i = 0; count != 0; count--, i++, rects++) {
-        u16 px = pt.x;
-        u16 py = pt.y;
+        /* pt packs x in the low halfword (ldrh @+0) and y in the high
+         * halfword (ldrsh @+2, then lsl #0x10 / lsr #0x10 -> zero-extended). */
+        u16 px = (u16) ((u32) pt & 0xFFFFu);
+        u16 py = (u16) ((u32) pt >> 16);
         u16 rh = rects->h;
         u16 rw = rects->w;
         u16 rx = rects->x;

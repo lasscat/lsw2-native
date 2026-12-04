@@ -4,6 +4,6 @@
 
 void func_0202bd60(ds_ptr arg0) {
     DS_FIELD_W(s8, arg0, 0x8D, 1);
-    func_0202bd80(arg0);
+    func_0202bd80(arg0, 1);
     DS_FIELD_W(s8, arg0, 0x8C, 2);
 }

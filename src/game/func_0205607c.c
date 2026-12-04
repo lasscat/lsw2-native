@@ -4,6 +4,5 @@
 
 void func_0205607c(s32 arg0, ds_ptr arg1_va) {
     u8 *arg1 = (arg1_va != 0u) ? DS_PTR(u8, arg1_va) : NULL;
-    func_020b9310(*arg1);
-    func_020b9068();
+    func_020b9068(func_020b9310(*arg1));
 }

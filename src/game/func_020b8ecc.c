@@ -12,9 +12,22 @@ typedef struct {
     s32 c;} S0;
 
 void func_020b8ecc(ds_ptr arg0) {
-    S0 sp0;
+    ds_ptr mark;
+    ds_ptr sp0;
 
-    func_0205e624((s8 *) &sp0, 0, 0xC);
-    DS_FIELD_W(s8, &sp0, 0, 7);
-    *(S0 *) arg0             = sp0;
+    /* ARM: sub sp, sp, #0xc -> 12-byte S0 local on the DS scratch stack. */
+    mark = ds_stack_mark();
+    sp0 = ds_stack_alloc(12);
+
+    /* add r0, sp, #0x0 / mov r1, #0 / mov r2, #0xc / bl func_0205e624 */
+    func_0205e624(sp0, 0, 0xC);
+
+    /* mov r1, #0x7 / strb r1, [sp, #0x0] */
+    DS_FIELD_W(s8, sp0, 0, 7);
+
+    /* ldm r0, {r0, r1, r2} / stm r4, {r0, r1, r2} : copy the 3 words to arg0 */
+    *DS_PTR(S0, arg0) = *DS_PTR(S0, sp0);
+
+    /* add sp, sp, #0xc */
+    ds_stack_restore(mark);
 }

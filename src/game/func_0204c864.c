@@ -11,5 +11,5 @@ ds_ptr func_0204c864(ds_ptr object_va) {
     if (value != 0xffff) {
         func_0205ab6c(value);
     }
-    return object;
+    return object_va;
 }

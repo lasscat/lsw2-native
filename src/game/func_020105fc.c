@@ -7,14 +7,14 @@
  */
 
 void func_020105fc(ds_ptr arg0) {
-    s32 sp0;
-    u16 *p;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr sp0 = ds_stack_alloc((u32)sizeof(s32));
 
     do {
-    } while (G3X_GetBoxTestResult(&sp0) != 0);
-    p = (u16 *) (arg0 + 0x1A8);
-    *p &= ~4;
-    if (sp0 == 0) {
-        *p |= 8;
+    } while (G3X_GetBoxTestResult(sp0) != 0);
+    DS_FIELD_W(u16, arg0, 0x1A8, (u16)(DS_FIELD_R(u16, arg0, 0x1A8) & ~4u));
+    if (DS_FIELD_R(s32, sp0, 0) == 0) {
+        DS_FIELD_W(u16, arg0, 0x1A8, (u16)(DS_FIELD_R(u16, arg0, 0x1A8) | 8u));
     }
+    ds_stack_restore(mark);
 }

@@ -43,7 +43,7 @@ void func_02093a00(ds_ptr f_va) {
         f->cur  = f->target;
         f->step = 0;
     }
-    for (i = 0; i < *f->countPtr; i++) {
+    for (i = 0; i < DS_FIELD_R(u8, f->countPtr, 0); i++) {
         f->colors[i].b = FxMul(f->colors[i].b << 12, f->cur) >> 12;
         f->colors[i].g = FxMul(f->colors[i].g << 12, f->cur) >> 12;
         f->colors[i].r = FxMul(f->colors[i].r << 12, f->cur) >> 12;

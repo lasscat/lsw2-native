@@ -6,13 +6,15 @@ void func_0208c638(s32 a0, s32 a1, s32 a2) {
     s32 v;
     u32 mask;
     s32 index;
-    u32 *table;
+    ds_ptr table;
 
-    v     = a1 * 11 + a2;
-    mask  = 1U << (v & 0x1F);
+    v     = (s32)((u32)a1 * 11u + (u32)a2);
+    mask  = 1U << ((u32)v & 0x1FU);
     index = v >> 5;
-    table = (u32 *) a0;
-    table[index] &= ~mask;
-    table[index] |= mask;
-    ((u8 *) a0)[0x19]++;
+    table = (ds_ptr)a0;
+    DS_FIELD_W(u32, table, ((u32)index) << 2,
+               DS_FIELD_R(u32, table, ((u32)index) << 2) & ~mask);
+    DS_FIELD_W(u32, table, ((u32)index) << 2,
+               DS_FIELD_R(u32, table, ((u32)index) << 2) | mask);
+    DS_FIELD_W(u8, table, 0x19, DS_FIELD_R(u8, table, 0x19) + 1);
 }

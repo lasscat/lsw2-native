@@ -30,9 +30,9 @@ void func_02027470(ds_ptr out_va, ds_ptr t_va, u16 h) {
     Loc l;
     s32 d;
 
-    func_0202732c(out);
+    func_0202732c(out_va);
     l.b.v  = t->fca;
-    l.c.v  = h.v - l.b.v;
+    l.c.v  = h - l.b.v;
     l.a    = l.c;
     out->v = l.a.v;
     d      = *(s16 *) &l.c;

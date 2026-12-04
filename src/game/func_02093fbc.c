@@ -3,5 +3,6 @@
 #include "game_protos.h"
 
 u16 func_02093fbc(s32 arg0) {
-    return DS_FIELD_R(u16, *((s32 *) (DS_ADDR(data_020ff674) + (arg0 * 4))), 0x10);
+    ds_ptr entry = (ds_ptr)DS_FIELD_R(u32, DS_ADDR(data_020ff674), (u32)arg0 * 4u);
+    return DS_FIELD_R(u16, entry, 0x10);
 }

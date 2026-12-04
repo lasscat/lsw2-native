@@ -5,7 +5,7 @@
 void func_0201e67c(ds_ptr arg0, ds_ptr arg1) {
     u16 temp_r1;
 
-    temp_r1 = DS_FIELD_R(u16, *arg1, 0xC);
+    temp_r1 = DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, arg1, 0), 0xC);
     if ((temp_r1 != 1) && (temp_r1 != 0x10)) {
         return;
     }

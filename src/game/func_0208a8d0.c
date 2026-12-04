@@ -21,24 +21,24 @@ typedef struct {
     Unk_0208a8d0_Sub sub;} Unk_0208a8d0;
 
 void func_0208a8d0(s32 arg0) {
-    Unk_0208a8d0 *obj;
+    ds_ptr obj;
     u32 i;
-    u8 *entry;
+    ds_ptr entry;
 
-    obj = (Unk_0208a8d0 *) arg0;
+    obj = (ds_ptr) arg0;
 
-    obj->sub.flag = 1;
+    DS_PTR(Unk_0208a8d0, obj)->sub.flag = 1;
 
     /* 0x168 records of 0x18 bytes at the start of the object. */
-    entry = (u8 *) obj;
+    entry = obj;
     for (i = 0; i < 0x168; i++) {
         func_020891fc((s32) entry);
-        entry += 0x18;
+        entry = (ds_ptr) ((u32) entry + 0x18);
     }
 
     for (i = 0; i < 0xb4; i++) {
-        obj->sub.entries[i].field_00 = 0xff;
-        obj->sub.entries[i].field_01 = 0;
-        obj->sub.entries[i].field_04 = -1;
+        DS_PTR(Unk_0208a8d0, obj)->sub.entries[i].field_00 = 0xff;
+        DS_PTR(Unk_0208a8d0, obj)->sub.entries[i].field_01 = 0;
+        DS_PTR(Unk_0208a8d0, obj)->sub.entries[i].field_04 = -1;
     }
 }

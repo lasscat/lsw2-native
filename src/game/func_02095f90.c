@@ -6,7 +6,7 @@
  * Names and types are inferred from the binary.
  */
 ds_ptr func_02095f90(ds_ptr arg0_va, s32 arg1) {
-    s32 *arg0 = (arg0_va != 0u) ? DS_PTR(s32, arg0_va) : NULL;
-    u8 *p = (u8 *) *arg0;
-    return (u8 *) arg0 + 4 + (p[arg1] * 3);
+    ds_ptr p = DS_FIELD_R(ds_ptr, arg0_va, 0);
+    u8 b = DS_FIELD_R(u8, p, arg1);
+    return (u32)arg0_va + 4u + (u32)b * 3u;
 }

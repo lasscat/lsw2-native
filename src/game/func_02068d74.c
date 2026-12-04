@@ -38,8 +38,8 @@ void func_02068d74(ds_ptr self_va) {
     func_02065be8(self->f14, 0x8C, 0x80, 0x1E, func_02066708(id), 1);
     self->f36 = 0xFF;
     for (i = 0; i < 8; i++) {
-        self->group->items[i]->flags &= ~1;
+        DS_PTR(Item, DS_PTR(Group, self->group)->items[i])->flags &= ~1;
     }
-    func_02068fbc(self);
+    func_02068fbc(self_va);
     func_020536a8(self->f18, 1);
 }

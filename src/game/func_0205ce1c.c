@@ -19,14 +19,14 @@ typedef struct Unk0205ce1c {
     u8 unk_2a;} Unk0205ce1c;
 
 ds_ptr func_0205ce1c(ds_ptr a0) {
-    Unk0205ce1c *p     = (Unk0205ce1c *) a0;
-    Unk0205ce1cElem *q = p->unk_00;
+    ds_ptr q   = a0;
+    ds_ptr end = (ds_ptr)((u32)a0 + 0x28u);
     do {
         func_02059e30(q);
-        q++;
-    } while (q < p->unk_00 + 4);
-    p->unk_29 = 1;
-    p->unk_28 = 0;
-    p->unk_2a = 0;
-    return p;
+        q = (ds_ptr)((u32)q + 0xAu);
+    } while (q < end);
+    DS_FIELD_W(u8, a0, 0x29, 1);
+    DS_FIELD_W(u8, a0, 0x28, 0);
+    DS_FIELD_W(u8, a0, 0x2a, 0);
+    return a0;
 }

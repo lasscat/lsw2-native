@@ -17,7 +17,7 @@ void func_0209be44(ds_ptr self) {
     func_0206d7fc(self + 0x64, 1);
     DS_FIELD_W(s32, self, 0xb0, 0);
     v                            = 1;
-    func_020534f4(self + 0x2c, 0, 0, data_020f7720);
+    func_020534f4(self + 0x2c, 0, 0, DS_FIELD_R(u16, DS_ADDR(data_020f7720), 0));
     func_0205365c(self + 0x2c, 0);
-    func_0209bef4(self, &v);
+    func_0209bef4(self, ds_host_to_va(&v));
 }

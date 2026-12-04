@@ -7,8 +7,8 @@
  */
 
 void func_02059490(s32 arg0, ds_ptr arg1) {
-    void *p = func_02067080(arg0, DS_FIELD_R(u8, arg1, 1), DS_FIELD_R(u8, arg1, 2));
-    if (p == NULL) {
+    ds_ptr p = func_02067080(arg0, DS_FIELD_R(u8, arg1, 1), DS_FIELD_R(u8, arg1, 2));
+    if (p == 0) {
         return;
     }
     if (DS_FIELD_R(u8, arg1, 0) != 0) {

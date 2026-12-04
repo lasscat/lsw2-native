@@ -6,10 +6,10 @@
  * Names and types are inferred from the binary.
  */
 void func_020ab1a8(ds_ptr arg0) {
-    void *temp_r0;
+    ds_ptr temp_r0;
 
     temp_r0 = DS_FIELD_R(ds_ptr, arg0, 8);
-    if ((temp_r0 != NULL) && (DS_FIELD_R(u8, temp_r0, 0xC) & 8)) {
+    if ((temp_r0 != 0) && (DS_FIELD_R(u8, temp_r0, 0xC) & 8)) {
         func_02064fb8(temp_r0);
     }
     func_020ab614(arg0, arg0 + 8);
@@ -21,7 +21,7 @@ void func_020ab1a8(ds_ptr arg0) {
     func_020abc00(DS_ADDR(data_0210a07c), arg0);
     DS_FIELD_W(s32, arg0, 0, 0);
     DS_FIELD_W(s32, arg0, 4, 0);
-    DS_FIELD_W(ds_ptr, arg0, 8, NULL);
+    DS_FIELD_W(ds_ptr, arg0, 8, 0);
     DS_FIELD_W(u16, arg0, 0x10, 0xFFFFU);
     DS_FIELD_W(u16, arg0, 0x12, 0xFFFFU);
     DS_FIELD_W(s32, arg0, 0xC, 0);

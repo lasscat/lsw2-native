@@ -7,18 +7,21 @@
  */
 
 s32 func_020514d8(ds_ptr arg0) {
-    s16 *p = arg0;
     s32 a;
     s32 b;
     s32 c;
-    s32 sp0[3];
+    ds_ptr mark;
+    ds_ptr sp0;
 
-    a      = p[0] << 0xC;
-    c      = p[2] << 0xC;
-    b      = p[1] << 0xC;
-    sp0[0] = a;
-    sp0[1] = b;
-    sp0[2] = c;
-    func_020b9584((arg0)[8], sp0);
+    a   = DS_FIELD_R(s16, arg0, 0) << 0xC;
+    b   = DS_FIELD_R(s16, arg0, 2) << 0xC;
+    c   = DS_FIELD_R(s16, arg0, 4) << 0xC;
+    mark = ds_stack_mark();
+    sp0 = ds_stack_alloc(12);
+    DS_FIELD_W(u32, sp0, 0, (u32)a);
+    DS_FIELD_W(u32, sp0, 4, (u32)b);
+    DS_FIELD_W(u32, sp0, 8, (u32)c);
+    func_020b9584(DS_FIELD_R(u8, arg0, 8), sp0);
+    ds_stack_restore(mark);
     return 0;
 }

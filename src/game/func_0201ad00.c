@@ -6,7 +6,7 @@ ds_ptr func_0201ad00(ds_ptr arg0) {
     u32 temp_r0;
 
     DS_FIELD_W(ds_ptr, arg0, 0, DS_ADDR(data_020fd0f0));
-    func_0201b48c();
+    func_0201b48c(arg0);
     func_02060e6c(arg0);
     temp_r0 = (u32) (DS_FIELD_R(s32, arg0, 0x10) << 0x16) >> 0x1E;
     if ((temp_r0 != 1) && (temp_r0 != 3)) {

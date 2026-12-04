@@ -3,15 +3,16 @@
 #include "game_protos.h"
 
 s32 func_0208933c(s32 arg0, s32 arg1) {
-    s8 *tab;
-    s32 off;
+    ds_ptr tab;
+    u32 off;
     if (arg1 == 0) {
         return 0;
     }
-    tab = (s8 *) arg0 + 0xc4 + 0x2800;
-    off = arg1 * 10;
-    if (*(s16 *) (tab + off) == 0) {
-        *(u16 *) (tab + off) = *(s16 *) ((s8 *) arg0 + (arg1 - 1) * 10 + 0x28c6) + 1;
+    tab = (u32)arg0 + 0xC4u + 0x2800u;
+    off = (u32)arg1 * 10u;
+    if (DS_FIELD_R(s16, tab, off) == 0) {
+        u16 v = (u16)(DS_FIELD_R(s16, (u32)arg0 + ((u32)arg1 - 1u) * 10u, 0x28C6) + 1);
+        DS_FIELD_W(u16, tab, off, v);
     }
-    return *(u16 *) (tab + off);
+    return DS_FIELD_R(u16, tab, off);
 }

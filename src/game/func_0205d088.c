@@ -9,9 +9,9 @@ s32 func_0205d088(s32 arg0, u32 arg1) {
         u32 idx = i;
         u32 v;
         if (i == 4) {
-            idx = *(u8 *) (arg0 + 0x2a);
+            idx = DS_FIELD_R(u8, arg0, 0x2A);
         }
-        v = *(u16 *) (arg0 + idx * 10);
+        v = DS_FIELD_R(u16, arg0, ((u32)idx) * 10u);
         if (v & mask) {
             return 1;
         }

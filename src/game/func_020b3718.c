@@ -10,7 +10,7 @@ void func_020b3718(ds_ptr arg0) {
     DS_FIELD_W(s8, arg0, 5, 0);
     DS_FIELD_W(s8, arg0, 3, 0);
     DS_FIELD_W(s8, arg0, 6, 0);
-    DS_FIELD_W(s8, arg0, 0x16, func_020b9284());
+    DS_FIELD_W(s8, arg0, 0x16, func_020b9284(1));
     func_020b37c0(arg0, 0);
     func_020b3998(arg0, 0);
     DS_FIELD_W(s8, arg0, 0x11, 0);

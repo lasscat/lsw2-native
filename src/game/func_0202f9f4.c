@@ -24,5 +24,5 @@ ds_ptr func_0202f9f4(ds_ptr arg0_va) {
         func_020b973c(arg0->f_2c);
         arg0->f_2c = 0;
     }
-    return arg0;
+    return arg0_va;
 }

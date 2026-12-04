@@ -3,13 +3,13 @@
 #include "game_protos.h"
 
 s32 func_0202c0b0(ds_ptr arg0) {
-    void *var_r0;
+    ds_ptr var_r0;
 
     var_r0 = DS_FIELD_R(ds_ptr, arg0, 8);
-    if (var_r0 != NULL) {
+    if (var_r0 != 0) {
         var_r0 -= 4;
     }
-    if (var_r0 != NULL) {
+    if (var_r0 != 0) {
         return DS_FIELD_R(s32, var_r0, 4);
     }
     return 0;

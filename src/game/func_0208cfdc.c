@@ -3,6 +3,5 @@
 #include "game_protos.h"
 
 void func_0208cfdc(void) {
-    func_020aaeb4();
-    func_020aa048();
+    func_020aa048(func_020aaeb4());
 }

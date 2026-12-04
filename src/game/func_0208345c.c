@@ -16,7 +16,7 @@ s32 func_0208345c(ds_ptr a0_va, s32 a1, ds_ptr a2_va, ds_ptr a3_va) {
     s32 *a3 = (a3_va != 0u) ? DS_PTR(s32, a3_va) : NULL;
     u8 *p = a0 + 0x20;
 
-    *(u32 *) a0          = DS_ADDR(data_020ff380)[0];
+    *(u32 *) a0          = (u32) DS_ADDR(data_020ff380);
     *(u32 *) (a0 + 4)    = a2[0];
     *(u32 *) (a0 + 8)    = a2[1];
     *(u32 *) (a0 + 0xc)  = a2[2];
@@ -30,5 +30,5 @@ s32 func_0208345c(ds_ptr a0_va, s32 a1, ds_ptr a2_va, ds_ptr a3_va) {
         *p++ = 0x00;
     } while (p < a0 + 0x26);
 
-    return (s32) a0;
+    return (s32) a0_va;
 }

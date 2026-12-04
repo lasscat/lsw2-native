@@ -15,12 +15,18 @@ typedef struct SearchResult {
     s32 distance;} SearchResult;
 
 s32 func_0202db94(ds_ptr pos, ds_ptr offset) {
-    struct SearchResult result;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr result_va = ds_stack_alloc((u32)sizeof(SearchResult));
+    SearchResult *result = DS_PTR(SearchResult, result_va);
 
-    pos->y += 0x2000;
-    offset->y += 0x2000;
+    DS_FIELD_W(s32, pos,    0x4, (s32)((u32)DS_FIELD_R(s32, pos,    0x4) + 0x2000u));
+    DS_FIELD_W(s32, offset, 0x4, (s32)((u32)DS_FIELD_R(s32, offset, 0x4) + 0x2000u));
 
-    func_0204f9bc(&result, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x384), pos, offset, 0);
+    func_0204f9bc(result_va,
+                  DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x384),
+                  pos, offset, 0);
 
-    return result.distance >= 0x2000;
+    s32 ret = (result->distance >= 0x2000);
+    ds_stack_restore(mark);
+    return ret;
 }

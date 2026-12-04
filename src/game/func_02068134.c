@@ -4,5 +4,5 @@
 
 void func_02068134(ds_ptr arg0) {
     DS_FIELD_W(s8, arg0, 1, 1);
-    func_02068154();
+    func_02068154(arg0);
 }

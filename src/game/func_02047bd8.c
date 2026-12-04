@@ -51,9 +51,10 @@ void func_02047bd8(ds_ptr self_va) {
     p.b.v = 0x2000;
     p.a   = p.b;
     ang.v = (((s64) p.a.v * 0xe38 + 0x800) >> 12);
-    func_02018210(self->ent, self->ent->turn, ang, p.a.v);
-    if (self->ent->flags.flag_b == 1) {
-        self->ent->mask &= ~0x80;
+    func_02018210(self->ent, DS_FIELD_R(u16, self->ent, 0x6b4), ang.v, p.a.v);
+    if (((DS_FIELD_R(u16, self->ent, 0x14e) >> 1) & 1u) == 1u) {
+        DS_FIELD_W(u16, self->ent, 0x1a8,
+                   DS_FIELD_R(u16, self->ent, 0x1a8) & (u16)~0x80);
         self->flag |= 1;
     }
 }

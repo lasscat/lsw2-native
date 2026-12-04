@@ -52,7 +52,7 @@ void func_020274e8(ds_ptr out_va, ds_ptr ent_va, ds_ptr pos_va) {
     Loc l;
     u16 yaw;
 
-    func_0202732c(out);
+    func_0202732c(out_va);
     vec_set((s32 *) &d, pos->x.v - ent->pos.x.v, pos->y.v - ent->pos.y.v, pos->z.v - ent->pos.z.v);
     qz     = d.z;
     qx     = d.x;

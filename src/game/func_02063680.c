@@ -14,7 +14,7 @@ void func_02063680(void) {
     for (j = 0; j < 2; j++) {
         s8 *q;
         i = 0;
-        q = p;
+        q = DS_PTR(s8, p);
         do {
             *q = 3;
             q += 10;

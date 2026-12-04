@@ -64,7 +64,7 @@ void func_020bf66c(ds_ptr params_va, ds_ptr target_va) {
     Vec3 d;
     s32 rx, ry, rz;
 
-    vec_add(&target->parent->pos, &params->offset, &c);
+    vec_add(&DS_PTR(Target, target->parent)->pos, &params->offset, &c);
     vec_sub(&target->pos, &c, &d);
 
     rx  = params->rangeX;

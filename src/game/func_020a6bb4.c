@@ -12,8 +12,8 @@ void func_020a6bb4(ds_ptr self, ds_ptr list, ds_ptr o1_va, ds_ptr o2_va, ds_ptr 
     Vec3 *o1 = (o1_va != 0u) ? DS_PTR(Vec3, o1_va) : NULL;
     Vec3 *o2 = (o2_va != 0u) ? DS_PTR(Vec3, o2_va) : NULL;
     Vec3 *o3 = (o3_va != 0u) ? DS_PTR(Vec3, o3_va) : NULL;
-    Pt16 *p1;
-    Pt16 *p2;
+    ds_ptr p1;
+    ds_ptr p2;
     Vec3 t;
     Vec3 u;
     Vec3 w;
@@ -26,9 +26,9 @@ void func_020a6bb4(ds_ptr self, ds_ptr list, ds_ptr o1_va, ds_ptr o2_va, ds_ptr 
     p1 = func_02067b48(list, idx1);
     p2 = func_02067b48(list, idx2);
 
-    c   = p1->z << 12;
-    b   = p1->y << 12;
-    a   = p1->x << 12;
+    c   = DS_PTR(Pt16, p1)->z << 12;
+    b   = DS_PTR(Pt16, p1)->y << 12;
+    a   = DS_PTR(Pt16, p1)->x << 12;
     t.x = a;
     t.y = b;
     t.z = c;
@@ -39,9 +39,9 @@ void func_020a6bb4(ds_ptr self, ds_ptr list, ds_ptr o1_va, ds_ptr o2_va, ds_ptr 
         o1->z = pt->z;
     }
 
-    u2  = p2->z << 12;
-    u1  = p2->y << 12;
-    u0  = p2->x << 12;
+    u2  = DS_PTR(Pt16, p2)->z << 12;
+    u1  = DS_PTR(Pt16, p2)->y << 12;
+    u0  = DS_PTR(Pt16, p2)->x << 12;
     u.x = u0;
     u.y = u1;
     u.z = u2;

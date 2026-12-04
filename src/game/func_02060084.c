@@ -36,7 +36,8 @@ void func_02060084(ds_ptr o_va, s32 a1, s32 a2, s32 a3, ds_ptr ap) {
     o->counts[a1]++;
     o->rows[a1].v[j] = a2 | (a3 << 16);
     while (a3--) {
-        v = *(u32 *) ((ap += 4) - 4);
+        v = DS_FIELD_R(u32, ap, 0);
+        ap += 4;
         i = cur[53];
         cur[53]++;
         o->rows[a1].v[i] = v;

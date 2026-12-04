@@ -9,5 +9,5 @@ typedef struct {
     s32 words[5];} TableEntry;
 void func_0202cbf4(ds_ptr destination_va, ds_ptr object) {
     s32 *destination = (destination_va != 0u) ? DS_PTR(s32, destination_va) : NULL;
-    *destination = DS_ADDR(data_020fdc60)[DS_FIELD_R(u8, object, 8)].words[1];
+    *destination = DS_PTR(TableEntry, DS_ADDR(data_020fdc60))[DS_FIELD_R(u8, object, 8)].words[1];
 }

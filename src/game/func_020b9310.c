@@ -15,7 +15,7 @@ s32 func_020b9310(s32 arg0) {
     do {
         if (arg0 == DS_FIELD_R(s32, var_r6, 0x3C)) {
             temp_r4 = func_020bb36c(var_r5);
-            if (func_020bb918() != 0) {
+            if (func_020bb918(temp_r4) != 0) {
                 return temp_r4;
             }
         }

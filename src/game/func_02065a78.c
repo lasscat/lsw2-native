@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 s32 func_02065a78(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, ds_ptr arg5_va, s32 arg6) {
-    u8 *arg5 = (arg5_va != 0u) ? DS_PTR(u8, arg5_va) : NULL;
+    ds_ptr arg5 = arg5_va;
     s32 sp10;
     s32 var_r1;
     s32 var_r8;
@@ -11,11 +11,11 @@ s32 func_02065a78(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, ds_ptr ar
     var_r1 = arg1;
     sp10   = 0x7FFFFFFF;
     var_r8 = arg3;
-    if (*arg5 != 0) {
+    if (DS_FIELD_R(u8, arg5, 0) != 0) {
         do {
-            var_r1 = func_02065af8(arg0, var_r1, arg2, var_r8, arg4, &arg5, arg6, &sp10);
+            var_r1 = func_02065af8(arg0, var_r1, arg2, var_r8, arg4, ds_host_to_va(&arg5), arg6, ds_host_to_va(&sp10));
             var_r8 += DS_FIELD_R(s32, arg0, 0x18);
-        } while (*arg5 != 0);
+        } while (DS_FIELD_R(u8, arg5, 0) != 0);
     }
     return var_r1;
 }

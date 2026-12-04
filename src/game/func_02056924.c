@@ -3,10 +3,10 @@
 #include "game_protos.h"
 
 void func_02056924(s32 arg0, ds_ptr arg1) {
-    void *temp_r0;
+    s32 temp_r0;
 
     temp_r0 = func_02067080(arg0, DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1));
-    if (temp_r0 == NULL) {
+    if (temp_r0 == 0) {
         return;
     }
     if (DS_FIELD_R(u8, arg1, 2) != DS_FIELD_R(u16, temp_r0, 0x182)) {

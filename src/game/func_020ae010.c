@@ -9,7 +9,7 @@ s32 func_020ae010(void) {
     DS_FIELD_W(s32, DS_ADDR(data_0210b320), 0x30, 0);
     temp_r0                                = WM_Reset(DS_ADDR(func_020ae094));
     if (temp_r0 != 2) {
-        func_020af0b4();
+        func_020af0b4(temp_r0);
         func_020ad528(DS_ADDR(data_021000e8));
         func_020ad8b4(temp_r0);
         return 0;

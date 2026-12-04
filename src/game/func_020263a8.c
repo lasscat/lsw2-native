@@ -20,6 +20,6 @@ u8 func_020263a8(ds_ptr arg0) {
         case 7:
             return DS_FIELD_R(u8, arg0, 0x1BC);
         default:
-            return func_02016c30();
+            return func_02016c30(arg0);
     }
 }

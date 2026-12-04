@@ -10,7 +10,7 @@ void func_02065188(ds_ptr arg0, s32 arg1, s32 arg2) {
         NNS_G3dTexLoad(arg1, 1);
         NNS_G3dPlttLoad(arg1, 1);
     } else {
-        func_020652f4();
+        func_020652f4(arg0, arg1);
     }
     DS_FIELD_W(u8, arg0, 0xC, (u8) (DS_FIELD_R(u8, arg0, 0xC) | 2));
 }

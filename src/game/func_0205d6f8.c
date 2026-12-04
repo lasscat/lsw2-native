@@ -11,9 +11,8 @@
  * See batch.json and tools/check_wip.py for byte-comparison results.
  */
 ds_ptr func_0205d6f8(ds_ptr arg0_va, s32 arg1) {
-    s32 *arg0 = (arg0_va != 0u) ? DS_PTR(s32, arg0_va) : NULL;
-    func_0205d378(arg0, (s32 **) ((s8 *) arg0 + 0x14));
-    *arg0 = DS_ADDR(data_020fe5dc);
-    func_0205df00((s32 **) ((s8 *) arg0 + 0x14), arg1);
-    return arg0;
+    func_0205d378(arg0_va, (s32)((u32)arg0_va + 0x14u));
+    DS_FIELD_W(ds_ptr, arg0_va, 0, DS_ADDR(data_020fe5dc));
+    func_0205df00((ds_ptr)((u32)arg0_va + 0x14u), arg1);
+    return arg0_va;
 }

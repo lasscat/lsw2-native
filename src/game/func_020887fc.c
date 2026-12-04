@@ -140,6 +140,6 @@ ds_ptr func_020887fc(ds_ptr p_va) {
         qd++;
     } while (qd < p->h + 8);
 
-    func_0208896c(p);
-    return p;
+    func_0208896c(p_va);
+    return p_va;
 }

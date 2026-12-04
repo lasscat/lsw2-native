@@ -4,20 +4,24 @@
 
 u32 func_020645bc(ds_ptr arg0_va) {
     u8 *arg0 = (arg0_va != 0u) ? DS_PTR(u8, arg0_va) : NULL;
-    s16 sp[4];
+    ds_ptr sp_mark;
+    ds_ptr sp;
     u32 temp_r0;
 
     temp_r0 = (u32) (*arg0 << 0x1F) >> 0x1F;
     if (temp_r0 != 0) {
         return temp_r0;
     }
+    sp_mark = ds_stack_mark();
+    sp = ds_stack_alloc(8u);
     if (TP_GetUserInfo(sp) == 0) {
-        sp[0] = 0x3B6;
-        sp[1] = 0x331;
-        sp[2] = 0xE35;
-        sp[3] = 0x12E6;
+        DS_FIELD_W(u16, sp, 0x0, 0x3B6);
+        DS_FIELD_W(u16, sp, 0x2, 0x331);
+        DS_FIELD_W(u16, sp, 0x4, 0xE35);
+        DS_FIELD_W(u16, sp, 0x6, 0x12E6);
     }
     func_020d33bc(sp);
     *arg0 = (*arg0 & ~1) | 1;
-    return func_0206463c(arg0);
+    ds_stack_restore(sp_mark);
+    return func_0206463c(arg0_va);
 }

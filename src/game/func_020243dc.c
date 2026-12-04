@@ -7,7 +7,7 @@
  */
 
 ds_ptr func_020243dc(ds_ptr arg0, u32 arg1, ds_ptr arg2, ds_ptr arg3) {
-    func_02011384(arg0, arg1);
+    func_02011384(arg0, arg1, arg2, arg3);
     DS_FIELD_W(ds_ptr, arg0, 0, DS_ADDR(data_020fd9b0));
     func_020e46bc(arg0 + 0x220, 2, 8, DS_ADDR(func_02024540), DS_ADDR(func_02024550));
     DS_FIELD_R(s32, arg0, 0x8) &= ~0x1000000;

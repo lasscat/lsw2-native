@@ -8,7 +8,7 @@
  * sub-blocks within larger objects, at +0x28 and +0x10.
  */
 ds_ptr func_02029520(ds_ptr state) {
-    func_02027068();
+    func_02027068(state);
     DS_FIELD_W(s32, state, 0x58, 0);
     DS_FIELD_W(s32, state, 0x5C, 0);
     DS_FIELD_W(s32, state, 0x60, 0);

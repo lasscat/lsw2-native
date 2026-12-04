@@ -3,8 +3,10 @@
 #include "game_protos.h"
 
 void func_0209c4b4(s32 arg0) {
-    s32 sp0;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr sp0 = ds_stack_alloc((u32)sizeof(s32));
 
-    sp0 = 1;
-    func_0209bef4(arg0, &sp0);
+    DS_FIELD_W(s32, sp0, 0, 1);
+    func_0209bef4(arg0, sp0);
+    ds_stack_restore(mark);
 }

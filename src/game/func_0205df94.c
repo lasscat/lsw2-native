@@ -4,13 +4,14 @@
 
 void func_0205df94(ds_ptr arg0) {
     s32 i = 0;
-    u32 z = 0;
     if ((s32) DS_FIELD_R(u8, arg0, 0x22) > 0) {
         do {
-            if (((s32 *) arg0)[i + 1] != 0) {
-                func_0205e860(((s32 *) arg0)[i + 1]);
+            u32 off = (u32)(i + 1) * 4u;
+            s32 v = DS_FIELD_R(s32, arg0, off);
+            if (v != 0) {
+                func_0205e860(v);
             }
-            ((s32 *) arg0)[i + 1] = z;
+            DS_FIELD_W(s32, arg0, off, 0);
             i += 1;
         } while (i < (s32) DS_FIELD_R(u8, arg0, 0x22));
     }

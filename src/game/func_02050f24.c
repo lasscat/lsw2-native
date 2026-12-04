@@ -31,26 +31,32 @@ typedef struct {
 
 void func_02050f24(ds_ptr s_va) {
     InColor *s = (s_va != 0u) ? DS_PTR(InColor, s_va) : NULL;
-    Vec3 pos;
-    Vec3 col;
-    UnkVal u;
-    UnkVal v;
+    ds_ptr sp_mark;
+    ds_ptr frame;
     u16 g;
 
-    pos.x = 0;
-    pos.y = 0;
-    pos.z = 0;
-    pos.x = s->x << 12;
-    pos.y = s->y << 12;
-    pos.z = s->z << 12;
+    sp_mark = ds_stack_mark();
+    frame = ds_stack_alloc(0x20u);
 
-    g     = s->c;
-    col.x = (g & 0x1f) << 12;
-    col.y = ((g >> 5) & 0x1f) << 12;
-    col.z = ((g >> 10) & 0x1f) << 12;
+    /* Position vector at frame+0x14: three 4.12 fixed-point words. */
+    DS_FIELD_W(s32, frame, 0x14, 0);
+    DS_FIELD_W(s32, frame, 0x18, 0);
+    DS_FIELD_W(s32, frame, 0x1c, 0);
+    DS_FIELD_W(s32, frame, 0x14, (s32)((u32)s->x << 12));
+    DS_FIELD_W(s32, frame, 0x18, (s32)((u32)s->y << 12));
+    DS_FIELD_W(s32, frame, 0x1c, (s32)((u32)s->z << 12));
 
-    v.v = s->b << 12;
-    u.v = s->a << 12;
+    /* Colour vector at frame+0x8: three 5-bit channels scaled to 4.12. */
+    g = s->c;
+    DS_FIELD_W(s32, frame, 0x8,  (s32)((u32)(g & 0x1fu) << 12));
+    DS_FIELD_W(s32, frame, 0xc,  (s32)((u32)((g >> 5) & 0x1fu) << 12));
+    DS_FIELD_W(s32, frame, 0x10, (s32)((u32)((g >> 10) & 0x1fu) << 12));
 
-    func_02060fa4(&pos, &col, u, v);
+    /* Two extra scalars at frame+0x0 and frame+0x4 (ARM str order). */
+    DS_FIELD_W(s32, frame, 0x0, (s32)((u32)s->b << 12));
+    DS_FIELD_W(s32, frame, 0x4, (s32)((u32)s->a << 12));
+
+    func_02060fa4((s32)(frame + 0x14u), (s32)(frame + 0x8u),
+                  (s32)((u32)s->a << 12), (s32)((u32)s->b << 12));
+    ds_stack_restore(sp_mark);
 }

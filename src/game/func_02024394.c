@@ -6,12 +6,12 @@
  * Names and types are inferred from the binary.
  */
 void func_02024394(ds_ptr arg0, ds_ptr arg1) {
-    void *temp_r2;
+    ds_ptr temp_r2;
 
-    temp_r2 = *arg1;
+    temp_r2 = DS_FIELD_R(ds_ptr, arg1, 0x0);
     switch (DS_FIELD_R(u16, temp_r2, 0xC)) {
         case 1:
-            if (!(DS_FIELD_R(s32, temp_r2, 0x1B8) & 0x02000000)) {
+            if (!(DS_FIELD_R(u32, temp_r2, 0x1B8) & 0x02000000)) {
                 return;
             }
             DS_FIELD_W(ds_ptr, arg0, 0x218, temp_r2);

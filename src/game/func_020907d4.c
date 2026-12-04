@@ -28,13 +28,13 @@ void func_020907d4(ds_ptr self_va, s32 idx) {
     Entry *e = &self->entry[idx];
     if (++e->count == 0) {
         if (e->flag6 != 0) {
-            func_0206763c(&self->holder->ctl->val, e->flag6);
+            func_0206763c(DS_FIELD_R(ds_ptr, self->holder, 0x4) + 0x28u, e->flag6);
         }
         if (e->flag7 != 0) {
-            func_020675d8(&self->holder->ctl->val, e->flag7);
+            func_020675d8(DS_FIELD_R(ds_ptr, self->holder, 0x4) + 0x28u, e->flag7);
         }
     }
     if (e->flag5 != 0) {
-        func_020675d8(&self->holder->ctl->val, e->flag5);
+        func_020675d8(DS_FIELD_R(ds_ptr, self->holder, 0x4) + 0x28u, e->flag5);
     }
 }

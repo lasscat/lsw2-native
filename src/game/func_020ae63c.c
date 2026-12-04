@@ -28,9 +28,10 @@ s32 func_020ae63c(void) {
     }
     DS_FIELD_W(s16, DS_ADDR(data_0210b320), 0x66, WM_GetDispersionScanPeriod());
     DS_FIELD_W(ds_ptr, DS_ADDR(data_0210b320), 0x60, DS_ADDR(data_0210b460));
-    if (WM_StartScan(DS_ADDR(func_020ae704), DS_ADDR(data_0210b380)) == 2) {
+    temp_r0 = WM_StartScan(DS_ADDR(func_020ae704), DS_ADDR(data_0210b380));
+    if (temp_r0 == 2) {
         return 1;
     }
-    func_020ad8b4();
+    func_020ad8b4(temp_r0);
     return 0;
 }

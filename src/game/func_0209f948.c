@@ -8,28 +8,33 @@ typedef struct {
     u8 pad1[0x28];
     ds_ptr fa0;
     u8 pad2[0x0d];
-    u8 fb1;} Obj;
+    u8 fb1;
+} Obj;
 
 void func_0209f948(ds_ptr o_va, s32 val, ...) {
-    Obj *o = (o_va != 0u) ? DS_PTR(Obj, o_va) : NULL;
+    ds_ptr f74;
+    ds_ptr fa0;
     s32 t;
     u16 v;
     u32 lim;
 
-    *o->f74 = *(s32 *) &val;
-    if (o->fa0 == 0) {
+    f74 = DS_FIELD_R(ds_ptr, o_va, 0x74);
+    DS_FIELD_W(s32, f74, 0x0, val);
+    fa0 = DS_FIELD_R(ds_ptr, o_va, 0xa0);
+    if (fa0 == 0) {
         return;
     }
-    o->fb1 = 0;
-    t      = *o->f74;
-    v      = *(u16 *) ((u8 *) o->fa0 + (s16) o->fb1 * 6);
-    lim    = (u32) (t >> 12);
+    DS_FIELD_W(u8, o_va, 0xb1, 0);
+    t   = DS_FIELD_R(s32, f74, 0x0);
+    v   = DS_FIELD_R(u16, fa0, 0x0);
+    lim = (u32) (t >> 12);
     if (v >= lim) {
         return;
     }
     for (;;) {
-        o->fb1++;
-        v = *(u16 *) ((u8 *) o->fa0 + o->fb1 * 6);
+        u8 idx = (u8) (DS_FIELD_R(u8, o_va, 0xb1) + 1);
+        DS_FIELD_W(u8, o_va, 0xb1, idx);
+        v = DS_FIELD_R(u16, fa0, (u32) (idx * 6));
         if (lim <= v) {
             break;
         }

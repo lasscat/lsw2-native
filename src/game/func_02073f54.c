@@ -21,11 +21,11 @@ void func_02073f54(ds_ptr arg0) {
                 DS_FIELD_W(u8, arg0, 0xA9, 2U);
                 break;
             case 2:
-                func_0207411c();
+                func_0207411c(arg0);
                 break;
             case 3:
                 if (DS_FIELD_R(s32, DS_ADDR(data_02102900), 0x68) == 0) {
-                    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != NULL) {
+                    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != 0) {
                         var_r0 = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4), 4);
                     } else {
                         var_r0 = 0;

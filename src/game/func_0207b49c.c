@@ -22,7 +22,7 @@ typedef struct {
     s32 f40;} Unk_0207b49c;
 
 void func_0207b49c(ds_ptr p_va, s32 a) {
-    Unk_0207b49c *p = (p_va != 0u) ? DS_PTR(Unk_0207b49c, p_va) : NULL;
+    Unk_0207b49c *p = DS_PTR(Unk_0207b49c, p_va);
     s32 v;
     v = p->f34;
     if (v != 0) {
@@ -38,14 +38,14 @@ void func_0207b49c(ds_ptr p_va, s32 a) {
         if (p->f30 > 0) {
             p->f30 = p->f30 - 1;
             p->f34 = -42;
-            func_0207b420(p, p->f30);
+            func_0207b420(p_va, p->f30);
         }
     } else if (a == 1) {
         if (p->f30 + 4 < p->f40) {
             p->f30 = p->f30 + 1;
             p->f34 = 42;
-            func_0207b420(p, p->f30 + 3);
+            func_0207b420(p_va, p->f30 + 3);
         }
     }
-    DS_ADDR(data_02104d90)[0x50] = p->f30;
+    DS_FIELD_W(u8, DS_ADDR(data_02104d90), 0x50, (u8)p->f30);
 }

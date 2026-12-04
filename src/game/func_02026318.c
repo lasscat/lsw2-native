@@ -12,5 +12,5 @@ void func_02026318(ds_ptr arg0) {
         DS_FIELD_R(s32, arg0, 8) &= ~1;
         DS_FIELD_W(s8, arg0, 0x217, 0);
     }
-    func_020261fc();
+    func_020261fc(arg0);
 }

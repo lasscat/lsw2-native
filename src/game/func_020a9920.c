@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_020a9920(ds_ptr arg0) {
-    func_020a99a8();
+    func_020a99a8(arg0);
     if ((arg0 + 0x29C) != DS_ADDR(data_020ff9b4)) {
         DS_FIELD_W(s32, arg0, 0x29C, (s32) DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0));
         DS_FIELD_W(s32, arg0, 0x2A0, (s32) DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 4));

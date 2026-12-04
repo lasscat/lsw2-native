@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 u8 func_02094078(s32 arg0) {
-    return *((u8 *) (DS_ADDR(data_020f69cb) + (arg0 * 8)));
+    return DS_FIELD_R(u8, DS_ADDR(data_020f69cb), (u32)arg0 * 8u);
 }

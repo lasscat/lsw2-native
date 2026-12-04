@@ -10,9 +10,7 @@
  * (out of range) and the diagonal a1 == a2 are rejected.
  */
 void func_02095ee8(s32 a0, s32 a1, s32 a2) {
-    u8 *p = (u8 *) a1;
-    u8 *q;
-    s32 idx;
+    u32 idx;
 
     if (a1 == a2) {
         return;
@@ -20,8 +18,7 @@ void func_02095ee8(s32 a0, s32 a1, s32 a2) {
     if (a1 == 0xA || a2 == 0xA) {
         return;
     }
-    idx    = a0 + a2 * 10;
-    p[idx] = 100;
-    q      = (u8 *) (idx + a1);
-    q[100] = 100;
+    idx = (u32)a0 + (u32)a2 * 10u;
+    DS_PTR(u8, (u32)a1)[idx] = 100;
+    DS_PTR(u8, (u32)a1 + idx)[100] = 100;
 }

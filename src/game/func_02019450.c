@@ -7,7 +7,7 @@
  */
 
 void func_02019450(ds_ptr arg0, ds_ptr arg1) {
-    void *temp_r1;
+    ds_ptr temp_r1;
 
     if (DS_FIELD_R(u8, arg0, 0x1C1) != 0) {
         return;
@@ -15,8 +15,8 @@ void func_02019450(ds_ptr arg0, ds_ptr arg1) {
     if ((DS_FIELD_R(s32, arg0, 8) & 2) == 2) {
         return;
     }
-    temp_r1 = *arg1;
-    if (temp_r1 == NULL) {
+    temp_r1 = DS_FIELD_R(ds_ptr, arg1, 0);
+    if (temp_r1 == 0) {
         return;
     }
     if (DS_FIELD_R(u8, arg0, 0x1C2) != 0) {

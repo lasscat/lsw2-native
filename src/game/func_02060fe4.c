@@ -34,9 +34,9 @@ ds_ptr func_02060fe4(ds_ptr self_va) {
     Trip m;
     Trip l;
     V3 tmp;
-    func_0205d6f8(self, 10);
-    func_0205d6f8((u8 *) self + 0x38, 10);
-    func_0205569c((u8 *) self + 0x70);
+    func_0205d6f8(self_va, 10);
+    func_0205d6f8((u32)self_va + 0x38u, 10);
+    func_0205569c((u32)self_va + 0x70u);
     self->f494   = 0;
     self->f4a0   = 0;
     self->f4a4   = 0;
@@ -68,5 +68,5 @@ ds_ptr func_02060fe4(ds_ptr self_va) {
     }
     self->f4bc = 0;
     self->f4c0 = 16;
-    return self;
+    return self_va;
 }

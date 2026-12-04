@@ -7,7 +7,6 @@
  */
 
 void func_0208580c(s32 arg0) {
-    s32 temp_r6;
     s32 var_r0;
     s32 var_r0_2;
     s32 var_r0_3;
@@ -26,22 +25,22 @@ void func_0208580c(s32 arg0) {
     }
     var_r0 = func_0205e80c(0xB4, 3, 4);
     if (var_r0 != 0) {
-        var_r0 = func_0209b61c();
+        var_r0 = func_0209b61c(var_r0);
     }
     DS_FIELD_W(s32, arg0, 0x2AD0, var_r0);
     var_r0_2                       = func_0205e80c(0x14, 3, 4);
     if (var_r0_2 != 0) {
-        var_r0_2 = func_0206ac84();
+        var_r0_2 = func_0206ac84(var_r0_2);
     }
     DS_FIELD_W(s32, arg0, 0x2AD4, var_r0_2);
     var_r0_3                       = func_0205e80c(0x14, 3, 4);
     if (var_r0_3 != 0) {
-        var_r0_3 = func_020b0c74();
+        var_r0_3 = func_020b0c74(var_r0_3);
     }
     DS_FIELD_W(s32, arg0, 0x2BB8, var_r0_3);
     var_r0_4                       = func_0205e80c(0x40, 3, 4);
     if (var_r0_4 != 0) {
-        var_r0_4 = func_0207f488();
+        var_r0_4 = func_0207f488(var_r0_4);
     }
     DS_FIELD_W(s32, arg0, 0x2AD8, var_r0_4);
     DS_FIELD_W(s8, arg0, 0x2BB4, 0);

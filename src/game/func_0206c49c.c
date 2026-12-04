@@ -45,7 +45,7 @@ void func_0206c49c(ds_ptr arg0_va, ds_ptr arg1, s32 arg2) {
         }
         r6 = base + ((i == arg2) ? 1 : 0) * 9 + 0x13;
         for (k = arg0->f74; k < arg0->f74 + 3; k++) {
-            dst = arg1 + k * 32 + r5;
+            dst = DS_PTR(u16, arg1 + (((u32)k << 6) + ((u32)r5 << 1)));
             for (j = 0; j < 3; j++) {
                 *dst++ = (u16) ((arg0->f88a + r6) | ((arg0->f888 + 1) << 12));
                 r6++;

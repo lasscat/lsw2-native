@@ -14,7 +14,7 @@ typedef s32 (*HandlerFn)(s32);
 ds_ptr func_0209f404(ds_ptr arg0) {
     func_020acae8(arg0);
     DS_FIELD_W(s32, arg0, 0x0, DS_ADDR(data_020ffbb8));
-    func_020e46bc((void *) (arg0 + 0x74), 5, 8, func_0209f180, func_0209f19c);
+    func_020e46bc(arg0 + 0x74, 5, 8, DS_ADDR(func_0209f180), DS_ADDR(func_0209f19c));
     DS_FIELD_W(s32, arg0, 0x9C, 0);
     DS_FIELD_W(s32, arg0, 0xA0, 0);
     DS_FIELD_W(s32, arg0, 0xA4, 0x1000);

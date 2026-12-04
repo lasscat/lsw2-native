@@ -26,7 +26,7 @@ void func_02097bfc(u32 a, u32 b, u32 c, u32 d) {
         s.b0 = d;
         s.b2 = func_0208c7b0(DS_ADDR(data_02104dc4));
         s.b1 = func_0208c72c(DS_ADDR(data_02104dc4), func_02093fd0(func_020917b4(DS_ADDR(data_0210930c))));
-        func_020b04f0(DS_ADDR(data_0210794c)[0], 0x37, &s, 0xff);
+        func_020b04f0(DS_ADDR(data_0210794c), 0x37, ds_host_to_va(&s), 0xff);
     } else {
         func_02097cb8(func_020917b4(DS_ADDR(data_0210930c)), a, b, c, d);
     }

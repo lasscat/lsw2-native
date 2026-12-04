@@ -6,7 +6,7 @@ void func_02095f28(s32 arg0) {
     s32 i;
     DS_FIELD_W(s32, arg0, 0, func_0205e818(14, 3, 4));
     for (i = 0; i < 14; i++) {
-        *(u8 *) (DS_FIELD_R(s32, arg0, 0) + i) = 0xFF;
+        DS_FIELD_W(u8, DS_FIELD_R(ds_ptr, arg0, 0), i, 0xFF);
     }
     DS_FIELD_W(s32, arg0, 0x304, 0);
 }

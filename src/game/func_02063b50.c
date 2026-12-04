@@ -7,18 +7,14 @@
  */
 
 ds_ptr func_02063b50(ds_ptr arg0) {
-    s32 *p;
-    s8 *q;
     s32 i;
 
     func_0205d6f8(arg0, 0xA);
-    p       = (s32 *) arg0;
-    q       = arg0;
-    q[0x60] = 0;
+    DS_FIELD_W(u8, arg0, 0x60, 0);
     for (i = 0; i < 4; i++) {
-        p[i + 0xE]  = 0;
-        q[i + 0x48] = 0;
-        q[i + 0x4C] = 0;
+        DS_FIELD_W(u32, arg0, ((u32)i << 2) + 0x38, 0);
+        DS_FIELD_W(u8, arg0, ((u32)i) + 0x48, 0);
+        DS_FIELD_W(u8, arg0, ((u32)i) + 0x4C, 0);
     }
     return arg0;
 }

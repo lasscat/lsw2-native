@@ -19,13 +19,13 @@ void func_02084a70(ds_ptr arg0) {
         temp_r3                                   = temp_r5 / 2;
         hi                                        = (u16) (temp_r3 + 0x80);
         lo                                        = (u16) (0x80 - temp_r3);
-        *((s16 *) (arg0 + 0xD38) + var_r0) = (s16) ((lo << 8) | hi);
+        *(DS_PTR(s16, arg0 + 0xD38) + var_r0) = (s16) ((lo << 8) | hi);
         var_r0 += 1;
         var_r1 += 0x100;
     } while (var_r0 < 0x60);
     var_r3 = 0x60;
     do {
-        *((u16 *) (arg0 + 0xD38) + var_r3) = (u16) DS_FIELD_R(u16, arg0, 0xDF6);
+        *(DS_PTR(u16, arg0 + 0xD38) + var_r3) = (u16) DS_FIELD_R(u16, arg0, 0xDF6);
         var_r3 += 1;
     } while (var_r3 < 0xC0);
     DC_FlushRange(arg0 + 0xD38, 0x180);

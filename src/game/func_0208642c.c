@@ -4,7 +4,7 @@
 
 void func_0208642c(s32 arg0) {
     u8 var_r2;
-    void *temp_r1;
+    ds_ptr temp_r1;
 
     var_r2 = 0;
     do {

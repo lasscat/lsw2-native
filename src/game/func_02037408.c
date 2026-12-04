@@ -11,8 +11,9 @@ void func_02037408(ds_ptr arg0) {
     v.y = 0;
     v.z = 0;
     {
-        s32 *src  = (s32 *) &v;
-        s32 *dest = (s32 *) ((u8 *) (void *) DS_FIELD_R(s32, arg0, 4) + 0x60);
+        s32 *src = (s32 *) &v;
+        ds_ptr dest_va = (ds_ptr)((u32)DS_FIELD_R(ds_ptr, arg0, 4) + 0x60u);
+        s32 *dest = DS_PTR(s32, dest_va);
         if (dest != src) {
             dest[0] = src[0];
             dest[1] = src[1];

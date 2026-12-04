@@ -3,8 +3,8 @@
 #include "game_protos.h"
 
 void func_0205073c(ds_ptr arg0, ds_ptr arg1) {
-    s32 *p = arg0;
-    s32 *q = arg1;
+    s32 *p = DS_PTR(s32, arg0);
+    s32 *q = DS_PTR(s32, arg1);
     s32 t;
 
     q[0] = (p[1] - p[0xA]) - p[0xC];

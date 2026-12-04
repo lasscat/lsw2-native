@@ -13,7 +13,7 @@
  * are not established here.
  */
 ds_ptr func_02017908(ds_ptr self, s32 arg1, s32 arg2, s32 initialConfig) {
-    func_02001778();
+    func_02001778(self, arg1, arg2);
     DS_FIELD_W(ds_ptr, self, 0, DS_ADDR(data_020fd020));
     func_020081f0(self + 0x10);
     func_0205c990(self + 0x2C);

@@ -6,16 +6,13 @@
  * Names and types are inferred from the binary.
  */
 void func_0208bfec(ds_ptr arg0) {
-    s32 *base;
-    void *t;
     s32 i;
 
-    base = (s32 *) arg0;
     for (i = 0; i < 4; i++) {
-        t = (void *) base[i + 0x15];
+        u32 t = DS_FIELD_R(u32, arg0, (u32)(i + 0x15) * 4u);
         if (t != 0) {
-            *(s32 *) ((s8 *) t + 8) = *(s32 *) ((s8 *) t + 8) | 1;
+            DS_FIELD_W(u32, t, 0x8, DS_FIELD_R(u32, t, 0x8) | 1u);
         }
     }
-    *(s32 *) (arg0 + 0x78) = *(s32 *) (arg0 + 0x78) & ~4;
+    DS_FIELD_W(u32, arg0, 0x78, DS_FIELD_R(u32, arg0, 0x78) & ~4u);
 }

@@ -34,7 +34,7 @@ void func_0200bf38(ds_ptr self_va, ds_ptr other_va) {
         }
         self->fD1 = 1;
     }
-    dst = (Vec3 *) ((u8 *) self->f1C8 + 4);
+    dst = DS_PTR(Vec3, (ds_ptr)((u32)self->f1C8 + 4u));
     if (dst != other) {
         dst->v0 = other->v0;
         dst->v4 = other->v4;

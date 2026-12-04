@@ -18,7 +18,7 @@ typedef struct Unk020bae80 {
     s32 coef;} Unk020bae80;
 
 void func_020bae80(ds_ptr a0, s32 sample) {
-    Unk020bae80 *p = (Unk020bae80 *) a0;
+    Unk020bae80 *p = DS_PTR(Unk020bae80, a0);
     s32 coef       = p->coef;
     s32 s          = sample;
     s64 t          = 0;

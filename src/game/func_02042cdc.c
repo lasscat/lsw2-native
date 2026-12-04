@@ -19,9 +19,9 @@ typedef struct {
     s32 z;} ZVec;
 
 void func_02042cdc(ds_ptr dst_va, ds_ptr src_va, s32 v, ...) {
-    Vec3 *dst = (dst_va != 0u) ? DS_PTR(Vec3, dst_va) : NULL;
-    Vec3 *src = (src_va != 0u) ? DS_PTR(Vec3, src_va) : NULL;
+    Vec3 *dst = DS_PTR(Vec3, dst_va);
+    Vec3 *src = DS_PTR(Vec3, src_va);
     dst->x = src->x;
     dst->y = src->y;
-    dst->z = v.z;
+    dst->z = v;
 }

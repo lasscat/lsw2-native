@@ -3,6 +3,6 @@
 #include "game_protos.h"
 
 s32 func_02064564(s32 arg0) {
-    func_0205d72c();
+    func_0205d72c(arg0);
     return arg0;
 }

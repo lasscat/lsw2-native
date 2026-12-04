@@ -8,7 +8,7 @@
 s32 func_02055660(ds_ptr object) {
     u32 row        = DS_FIELD_R(u32, object, 4);
     u32 column     = DS_FIELD_R(u32, object, 8);
-    const u8 *base = DS_FIELD_R(ds_ptr, object, 0);
+    ds_ptr base     = DS_FIELD_R(ds_ptr, object, 0);
     base += (row << 28) >> 22;
     base += (column << 28) >> 26;
     return DS_FIELD_R(s32, base, 0x24);

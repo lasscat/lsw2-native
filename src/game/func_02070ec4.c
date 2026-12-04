@@ -11,7 +11,7 @@ void func_02070ec4(ds_ptr arg0) {
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
     func_0206d6cc(arg0 + 0x30);
     func_0206d7fc(arg0 + 0x30, 1);
-    func_020534f4(arg0 + 0x28, 1, 0, *(HalfWord *) DS_ADDR(data_020edf30));
+    func_020534f4(arg0 + 0x28, 1, 0, DS_PTR(HalfWord, DS_ADDR(data_020edf30))->v);
     func_0205365c(arg0 + 0x28, 0);
     func_020867a4(DS_ADDR(data_02104d90));
     func_02065600(arg0 + 0x5c, 4);

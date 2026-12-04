@@ -21,17 +21,16 @@ typedef struct {
 
 void func_0208830c(ds_ptr s_va, ds_ptr p, s32 v) {
     Head *s = (s_va != 0u) ? DS_PTR(Head, s_va) : NULL;
-    Out out;
-    Pair pair;
-    Byte4 bytes;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr out_va = ds_stack_alloc((u32)sizeof(Out));
+    ds_ptr pair_va = ds_stack_alloc((u32)sizeof(Pair));
+    Pair *pair = DS_PTR(Pair, pair_va);
 
     s->f00    = p;
     s->f04    = (u16) v;
-    pair.f00  = 0;
-    pair.f02  = 0;
-    bytes.f00 = 0;
-    bytes.f01 = 0;
-    bytes.f02 = 0;
-    bytes.f03 = 0;
-    func_02054c80(&out, p, 0x593, 2, v, 0, 0, 0x100, &pair, bytes);
+    pair->f00 = 0;
+    pair->f02 = 0;
+
+    func_02054c80(out_va, p, 0x593, 2, v, 0, 0, 0x100, pair_va, 0);
+    ds_stack_restore(mark);
 }

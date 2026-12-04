@@ -7,12 +7,6 @@
  * State machine of a request object: state 0 arms the request, state 1
  * sends the request when the child is in the expected mode.
  */
-/* Twelve byte aggregate, passed by value. */
-typedef struct {
-    u32 a;
-    u32 b;
-    u32 c;} UnkTriple;
-
 void func_020463c4(ds_ptr arg0) {
     switch (DS_FIELD_R(u8, arg0, 0xD)) {
         case 0:
@@ -20,7 +14,7 @@ void func_020463c4(ds_ptr arg0) {
             break;
         case 1:
             if (DS_FIELD_R(u16, DS_FIELD_R(u32, arg0, 0x10) + 0x100, 0x82) == 0x47) {
-                UnkTriple temp_r1 = *(UnkTriple *) (DS_FIELD_R(u32, DS_FIELD_R(u32, arg0, 0x10), 0x34) + 4);
+                ds_vec3 temp_r1 = *DS_PTR(ds_vec3, DS_FIELD_R(u32, DS_FIELD_R(u32, arg0, 0x10), 0x34) + 4);
                 func_02006b74(DS_FIELD_R(u32, arg0, 4), temp_r1);
                 func_02018200(DS_FIELD_R(u32, arg0, 4), DS_FIELD_R(u32, arg0, 0x10), 0);
             }

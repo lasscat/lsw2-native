@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 void func_02058788(s32 arg0, ds_ptr arg1) {
-    func_0209075c(DS_FIELD_R(s32, DS_ADDR(data_0210930c), 0x68), *arg1);
+    func_0209075c(DS_FIELD_R(s32, DS_ADDR(data_0210930c), 0x68), DS_FIELD_R(s32, arg1, 0));
 }

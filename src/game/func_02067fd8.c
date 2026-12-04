@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_02067fd8(ds_ptr arg0) {
-    func_0206802c();
+    func_0206802c(arg0);
     if (DS_FIELD_R(s8, arg0, 0x38) == -1) {
         return;
     }

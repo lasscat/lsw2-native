@@ -12,7 +12,7 @@
  *   a2 == 0 and the flag is clear: clear the 7-bit field and store 80 in it.
  */
 void func_0205b1e0(s32 a0, s32 a1, s32 a2) {
-    u32 *p = (u32 *) (a1 + 8);
+    u32 *p = DS_PTR(u32, a1 + 8);
 
     if (a2 != 0) {
         if (((*p) << 8) >> 31 == 0) {

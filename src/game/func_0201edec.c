@@ -13,6 +13,6 @@ void func_0201edec(ds_ptr arg0) {
         DS_FIELD_W(u8, arg0, 0x1BC, 1U);
         DS_VCALL(arg0, 0x24, s32(*)(ds_ptr, s32, s32, s32, s32), arg0, 0x56, 0, 1, 0);
     } else {
-        func_020166c8();
+        func_020166c8(arg0);
     }
 }

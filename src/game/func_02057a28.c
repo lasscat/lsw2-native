@@ -7,8 +7,7 @@ void func_02057a28(ds_ptr arg0, ds_ptr arg1) {
     u8 temp_r6;
 
     func_020a99bc(func_020aaeb4(), 1);
-    func_020aaeb4();
-    func_020a9920();
+    func_020a9920(func_020aaeb4());
     DS_FIELD_W(s32, func_020aaeb4(), 0x220, 0);
     DS_FIELD_W(s32, func_020aaeb4(), 0x21C, 0);
     temp_r6                                  = DS_FIELD_R(u8, arg1, 2);

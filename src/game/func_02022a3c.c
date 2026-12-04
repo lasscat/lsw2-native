@@ -7,12 +7,6 @@
 typedef struct {
     s32 v;} UnkVal;
 
-/* Twelve byte aggregate, passed by value. */
-typedef struct {
-    u32 a;
-    u32 b;
-    u32 c;} UnkTriple;
-
 void func_02022a3c(ds_ptr obj, s32 arg) {
     u16 v = DS_FIELD_R(u16, obj, 0x212);
 
@@ -21,7 +15,7 @@ void func_02022a3c(ds_ptr obj, s32 arg) {
 
         if (p != 0 && DS_FIELD_R(u8, obj, 0x217) == 0) {
             {
-                UnkTriple t = *(UnkTriple *) ((u8 *) p + 0xb0);
+                ds_vec3 t = *DS_PTR(ds_vec3, (u32)p + 0xb0u);
                 func_02023374(obj, t);
             }
             DS_FIELD_W(u32, obj, 0x21c, 0);

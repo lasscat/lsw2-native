@@ -19,7 +19,7 @@ big:
         return 1;
     }
     if (t != 2) {
-        func_020ad8b4();
+        func_020ad8b4(t);
         return 0;
     }
     if (func_020addf0(0x23) != 0) {

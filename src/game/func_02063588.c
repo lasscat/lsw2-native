@@ -17,8 +17,8 @@ s32 func_02063588(void) {
         flags |= 8;
     }
     count = 0;
-    p     = DS_ADDR(data_020edc58);
-    q     = DS_ADDR(data_02104364);
+    p     = DS_PTR(u8, DS_ADDR(data_020edc58));
+    q     = DS_PTR(u8, DS_ADDR(data_02104364));
     for (i = 0; i < 8; i++) {
         if (*q != *p) {
             count += 1;

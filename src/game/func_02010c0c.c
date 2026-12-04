@@ -7,20 +7,20 @@
  */
 s32 func_02010c0c(ds_ptr arg0, s32 arg1) {
     s32 count;
-    u16 *base;
+    ds_ptr base;
     s32 i;
-    u8 *p;
+    ds_ptr p;
     count = DS_FIELD_R(u16, arg0, 6);
     base  = DS_FIELD_R(ds_ptr, arg0, 0);
     i     = 0;
     if (count > 0) {
-        p = (u8 *) base;
+        p = base;
         do {
             if (arg1 == DS_FIELD_R(u16, p, 0)) {
                 return (i * 0xA) + (s32) base;
             }
             i++;
-            p += 0xA;
+            p = (ds_ptr)((u32)p + 0xAu);
         } while (i < count);
     }
     return 0;

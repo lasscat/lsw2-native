@@ -50,7 +50,7 @@ void func_020bf4f8(ds_ptr jitter_va, ds_ptr target_va, s32 scale) {
     Vec3 v;
     s32 r;
 
-    if ((s32) func_02062b10(0x1000) > FxMul(jitter->chance, scale.value)) {
+    if ((s32) func_02062b10(0x1000) > FxMul(jitter->chance, scale)) {
         return;
     }
     v.x = target->pos.x;

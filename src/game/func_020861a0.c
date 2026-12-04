@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 s32 func_020861a0(s32 arg0, s32 arg1) {
-    if ((DS_ADDR(data_021043ac))[arg1] == 0) {
+    if (DS_PTR(u8, DS_ADDR(data_021043ac))[arg1] == 0) {
         return 1;
     }
     return 0;

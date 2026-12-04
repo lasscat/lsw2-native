@@ -42,5 +42,5 @@ ds_ptr func_020be664(ds_ptr o_va, ds_ptr in_va) {
         o->v1   = d.x;
         o->flag = 0;
     }
-    return in + 1;
+    return in_va + 0x14u;
 }

@@ -81,12 +81,12 @@ void func_02017d24(ds_ptr obj_va) {
         vec_set(&obj->pos, &np);
         obj->posDirty = POS_DIRTY;
     }
-    parent = obj->parent;
+    parent = DS_PTR(Parent, obj->parent);
     if (parent == NULL) {
         return;
     }
     parent->pos.x += obj->vel.x;
     parent->pos.y += obj->vel.y;
     parent->pos.z += obj->vel.z;
-    func_02055128(DS_ADDR(data_021094ac), obj);
+    func_02055128(DS_ADDR(data_021094ac), obj_va);
 }

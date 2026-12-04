@@ -6,14 +6,12 @@
  * Names and types are inferred from the binary.
  */
 void func_02085d94(s32 arg0, ds_ptr arg1) {
-    s16 *p;
     u32 i;
 
-    p             = (s16 *) arg1;
-    *(s32 *) arg1 = 0x88CC44FF;
+    DS_FIELD_W(u32, arg1, 0, 0x88CC44FFu);
     for (i = 0; i < 2U; i++) {
-        p[i + 2] = 0x64;
+        DS_FIELD_W(u16, arg1, (i + 2u) * 2u, 0x64);
     }
-    *(s8 *) (arg1 + 8) = 0x4A;
-    *(s8 *) (arg1 + 9) = 0;
+    DS_FIELD_W(u8, arg1, 8, 0x4A);
+    DS_FIELD_W(u8, arg1, 9, 0);
 }

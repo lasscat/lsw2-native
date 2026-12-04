@@ -3,8 +3,8 @@
 #include "game_protos.h"
 
 s32 func_0205a348(s32 arg0) {
-    u32 v = *(u16 *) ((s8 *) arg0 + 4) * *(u16 *) ((s8 *) arg0 + 6);
-    switch (*(u32 *) ((s8 *) arg0 + 0xc)) {
+    u32 v = DS_FIELD_R(u16, (ds_ptr)arg0, 0x4) * DS_FIELD_R(u16, (ds_ptr)arg0, 0x6);
+    switch (DS_FIELD_R(u32, (ds_ptr)arg0, 0xC)) {
         case 0:
         case 1:
             break;

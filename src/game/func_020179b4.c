@@ -11,7 +11,7 @@
  * The two middle constructor arguments are unused here.
  */
 ds_ptr func_020179b4(ds_ptr object, s32 arg1, s32 arg2, s32 transform) {
-    func_02001778();
+    func_02001778(object, arg1, arg2);
     DS_FIELD_W(ds_ptr, object, 0, DS_ADDR(data_020fd020));
     func_020081f0(object + 0x10);
     func_0205c990(object + 0x2C);

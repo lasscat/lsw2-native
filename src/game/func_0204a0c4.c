@@ -6,7 +6,7 @@ ds_ptr func_0204a0c4(ds_ptr arg0) {
     s32 temp_r0;
     s32 temp_r5;
     s32 var_r2;
-    void *temp_r1;
+    ds_ptr temp_r1;
     ds_ptr var_r3;
 
     temp_r5 = DS_FIELD_R(s32, arg0, 4);

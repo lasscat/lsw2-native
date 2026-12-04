@@ -12,17 +12,11 @@ typedef struct Unk02010aa4 {
 
 void func_02010aa4(ds_ptr self_va) {
     Unk02010aa4 *self = (self_va != 0u) ? DS_PTR(Unk02010aa4, self_va) : NULL;
-    s32 *p;
+    ds_ptr p;
     s32 v;
-    s32 *vp;
 
-    func_02017d24(self);
-    vp = &v;
-    p  = self->unk_148;
-    if (p) {
-        v = *p;
-    } else {
-        v = 0;
-    }
-    func_0205c774(self->unk_190, self, &self->unk_8c, *vp >> 12);
+    func_02017d24(self_va);
+    p = self->unk_148;
+    v = (p != 0u) ? DS_FIELD_R(s32, p, 0) : 0;
+    func_0205c774(self->unk_190, self_va, self_va + 0x8cu, v >> 12);
 }

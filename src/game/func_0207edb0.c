@@ -5,7 +5,7 @@
 s32 func_0207edb0(ds_ptr arg0) {
     s32 temp_r0;
 
-    temp_r0 = func_0207ef78();
+    temp_r0 = func_0207ef78(arg0);
     if (temp_r0 == 0) {
         return 0;
     }

@@ -12,5 +12,5 @@ void func_020b111c(ds_ptr arg0, s32 arg1) {
     DS_FIELD_W(s8, arg0, 7, 0);
     DS_FIELD_W(u8, arg0, 8, 0U);
     DS_FIELD_W(s8, arg0, 0xD, 0);
-    func_020861bc(DS_ADDR(data_02104d90), 0xB);
+    func_020861bc(DS_ADDR(data_02104d90), 0xB, 0);
 }

@@ -14,7 +14,7 @@ void func_0209f8d4(ds_ptr arg0) {
         func_0205ab6c(DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, arg0, 0x9C), 6));
         DS_FIELD_W(s32, arg0, 0xA0, 0);
     }
-    DS_FIELD_W(ds_ptr, arg0, 0x9C, NULL);
+    DS_FIELD_W(ds_ptr, arg0, 0x9C, 0);
     DS_FIELD_W(u16, arg0, 0xAE, 0xF5);
     DS_FIELD_W(u8, arg0, 0xB0, 0xFF);
     DS_FIELD_W(u8, arg0, 0xB1, 0);

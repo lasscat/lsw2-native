@@ -20,18 +20,18 @@ typedef struct {
     s32 scale;} Ctl;
 
 void func_020bf250(ds_ptr self_va, ds_ptr t) {
-    Ctl *self = (self_va != 0u) ? DS_PTR(Ctl, self_va) : NULL;
     s32 sc;
     s32 z, y, x;
     V3 v;
-    sc  = self->scale;
-    z   = (s32) (((s64) t->v.z * (s64) sc + 0x800) >> 12);
-    y   = (s32) (((s64) t->v.y * (s64) sc + 0x800) >> 12);
-    x   = (s32) (((s64) t->v.x * (s64) sc + 0x800) >> 12);
+
+    sc = DS_FIELD_R(s32, self_va, 0x14);
+    z  = (s32) (((s64) DS_FIELD_R(s32, t, 0x5c) * (s64) sc + 0x800) >> 12);
+    y  = (s32) (((s64) DS_FIELD_R(s32, t, 0x58) * (s64) sc + 0x800) >> 12);
+    x  = (s32) (((s64) DS_FIELD_R(s32, t, 0x54) * (s64) sc + 0x800) >> 12);
     v.x = x;
     v.y = y;
     v.z = z;
-    if ((s32 *) ((u8 *) t + 0x54) != (s32 *) &v) {
+    if (DS_FIELD_PTR(s32, t, 0x54) != (s32 *) &v) {
         DS_FIELD_W(s32, t, 0x54, v.x);
         DS_FIELD_W(s32, t, 0x58, v.y);
         DS_FIELD_W(s32, t, 0x5c, v.z);

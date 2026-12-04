@@ -4,7 +4,7 @@
 
 void func_02062a40(s32 arg0) {
     DS_FIELD_W(s32, DS_ADDR(data_02104344), 0x1C, arg0);
-    func_02062b6c();
+    func_02062b6c(arg0);
     DS_FIELD_W(s32, DS_ADDR(data_02104344), 8, 0x26F);
     DS_FIELD_W(s32, DS_ADDR(data_02104344), 0xC, (s32) (DS_FIELD_R(s32, DS_ADDR(data_02104344), 0x10) + 4));
     DS_FIELD_W(s8, DS_ADDR(data_02104344), 0, (s8) arg0);

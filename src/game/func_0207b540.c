@@ -32,13 +32,13 @@ void func_0207b540(ds_ptr p_va) {
         s32 slot = (p->f30 + i) % 5;
         if (i >= 4 && (pos = p->f34) > 0) {
             pos       = (pos + 23) << 12;
-            item      = p->items[slot];
+            item      = DS_PTR(Item_0207b540, p->items[slot]);
             item->f4c = pos;
             item->f50 = 0x56000;
         } else {
             pos       = p->f34;
             pos       = (pos + y) << 12;
-            item      = p->items[slot];
+            item      = DS_PTR(Item_0207b540, p->items[slot]);
             item->f4c = pos;
             item->f50 = 0x56000;
         }

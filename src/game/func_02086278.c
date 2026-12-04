@@ -4,12 +4,12 @@
 
 void func_02086278(s32 arg0) {
     s32 var_r4;
-    u8 *var_r5;
+    ds_ptr var_r5;
 
     var_r5 = DS_ADDR(data_020eedac);
     var_r4 = 0;
     do {
-        if (*var_r5 != 6) {
+        if (DS_FIELD_R(u8, var_r5, 0) != 6) {
             func_02086458(arg0, var_r4);
         }
         var_r4 += 1;

@@ -3,21 +3,23 @@
 #include "game_protos.h"
 
 ds_ptr func_02055530(ds_ptr arg0, s32 arg1, ds_ptr arg2) {
-    s32 arr[6];
-    s32 *p;
+    ds_ptr arr;
+    ds_ptr p;
     s32 temp_r0;
 
     DS_FIELD_W(s32, arg0, 0, arg1);
-    p                         = arr;
+    arr = ds_stack_alloc(0x18);
+    p = arr;
     do {
-        *p++ = 0;
-    } while (p < arr + 6);
+        DS_FIELD_W(s32, p, 0, 0);
+        p += 4;
+    } while (p < arr + 0x18);
     func_02017e8c(arg2, arr);
-    temp_r0                      = arr[0] >> (func_0201aaec() + 5);
+    temp_r0 = DS_FIELD_R(s32, arr, 0) >> (func_0201aaec() + 5);
     DS_FIELD_W(s32, arg0, 0xC, temp_r0);
     DS_FIELD_W(s32, arg0, 4, temp_r0);
-    DS_FIELD_W(s32, arg0, 0x10, arr[1] >> (func_0201aaec() + 5));
-    DS_FIELD_W(s32, arg0, 8, arr[4] >> (func_0201aaec() + 5));
-    DS_FIELD_W(s32, arg0, 0x14, arr[5] >> (func_0201aaec() + 5));
+    DS_FIELD_W(s32, arg0, 0x10, DS_FIELD_R(s32, arr, 4) >> (func_0201aaec() + 5));
+    DS_FIELD_W(s32, arg0, 8, DS_FIELD_R(s32, arr, 0x10) >> (func_0201aaec() + 5));
+    DS_FIELD_W(s32, arg0, 0x14, DS_FIELD_R(s32, arr, 0x14) >> (func_0201aaec() + 5));
     return arg0;
 }

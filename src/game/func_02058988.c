@@ -12,5 +12,5 @@ void func_02058988(s32 arg0, ds_ptr arg1_va) {
     UnkVal sp0;
 
     sp0.v = (u16) ((arg1[0] << 16) / 360);
-    func_020a9890(func_020aaeb4(), sp0);
+    func_020a9890(func_020aaeb4(), sp0.v);
 }

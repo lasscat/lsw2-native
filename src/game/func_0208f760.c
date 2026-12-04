@@ -61,7 +61,7 @@ ds_ptr func_0208f760(ds_ptr arg0_va, u8 arg1, u8 arg2) {
     arg0->g384 = 0;
     arg0->g388 = 0;
     arg0->g38c = 0;
-    func_0205d6f8(arg0->blk, 0x10);
+    func_0205d6f8(arg0_va + 0x390, 0x10);
     arg0->g3c8 = 0;
     q          = arg0->pairs;
     do {
@@ -84,7 +84,7 @@ ds_ptr func_0208f760(ds_ptr arg0_va, u8 arg1, u8 arg2) {
         *h = 0xFFFF;
         h += 2;
     } while (h < &arg0->h[20]);
-    func_0205e624(arg0, 0, 0x384);
+    func_0205e624(arg0_va, 0, 0x384);
     for (k = 0; k < 4; k++) {
         arg0->g3d8[k] = 0;
     }
@@ -92,6 +92,6 @@ ds_ptr func_0208f760(ds_ptr arg0_va, u8 arg1, u8 arg2) {
     arg0->g3d0 = 0;
     arg0->g3d4 = 0;
     arg0->c47a = func_02093fd0(arg0->c479);
-    func_0208fd4c(arg0);
-    return arg0;
+    func_0208fd4c(arg0_va);
+    return arg0_va;
 }

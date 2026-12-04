@@ -10,6 +10,5 @@ void func_02058840(s32 arg0, ds_ptr arg1) {
         return;
     }
     func_020a0370(func_020aaeb4(), temp_r0);
-    func_020aaeb4();
-    func_020a99a8();
+    func_020a99a8(func_020aaeb4());
 }

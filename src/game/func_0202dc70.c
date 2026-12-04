@@ -5,7 +5,7 @@
 void func_0202dc70(s32 arg0, s32 arg1, s32 arg2) {
     u16 var_r4;
     s32 var_r3;
-    void *ptr;
+    ds_ptr ptr;
 
     switch (arg1) {
         case 1:

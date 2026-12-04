@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 s32 func_0207f478(s32 arg0) {
-    return *((s32 *) (DS_ADDR(data_020f0030) + (arg0 * 4)));
+    return DS_FIELD_R(s32, DS_ADDR(data_020f0030), (u32)arg0 * 4);
 }
