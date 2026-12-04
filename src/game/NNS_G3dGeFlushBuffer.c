@@ -2,28 +2,28 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* Software geometry-command buffer: word count, then the queued command words. */
-typedef struct {
-    u32 idx;
-    u32 buffer[1];} GeBuffer;
-
 enum {
-    GX_COMMAND_FIFO = 0x4000400, /* hardware geometry-engine command FIFO register */
+    GE_BUFFER_OFS_IDX  = 0x00,
+    GE_BUFFER_OFS_DATA = 0x04,
 };
 
 /*
- * Flush the buffered geometry commands to the GX command FIFO.
- * DS_GLOBAL(s32, data_027e0e78) is the flag NNS_G3dGeSendDL sets to 1 before its async
- * display-list send; while it is set, func_01ffc438 is called first.
- * Then, if a buffer is installed and holds words, they are sent to the
- * FIFO (count * 4 bytes) and the word count is reset to 0.
+ * Flush queued geometry commands to the GX command FIFO (0x01ffc3d8).
+ * Waits via func_01ffc438 if data_027e0e78 is nonzero, then if NNS_G3dGeBuffer
+ * is installed and non-empty, sends count * 4 bytes to GXFIFO (0x04000400)
+ * via MIi_CpuSend32 and resets the buffer index to 0.
  */
 void NNS_G3dGeFlushBuffer(void) {
-    if (DS_GLOBAL(s32, data_027e0e78)) {
+    if (DS_GLOBAL(s32, data_027e0e78) != 0) {
         func_01ffc438();
     }
-    if (DS_GLOBAL(ds_ptr, NNS_G3dGeBuffer) &DS_ADDR(NNS_G3dGeBuffer)->idx != 0) {
-        MIi_CpuSend32(DS_ADDR(NNS_G3dGeBuffer)->buffer[0], (volatile void *) GX_COMMAND_FIFO, NNS_G3dGeBuffer->idx * 4);
-        DS_GLOBAL(ds_ptr, NNS_G3dGeBuffer)->idx = 0;
+
+    ds_ptr buf = DS_GLOBAL(ds_ptr, NNS_G3dGeBuffer);
+    if (buf != 0u) {
+        u32 count = DS_FIELD_R(u32, buf, GE_BUFFER_OFS_IDX);
+        if (count != 0u) {
+            MIi_CpuSend32(buf + (u32)GE_BUFFER_OFS_DATA, DS_REG_GXFIFO, count << 2);
+            DS_FIELD_W(u32, DS_GLOBAL(ds_ptr, NNS_G3dGeBuffer), GE_BUFFER_OFS_IDX, 0u);
+        }
     }
 }

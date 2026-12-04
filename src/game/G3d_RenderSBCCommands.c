@@ -2,33 +2,32 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct RS RS;
-typedef void (*SbcFunc)(RS *rs, u32 opt);
-
-typedef struct RS {
-    ds_ptr c; /* 0x00 */
-    ds_ptr pRenderObj; /* 0x04 */
-    u32 flag;       /* 0x08 */} RS;
+typedef void (*SbcFunc)(ds_ptr rs_va, u32 opt);
 
 enum {
-    RSFLAG_END   = 0x20, /* set by the slot-1 handler func_01ffb680 */
-    RSFLAG_SKIP  = 0x40,
-    SBC_OP_MASK  = 0x1f,
-    SBC_OPT_MASK = 0xe0,
+    RS_OFS_CURSOR = 0x00,
+    RS_OFS_FLAG   = 0x08,
+    RSFLAG_END    = 0x20, /* set by slot-1 handler func_01ffb680 (RET) */
+    RSFLAG_SKIP   = 0x40,
+    SBC_OP_MASK   = 0x1f,
+    SBC_OPT_MASK  = 0xe0,
 };
 
 /*
- * SBC (structure byte code) interpreter loop: clears the skip flag, reads the
- * current command byte, and dispatches its low 5 bits through the SBC command
- * table (DS_ADDR(data_02101498)), passing the high 3 bits as the option. Repeats until
- * a handler sets the end flag (0x20).
+ * SBC (structure byte code) interpreter loop (0x01ffb350): clears the skip
+ * flag, reads the current command byte through rs->c, and dispatches its low
+ * 5 bits through the SBC handler table (data_02101498), passing (rs_va, cmd & 0xe0).
+ * Repeats until a handler sets the end flag (0x20).
  */
 void G3d_RenderSBCCommands(ds_ptr rs_va) {
-    RS *rs = (rs_va != 0u) ? DS_PTR(RS, rs_va) : NULL;
     do {
-        u8 cmd;
-        rs->flag &= ~RSFLAG_SKIP;
-        cmd = *rs->c;
-        DS_ADDR(data_02101498)[cmd & SBC_OP_MASK](rs, cmd & SBC_OPT_MASK);
-    } while (!(rs->flag & RSFLAG_END));
+        u32 flag = DS_FIELD_R(u32, rs_va, RS_OFS_FLAG);
+        flag &= ~(u32)RSFLAG_SKIP;
+        DS_FIELD_W(u32, rs_va, RS_OFS_FLAG, flag);
+
+        ds_ptr cursor_va  = DS_FIELD_R(ds_ptr, rs_va, RS_OFS_CURSOR);
+        u8     cmd        = *DS_PTR(u8, cursor_va);
+        ds_ptr handler_va = DS_PTR(ds_ptr, DS_ADDR(data_02101498))[cmd & SBC_OP_MASK];
+        DS_ICALL(handler_va, SbcFunc, rs_va, (u32)(cmd & SBC_OPT_MASK));
+    } while ((DS_FIELD_R(u32, rs_va, RS_OFS_FLAG) & (u32)RSFLAG_END) == 0u);
 }

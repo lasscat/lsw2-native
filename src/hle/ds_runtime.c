@@ -280,6 +280,11 @@ enum {
 };
 
 static uint8_t g_mmio_regs[DS_MMIO_SIZE];
+static ds_mmio_write_observer_fn g_mmio_write_observer = NULL;
+
+void ds_mmio_set_write_observer(ds_mmio_write_observer_fn fn) {
+    g_mmio_write_observer = fn;
+}
 
 static u32 mmio_load32_raw(u32 off) {
     u32 v = 0;
@@ -363,6 +368,7 @@ static void mmio_after_write(u32 addr) {
 
 void ds_mmio_reset(void) {
     memset(g_mmio_regs, 0, sizeof(g_mmio_regs));
+    g_mmio_write_observer = NULL;
     /* KEYINPUT default: all buttons released (active-low 0x03FF). */
     g_mmio_regs[0x130u] = 0xFFu;
     g_mmio_regs[0x131u] = 0x03u;
@@ -403,6 +409,9 @@ void ds_mmio_w8(u32 addr, u8 val) {
     if (addr >= DS_MMIO_BASE && addr < DS_MMIO_BASE + DS_MMIO_SIZE) {
         g_mmio_regs[addr - DS_MMIO_BASE] = val;
         mmio_after_write(addr);
+        if (g_mmio_write_observer != NULL) {
+            g_mmio_write_observer(addr, 1u, (u32)val);
+        }
     }
 }
 
@@ -410,6 +419,9 @@ void ds_mmio_w16(u32 addr, u16 val) {
     if (addr >= DS_MMIO_BASE && addr + 2u <= DS_MMIO_BASE + DS_MMIO_SIZE) {
         memcpy(g_mmio_regs + (addr - DS_MMIO_BASE), &val, 2);
         mmio_after_write(addr);
+        if (g_mmio_write_observer != NULL) {
+            g_mmio_write_observer(addr, 2u, (u32)val);
+        }
     }
 }
 
@@ -417,6 +429,9 @@ void ds_mmio_w32(u32 addr, u32 val) {
     if (addr >= DS_MMIO_BASE && addr + 4u <= DS_MMIO_BASE + DS_MMIO_SIZE) {
         memcpy(g_mmio_regs + (addr - DS_MMIO_BASE), &val, 4);
         mmio_after_write(addr);
+        if (g_mmio_write_observer != NULL) {
+            g_mmio_write_observer(addr, 4u, val);
+        }
     }
 }
 

@@ -33,6 +33,7 @@ set(LSW2_C_WARNINGS
 add_library(lsw2runtime STATIC
     src/hle/ds_runtime.c
     src/hle/ds_boot.c
+    src/hle/ds_mi.c
 )
 target_include_directories(lsw2runtime PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -86,4 +87,23 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/boot_contract_tests.c")
     target_link_libraries(lsw2_boot_contract_tests PRIVATE lsw2runtime)
     target_compile_options(lsw2_boot_contract_tests PRIVATE ${LSW2_C_WARNINGS})
     add_test(NAME boot_contract_tests COMMAND lsw2_boot_contract_tests)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sbc_fifo_tests.c")
+    add_executable(lsw2_sbc_fifo_tests
+        tests/sbc_fifo_tests.c
+        src/game/G3d_RenderSBCCommands.c
+        src/game/func_01ffb658.c
+        src/game/func_01ffb680.c
+        src/game/func_01ffbd40.c
+        src/game/func_01ffbe94.c
+        src/game/NNSi_G3dFuncSbc_SHP_InternalDefault.c
+        src/game/NNS_G3dGeBufferOP_N.c
+        src/game/NNS_G3dGeFlushBuffer.c
+        src/game/func_01ffc450.c
+        src/game/func_0205e6e0.c
+    )
+    target_link_libraries(lsw2_sbc_fifo_tests PRIVATE lsw2runtime)
+    target_compile_options(lsw2_sbc_fifo_tests PRIVATE ${LSW2_C_WARNINGS})
+    add_test(NAME sbc_fifo_tests COMMAND lsw2_sbc_fifo_tests)
 endif()

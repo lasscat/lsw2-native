@@ -2,27 +2,23 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Unk01ffb680 Unk01ffb680;
-
-typedef struct Unk01ffb680 {
-    u8 pad0[0x8];
-    u32 flags;                              /* 0x8: bit 0x20 set by this handler */
-    u8 padC[0x4];
-    void (*callback)(Unk01ffb680 *self);    /* 0x10: optional, gets the record */} Unk01ffb680;
+typedef void (*SbcCallbackFn)(ds_ptr rs_va);
 
 enum {
-    HANDLER_FLAG = 0x20,
+    RS_OFS_FLAG   = 0x08,
+    RS_OFS_CB_RET = 0x10, /* cbVecFunc[1] */
+    RSFLAG_END    = 0x20,
 };
 
 /*
- * Pointer-table handler (slot 1 of data_02101498, between func_01ffb658 and
- * NNSi_G3dFuncSbc_NODE): runs the record's optional callback, passing the
- * record itself, then sets flag bit 0x20 whether or not a callback was set.
+ * SBC slot 1 handler (RET, 0x01ffb680): invokes optional rs->cbVecFunc[1](rs),
+ * then sets RSFLAG_END (0x20) in rs->flag.
  */
-void func_01ffb680(ds_ptr arg0_va) {
-    Unk01ffb680 *arg0 = (arg0_va != 0u) ? DS_PTR(Unk01ffb680, arg0_va) : NULL;
-    if (arg0->callback != NULL) {
-        arg0->callback(arg0);
+void func_01ffb680(ds_ptr rs_va, u32 opt) {
+    DS_UNUSED(opt);
+    ds_ptr cb_va = DS_FIELD_R(ds_ptr, rs_va, RS_OFS_CB_RET);
+    if (cb_va != 0u) {
+        DS_ICALL(cb_va, SbcCallbackFn, rs_va);
     }
-    arg0->flags |= HANDLER_FLAG;
+    DS_FIELD_W(u32, rs_va, RS_OFS_FLAG, DS_FIELD_R(u32, rs_va, RS_OFS_FLAG) | (u32)RSFLAG_END);
 }

@@ -348,7 +348,7 @@ s32 MBi_get_blockinfo(ds_ptr, ds_ptr, u32, ds_ptr); /* 0x020da7bc */
 s32 MI_Copy36B(ds_ptr, ds_ptr); /* 0x020cf2d8 */
 s32 MI_Copy48B(ds_ptr, ds_ptr); /* 0x020cf2f4 */
 s32 MI_Copy64B(ds_ptr, ds_ptr); /* 0x020cf318 */
-s32 MI_CpuCopy8(void); /* 0x020cf3dc */
+void MI_CpuCopy8(ds_ptr src, ds_ptr dst, u32 size); /* 0x020cf3dc */
 s32 MI_CpuFill8(void); /* 0x020cf344 */
 void MI_DmaCopy16(s32, s32, s32, u32); /* 0x020cec10 */
 void MI_DmaCopy32(s32, s32, s32, u32); /* 0x020ceb20 */
@@ -445,13 +445,13 @@ void NNSi_G3dAnmCalcNsBtp(s32, s32, s32); /* 0x020c7a9c */
 void NNSi_G3dAnmCalcNsBva(ds_ptr, ds_ptr, s32); /* 0x020c7b5c */
 void NNSi_G3dAnmObjInitNsBca(ds_ptr, ds_ptr, ds_ptr); /* 0x020c66b0 */
 void NNSi_G3dAnmObjInitNsBva(ds_ptr, s32, ds_ptr); /* 0x020c7b10 */
-void NNSi_G3dFuncSbc_BB(ds_ptr, s32); /* 0x020c4894 */
-void NNSi_G3dFuncSbc_BBY(ds_ptr, s32); /* 0x020c4b9c */
+void NNSi_G3dFuncSbc_BB(ds_ptr rs_va, u32 opt); /* 0x020c4894 */
+void NNSi_G3dFuncSbc_BBY(ds_ptr rs_va, u32 opt); /* 0x020c4b9c */
 void NNSi_G3dFuncSbc_MTX(ds_ptr, u32); /* 0x01ffb824 */
 void NNSi_G3dFuncSbc_NODE(ds_ptr, u32); /* 0x01ffb6a8 */
 void NNSi_G3dFuncSbc_NODEMIX(ds_ptr, u32); /* 0x020c4f00 */
 void NNSi_G3dFuncSbc_POSSCALE(ds_ptr, u32); /* 0x01ffc368 */
-void NNSi_G3dFuncSbc_SHP_InternalDefault(ds_ptr, s32, ds_ptr); /* 0x01ffbdc0 */
+void NNSi_G3dFuncSbc_SHP_InternalDefault(ds_ptr rs_va, u32 opt, ds_ptr shp_va, u32 idx_shp); /* 0x01ffbdc0 */
 void NNSi_G3dGetJointScaleBasic(ds_ptr, ds_ptr, ds_ptr, u32); /* 0x01ffd074 */
 void NNSi_G3dGetJointScaleMaya(ds_ptr, ds_ptr, ds_ptr, u32); /* 0x01ffd178 */
 s32 NNSi_G3dGetTexPatAnmDataByIdx(ds_ptr, s32); /* 0x020c6694 */
@@ -852,11 +852,11 @@ void func_01ffabe4(ds_ptr, ds_ptr, ds_ptr); /* 0x01ffabe4 */
 void func_01ffac98(ds_ptr, ds_ptr, ds_ptr); /* 0x01ffac98 */
 void func_01ffad38(ds_ptr, s32, ds_ptr, ...); /* 0x01ffad38 */
 s32 func_01ffaf7c(ds_ptr, ds_ptr, u32); /* 0x01ffaf7c */
-void func_01ffb658(ds_ptr); /* 0x01ffb658 */
-void func_01ffb680(ds_ptr); /* 0x01ffb680 */
+void func_01ffb658(ds_ptr rs_va, u32 opt); /* 0x01ffb658 */
+void func_01ffb680(ds_ptr rs_va, u32 opt); /* 0x01ffb680 */
 void func_01ffb8f0(ds_ptr, u32, ds_ptr, u32); /* 0x01ffb8f0 */
-void func_01ffbd40(ds_ptr, s32); /* 0x01ffbd40 */
-void func_01ffbe94(ds_ptr, s32); /* 0x01ffbe94 */
+void func_01ffbd40(ds_ptr rs_va, u32 opt); /* 0x01ffbd40 */
+void func_01ffbe94(ds_ptr rs_va, u32 opt); /* 0x01ffbe94 */
 void func_01ffbf00(ds_ptr, u32); /* 0x01ffbf00 */
 void func_01ffc438(void); /* 0x01ffc438 */
 void func_01ffc450(ds_ptr); /* 0x01ffc450 */
@@ -4556,9 +4556,9 @@ void func_020c42dc(ds_ptr); /* 0x020c42dc */
 void func_020c4304(ds_ptr); /* 0x020c4304 */
 s32 func_020c47d4(s32, ds_ptr, s32); /* 0x020c47d4 */
 s32 func_020c4824(ds_ptr, ds_ptr, s32); /* 0x020c4824 */
-void func_020c565c(ds_ptr); /* 0x020c565c */
-void func_020c5738(ds_ptr); /* 0x020c5738 */
-void func_020c5a4c(ds_ptr); /* 0x020c5a4c */
+void func_020c565c(ds_ptr rs_va, u32 opt); /* 0x020c565c */
+void func_020c5738(ds_ptr rs_va, u32 opt); /* 0x020c5738 */
+void func_020c5a4c(ds_ptr rs_va, u32 opt); /* 0x020c5a4c */
 void func_020c5dec(s32); /* 0x020c5dec */
 void func_020c61d4(void); /* 0x020c61d4 */
 void func_020c61e0(s32, s32, s32); /* 0x020c61e0 */
@@ -4637,7 +4637,7 @@ s32 func_020ce380(void); /* 0x020ce380 */
 s32 func_020ce458(void); /* 0x020ce458 */
 s32 func_020ce85c(void); /* 0x020ce85c */
 void func_020ce878(void); /* 0x020ce878 */
-s32 func_020cf27c(void); /* 0x020cf27c */
+void func_020cf27c(ds_ptr src, ds_ptr dst, u32 size); /* 0x020cf27c */
 s32 func_020cf2bc(void); /* 0x020cf2bc */
 void func_020cf518(ds_ptr); /* 0x020cf518 */
 s32 func_020cf528(ds_ptr); /* 0x020cf528 */

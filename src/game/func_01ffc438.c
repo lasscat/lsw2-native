@@ -2,12 +2,11 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* Busy flag of the asynchronous geometry display-list send: NNS_G3dGeSendDL
- * sets it to 1 and hands its address to MI_SendGXCommandAsyncFast together
- * with the completion callback func_01ffc450, which stores 0 into it. */
-/* Spin until the pending asynchronous display-list send has completed
- * (called by NNS_G3dGeBufferOP_N and NNS_G3dGeFlushBuffer). */
+/*
+ * Spin until the pending asynchronous display-list send has completed
+ * (0x01ffc438; cleared by DMA-done callback func_01ffc450).
+ */
 void func_01ffc438(void) {
-    while (*(volatile s32 *) DS_ADDR(data_027e0e78) != 0) { // FAKE: flag cleared asynchronously by the DMA-done callback func_01ffc450
+    while (*DS_PTR(volatile s32, DS_ADDR(data_027e0e78)) != 0) {
     }
 }

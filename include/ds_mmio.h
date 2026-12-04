@@ -47,6 +47,10 @@ enum {
 /* Reset MMIO state (for runtime init and unit tests). */
 void ds_mmio_reset(void);
 
+/* Optional MMIO write observer (for FIFO/MMIO unit tests and M4 hardware sinks). */
+typedef void (*ds_mmio_write_observer_fn)(u32 addr, u32 width, u32 val);
+void ds_mmio_set_write_observer(ds_mmio_write_observer_fn fn);
+
 /* Portable MMIO read/write handlers. */
 u8   ds_mmio_r8(u32 addr);
 u16  ds_mmio_r16(u32 addr);

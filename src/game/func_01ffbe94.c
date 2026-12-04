@@ -2,50 +2,44 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/*
- * Shape handler table; entry 0 is NNSi_G3dFuncSbc_SHP_InternalDefault.
- * Called with (obj, arg1, shape record, shape index).
- */
-typedef void (*Handler)(void *, s32, u8 *, u32);
-
-typedef struct {
-    /* 0x00 */ u8 *cursor;       /* current position in the command stream */
-    /* 0x04 */ u8 pad04[4];
-    /* 0x08 */ u32 flags;
-    /* 0x0C */ u8 pad0C[0xDC - 0x0C];
-    /* 0xDC */ u8 *data;         /* resource block holding the shape index */} Obj;
+typedef void (*ShpInternalFn)(ds_ptr rs_va, u32 opt, ds_ptr rec_va, u32 idx);
 
 enum {
-    FLAG_REQUIRED    = 0x1,      /* must be set for the handler to run */
-    FLAG_BLOCK       = 0x2,         /* suppresses the handler */
-    FLAG_NO_DISPATCH = 0x200, /* only advance the cursor */
-};
-
-enum {
-    INDEX_TABLE_OFS  = 0x6,    /* u16 offset of the index table inside `data` */
-    ENTRY_RECORD_OFS = 0x4,   /* u32 record offset (from `data`) in each entry */
-    COMMAND_SIZE     = 2,         /* opcode byte + one operand byte */
+    RS_OFS_CURSOR    = 0x00,
+    RS_OFS_FLAG      = 0x08,
+    RS_OFS_RES_SHP   = 0xdc,
+    FLAG_REQUIRED    = 0x01,
+    FLAG_BLOCK       = 0x02,
+    FLAG_NO_DISPATCH = 0x200,
+    INDEX_TABLE_OFS  = 0x06,
+    ENTRY_RECORD_OFS = 0x04,
+    COMMAND_SIZE     = 2,
 };
 
 /*
- * Two-byte shape command handler (in the dispatch table data_02101498).
- * When FLAG_REQUIRED is set and neither FLAG_BLOCK nor FLAG_NO_DISPATCH is,
- * it reads the operand byte cursor[1] as a shape index, looks it up in the
- * table inside `data` (first u16 = entry stride), resolves the entry's
- * record and calls the handler selected by the record's u16 tag with
- * (obj, arg1, record, index). The cursor always moves past the command.
+ * SBC slot 5 handler (SHP, 0x01ffbe94): resolves the shape record for rs->c[1]
+ * and dispatches via data_021013a8[tag](rs_va, opt, rec_va, idx), then advances
+ * rs->c by 2 bytes.
  */
-void func_01ffbe94(ds_ptr obj_va, s32 arg1) {
-    Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    u32 flags = obj->flags;
+void func_01ffbe94(ds_ptr rs_va, u32 opt) {
+    u32 flags = DS_FIELD_R(u32, rs_va, RS_OFS_FLAG);
 
-    if (!(flags & FLAG_NO_DISPATCH) && (flags & FLAG_REQUIRED) && !(flags & FLAG_BLOCK)) {
-        u8 *data = obj->data;
-        u32 idx  = obj->cursor[1];
-        u8 *tbl  = data + *(u16 *) (data + INDEX_TABLE_OFS);
-        u8 *rec  = data + *(u32 *) (tbl + *(u16 *) tbl * idx + ENTRY_RECORD_OFS);
+    if (((flags & (u32)FLAG_NO_DISPATCH) == 0u) &&
+        ((flags & (u32)FLAG_REQUIRED) != 0u) &&
+        ((flags & (u32)FLAG_BLOCK) == 0u)) {
+        ds_ptr data_va   = DS_FIELD_R(ds_ptr, rs_va, RS_OFS_RES_SHP);
+        ds_ptr cursor_va = DS_FIELD_R(ds_ptr, rs_va, RS_OFS_CURSOR);
+        u16    tbl_ofs   = DS_FIELD_R(u16, data_va, INDEX_TABLE_OFS);
+        u32    idx       = (u32)(*DS_PTR(u8, cursor_va + 1u));
+        ds_ptr tbl_va    = data_va + (u32)tbl_ofs;
+        u16    stride    = *DS_PTR(u16, tbl_va);
+        u32    rec_ofs   = DS_FIELD_R(u32, tbl_va + (u32)stride * idx, ENTRY_RECORD_OFS);
+        ds_ptr rec_va    = data_va + rec_ofs;
+        u16    tag       = *DS_PTR(u16, rec_va);
+        ds_ptr fn_va     = DS_PTR(ds_ptr, DS_ADDR(data_021013a8))[tag];
 
-        DS_ADDR(data_021013a8)[*(u16 *) rec](obj, arg1, rec, idx);
+        DS_ICALL(fn_va, ShpInternalFn, rs_va, opt, rec_va, idx);
     }
-    obj->cursor += COMMAND_SIZE;
+
+    DS_FIELD_W(ds_ptr, rs_va, RS_OFS_CURSOR, DS_FIELD_R(ds_ptr, rs_va, RS_OFS_CURSOR) + (u32)COMMAND_SIZE);
 }
