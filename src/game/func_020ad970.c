@@ -35,7 +35,7 @@ enum {
 };
 
 static inline State *get_work(void) {
-    return (State *) DS_ADDR(data_0210b320);
+    return DS_PTR(State, DS_ADDR(data_0210b320));
 }
 
 static inline u16 read_u16(const void *p, int i) {
@@ -67,7 +67,7 @@ static inline int wstr_len(const u16 *s) {
 /* Set up the work area for a session in the given mode (beacon parameters), then copy the user name
    (owner nickname, or the name stored at DS_ADDR(data_0210b3e0)) into a newly allocated buffer. */
 s32 func_020ad970(s32 arg0, s32 mode, u16 arg2, u16 arg3, u8 arg4) {
-    OwnerInfo owner;
+    OwnerInfo owner = {0};
     int i;
 
     get_work()->mode = mode;
@@ -85,14 +85,14 @@ s32 func_020ad970(s32 arg0, s32 mode, u16 arg2, u16 arg3, u8 arg4) {
     get_work()->f94          = (mode == 2);
     func_020ad528(DS_ADDR(data_020fffe8));
     if (get_work()->userName[0] == 0) {
-        OS_GetOwnerInfo(&owner);
+        OS_GetOwnerInfo(ds_host_to_va(&owner));
         get_work()->nameBuf     = func_0205e818(owner.nickNameLength * sizeof(u16), 3, NAME_BUF_ALIGN);
         get_work()->nameBufSize = owner.nickNameLength * 2;
         for (i = 0; is_less(i, owner.nickNameLength); i++) {
-            get_work()->nameBuf[i] = read_u16(owner.nickName, i);
+            DS_FIELD_W(u16, get_work()->nameBuf, (u32)i << 1, read_u16(owner.nickName, i));
         }
     } else {
-        int n                   = wstr_len(DS_ADDR(data_0210b3e0));
+        int n                   = wstr_len(DS_PTR(u16, DS_ADDR(data_0210b3e0)));
         get_work()->nameBuf     = func_0205e818(n * sizeof(u16), 3, NAME_BUF_ALIGN);
         get_work()->nameBufSize = n * 2;
         func_0205e6e0(get_work()->nameBuf, DS_ADDR(data_0210b3e0), n * 2);

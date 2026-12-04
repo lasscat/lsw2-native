@@ -34,7 +34,7 @@ void func_020b0410(ds_ptr mgr_va) {
             pos += mgr->player[i].words[pos] & 0xFF;
             if (rec->value != mgr->last[i * 10 + j] && rec->flag != 0) {
                 mgr->last[i * 10 + j] = rec->value;
-                func_020b1248(mgr, rec, i);
+                func_020b1248(mgr_va, ds_host_to_va(rec), i);
                 if (DS_GLOBAL(ds_ptr, data_021092f4) == 0) {
                     func_020016c0();
                     return;

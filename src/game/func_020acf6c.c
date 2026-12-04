@@ -28,18 +28,18 @@ void func_020acf6c(ds_ptr c_va) {
     }
     if (c->ortho == 0) {
         c->flags &= ~4;
-        func_020ad0a8(c);
-        func_020cf528(c->m);
+        func_020ad0a8(c_va);
+        func_020cf528(c_va + 0x94);
         i0       = (c->fovY >> 5) * 2;
         i1       = (c->fovX >> 5) * 2;
         q        = FX_Div(c->far, c->far - c->near);
-        c->m[0]  = (*((s16 *) ((s8 *) DS_ADDR(data_020f88c4) + ((i0 + 1) * 2))) << 12) / *((s16 *) ((s8 *) DS_ADDR(data_020f88c4) + (i0 * 2)));
-        c->m[5]  = (*((s16 *) ((s8 *) DS_ADDR(data_020f88c4) + ((i1 + 1) * 2))) << 12) / *((s16 *) ((s8 *) DS_ADDR(data_020f88c4) + (i1 * 2)));
+        c->m[0]  = (DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(i0 + 1) << 1) << 12) / DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)i0 << 1);
+        c->m[5]  = (DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(i1 + 1) << 1) << 12) / DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)i1 << 1);
         c->m[10] = -q;
         c->m[14] = (s32) (((s64) (-q) * c->near + 0x800) >> 12);
         c->m[11] = -0x1000;
     } else {
         c->flags &= ~4;
-        G3i_OrthoW_(c->orthoH, 0, 0, c->orthoW, c->near, c->far, 0x1000, 0, c->m);
+        G3i_OrthoW_(c->orthoH, 0, 0, c->orthoW, c->near, c->far, 0x1000, 0, c_va + 0x94);
     }
 }

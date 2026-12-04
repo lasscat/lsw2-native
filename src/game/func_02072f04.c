@@ -8,8 +8,8 @@
 void func_02072f04(void) {
     s32 i = 0;
     do {
-        if (DS_ADDR(data_02104d34)[i] != 0) {
-            DS_ADDR(data_02104d34)[i] = 0;
+        if (DS_FIELD_R(u32, DS_ADDR(data_02104d34), ((u32)i << 2)) != 0) {
+            DS_FIELD_W(u32, DS_ADDR(data_02104d34), ((u32)i << 2), 0);
         }
         i += 1;
     } while (i < 3);

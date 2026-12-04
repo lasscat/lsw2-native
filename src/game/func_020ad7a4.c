@@ -8,8 +8,9 @@
 void func_020ad7a4(s32 arg0) {
     s32 t;
 
-    func_020ad528(DS_ADDR(data_020fffb0), *((s32 *) (DS_ADDR(data_020ffd20) + (DS_FIELD_R(s32, DS_ADDR(data_0210b320), 0x20) * 4))));
-    t                                      = *((s32 *) (DS_ADDR(data_020ffd20) + (arg0 * 4)));
+    func_020ad528(DS_ADDR(data_020fffb0), DS_FIELD_R(s32, DS_ADDR(data_020ffd20),
+        ((u32)DS_FIELD_R(s32, DS_ADDR(data_0210b320), 0x20) << 2)));
+    t = DS_FIELD_R(s32, DS_ADDR(data_020ffd20), ((u32)arg0 << 2));
     DS_FIELD_W(s32, DS_ADDR(data_0210b320), 0x20, arg0);
     func_020ad528(DS_ADDR(data_020fffb8), t);
 }

@@ -22,9 +22,9 @@ void func_02055be8(s32 arg0, u16 arg1, u16 arg2, s32 arg3) {
     u8 count;
 
     value                             = func_0205ab44(arg0);
-    count                             = DS_ADDR(data_02101dbc)[arg3];
+    count                             = DS_FIELD_R(u8, DS_ADDR(data_02101dbc), (u32)arg3);
     data_02101dfc[arg3][count].value  = value;
     data_02101dfc[arg3][count].param0 = arg1;
     data_02101dfc[arg3][count].param1 = arg2;
-    DS_ADDR(data_02101dbc)[arg3]               = count + 1;
+    DS_FIELD_W(u8, DS_ADDR(data_02101dbc), (u32)arg3, count + 1);
 }

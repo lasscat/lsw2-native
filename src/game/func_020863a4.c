@@ -7,7 +7,7 @@ void func_020863a4(s32 arg0) {
 
     var_r5 = 0;
     do {
-        if (*((u8 *) (DS_ADDR(data_020f4910) + (var_r5 * 4))) == 0) {
+        if (DS_FIELD_R(u8, DS_ADDR(data_020f4910), (u32)var_r5 << 2) == 0) {
             func_020865ac(arg0, var_r5);
         }
         var_r5 += 1;

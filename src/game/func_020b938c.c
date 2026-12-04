@@ -8,10 +8,10 @@ typedef struct {
 
 void func_020b938c(s32 a0) {
     u32 i     = 0;
-    u32 count = *(u16 *) (DS_ADDR(data_02100a74) + a0 * 4);
-    u32 off   = *(u16 *) (DS_ADDR(data_02100a76) + a0 * 4);
+    u32 count = DS_FIELD_R(u16, DS_ADDR(data_02100a74), (u32)a0 * 4);
+    u32 off   = DS_FIELD_R(u16, DS_ADDR(data_02100a76), (u32)a0 * 4);
     while (i < count) {
-        func_020ba8d0(DS_ADDR(data_02100d98)[off + i].value);
+        func_020ba8d0(DS_FIELD_R(u16, DS_ADDR(data_02100d98), (u32)(off + i) * 4));
         i++;
     }
 }

@@ -28,7 +28,7 @@ void func_02077414(ds_ptr arg0) {
         if (func_02086588(DS_ADDR(data_02104d90), idx) == 0) {
             func_02077d04(arg0, 0);
         } else {
-            func_02077d04(arg0, DS_ADDR(data_020eedb0)[idx].f_0);
+            func_02077d04(arg0, DS_FIELD_R(u32, DS_ADDR(data_020eedb0), (u32)idx * 0x14));
         }
         if (func_02086588(DS_ADDR(data_02104d90), idx) != 0 || func_02086534(DS_ADDR(data_02104d90), idx) != 0) {
             func_02077e60(arg0, idx + LABEL_BASE_A);
@@ -37,10 +37,10 @@ void func_02077414(ds_ptr arg0) {
         }
         func_02077b7c(arg0);
     } else if (DS_FIELD_R(u8, arg0, MODE_OFFSET) == 0 || DS_FIELD_R(u8, arg0, MODE_OFFSET) == 2) {
-        tab_val = DS_ADDR(data_020ee388)[idx];
+        tab_val = DS_FIELD_R(s32, DS_ADDR(data_020ee388), (u32)idx << 2);
         bias    = 0;
         if (DS_FIELD_R(u8, arg0, MODE_OFFSET) == 0) {
-            tab_val = DS_ADDR(data_020ee2f4)[idx];
+            tab_val = DS_FIELD_R(s32, DS_ADDR(data_020ee2f4), (u32)idx << 2);
             bias    = BIAS_MODE0;
         }
         bit = idx + bias;

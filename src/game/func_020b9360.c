@@ -6,6 +6,6 @@
  * Names and types are inferred from the binary.
  */
 void func_020b9360(s32 arg0) {
-    u16 i = *(u16 *) (DS_ADDR(data_02100a76) + (arg0 * 4));
-    func_020ba86c(*(u16 *) (DS_ADDR(data_02100d98) + (i * 4)));
+    u16 i = DS_FIELD_R(u16, DS_ADDR(data_02100a76), ((u32)arg0 << 2));
+    func_020ba86c(DS_FIELD_R(u16, DS_ADDR(data_02100d98), ((u32)i << 2)));
 }

@@ -15,7 +15,7 @@ void func_02076cb0(ds_ptr buf_va) {
 
     for (i = 0; i < 7; i++) {
         buf[i] = i;
-        while (DS_ADDR(data_020eedac)[idx].kind == 6) {
+        while (DS_PTR(Rec_02076cb0, DS_ADDR(data_020eedac))[idx].kind == 6) {
             idx++;
         }
         buf[i + 7]   = idx;

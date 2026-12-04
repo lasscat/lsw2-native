@@ -4,13 +4,13 @@
 
 void func_02086330(s32 arg0) {
     u8 var_r7;
-    u8 *p;
+    ds_ptr p;
     var_r7 = 0;
     do {
         p = DS_ADDR(data_020eedac) + (var_r7 * 0x14);
-        if ((*p == 0) && (p[1] == 1)) {
+        if ((DS_FIELD_R(u8, p, 0) == 0) && (DS_FIELD_R(u8, p, 1) == 1)) {
             func_02086458(arg0, var_r7);
-        } else if ((*p == 0) && (p[1] == 0)) {
+        } else if ((DS_FIELD_R(u8, p, 0) == 0) && (DS_FIELD_R(u8, p, 1) == 0)) {
             func_02086558(arg0, var_r7);
         }
         var_r7 += 1;

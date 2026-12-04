@@ -10,8 +10,8 @@ s32 func_0201cf04(ds_ptr table_va, s32 key) {
     u32 i;
     u32 target = key & 0xff;
     for (i = 0; i < 8; i++) {
-        s32 *p = table[i];
-        if (p != 0 && target == *(u16 *) ((s8 *) p + 0x180)) {
+        ds_ptr p = (ds_ptr)table[i];
+        if (p != 0 && target == DS_FIELD_R(u16, p, 0x180)) {
             return i;
         }
     }

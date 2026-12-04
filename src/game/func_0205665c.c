@@ -7,16 +7,16 @@ void func_0205665c(s32 arg0, ds_ptr arg1_va) {
     s8 i;
     s8 found;
     s8 last;
-    u8 *slot;
+    ds_ptr slot;
 
     found = -1;
     i     = 0;
     do {
-        slot = (u8 *) (DS_ADDR(data_0210930c))[i + 0x13];
-        if (slot == NULL) {
+        slot = DS_PTR(u32, DS_ADDR(data_0210930c))[i + 0x13];
+        if (slot == 0U) {
             break;
         }
-        if (*arg1 == slot[0x6BB]) {
+        if (*arg1 == DS_FIELD_R(u8, slot, 0x6BB)) {
             found = i;
         }
         i += 1;

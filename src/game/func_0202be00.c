@@ -13,7 +13,8 @@ typedef struct {
 
 void func_0202be00(ds_ptr obj_va) {
     Object *obj = (obj_va != 0u) ? DS_PTR(Object, obj_va) : NULL;
-    u8 value = DS_ADDR(data_020ece94)[obj->unk_e][obj->unk_f];
+    ds_ptr row = DS_FIELD_R(ds_ptr, DS_ADDR(data_020ece94), (u32)obj->unk_e << 2);
+    u8 value = DS_FIELD_R(u8, row, obj->unk_f);
 
     if (value == 5) {
         obj->unk_c |= 1;

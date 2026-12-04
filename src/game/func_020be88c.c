@@ -39,7 +39,7 @@ static inline void Vec3_Copy(const Vec3 *src, Vec3 *dst) {
 void func_020be88c(ds_ptr arg0, ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
     Vec3 tmp;
-    s32 d = DS_ADDR(data_0210e2f8)[obj->index];
+    s32 d = DS_FIELD_R(s32, DS_ADDR(data_0210e2f8), (u32)obj->index << 2);
 
     s32 z = obj->pos.z + d;
     s32 y = obj->pos.y + d;

@@ -49,7 +49,7 @@ s32 func_0207a8c4(ds_ptr this_va) {
             func_0201b318(this->btnA, 1);
         }
         this->count--;
-        e = (Ent *) DS_ADDR(data_020ee580);
+        e = DS_PTR(Ent, DS_ADDR(data_020ee580));
         for (i = 0; i < SPRITE_COUNT; i++, e = (Ent *) ((u8 *) e + POS_ENTRY_SIZE)) {
             if (this->mode == MODE_TWO_POSITIONS) {
                 func_0201c1e4(this->sprites[i], off + e->x, e->y);
@@ -59,7 +59,7 @@ s32 func_0207a8c4(ds_ptr this_va) {
             }
         }
         if (this->count == 0) {
-            func_02077414(this);
+            func_02077414(this_va);
             func_0201b318(this->btnA, 0);
             func_0201b318(this->btnB, 0);
         }

@@ -8,14 +8,14 @@
 void func_02060c7c(void) {
     s32 outer;
     u32 inner;
-    u8 *base;
+    ds_ptr base;
 
     func_0205e624(DS_ADDR(data_021041bc), 0, 0x108);
     base = DS_ADDR(data_021041bc);
     for (outer = 0; outer < 2; outer++) {
         for (inner = 0; inner < 0x10; inner++) {
-            base[inner * 8 + 4] = 0xFF;
+            DS_FIELD_W(u8, base, ((u32)inner << 3) + 4u, 0xFF);
         }
-        base += 0x84;
+        base += 0x84u;
     }
 }

@@ -8,14 +8,14 @@ s32 func_02065840(ds_ptr arg0, ds_ptr arg1) {
     u8 *var_r6;
     u16 var_r2;
 
-    var_r6 = arg1;
+    var_r6 = DS_PTR(u8, arg1);
     var_r2 = *var_r6;
     var_r5 = 0;
     if (var_r2 != 0) {
         do {
             if (var_r2 == 0x40) {
                 var_r6 += 1;
-                var_r5 += func_02065840(arg0, (u8 *) (DS_ADDR(data_021046fc) + ((*var_r6 - 0x31) << 6)));
+                var_r5 += func_02065840(arg0, (u32)DS_ADDR(data_021046fc) + ((u32)(*var_r6 - 0x31) << 6));
             } else {
                 if ((u32) var_r2 < 0xF0U) {
                     var_r1 = DS_FIELD_R(s32, arg0, 4);

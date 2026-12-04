@@ -10,7 +10,7 @@ u32 func_02064c2c(s32 arg0, u32 arg1, s32 arg2, s32 arg3) {
     } else {
         var_r8 = arg1 >> 5;
     }
-    temp_r0 = func_02064eac((s32 *) (DS_ADDR(data_021044fc) + (arg3 << 7)), var_r8, 0);
+    temp_r0 = func_02064eac(DS_ADDR(data_021044fc) + ((u32)arg3 << 7), var_r8, 0);
     if (temp_r0 == 0xFFFFU) {
         return 0xFFFFU;
     }

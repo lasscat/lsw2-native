@@ -8,9 +8,9 @@
 void func_0205ccd4(ds_ptr arg0) {
     u32 i;
     for (i = 0; i < 5; i++) {
-        void *p = arg0[i];
-        if (p != NULL) {
-            *(u8 *) ((u8 *) p + 0x26) = 0;
+        ds_ptr p = DS_PTR(ds_ptr, arg0)[i];
+        if (p != 0u) {
+            DS_FIELD_W(u8, p, 0x26, 0);
         }
     }
 }

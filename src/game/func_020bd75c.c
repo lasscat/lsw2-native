@@ -41,10 +41,10 @@ void func_020bd75c(ds_ptr out_va, ds_ptr spec_va) {
     len    = func_02062ab4(spec->a, spec->b);
     y      = addA(spec->yaw, (Ang) {func_02062b10(spec->yawSpread) - (spec->yawSpread >> 1)});
     p      = addA(spec->pitch, (Ang) {func_02062b10(spec->pitchSpread) - (spec->pitchSpread >> 1)});
-    s1     = DS_ADDR(data_020f88c4)[(y >> 4) * 2];
-    c1     = DS_ADDR(data_020f88c4)[(y >> 4) * 2 + 1];
-    s2     = DS_ADDR(data_020f88c4)[(p >> 4) * 2];
-    c2     = DS_ADDR(data_020f88c4)[(p >> 4) * 2 + 1];
+    s1     = DS_PTR(s16, DS_ADDR(data_020f88c4))[(y >> 4) * 2];
+    c1     = DS_PTR(s16, DS_ADDR(data_020f88c4))[(y >> 4) * 2 + 1];
+    s2     = DS_PTR(s16, DS_ADDR(data_020f88c4))[(p >> 4) * 2];
+    c2     = DS_PTR(s16, DS_ADDR(data_020f88c4))[(p >> 4) * 2 + 1];
     t      = (s32) (((s64) len * s1 + 0x800) >> 12);
     out[0] = (s32) (((s64) t * c2 + 0x800) >> 12);
     out[1] = (s32) (((s64) len * c1 + 0x800) >> 12);

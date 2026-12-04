@@ -13,7 +13,7 @@ u32 func_0201c9e8(ds_ptr arg0) {
     var_r3 = 0;
     var_ip = 0;
     do {
-        temp_r2 = ((u16 *) arg0)[var_ip + 1];
+        temp_r2 = DS_FIELD_R(u16, arg0, ((u32)(var_ip + 1) << 1));
         var_ip += 1;
         if (temp_r2 != 0xFFFF) {
             var_r3 += 1;

@@ -23,7 +23,7 @@ void func_0200c66c(ds_ptr arg0) {
             temp_ip                        = var_r5;
             DS_FIELD_W(s8, var_r0, 0x3CE, var_r5);
             var_r5 += 1;
-            (DS_ADDR(data_027e02bc))[DS_FIELD_R(s8, var_r0, 0x3CF)] = temp_ip;
+            DS_FIELD_W(u8, DS_ADDR(data_027e02bc), DS_FIELD_R(s8, var_r0, 0x3CF), temp_ip);
         }
         DS_FIELD_W(s8, var_r0, 0x3CC, 0);
     block_6:

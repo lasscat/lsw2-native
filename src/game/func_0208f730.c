@@ -8,7 +8,7 @@ void func_0208f730(ds_ptr arg0, s32 arg1) {
 
     var_lr = 0;
     do {
-        temp_ip = *(s8 *) (arg1 + var_lr);
+        temp_ip = *DS_PTR(u8, (u32)((u32)arg1 + (u32)var_lr));
         var_lr += 1;
         if (temp_ip != 0xFF) {
             DS_FIELD_W(s32, arg0, 0x1C, (s32) (DS_FIELD_R(s32, arg0, 0x1C) | (1 << temp_ip)));

@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_020631fc(s32 arg0) {
-    u32 *state = DS_ADDR(data_02104364);
+    u32 *state = DS_PTR(u32, DS_ADDR(data_02104364));
     u32 cur;
     u32 delta;
     u16 *obj;
@@ -15,7 +15,7 @@ void func_020631fc(s32 arg0) {
     state[21] = 0;
     state[22] = delta;
     state[23] = delta * 100 / 160;
-    obj       = (u16 *) cur;
+    obj       = DS_PTR(u16, cur);
     obj[79]   = 0;
-    obj[79]   = -func_02063510(obj, 0xa0);
+    obj[79]   = -func_02063510(cur, 0xa0);
 }

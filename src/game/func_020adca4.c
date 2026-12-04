@@ -16,7 +16,7 @@ void func_020adca4(s32 arg0) {
     var_r6 = 0;
 loop_1:
     if ((ds_memcmp(var_r7 + 4, arg0 + 4, 0xC) == 0) && (DS_FIELD_R(s32, var_r7, 0xC0) != 0)) {
-        *((s32 *) (DS_ADDR(data_0210c000) + (var_r6 * 0xC4))) = 0x5A;
+        DS_FIELD_W(s32, DS_ADDR(data_0210c000), (u32)var_r6 * 0xC4u, 0x5A);
         func_020ad528(DS_ADDR(data_02100030));
         return;
     }
@@ -28,8 +28,8 @@ loop_1:
     loop_6:
         if (DS_FIELD_R(s32, var_r1, 0xC0) == 0) {
             temp_r5 = var_r2 * 0xC4;
-            ds_memcpy((s32 *) (DS_ADDR(data_0210bf40) + temp_r5), arg0, 0xC0);
-            *((s32 *) (DS_ADDR(data_0210c000) + temp_r5)) = 0x5A;
+            ds_memcpy(DS_ADDR(data_0210bf40) + (u32)temp_r5, (ds_ptr)arg0, 0xC0);
+            DS_FIELD_W(s32, DS_ADDR(data_0210c000), (u32)temp_r5, 0x5A);
         } else {
             var_r2 += 1;
             var_r1 += 0xC4;

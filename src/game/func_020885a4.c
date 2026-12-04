@@ -2,11 +2,15 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u8 f00;
-    u8 f01;
-    u8 f02;
-    u8 f03;} Byte4;
+typedef union {
+    struct {
+        u8 f00;
+        u8 f01;
+        u8 f02;
+        u8 f03;
+    };
+    s32 word;
+} Byte4;
 
 typedef struct {
     s16 f00;
@@ -26,7 +30,7 @@ typedef struct {
 void func_020885a4(ds_ptr s_va, s32 i, u8 idx, s32 sel) {
     Sub *s = (s_va != 0u) ? DS_PTR(Sub, s_va) : NULL;
     T30 buf;
-    Byte8 out;
+    Byte8 out = {0};
     ShortPair pair;
     Byte4 bytes;
 
@@ -37,5 +41,6 @@ void func_020885a4(ds_ptr s_va, s32 i, u8 idx, s32 sel) {
     bytes.f03 = 5;
     pair.f00  = s->f11[i];
     pair.f02  = 0x12;
-    func_02054c80(&out, s->f00, 0x5a0 - 0xd, 0xd, 0x5a, 0, 0, 0, &pair, bytes);
+    func_02054c80(ds_host_to_va(&out), s->f00, 0x5a0 - 0xd, 0xd, 0x5a, 0, 0, 0,
+                  ds_host_to_va(&pair), bytes.word);
 }

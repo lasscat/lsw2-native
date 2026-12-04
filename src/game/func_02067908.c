@@ -33,9 +33,14 @@ void func_02067908(ds_ptr arg0_va, s32 arg1) {
     Node *node;
     Other *other;
     s32 idx;
+    ds_ptr elem;
+    ds_ptr node_va;
+    ds_ptr other_va;
 
-    idx  = arg1 - 1;
-    node = arg0->f0[idx].f4;
+    idx = arg1 - 1;
+    elem = (ds_ptr)((u32)arg0->f0 + ((u32)idx << 3));
+    node_va = DS_FIELD_R(ds_ptr, elem, 4);
+    node = DS_PTR(Node, node_va);
     if (node->type == 0x11) {
         VecFx32 v;
         {
@@ -46,17 +51,19 @@ void func_02067908(ds_ptr arg0_va, s32 arg1) {
             v.y   = c;
             v.z   = b;
         }
-        func_020aa890(func_020aaeb4(), &v);
+        func_020aa890(func_020aaeb4(), ds_host_to_va(&v));
         return;
     }
     if (node->type == 9) {
         func_02096748(DS_ADDR(data_0210930c), arg0->f4, idx & 0xff);
         return;
     }
-    other = arg0->f0[idx].f0;
-    if (other == 0) {
+    other_va = DS_FIELD_R(ds_ptr, elem, 0);
+    if (other_va == 0) {
         return;
     }
+    other = DS_PTR(Other, other_va);
     other->flags |= 2;
-    arg0->f0[idx].f0 = 0;
+    elem = (ds_ptr)((u32)arg0->f0 + ((u32)idx << 3));
+    DS_FIELD_W(ds_ptr, elem, 0, 0);
 }

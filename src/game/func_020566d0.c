@@ -13,7 +13,7 @@ void func_020566d0(s32 arg0, ds_ptr arg1_va) {
     var_r1 = -1;
     var_ip = 0;
 loop_1:
-    if (*arg1 == DS_FIELD_R(u8, (DS_ADDR(data_0210930c))[var_ip + 0x13], 0x6BB)) {
+    if (*arg1 == DS_FIELD_R(u8, DS_PTR(u32, DS_ADDR(data_0210930c))[var_ip + 0x13], 0x6BB)) {
         var_r1 = var_ip;
     } else {
         var_ip += 1;

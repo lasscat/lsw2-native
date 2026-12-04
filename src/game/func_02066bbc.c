@@ -12,8 +12,8 @@ u32 func_02066bbc(u32 arg0) {
         return 0;
     }
     for (i = 0; i < 0x3f; i++) {
-        if (arg0 == DS_ADDR(data_020edca2)[i].b) {
-            return DS_ADDR(data_020edca2)[i].a;
+        if (arg0 == DS_PTR(E, DS_ADDR(data_020edca2))[i].b) {
+            return DS_PTR(E, DS_ADDR(data_020edca2))[i].a;
         }
     }
     if (arg0 >= 0x20U && arg0 <= 0x7AU) {

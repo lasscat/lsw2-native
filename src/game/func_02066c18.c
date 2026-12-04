@@ -15,7 +15,7 @@ u8 func_02066c18(u32 arg0) {
     }
     for (var_ip = 0; var_ip < 0x3FU; var_ip++) {
         if (arg0 == ((Ent *) DS_ADDR(data_020edca2))[var_ip].v) {
-            return (DS_ADDR(data_020edca4))[var_ip * 4];
+            return (DS_PTR(u8, DS_ADDR(data_020edca4)))[var_ip * 4];
         }
     }
     if (((arg0 >= 0x20U) && (arg0 <= 0x7AU)) || (arg0 == 0xAU)) {

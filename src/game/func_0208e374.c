@@ -13,7 +13,7 @@ void func_0208e374(ds_ptr self) {
     UnkVal sz;
     u32 ver;
 
-    func_020534f4(self + 0x34, 1, 0, data_020f4cf8);
+    func_020534f4(self + 0x34, 1, 0, DS_GLOBAL(u16, data_020f4cf8));
     func_0205365c(self + 0x34, 0);
     func_02065600(self + 0x3c, 4);
     func_02065658(self + 0x3c, self + 0x34);
@@ -32,7 +32,7 @@ void func_0208e374(ds_ptr self) {
     sz.v = 0x43000;
 
     uv.v = (0x6c - func_02065840(self + 0x3c, func_02066708(0x3c)) / 2) << 12;
-    func_0201ad50(self + 0x30, 2, DS_ADDR(data_020f4cfa), uv, sz, 0, 1);
+    func_0201ad50(self + 0x30, 2, DS_ADDR(data_020f4cfa), uv.v, sz.v, 0, 1);
 
     func_020601d8(DS_ADDR(data_02102900), self + 0x34, 1, 5, 0);
     func_0208e874(self, 1);

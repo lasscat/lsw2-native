@@ -27,7 +27,7 @@ u32 func_0201b368(ds_ptr obj_va) {
     u32 n;
     Cell cell;
 
-    p    = func_0205ab44(obj->res[1]);
+    p    = DS_PTR(u8, func_0205ab44(DS_FIELD_R(u16, obj->res, 0x2)));
     base = p + 12;
     base += *(u16 *) (p + 12 + obj->idx * 2);
     src = base + 10 + p[0xb] * 6 + p[0xa] * 2;
@@ -41,7 +41,7 @@ u32 func_0201b368(ds_ptr obj_va) {
         d[3]  = src[3];
         src += 4;
         {
-            u8 *row = DS_ADDR(data_027e01f0)[cell.row];
+            u8 *row = DS_PTR(u8, DS_ADDR(data_027e01f0) + (u32)cell.row * 4);
             sum += row[cell.col] << obj->wide;
         }
     }

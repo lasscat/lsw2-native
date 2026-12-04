@@ -13,7 +13,7 @@ typedef struct {
     Vec3 pos;} UnkObject;
 
 void func_02056190(s32 arg0, s32 arg1) {
-    u8 *keys = (u8 *) arg1;
+    u8 *keys = DS_PTR(u8, arg1);
     s32 obj;
     Vec3 *slot;
     Vec3 *pos;
@@ -24,8 +24,8 @@ void func_02056190(s32 arg0, s32 arg1) {
         return;
     }
     index = keys[0];
-    pos   = &((UnkObject *) obj)->pos;
-    slot  = DS_ADDR(data_021090d4)[index];
+    pos   = &DS_PTR(UnkObject, obj)->pos;
+    slot  = DS_PTR(Vec3, DS_ADDR(data_021090d4) + (u32)index * 12);
     if (slot == pos) {
         return;
     }

@@ -32,7 +32,7 @@ u16 func_020aeed0(u16 channel) {
             return 0x18;
         }
     }
-    measured = func_020af088(func_020aefc8, ch);
+    measured = func_020af088(DS_ADDR(func_020aefc8), ch);
     if (measured != 2) {
         func_020ad528(DS_ADDR(data_02100454), measured);
         return measured;

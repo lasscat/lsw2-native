@@ -8,16 +8,18 @@ typedef struct {
     s32 z;} Vec3;
 
 void func_020561e8(s32 arg0, s32 arg1) {
-    u8 *keys = (u8 *) arg1;
+    u8 *keys = DS_PTR(u8, arg1);
     s32 obj;
     Vec3 *slot;
     s32 flag;
+    u32 slot_va;
 
     obj = func_02067080(arg0, keys[1], keys[2]);
     if (obj == 0) {
         return;
     }
-    slot = DS_ADDR(data_021090d4)[keys[0]];
+    slot_va = (u32)DS_ADDR(data_021090d4) + (u32)keys[0] * 12;
+    slot = DS_PTR(Vec3, slot_va);
     if (DS_FIELD_R(s32, obj, 0xb0) != slot->x || DS_FIELD_R(s32, obj, 0xb4) != slot->y ||
         DS_FIELD_R(s32, obj, 0xb8) != slot->z) {
         flag = 1;
@@ -25,7 +27,7 @@ void func_020561e8(s32 arg0, s32 arg1) {
         flag = 0;
     }
     if (flag != 0) {
-        if ((s32 *) ((u8 *) obj + 0xb0) != (s32 *) slot) {
+        if ((u32)obj + 0xb0 != slot_va) {
             DS_FIELD_W(s32, obj, 0xb0, slot->x);
             DS_FIELD_W(s32, obj, 0xb4, slot->y);
             DS_FIELD_W(s32, obj, 0xb8, slot->z);

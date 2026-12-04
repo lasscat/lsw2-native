@@ -4,12 +4,12 @@
 
 void func_020865ac(ds_ptr base, s32 bit) {
     u32 mask;
-    u32 *table;
+    ds_ptr entry;
     s32 index;
 
     mask  = 1U << (bit & 0x1F);
     index = bit >> 5;
-    table = (u32 *) (base + 0x44EC);
-    table[index] &= ~mask;
-    table[index] |= mask;
+    entry = (u32)(base + 0x44EC + ((u32)index << 2));
+    *DS_PTR(u32, entry) &= ~mask;
+    *DS_PTR(u32, entry) |= mask;
 }

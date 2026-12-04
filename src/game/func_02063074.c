@@ -12,7 +12,7 @@
  * while the original code keeps the subtraction.
  */
 void func_02063074(s32 arg0) {
-    u32 *state = DS_ADDR(data_02104364);
+    u32 *state = DS_PTR(u32, DS_ADDR(data_02104364));
     u32 cur    = state[8];
     u32 delta  = *(u32 *) ((u8 *) state + 0x20) - state[8];
     state[20]  = cur;

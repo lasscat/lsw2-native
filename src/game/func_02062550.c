@@ -43,7 +43,7 @@ void func_02062550(ds_ptr self_va) {
             self->index = 0;
         }
         if (self->flag) {
-            e     = &self->elems[self->index];
+            e     = &DS_PTR(Elem, self->elems)[self->index];
             tx    = e->pos.x + self->v1.x;
             tz    = e->pos.z + self->v1.z;
             ty    = e->pos.y + self->v1.y;
@@ -56,7 +56,7 @@ void func_02062550(ds_ptr self_va) {
                 self->out.z = tmp.z;
             }
         }
-        func_02055700(DS_ADDR(data_027e0410), self);
+        func_02055700(DS_ADDR(data_027e0410), self_va);
     } else {
         Elem *e;
         Vec3 tmp;
@@ -65,7 +65,7 @@ void func_02062550(ds_ptr self_va) {
         if (!self->flag) {
             return;
         }
-        e     = &self->elems[self->index];
+        e     = &DS_PTR(Elem, self->elems)[self->index];
         tx    = e->pos.x + self->v1.x;
         tz    = e->pos.z + self->v1.z;
         ty    = e->pos.y + self->v1.y;
@@ -77,6 +77,6 @@ void func_02062550(ds_ptr self_va) {
             self->out.y = tmp.y;
             self->out.z = tmp.z;
         }
-        func_02055700(DS_ADDR(data_027e0410), self);
+        func_02055700(DS_ADDR(data_027e0410), self_va);
     }
 }

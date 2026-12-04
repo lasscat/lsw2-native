@@ -15,7 +15,7 @@ void func_0208bb5c(ds_ptr arg0, s32 arg1) {
     temp_r5 = arg1 * 0x18;
     func_0205a3e8(DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, arg0, 0x58), 0xD4), DS_ADDR(data_020ef57c) + temp_r5 + 8, 0);
     temp_r5_2 = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, arg0, 0x58), 0xD8);
-    func_0205aa74(temp_r5_2, func_0205ab44(*(u16 *) (DS_ADDR(data_020ef588) + temp_r5)));
+    func_0205aa74(temp_r5_2, func_0205ab44(*DS_PTR(u16, DS_ADDR(data_020ef588) + temp_r5)));
     func_0205aa40(DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, arg0, 0x58), 0xD8));
     func_0205a060(DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, arg0, 0x58), 0xD4));
 }

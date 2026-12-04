@@ -14,7 +14,7 @@ void func_020b4564(s32 arg0) {
         } while (var_r4 < 3);
         return;
     }
-    temp_r1 = *((s32 *) (DS_ADDR(data_0210dafc) + (arg0 * 4)));
+    temp_r1 = DS_FIELD_R(s32, DS_ADDR(data_0210dafc), (u32)arg0 << 2);
     if (temp_r1 != 0) {
         DS_GLOBAL(s32, data_0210daf0) = temp_r1;
     }

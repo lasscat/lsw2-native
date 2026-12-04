@@ -8,7 +8,7 @@ void func_0206ce44(ds_ptr arg0) {
     func_02067be4(arg0 + 0x4C, DS_FIELD_R(s32, arg0, 0x54), 0, (u8) DS_FIELD_R(s32, arg0, 0x78), 0,
                   (s32) (u8) DS_FIELD_R(s32, arg0, 0x7C), 0xFF);
     func_02067c30(arg0 + 0x4C);
-    func_02053f44((s32 *) (DS_ADDR(data_02101b78) + (DS_FIELD_R(s32, arg0, 0x54) << 5)), 0x2000);
-    func_020540b4((s32 *) (DS_ADDR(data_02101b78) + (DS_FIELD_R(s32, arg0, 0x54) << 5)), 0x3F,
+    func_02053f44((ds_ptr)((u32)DS_ADDR(data_02101b78) + ((u32)DS_FIELD_R(s32, arg0, 0x54) << 5)), 0x2000);
+    func_020540b4((ds_ptr)((u32)DS_ADDR(data_02101b78) + ((u32)DS_FIELD_R(s32, arg0, 0x54) << 5)), 0x3F,
                   ~(1 << DS_FIELD_R(s32, arg0, 0x58)) & 0x3F);
 }

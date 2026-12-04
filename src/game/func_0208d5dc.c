@@ -24,10 +24,10 @@ void func_0208d5dc(ds_ptr arg0_va) {
             }
             arg0->fE = arg0->fC;
             arg0->fD = arg0->fD + 1;
-            if (arg0->fD >= DS_ADDR(data_020ff494)[arg0->f8 * 0x14]) {
+            if (arg0->fD >= DS_FIELD_R(u8, DS_ADDR(data_020ff494), (u32)arg0->f8 * 0x14)) {
                 arg0->fD = 0;
             }
-            func_0208d64c(arg0, arg0->fD);
+            func_0208d64c(arg0_va, arg0->fD);
         }
     }
 }

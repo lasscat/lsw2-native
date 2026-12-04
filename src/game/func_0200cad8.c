@@ -14,7 +14,7 @@ typedef struct {
     u16 flag_b : 1;} UnkFlags;
 
 void func_0200cad8(ds_ptr arg0, s32 arg1, ...) {
-    UnkFlags *flags = (UnkFlags *) (arg0 + 0x14e);
+    UnkFlags *flags = DS_PTR(UnkFlags, (u32)(arg0 + 0x14e));
     if (flags->flag_b == 1) {
         DS_FIELD_R(u32, arg0, 8) |= 2;
     }

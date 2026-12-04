@@ -16,8 +16,8 @@ void func_0208adb8(s32 arg0, ds_ptr out, ds_ptr str_va) {
     u16 a;
     u16 b;
 
-    len = (u32) func_020e0db0(str);
-    p   = out;
+    len = (u32) func_020e0db0(str_va);
+    p   = DS_PTR(u16, out);
     i   = 0;
     for (; i < len; i++) {
         c   = str[i];
@@ -50,8 +50,8 @@ void func_0208adb8(s32 arg0, ds_ptr out, ds_ptr str_va) {
             default:
                 break;
         }
-        a       = DS_ADDR(data_020f0280)[val];
-        b       = DS_ADDR(data_020f029e)[val];
+        a       = DS_PTR(u16, DS_ADDR(data_020f0280))[val];
+        b       = DS_PTR(u16, DS_ADDR(data_020f029e))[val];
         p[0]    = a + 0x2000;
         p[0x20] = b + 0x2000;
         p++;

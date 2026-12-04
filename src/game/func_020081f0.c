@@ -3,15 +3,15 @@
 #include "game_protos.h"
 
 s32 func_020081f0(ds_ptr obj_va) {
-    s32 *obj = (obj_va != 0u) ? DS_PTR(s32, obj_va) : NULL;
+    ds_ptr obj = obj_va;
     s32 i;
-    *(s32 *) ((u8 *) obj + 0x18) = -1;
+    DS_FIELD_W(s32, obj, 0x18, -1);
     for (i = 0; i < 2; i++) {
-        obj[4 + i] = 0;
-        obj[i]     = 0;
+        DS_FIELD_W(s32, obj, ((u32)i << 2) + 0x10, 0);
+        DS_FIELD_W(s32, obj, (u32)i << 2, 0);
     }
-    if (*(u16 *) DS_ADDR(data_021019c0) == 0) {
-        *(u16 *) DS_ADDR(data_021019c0) = func_02007f58();
+    if (DS_FIELD_R(u16, DS_ADDR(data_021019c0), 0) == 0) {
+        DS_FIELD_W(u16, DS_ADDR(data_021019c0), 0, (u16)func_02007f58());
     }
-    return obj;
+    return (s32)obj;
 }

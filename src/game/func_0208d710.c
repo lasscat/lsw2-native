@@ -8,8 +8,9 @@ u32 func_0208d710(u16 arg0) {
     u16 j;
 
     for (i = 0; i < 7; i++) {
-        for (j = 0; DS_ADDR(data_020ff4dc)[i][j] != 0xFA; j++) {
-            if (arg0 == DS_ADDR(data_020ff4dc)[i][j]) {
+        ds_ptr row = DS_FIELD_R(ds_ptr, DS_ADDR(data_020ff4dc), (u32)i * 4);
+        for (j = 0; DS_FIELD_R(u16, row, (u32)j * 2) != 0xFA; j++) {
+            if (arg0 == DS_FIELD_R(u16, row, (u32)j * 2)) {
                 res |= 1 << i;
                 break;
             }

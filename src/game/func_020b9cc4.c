@@ -20,7 +20,7 @@ void func_020b9cc4(ds_ptr out_va, ds_ptr in_va, u32 count, u32 wide) {
     sample = *(s16 *) in;
     in += 4;
     stepidx = shift & 0x7f;
-    step    = DS_ADDR(data_020f8644)[stepidx];
+    step    = DS_FIELD_R(u16, DS_ADDR(data_020f8644), (u32)stepidx << 1);
     for (i = 0; i < count; i++) {
         if ((i & 7) == 0) {
             bits = *(u32 *) in;
@@ -52,12 +52,12 @@ void func_020b9cc4(ds_ptr out_va, ds_ptr in_va, u32 count, u32 wide) {
         } else {
             out[i] = sample >> 8;
         }
-        stepidx += DS_ADDR(data_020f8634)[nib];
+        stepidx += DS_FIELD_R(s8, DS_ADDR(data_020f8634), (u32)nib);
         if (stepidx < 0) {
             stepidx = 0;
         } else if (stepidx > 0x58) {
             stepidx = 0x58;
         }
-        step = DS_ADDR(data_020f8644)[stepidx];
+        step = DS_FIELD_R(u16, DS_ADDR(data_020f8644), (u32)stepidx << 1);
     }
 }

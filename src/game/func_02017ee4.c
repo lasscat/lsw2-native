@@ -17,14 +17,10 @@ typedef struct {
 static inline s32 fxmul(s32 x, s32 n) {
     return (s32) (((s64) x * (s64) (n << 12) + 0x800) >> 12);
 }
-static inline s32 fxmul2(s32 x, s32 y) {
-    return (s32) (((s64) x * y + 0x800) >> 12);
-}
-
 void func_02017ee4(ds_ptr self_va, ds_ptr vec_va, s32 blend) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
     Vec3 *vec = (vec_va != 0u) ? DS_PTR(Vec3, vec_va) : NULL;
-    if ((func_0204fa30(self->sub40) == 4 && (self->flags & 0x8000000) != 0x8000000) || func_020867ec(DS_ADDR(data_02104d90), 0) != 0) {
+    if ((func_0204fa30(self_va + 0x40) == 4 && (self->flags & 0x8000000) != 0x8000000) || func_020867ec(DS_ADDR(data_02104d90), 0) != 0) {
         blend = 8;
     }
     self->x60 = (fxmul(self->x60, 0x100 - blend) + fxmul(vec->x, blend)) >> 8;

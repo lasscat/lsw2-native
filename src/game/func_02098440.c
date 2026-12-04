@@ -9,6 +9,6 @@
  */
 void func_02098440(ds_ptr out_va, u32 idx) {
     u16 *out = (out_va != 0u) ? DS_PTR(u16, out_va) : NULL;
-    s32 v = DS_ADDR(data_020f72a8)[idx];
+    s32 v = DS_FIELD_R(u16, DS_ADDR(data_020f72a8), idx << 1);
     *out  = (u16) ((v << 16) / 360);
 }

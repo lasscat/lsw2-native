@@ -14,5 +14,7 @@ void func_02068154(ds_ptr arg0) {
     s32 temp_r3;
 
     temp_r3 = DS_FIELD_R(u8, arg0, 0) * 0x1A;
-    DS_FIELD_W(s32, arg0, 4, func_02062ab4(*(u16 *) (DS_ADDR(data_020ee044) + temp_r3), *(u16 *) (DS_ADDR(data_020ee046) + temp_r3)));
+    DS_FIELD_W(s32, arg0, 4, func_02062ab4(
+        DS_FIELD_R(u16, DS_ADDR(data_020ee044), (u32)temp_r3),
+        DS_FIELD_R(u16, DS_ADDR(data_020ee046), (u32)temp_r3)));
 }

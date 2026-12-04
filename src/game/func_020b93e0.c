@@ -21,8 +21,8 @@ typedef struct {
 
 void func_020b93e0(s32 a0) {
     u32 i;
-    u32 count = *(u16 *) (DS_ADDR(data_02100a74) + a0 * 4);
-    u32 first = *(u16 *) (DS_ADDR(data_02100a76) + a0 * 4);
+    u32 count = DS_FIELD_R(u16, DS_ADDR(data_02100a74), (u32)a0 << 2);
+    u32 first = DS_FIELD_R(u16, DS_ADDR(data_02100a76), (u32)a0 << 2);
 
     for (i = 0; i < count; i++) {
         func_020ba948(((Entry *) DS_ADDR(data_02100d98))[first + i].id);

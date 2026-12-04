@@ -10,8 +10,8 @@ void func_02075fe0(ds_ptr base_va) {
     Holder *base = (base_va != 0u) ? DS_PTR(Holder, base_va) : NULL;
     s32 i = 0;
     do {
-        s32 *p = base->items[i];
+        ds_ptr p = base->items[i];
         ++i;
-        p[2] &= ~1;
+        DS_PTR(s32, p)[2] &= ~1;
     } while (i < 4);
 }

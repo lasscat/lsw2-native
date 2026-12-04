@@ -3,11 +3,10 @@
 #include "game_protos.h"
 
 void func_02055e98(s32 arg0, s32 arg1, s32 arg2) {
-    s32 (*temp_r3)(s32, s32);
+    ds_ptr fn_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_020ed928), ((u32)arg0 << 2));
 
-    temp_r3 = *((s32 *) (DS_ADDR(data_020ed928) + (arg0 * 4)));
-    if (temp_r3 == NULL) {
+    if (fn_va == 0) {
         return;
     }
-    temp_r3(arg1, arg2);
+    DS_ICALL(fn_va, void (*)(s32, s32), arg1, arg2);
 }

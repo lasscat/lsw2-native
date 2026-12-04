@@ -18,9 +18,6 @@ typedef struct {
     s32 y;
     s32 z;} V3;
 
-typedef struct {
-    u16 v;} Ang;
-
 void func_02028fb0(ds_ptr out_va, ds_ptr in_va, u16 ang) {
     V3 *out = (out_va != 0u) ? DS_PTR(V3, out_va) : NULL;
     V3 *in = (in_va != 0u) ? DS_PTR(V3, in_va) : NULL;
@@ -34,8 +31,8 @@ void func_02028fb0(ds_ptr out_va, ds_ptr in_va, u16 ang) {
     out->x = in->x;
     out->y = in->y;
     out->z = in->z;
-    s      = DS_ADDR(data_020f88c4)[(ang.v >> 4) * 2];
-    c      = DS_ADDR(data_020f88c4)[(ang.v >> 4) * 2 + 1];
+    s      = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(ang >> 4) * 4);
+    c      = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(ang >> 4) * 4 + 2);
     x      = out->x;
     z      = out->z;
     t      = (s32) (((s64) z * s + 0x800) >> 12);

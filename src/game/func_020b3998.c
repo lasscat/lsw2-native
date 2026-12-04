@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 static inline u32 is_idle(void) {
-    return DS_ADDR(data_0210db14)[0xA] == 0;
+    return DS_FIELD_R(u8, DS_ADDR(data_0210db14), 0xA) == 0;
 }
 
 void func_020b3998(ds_ptr arg0_va, u32 arg1) {

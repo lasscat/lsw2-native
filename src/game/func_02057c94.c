@@ -12,5 +12,5 @@ void func_02057c94(s32 arg0, ds_ptr arg1_va) {
     UnkVal sp0;
 
     sp0.v = (s32) (*arg1) << 0xC;
-    func_020a98e4(func_020aaeb4(), sp0);
+    func_020a98e4(func_020aaeb4(), sp0.v);
 }

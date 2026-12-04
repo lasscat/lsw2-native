@@ -7,6 +7,6 @@ s32 func_02066dec(s32 arg0, ds_ptr arg1_va) {
     s32 temp_r0;
 
     temp_r0 = func_0205e818((u32) *arg1 >> 8, 3, 4);
-    func_02059efc(arg1, temp_r0);
+    func_02059efc(arg1_va, temp_r0);
     return temp_r0;
 }

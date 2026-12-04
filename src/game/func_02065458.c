@@ -6,16 +6,16 @@
  * Names and types are inferred from the binary.
  */
 void func_02065458(void) {
-    u16 *src;
+    ds_ptr src;
     u32 i;
-    u16 *dst;
+    ds_ptr dst;
 
     func_0205e624(DS_ADDR(data_021047fc), 0, 0x118);
-    dst = DS_ADDR(data_021047fc);
     src = DS_ADDR(data_020edc78);
+    dst = DS_ADDR(data_021047fc);
     i   = 0;
     for (; i < 5U; i++) {
-        *dst = src[i * 4];
-        dst  = (u16 *) ((s8 *) dst + 0x38);
+        DS_FIELD_W(u16, dst, 0, DS_FIELD_R(u16, src, ((u32)i << 3)));
+        dst += 0x38;
     }
 }

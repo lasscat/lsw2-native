@@ -12,7 +12,7 @@ ds_ptr func_020755d8(ds_ptr dst) {
 
     c = 16;
     c = c / 4;
-    p = dst;
+    p = DS_PTR(u32, dst);
     while (c > 0) {
         *p = DS_GLOBAL(u32, data_020fec64);
         p++;

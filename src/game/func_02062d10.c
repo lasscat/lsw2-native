@@ -14,7 +14,7 @@ void func_02062d10(void) {
     s32 temp_r0;
     s32 temp_r3_3;
     s32 temp_r3_4;
-    u32 *temp_r3;
+    ds_ptr temp_r3;
     u32 temp_r0_2;
     u32 temp_r3_2;
 
@@ -25,8 +25,8 @@ void func_02062d10(void) {
         return;
     }
     temp_r3                                = DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0xC);
-    DS_FIELD_W(ds_ptr, DS_ADDR(data_02104344), 0xC, (u32 *) ((s8 *) temp_r3 + 4));
-    temp_r3_2                              = *temp_r3;
+    DS_FIELD_W(ds_ptr, DS_ADDR(data_02104344), 0xC, temp_r3 + 4);
+    temp_r3_2                              = DS_FIELD_R(u32, temp_r3, 0);
     temp_r3_3                              = temp_r3_2 ^ (temp_r3_2 >> 0xB);
     temp_r3_4                              = temp_r3_3 ^ (0x9D2C5680 & (temp_r3_3 << 7));
     temp_r0_2                              = temp_r3_4 ^ (0xEFC60000 & (temp_r3_4 << 0xF));

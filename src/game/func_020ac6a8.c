@@ -19,12 +19,12 @@ u32 func_020ac6a8(ds_ptr arg0, s32 arg1) {
     vec[0] = 0x1000;
     vec[1] = 0x1000;
     vec[2] = 0x1000;
-    func_020c4304(vec);
+    func_020c4304(ds_host_to_va(vec));
     sp4 = 3;
-    NNS_G3dGeBufferOP_N(0x10, &sp4, 1);
-    NNS_G3dGeBufferOP_N(0x15, NULL, 0);
+    NNS_G3dGeBufferOP_N(0x10, ds_host_to_va(&sp4), 1);
+    NNS_G3dGeBufferOP_N(0x15, 0, 0);
     sp0 = 2;
-    NNS_G3dGeBufferOP_N(0x10, &sp0, 1);
+    NNS_G3dGeBufferOP_N(0x10, ds_host_to_va(&sp0), 1);
     MI_Copy64B(func_020acf58(arg1), DS_ADDR(data_027e0c1c));
     DS_FIELD_W(s32, DS_ADDR(NNS_G3dGlb), 0xFC, (s32) (DS_FIELD_R(s32, DS_ADDR(NNS_G3dGlb), 0xFC) & ~0x50));
     MTX_Copy44To43_(func_020ace3c(arg1), DS_ADDR(data_027e0c60));

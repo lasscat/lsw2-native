@@ -25,7 +25,7 @@ u32 func_02060f24(ds_ptr key_va, s32 row) {
     u32 n;
     struct Lsw2Cell *cells;
 
-    cells = (struct Lsw2Cell *) (DS_ADDR(data_021041bc) + row * 0x84);
+    cells = DS_PTR(Lsw2Cell, DS_ADDR(data_021041bc) + ((u32)row * 0x84));
 
     for (i = 0; i <= 15; i++) {
         if (cells[i].flags & 2) {
@@ -39,7 +39,7 @@ u32 func_02060f24(ds_ptr key_va, s32 row) {
         }
         n = 0;
         /* the key word of a cell is stored in the following cell's word */
-        if (*key == *(u16 *) cells[i + 1].ptr) {
+        if (*key == DS_FIELD_R(u16, cells[i + 1].ptr, 0)) {
             n++;
         }
         if (n == 1) {

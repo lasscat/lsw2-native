@@ -11,13 +11,13 @@ void func_02057cb8(s32 arg0, ds_ptr arg1_va) {
     s32 a;
     s32 b;
     s32 c;
-    s32 sp0[3];
+    ds_ptr sp0 = ds_stack_alloc(3 * sizeof(s32));
 
-    a      = arg1[0] << 0xC;
-    c      = arg1[2] << 0xC;
-    b      = arg1[1] << 0xC;
-    sp0[0] = a;
-    sp0[1] = b;
-    sp0[2] = c;
+    a = arg1[0] << 0xC;
+    c = arg1[2] << 0xC;
+    b = arg1[1] << 0xC;
+    DS_FIELD_W(s32, sp0, 0, a);
+    DS_FIELD_W(s32, sp0, 4, b);
+    DS_FIELD_W(s32, sp0, 8, c);
     func_020a98f8((s32) func_020aaeb4(), sp0);
 }

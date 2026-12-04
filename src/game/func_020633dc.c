@@ -9,6 +9,6 @@ s8 func_020633dc(s32 arg0) {
     if (func_02063510(DS_FIELD_R(s32, DS_ADDR(data_02104364), 0x20), 0xA0) == 0) {
         var_r4 = 1;
     }
-    (DS_ADDR(data_021043ac))[arg0] = var_r4;
+    DS_FIELD_W(u8, DS_ADDR(data_021043ac), arg0, var_r4);
     return var_r4;
 }

@@ -24,22 +24,22 @@ s32 func_0205cd20(s32 idx, ds_ptr out_va, s32 size) {
 
     val     = 0;
     pending = 0;
-    buf     = DS_GLOBAL(HuffState, data_020fe5c8).data;
+    buf     = DS_PTR(u8, DS_GLOBAL(HuffState, data_020fe5c8).data);
     if (buf == NULL) {
         return 1;
     }
     n    = 0;
     bit  = 0;
-    src  = buf + DS_GLOBAL(HuffState, data_020fe5c8).offsets[idx];
+    src  = buf + DS_PTR(u32, DS_GLOBAL(HuffState, data_020fe5c8).offsets)[(u32)idx];
     bits = *src;
     src++;
     do {
         node = 0x100;
         do {
             if ((bits >> bit) & 1) {
-                node = DS_GLOBAL(HuffState, data_020fe5c8).tree[node - 0x100].child[1];
+                node = DS_PTR(HuffNode, DS_GLOBAL(HuffState, data_020fe5c8).tree)[node - 0x100].child[1];
             } else {
-                node = DS_GLOBAL(HuffState, data_020fe5c8).tree[node - 0x100].child[0];
+                node = DS_PTR(HuffNode, DS_GLOBAL(HuffState, data_020fe5c8).tree)[node - 0x100].child[0];
             }
             bit++;
             if (bit == 8) {

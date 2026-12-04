@@ -30,7 +30,7 @@ enum {
 
 /* Steps a channel's u32 value toward its source's target by rate * 4 per call, clamping at the target. */
 void func_020b8840(s32 src_idx) {
-    u8 *state = DS_GLOBAL(ds_ptr, data_0210daf0);
+    u8 *state = DS_PTR(u8, DS_GLOBAL(ds_ptr, data_0210daf0));
     Src *src  = (Src *) (state + SRC_TABLE_OFFSET) + src_idx;
     Chan *ch;
     u32 chan = src->chan;

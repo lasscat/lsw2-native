@@ -9,15 +9,15 @@ typedef struct {
 
 void func_02086ea0(ds_ptr base, s32 bit) {
     u32 mask;
-    u32 *table;
+    ds_ptr table;
     s32 index;
     u16 i;
 
     mask  = 1U << (bit & 0x1F);
     index = bit >> 5;
-    table = (u32 *) (base + 0x4520);
-    table[index] &= ~mask;
-    table[index] |= mask;
+    table = base + 0x4520;
+    DS_PTR(u32, table)[index] &= ~mask;
+    DS_PTR(u32, table)[index] |= mask;
     for (i = 0; i < 0xFA; i++) {
         if (((Entry *) DS_ADDR(data_020f4910))[i].f0 == 4 && ((Entry *) DS_ADDR(data_020f4910))[i].f2 == bit) {
             func_020865ac(base, i);

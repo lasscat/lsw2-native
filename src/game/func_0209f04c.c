@@ -23,7 +23,8 @@ typedef struct {
 void func_0209f04c(ds_ptr obj_va) {
     S_0209f04c_Self *obj = (obj_va != 0u) ? DS_PTR(S_0209f04c_Self, obj_va) : NULL;
     s32 i;
-    s32 a[2], b[2];
+    ds_ptr a_va, b_va;
+    s32 *a, *b;
     s32 dx, dy;
     for (i = 0; i < 4; i++) {
         func_0201b318(obj->f68[i], 0);
@@ -32,11 +33,15 @@ void func_0209f04c(ds_ptr obj_va) {
     if (DS_GLOBAL(struct S_0209f04c_Data, data_021044a4).b2 == 0) {
         return;
     }
+    a_va = ds_stack_alloc(8);
+    b_va = ds_stack_alloc(8);
+    a = DS_PTR(s32, a_va);
+    b = DS_PTR(s32, b_va);
     a[0] = 0;
     a[1] = 0;
     b[0] = 0;
     b[1] = 0;
-    if (func_020648e4(DS_ADDR(data_021044a4), a, b) == 0) {
+    if (func_020648e4(DS_ADDR(data_021044a4), a_va, b_va) == 0) {
         return;
     }
     obj->f30 = 1;

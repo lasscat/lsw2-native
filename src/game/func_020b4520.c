@@ -4,11 +4,11 @@
 
 void func_020b4520(s32 arg0, u32 arg1) {
     u32 var_r1;
-    void *temp_r3;
+    ds_ptr temp_r3;
 
     var_r1  = arg1;
-    temp_r3 = *((s32 *) (DS_ADDR(data_0210dafc) + (arg0 * 4)));
-    if (temp_r3 == NULL) {
+    temp_r3 = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210dafc), (u32)arg0 * 4);
+    if (temp_r3 == 0) {
         return;
     }
     DS_GLOBAL(ds_ptr, data_0210daf0) = temp_r3;

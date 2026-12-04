@@ -27,11 +27,11 @@ void func_020b7dc4(void) {
     u8 *base;
     u16 *cnt;
 
-    p   = DS_ADDR(data_0210dc2f);
+    p   = DS_PTR(u8, DS_ADDR(data_0210dc2f));
     i   = 15;
     off = 0x1e0;
     do {
-        base = DS_GLOBAL(ds_ptr, data_0210daf0);
+        base = DS_PTR(u8, DS_GLOBAL(ds_ptr, data_0210daf0));
         rec  = base + 0x4bc + off;
         cnt  = (u16 *) (rec + 0x12);
         if (base[0x39] == p[4]) {

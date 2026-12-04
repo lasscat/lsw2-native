@@ -12,5 +12,5 @@ ds_ptr func_0205c9ac(ds_ptr a0_va) {
         }
         a0[i] = zero;
     }
-    return a0;
+    return a0_va;
 }

@@ -6,7 +6,7 @@
  * Names and types are inferred from the binary.
  */
 s32 func_0205268c(ds_ptr arg0, s32 arg1, s32 arg2) {
-    s16 *p = arg0;
+    s16 *p = DS_PTR(s16, arg0);
     s32 a;
     s32 b;
     s32 c;
@@ -18,6 +18,6 @@ s32 func_0205268c(ds_ptr arg0, s32 arg1, s32 arg2) {
     sp0[0] = a;
     sp0[1] = b;
     sp0[2] = c;
-    func_02094930(DS_ADDR(data_021093b0), sp0, arg2, arg0 + 8);
+    func_02094930(DS_ADDR(data_021093b0), ds_host_to_va(sp0), arg2, arg0 + 8);
     return 0;
 }

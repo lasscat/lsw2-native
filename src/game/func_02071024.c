@@ -25,7 +25,7 @@ void func_02071024(ds_ptr arg0) {
             func_0205ecc4(DS_ADDR(data_02102900), 0x22, 1, 0, 0, 0);
             break;
         case 10:
-            if ((DS_GLOBAL(s32, data_02102900) ? DS_FIELD_R(s32, (void *) DS_GLOBAL(s32, data_02102900), 4) : 0) != 4) {
+            if ((DS_GLOBAL(s32, data_02102900) ? DS_FIELD_R(s32, DS_GLOBAL(s32, data_02102900), 4) : 0) != 4) {
                 func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 4, 9, 0);
             }
             func_02087044(DS_ADDR(data_02104d90));

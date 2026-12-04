@@ -21,7 +21,7 @@ void func_02064d88(u32 a0, u32 a1, u32 a2) {
             mask = 1u << bit;
             a0 += 1;
         }
-        byte                           = DS_ADDR(data_021044fc)[(a2 << 7) + idx];
-        DS_ADDR(data_021044fc)[(a2 << 7) + idx] = byte | mask;
+        byte = DS_FIELD_R(u8, DS_ADDR(data_021044fc), (a2 << 7) + idx);
+        DS_FIELD_W(u8, DS_ADDR(data_021044fc), (a2 << 7) + idx, byte | mask);
     } while (a0 < end);
 }

@@ -31,7 +31,7 @@ typedef struct Lsw2FrameEntry {
 
 s32 func_020724e0(s32 arg0, s32 idx) {
     if (DS_GLOBAL(struct C1c348Data, data_021044a4).b4) {
-        struct Lsw2FrameEntry *e = DS_ADDR(data_020edf94)[idx];
+        struct Lsw2FrameEntry *e = &DS_PTR(Lsw2FrameEntry, DS_ADDR(data_020edf94))[idx];
         u16 a                    = DS_GLOBAL(struct C1c348Data, data_021044a4).f2a;
         u16 f0                   = e->f0;
         u32 c                    = DS_GLOBAL(struct C1c348Data, data_021044a4).f2c;

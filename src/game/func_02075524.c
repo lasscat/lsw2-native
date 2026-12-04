@@ -3,6 +3,6 @@
 #include "game_protos.h"
 
 void func_02075524(ds_ptr a0_va, s32 a1, s32 a2, s32 a3) {
-    u8 *a0 = (a0_va != 0u) ? DS_PTR(u8, a0_va) : NULL;
-    func_02074c7c((*a0)[a1], a2, a3);
+    ds_ptr *a0 = (a0_va != 0u) ? DS_PTR(ds_ptr, a0_va) : NULL;
+    func_02074c7c(DS_PTR(ds_ptr, *a0)[a1], a2, a3);
 }

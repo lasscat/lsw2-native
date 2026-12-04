@@ -16,9 +16,6 @@ typedef struct Object {
     u8 pad1[4];
     Vec3 pos;} Object;
 
-typedef struct Fixed {
-    s32 v;} Fixed;
-
 static inline s32 fx_mul(s32 a, s32 b) {
     return (s32) (((s64) a * b + 0x800) >> 12);
 }
@@ -55,7 +52,7 @@ void func_020bed00(ds_ptr unused, ds_ptr obj_va, s32 scale) {
     Vec3 scaled;
     Vec3 *step = &scaled;
 
-    vec_scale(DS_ADDR(data_0210e6f4)[obj->index], scale.v, step);
+    vec_scale(DS_PTR(Vec3, DS_ADDR(data_0210e6f4) + ((u32)obj->index * 0xC)), scale, step);
     vec_add(&obj->pos, step, &sum);
     vec_copy(&sum, &obj->pos);
 }

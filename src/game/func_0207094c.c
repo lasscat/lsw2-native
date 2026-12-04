@@ -8,10 +8,10 @@ typedef struct {
 
 void func_0207094c(ds_ptr arg0, s32 arg1) {
     s32 i;
-    Entry *table;
+    ds_ptr table;
 
     for (i = arg1; i < 4; i++) {
         table = DS_ADDR(data_020edef2);
-        func_02053c2c(arg0 + 0x28, (table[i].a - 5) / 8, (table[i].b - 5) / 8, 0x18, 3, 0);
+        func_02053c2c(arg0 + 0x28, (DS_PTR(Entry, table)[i].a - 5) / 8, (DS_PTR(Entry, table)[i].b - 5) / 8, 0x18, 3, 0);
     }
 }

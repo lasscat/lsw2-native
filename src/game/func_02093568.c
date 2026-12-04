@@ -13,22 +13,22 @@
 void func_02093568(ds_ptr arg0_va, s32 arg1, ds_ptr arg2, ds_ptr arg3_va) {
     s32 *arg0 = (arg0_va != 0u) ? DS_PTR(s32, arg0_va) : NULL;
     s32 *arg3 = (arg3_va != 0u) ? DS_PTR(s32, arg3_va) : NULL;
-    u32 local;
+    u32 local = 0;
     u32 i;
     u32 count = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x29);
-    s32 *tbl  = (s32 *) arg1;
 
     *arg0 = 0;
     if (arg3 != 0) {
         *arg3 = 0;
     }
     for (i = 0; i < count; i++) {
-        s32 *v = tbl[i + 0x13];
+        ds_ptr entry = (ds_ptr)((u32)arg1 + ((u32)i << 2));
+        ds_ptr v = DS_FIELD_R(ds_ptr, entry, 0x4C);
         if (v != 0) {
-            func_02007eb4(&local, arg2, (s32 *) ((u8 *) v + 0xB0));
+            func_02007eb4(ds_host_to_va(&local), arg2, (ds_ptr)((u32)v + 0xB0U));
             *arg0 = local;
             if (arg3 != 0) {
-                *arg3 = (s32) tbl[i + 0x13];
+                *arg3 = (s32)DS_FIELD_R(ds_ptr, entry, 0x4C);
             }
         }
     }

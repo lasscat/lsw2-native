@@ -23,11 +23,11 @@ u32 func_0208e190(ds_ptr s_va) {
     u32 v;
     u32 w;
 
-    v = DS_ADDR(data_020ef580)[(s16) s->f6BB * 0x18];
+    v = DS_FIELD_R(u8, DS_ADDR(data_020ef580), (u32)(s16)s->f6BB * 0x18u);
     if (v == 0x20) {
         w = s->f6F0;
         if (w != 0xFA) {
-            w = ((Res *) func_0208dad8(w))->f24;
+            w = DS_PTR(Res, func_0208dad8(w))->f24;
             if (w != 0x1F) {
                 v = w;
             }
@@ -35,10 +35,10 @@ u32 func_0208e190(ds_ptr s_va) {
         if (v == 0x20) {
             w = s->f6EA;
             if (w != 0xFA) {
-                v = ((Res *) func_0208dad8(w))->f28;
+                v = DS_PTR(Res, func_0208dad8(w))->f28;
             }
         }
-        switch (DS_ADDR(data_020f6bab)[(s16) s->f6C3 * 0x24]) {
+        switch (DS_FIELD_R(u8, DS_ADDR(data_020f6bab), (u32)(s16)s->f6C3 * 0x24u)) {
             case 0:
             case 2:
                 switch (v) {

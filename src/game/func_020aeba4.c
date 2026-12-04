@@ -41,7 +41,7 @@ void func_020aeba4(ds_ptr arg0) {
             break;
         case 1:
         default:
-            func_020ad528(DS_ADDR(data_0210014c), *((u16 *) arg0 + 2));
+            func_020ad528(DS_ADDR(data_0210014c), DS_FIELD_R(u16, arg0, 4));
             break;
     }
 }

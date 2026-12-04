@@ -11,5 +11,5 @@ void func_0209d068(s32 arg0, ds_ptr arg1_va) {
     if (i >= 4) {
         return;
     }
-    *(u16 *) (arg0 + 0xF2 + i * 2) += 1;
+    *DS_PTR(u16, (u32)arg0 + 0xF2u + (u32)i * 2u) += 1;
 }

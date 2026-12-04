@@ -88,7 +88,7 @@ void func_02075e60(ds_ptr obj_va) {
         }
         q4.c = d1;
         q4.d = d2;
-        func_020a0eb0(func_020aaeb4(), &q4.c);
+        func_020a0eb0(func_020aaeb4(), ds_host_to_va(&q4.c));
         return;
     } else {
         obj->f24 = 0;

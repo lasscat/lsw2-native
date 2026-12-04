@@ -25,16 +25,22 @@ typedef struct {
     s32 seed;} Rng;
 
 void func_020629c4(void) {
-    Date date;
-    Time time;
+    ds_ptr date_va;
+    ds_ptr time_va;
+    Date *date;
+    Time *time;
     Rng *r;
     s32 seed;
 
-    RTC_GetDateTime(&date, &time);
-    r       = (Rng *) DS_ADDR(data_02104344);
+    time_va = ds_stack_alloc(sizeof(Time));
+    date_va = ds_stack_alloc(sizeof(Date));
+    RTC_GetDateTime(date_va, time_va);
+    date = DS_PTR(Date, date_va);
+    time = DS_PTR(Time, time_va);
+    r       = DS_PTR(Rng, DS_ADDR(data_02104344));
     r->b    = -1;
     r->a    = -1;
-    seed    = (time.hour << 24) + (time.minute << 16) + (time.second << 8) + ((date.day + date.month) << 4) + time.second;
+    seed    = (time->hour << 24) + (time->minute << 16) + (time->second << 8) + ((date->day + date->month) << 4) + time->second;
     r->seed = seed;
     r->count += 1;
     func_02062b6c(seed);

@@ -12,7 +12,7 @@ void func_020aca80(s32 arg0) {
     var_r4 = 0;
     do {
         temp_lr               = var_r4 * 0xA;
-        DS_ADDR(data_0210a0ec)[var_r4] = temp_lr | ((temp_lr + 2) << 8) | ((temp_lr + 4) << 0x10) | ((temp_lr + 8) << 0x18);
+        DS_FIELD_W(s32, DS_ADDR(data_0210a0ec), (u32)var_r4 << 2, temp_lr | ((temp_lr + 2) << 8) | ((temp_lr + 4) << 0x10) | ((temp_lr + 8) << 0x18));
         var_r4 += 1;
     } while (var_r4 < 8U);
     func_020acad0(arg0, 0);

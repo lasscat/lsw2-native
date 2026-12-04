@@ -12,12 +12,12 @@ void func_02086458(ds_ptr base, s32 bit) {
 
     mask  = 1U << (bit & 0x1F);
     index = bit >> 5;
-    table = (u32 *) (base + 0x44CC);
+    table = DS_PTR(u32, base + 0x44CCu);
     table[index] &= ~mask;
     table[index] |= mask;
 
     if (func_02086588((s32) base, bit)) {
-        table = (u32 *) (base + 0x44DC);
+        table = DS_PTR(u32, base + 0x44DCu);
         table[index] &= ~mask;
     }
 

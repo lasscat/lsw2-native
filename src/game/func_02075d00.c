@@ -41,9 +41,12 @@ ds_ptr func_02075d00(ds_ptr self_va, s32 link) {
     self->f20  = 0;
     self->f24  = 0;
     for (i = 0; i < 4; i++) {
-        y.v = DS_ADDR(data_020ee238)[i].b << 12;
-        x.v = DS_ADDR(data_020ee238)[i].a << 12;
-        func_0201ad50((void *) ((u8 *) self + 0xc + i * 4), i + 0xc, DS_ADDR(data_020ee240)[i], x, y, 0, (void *) 1);
+        BytePair *pairs = DS_PTR(BytePair, DS_ADDR(data_020ee238));
+        y.v = (s32)pairs[i].b << 12;
+        x.v = (s32)pairs[i].a << 12;
+        func_0201ad50(self_va + 0xc + (u32)i * 4, i + 0xc,
+                      DS_ADDR(data_020ee240) + (u32)i * 6,
+                      x.v, y.v, 0, 1);
     }
-    return self;
+    return self_va;
 }

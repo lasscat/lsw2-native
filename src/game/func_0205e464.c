@@ -14,7 +14,7 @@ void func_0205e464(void) {
     var_r1  = var_r6;
     var_r7  = 0;
     do {
-        var_r6 += DS_ADDR(data_020edc3c)[var_r7] & ~3;
+        var_r6 += DS_FIELD_R(u32, DS_ADDR(data_020edc3c), (u32)var_r7 << 2) & ~3;
         func_0205e778(var_r7, var_r1, var_r6);
         var_r7 += 1;
         var_r1 = var_r6;

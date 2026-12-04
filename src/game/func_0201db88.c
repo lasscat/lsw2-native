@@ -6,7 +6,7 @@ void func_0201db88(ds_ptr arg0, ds_ptr arg1, s32 arg2, s32 arg3) {
     s8 temp_r1;
     u8 temp_r2;
 
-    temp_r2 = *((u8 *) (DS_ADDR(data_020f0214) + (arg3 * 2)));
+    temp_r2 = DS_FIELD_R(u8, DS_ADDR(data_020f0214), (u32)arg3 << 1);
     if ((s32) temp_r2 <= 0) {
         return;
     }

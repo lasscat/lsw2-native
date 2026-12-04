@@ -25,10 +25,10 @@ void func_0206e2e0(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
     switch (obj->f28) {
         case 3:
-            func_0206e4ac(obj);
+            func_0206e4ac(obj_va);
             return;
         case 6:
-            func_0206e6b0(obj);
+            func_0206e6b0(obj_va);
             return;
         case 0:
             if (DS_GLOBAL(s32, data_027e02a8) & 0x40) {
@@ -36,7 +36,7 @@ void func_0206e2e0(ds_ptr obj_va) {
                 p.b = (u8) obj->f14;
                 p.c = (u8) obj->f18;
                 p.a = obj->f29;
-                func_020b04f0(DS_ADDR(data_0210794c), 48, &p, 255);
+                func_020b04f0(DS_ADDR(data_0210794c), 48, ds_host_to_va(&p), 255);
                 return;
             }
             func_020861bc(DS_ADDR(data_02104d90), 10, 0);
@@ -49,7 +49,7 @@ void func_0206e2e0(ds_ptr obj_va) {
                 Payload p;
                 p.b = (u8) obj->f1C;
                 p.a = obj->f2A;
-                func_020b04f0(DS_ADDR(data_0210794c), 49, &p, 255);
+                func_020b04f0(DS_ADDR(data_0210794c), 49, ds_host_to_va(&p), 255);
                 return;
             }
             func_020861bc(DS_ADDR(data_02104d90), 10, 1);

@@ -36,9 +36,10 @@ void func_0209cd18(ds_ptr this_va) {
     u8 i;
     s32 *g;
     func_02001688(0);
-    g = DS_ADDR(data_02109258);
+    g = DS_PTR(s32, DS_ADDR(data_02109258));
     for (i = 0; i < 4; i++) {
         Vec3 *src;
+        ds_ptr src_va;
         this->a[i] = 0;
         this->b[i] = 0x1E13380;
         this->c[i] = 0;
@@ -59,8 +60,9 @@ void func_0209cd18(ds_ptr this_va) {
         this->t[i] = 0;
         this->w[i] = 0;
         this->k[i] = 0;
-        src        = (Vec3 *) DS_ADDR(data_0210930c)[i + 0x13];
-        if (src != 0) {
+        src_va     = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), (u32)(i + 0x13) * 4);
+        if (src_va != 0) {
+            src = DS_PTR(Vec3, src_va);
             src = (Vec3 *) ((u8 *) src + 0xb0);
             if (&this->pos[i] != src) {
                 this->pos[i].x = src->x;

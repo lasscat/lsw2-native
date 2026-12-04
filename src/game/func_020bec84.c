@@ -36,6 +36,6 @@ static inline void vec_copy(Vec3 *src, Vec3 *dst) {
 void func_020bec84(ds_ptr unused, ds_ptr obj_va) {
     Object *obj = (obj_va != 0u) ? DS_PTR(Object, obj_va) : NULL;
     Vec3 sum;
-    vec_add(&obj->pos, DS_ADDR(data_0210e6f4)[obj->index], &sum);
+    vec_add(&obj->pos, &DS_PTR(Vec3, DS_ADDR(data_0210e6f4))[obj->index], &sum);
     vec_copy(&sum, &obj->pos);
 }

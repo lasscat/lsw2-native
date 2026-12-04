@@ -9,18 +9,15 @@
  * the mode byte 9 and the two byte wide parameters, to the scene command
  * dispatcher func_02096828.
  */
-typedef struct {
-    s32 x, y, z;} V3;
-
 s32 func_02051134(ds_ptr arg0, s32 arg1, s32 arg2) {
-    V3 a;
-    V3 b;
+    ds_vec3 a;
+    ds_vec3 b;
     a.x = DS_FIELD_R(s16, arg0, 0) << 0xC;
     a.y = DS_FIELD_R(s16, arg0, 2) << 0xC;
     a.z = DS_FIELD_R(s16, arg0, 4) << 0xC;
-    b.x = ((u16 *) arg0)[4] << 0xC;
-    b.y = ((u16 *) arg0)[5] << 0xC;
-    b.z = ((u16 *) arg0)[6] << 0xC;
-    func_02096828(DS_ADDR(data_0210930c), a, b, 9, arg1, arg2);
+    b.x = DS_FIELD_R(u16, arg0, 8) << 0xC;
+    b.y = DS_FIELD_R(u16, arg0, 10) << 0xC;
+    b.z = DS_FIELD_R(u16, arg0, 12) << 0xC;
+    func_02096828(DS_ADDR(data_0210930c), a, b, 9, (u8)arg1, (u8)arg2);
     return 0;
 }

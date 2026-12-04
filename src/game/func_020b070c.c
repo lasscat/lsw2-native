@@ -18,33 +18,39 @@ typedef struct SrcVtbl {
 typedef struct Src {
     ds_ptr vtbl;} Src;
 
+typedef ds_ptr (*GetFn)(ds_ptr, s32);
+
 void func_020b070c(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
     s32 n;
     u8 i;
     u8 j;
-    u32 *buf;
-    u32 *src;
+    ds_ptr buf;
+    ds_ptr src;
     u8 len;
+    ds_ptr global;
 
-    if (DS_GLOBAL(ds_ptr, data_021092f4) == 0) {
+    global = DS_GLOBAL(ds_ptr, data_021092f4);
+    if (global == 0) {
         return;
     }
-    n = func_020ad1f0(DS_GLOBAL(ds_ptr, data_021092f4)->vtbl->get(DS_GLOBAL(ds_ptr, data_021092f4), 0));
+    n = func_020ad1f0(DS_VCALL(global, 0, GetFn, global, 0));
     for (i = 0; i < n; i++) {
         j = 0;
         if (DS_GLOBAL(ds_ptr, data_021092f4) == 0) {
             return;
         }
         while (1) {
-            buf = DS_GLOBAL(ds_ptr, data_021092f4)->vtbl->get(DS_GLOBAL(ds_ptr, data_021092f4), i);
-            len = ((u8 *) buf)[j * 4];
+            ds_ptr obj = DS_GLOBAL(ds_ptr, data_021092f4);
+            buf = DS_VCALL(obj, 0, GetFn, obj, i);
+            len = DS_FIELD_R(u8, buf, (u32)j * 4u);
             if (len == 0 || j >= 24) {
                 break;
             }
-            src = &buf[j];
-            j += len;
-            func_0205e6e0(&self->b[i].data[self->b[i].count * 4], src, len * 4);
+            src = buf + (u32)j * 4u;
+            j = (u8)(j + len);
+            func_0205e6e0((s32)ds_host_to_va(&self->b[i].data[self->b[i].count * 4]),
+                          (s32)src, (s32)len * 4);
             self->b[i].count += len;
         }
     }

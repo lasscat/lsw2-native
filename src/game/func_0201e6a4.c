@@ -5,7 +5,7 @@
 void func_0201e6a4(ds_ptr arg0, ds_ptr arg1, s32 arg2, s32 arg3) {
     u16 temp_r1;
 
-    if (*((u8 *) (DS_ADDR(data_020f0214) + (arg3 * 2))) == 0) {
+    if (DS_FIELD_R(u8, DS_ADDR(data_020f0214), (u32)arg3 * 2) == 0) {
         return;
     }
     temp_r1 = DS_FIELD_R(u16, arg1, 0xC);

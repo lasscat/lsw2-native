@@ -6,13 +6,13 @@ void func_020565d4(s32 arg0, ds_ptr arg1_va) {
     u8 *arg1 = (arg1_va != 0u) ? DS_PTR(u8, arg1_va) : NULL;
     s8 var_ip;
     s8 var_r1;
-    void *temp;
+    ds_ptr temp;
 
     var_r1 = -1;
     var_ip = 0;
 loop_1:
-    temp = (DS_ADDR(data_0210930c))[var_ip + 0x13];
-    if (temp == NULL) {
+    temp = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c) + ((u32)var_ip << 2), 0x4C);
+    if (temp == 0) {
         goto end_1;
     }
     if (*arg1 == DS_FIELD_R(u8, temp, 0x6BB)) {

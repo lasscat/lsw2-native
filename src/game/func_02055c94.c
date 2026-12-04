@@ -19,12 +19,12 @@ extern Entry data_02101dfc[2][16];
 void func_02055c94(u32 arg0) {
     u32 i;
 
-    for (i = 0; i < DS_ADDR(data_02101dbc)[arg0]; i++) {
+    for (i = 0; i < DS_FIELD_R(u8, DS_ADDR(data_02101dbc), (u32)arg0); i++) {
         u16 param0 = data_02101dfc[arg0][i].param0;
         u16 param1 = data_02101dfc[arg0][i].param1;
         u32 value  = data_02101dfc[arg0][i].value;
 
         func_02055d34(value, param0, param1, (0x408 * arg0) + DS_ADDR(data_02101efc) + 0x204);
     }
-    DS_ADDR(data_02101dbc)[arg0] = 0;
+    DS_FIELD_W(u8, DS_ADDR(data_02101dbc), (u32)arg0, 0);
 }

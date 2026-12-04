@@ -23,11 +23,11 @@ void func_020b8688(void) {
     status = SND_GetChannelStatus();
     ch     = 15;
     off    = 0x1e0;
-    p      = DS_ADDR(data_0210dc2f);
+    p      = DS_PTR(u8, DS_ADDR(data_0210dc2f));
 
     do {
         if ((status & (1 << ch)) == 0) {
-            u8 *base = DS_GLOBAL(ds_ptr, data_0210daf0);
+            u8 *base = DS_PTR(u8, DS_GLOBAL(ds_ptr, data_0210daf0));
             if (base[0x39] == p[4]) {
                 u8 *rec = base + 0x4bc + off;
                 u8 idx  = rec[0xa];
@@ -38,7 +38,7 @@ void func_020b8688(void) {
                         rec[0xa] = 0xff;
                     }
                 }
-                func_020bb488(ch, data_0210daf0[0x39]);
+                func_020bb488(ch, base[0x39]);
             }
         }
         p -= 1;

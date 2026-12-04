@@ -8,5 +8,5 @@
 typedef struct {
     u32 words[2];} TableEntry;
 s32 func_02010c54(s32 index, s32 value) {
-    return func_02010c0c(DS_ADDR(data_020eb7b8)[index], value);
+    return func_02010c0c(DS_ADDR(data_020eb7b8) + ((u32)index << 3), value);
 }

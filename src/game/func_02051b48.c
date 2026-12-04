@@ -2,17 +2,15 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    s32 x, y, z;} V3;
 s32 func_02051b48(ds_ptr arg0, s32 arg1, s32 arg2) {
-    V3 a;
-    V3 b;
-    s32 temp;
+    ds_vec3 a;
+    ds_vec3 b;
+    ds_ptr temp;
     s32 u;
     a.x                          = DS_FIELD_R(s16, arg0, 0) << 0xC;
     a.y                          = DS_FIELD_R(s16, arg0, 2) << 0xC;
     a.z                          = DS_FIELD_R(s16, arg0, 4) << 0xC;
-    u                            = ((u16 *) arg0)[4] << 0xC;
+    u                            = DS_FIELD_R(u16, arg0, 8) << 0xC;
     b.x                          = u;
     b.y                          = u;
     b.z                          = u;

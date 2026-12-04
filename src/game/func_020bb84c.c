@@ -21,10 +21,10 @@ void func_020bb84c(void) {
     SndCmd *cmd;
     s32 arg;
 
-    cmd = DS_ADDR(data_0210dd7c);
+    cmd = DS_PTR(SndCmd, DS_ADDR(data_0210dd7c));
     for (i = 11; i >= 0; i--) {
         if (cmd->f01 == 4) {
-            slot = DS_ADDR(data_0210dd98)[cmd->f00];
+            slot = &DS_PTR(SndSlot, DS_ADDR(data_0210dd98))[cmd->f00];
             if (slot->f08 & 0x10) {
                 arg = 0xFF;
             } else {
@@ -35,8 +35,8 @@ void func_020bb84c(void) {
             if (cmd->f02 != 0xFF) {
                 func_020bb3f8(cmd->f02, i | 0x20);
                 SND_WaitForFreeCommand(4);
-                func_020bada8(cmd->f02, slot);
-                func_020baef0(cmd);
+                func_020bada8(cmd->f02, ds_host_to_va(slot));
+                func_020baef0(ds_host_to_va(cmd));
                 SND_StartTimer(1 << cmd->f02, 0, 0, 0);
                 cmd->f18 = SND_GetCurrentCommandTag();
             } else {

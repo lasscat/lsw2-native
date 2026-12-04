@@ -14,9 +14,9 @@ ds_ptr func_02075640(ds_ptr dst) {
 
     c = 16;
     c = c / 4;
-    p = dst;
+    p = DS_PTR(u32, dst);
     while (c > 0) {
-        *p = *(u32 *) ((u8 *) DS_ADDR(data_020fec64) + 4);
+        *p = DS_FIELD_R(u32, DS_ADDR(data_020fec64), 4);
         p++;
         c--;
     }

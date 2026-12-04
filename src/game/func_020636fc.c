@@ -11,7 +11,7 @@ typedef struct {
     s16 max;} Entry;
 
 void func_020636fc(s32 arg0, u32 arg1) {
-    Entry *p = (Entry *) (DS_ADDR(data_021043c4) + arg0 * 0x32 + arg1 * 0xA);
+    Entry *p = DS_PTR(Entry, (u32)DS_ADDR(data_021043c4) + (u32)arg0 * 0x32u + (u32)arg1 * 0xAu);
 
     if (p->type == 3) {
         return;

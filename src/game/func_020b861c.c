@@ -12,11 +12,11 @@ typedef struct {
 
 void func_020b861c(s32 arg0) {
     s32 i;
-    u8 *p = DS_ADDR(data_0210dc2f);
+    u8 *p = DS_PTR(u8, DS_ADDR(data_0210dc2f));
     s32 off;
 
     for (i = 15, off = 0x1e0; i >= 0; i--) {
-        u8 *base = DS_GLOBAL(ds_ptr, data_0210daf0);
+        u8 *base = DS_PTR(u8, DS_GLOBAL(ds_ptr, data_0210daf0));
         if (base[0x39] == p[4]) {
             u8 *row      = base + 0x4cd;
             TileFlags *t = (TileFlags *) &row[off];

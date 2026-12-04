@@ -10,7 +10,8 @@ typedef struct {
     s32 vals[4];} Tbl;
 
 s32 func_02050c44(ds_ptr arg0) {
-    Vec pos;
+    ds_ptr pos_va;
+    Vec *pos;
     u8 idx;
     u32 n;
     u32 i;
@@ -18,9 +19,11 @@ s32 func_02050c44(ds_ptr arg0) {
     s32 vy = DS_FIELD_R(s16, arg0, 2) << 12;
     s32 vx = DS_FIELD_R(s16, arg0, 0) << 12;
 
-    pos.x = vx;
-    pos.y = vy;
-    pos.z = vz;
+    pos_va = ds_stack_alloc(sizeof(Vec));
+    pos = DS_PTR(Vec, pos_va);
+    pos->x = vx;
+    pos->y = vy;
+    pos->z = vz;
     idx   = DS_FIELD_R(u8, arg0, 8);
     if (func_02086204(DS_ADDR(data_02104d90), 10) != 0) {
         n = 0;
@@ -33,5 +36,5 @@ s32 func_02050c44(ds_ptr arg0) {
             return 0;
         }
     }
-    return func_02091b88((s32 *) DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 9), idx, &pos, 1);
+    return func_02091b88(DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 9), idx, pos_va, 1);
 }

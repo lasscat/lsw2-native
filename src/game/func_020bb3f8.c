@@ -2,17 +2,16 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-extern u8 data_0210dc24[2][16];
-
 void func_020bb3f8(s32 arg0, u8 arg1) {
-    u8 cur = data_0210dc24[0][arg0];
+    u8 cur = DS_FIELD_R(u8, DS_ADDR(data_0210dc24), (u32)arg0);
 
     switch (cur & 0xe0) {
         case 0x00: {
-            u8 *saved     = DS_GLOBAL(ds_ptr, data_0210daf0);
-            DS_GLOBAL(ds_ptr, data_0210daf0) = (u8 *) DS_ADDR(data_0210dafc)[cur & 0x1f];
+            ds_ptr saved = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210daf0), 0);
+            DS_FIELD_W(ds_ptr, DS_ADDR(data_0210daf0), 0,
+                       DS_FIELD_R(ds_ptr, DS_ADDR(data_0210dafc), (u32)(cur & 0x1f) * 4));
             func_020b7f90(arg0 & 0xff, 0);
-            DS_GLOBAL(ds_ptr, data_0210daf0) = saved;
+            DS_FIELD_W(ds_ptr, DS_ADDR(data_0210daf0), 0, saved);
         } break;
         case 0x20:
             func_020bb6b0(func_020bb36c(cur & 0x1f), 0);
@@ -21,6 +20,6 @@ void func_020bb3f8(s32 arg0, u8 arg1) {
             break;
     }
 
-    data_0210dc24[0][arg0] = arg1;
-    data_0210dc24[1][arg0] = 0xff;
+    DS_FIELD_W(u8, DS_ADDR(data_0210dc24), (u32)arg0, arg1);
+    DS_FIELD_W(u8, DS_ADDR(data_0210dc34), (u32)arg0, 0xff);
 }

@@ -10,6 +10,6 @@ void func_0205dfe8(ds_ptr arg0) {
     DS_FIELD_W(s16, arg0, 0x1E, 0);
     DS_FIELD_W(s8, arg0, 0x22, 0);
     for (i = 0; i < 5; i++) {
-        ((s32 *) arg0)[i + 1] = 0;
+        DS_FIELD_W(s32, arg0, ((u32)(i + 1) << 2), 0);
     }
 }

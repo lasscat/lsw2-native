@@ -6,7 +6,7 @@
  * Names and types are inferred from the binary.
  */
 void func_02062b6c(s32 arg0) {
-    s32 *ip;
+    ds_ptr ip;
     s32 var_r3;
     s32 var_r2;
 
@@ -14,11 +14,13 @@ void func_02062b6c(s32 arg0) {
     DS_FIELD_W(s32, DS_ADDR(data_02104344), 8, 0);
     var_r2                              = 0x270;
     var_r3                              = arg0 | 1;
-    *ip++                               = var_r3;
+    DS_FIELD_W(s32, ip, 0, var_r3);
+    ip                                  += 4u;
     var_r2 -= 1;
     do {
         var_r3 = var_r3 * 0x10DCD;
-        *ip++  = var_r3;
+        DS_FIELD_W(s32, ip, 0, var_r3);
+        ip                              += 4u;
         var_r2 -= 1;
     } while (var_r2 > 0);
 }

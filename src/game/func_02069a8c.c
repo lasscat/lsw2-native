@@ -15,11 +15,11 @@ void func_02069a8c(s32 arg0, s32 arg1) {
     }
     r5 = 0x32;
     func_02065600(DS_FIELD_R(s32, arg0, 0x18), 3);
-    b  = DS_ADDR(data_02104364);
+    b  = DS_PTR(u8, DS_ADDR(data_02104364));
     i  = 0;
     r9 = 0x2B;
     while (i < 3) {
-        u32 *w = DS_ADDR(data_02104364);
+        u32 *w = DS_PTR(u32, DS_ADDR(data_02104364));
         func_020661c4(DS_FIELD_R(s32, arg0, 0x18), w[i + 4]);
         func_020661d4(DS_FIELD_R(s32, arg0, 0x18), b[0xB]);
         v = 0x27;

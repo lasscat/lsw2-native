@@ -14,7 +14,7 @@ s32 func_02062d7c(void) {
     s32 temp_r1;
     s32 temp_r2_2;
     s32 temp_r2_3;
-    u32 *temp_ip;
+    ds_ptr temp_ip;
     u32 temp_r0;
     u32 temp_r2;
 
@@ -22,11 +22,11 @@ s32 func_02062d7c(void) {
     DS_FIELD_W(s32, DS_ADDR(data_02104344), 4, temp_r1);
     if (temp_r1 < 0) {
         DS_FIELD_W(s32, DS_ADDR(data_02104344), 4, 0x26F);
-        DS_FIELD_W(ds_ptr, DS_ADDR(data_02104344), 0x14, (u32 *) (DS_FIELD_R(s32, DS_ADDR(data_02104344), 0x10) + 4));
+        DS_FIELD_W(ds_ptr, DS_ADDR(data_02104344), 0x14, (ds_ptr)(DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0x10) + 4U));
     }
     temp_ip                                 = DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0x14);
-    DS_FIELD_W(ds_ptr, DS_ADDR(data_02104344), 0x14, (u32 *) ((s8 *) temp_ip + 4));
-    temp_r2                                 = *temp_ip;
+    DS_FIELD_W(ds_ptr, DS_ADDR(data_02104344), 0x14, (ds_ptr)((u32)temp_ip + 4U));
+    temp_r2                                 = DS_FIELD_R(u32, temp_ip, 0);
     temp_r2_2                               = temp_r2 ^ (temp_r2 >> 0xB);
     temp_r2_3                               = temp_r2_2 ^ (0x9D2C5680 & (temp_r2_2 << 7));
     temp_r0                                 = temp_r2_3 ^ (0xEFC60000 & (temp_r2_3 << 0xF));

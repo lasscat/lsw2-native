@@ -33,11 +33,15 @@ s32 func_0205eacc(ds_ptr list_va, u32 count, s32 w, s32 h) {
     if (DS_GLOBAL(Data, data_021044a4).b4) {
         u16 x = DS_GLOBAL(Data, data_021044a4).f2a;
         u16 y = DS_GLOBAL(Data, data_021044a4).f2c;
+        ds_ptr items_base = list->items;
         for (i = 0; i < count; i++) {
-            if ((list->items[i]->f8 & 1) == 1) {
-                u16 by = list->items[i]->f50 >> 12;
-                if (x >= list->items[i]->f4c_x && x < (s32) (list->items[i]->f4c_x + w) && y >= by && y < by + h) {
-                    return i;
+            ds_ptr item = DS_FIELD_R(ds_ptr, items_base, (u32)i * 4U);
+            if ((DS_FIELD_R(u32, item, 8) & 1) == 1) {
+                ds_ptr item2 = DS_FIELD_R(ds_ptr, items_base, (u32)i * 4U);
+                u16 by = (u16)(DS_FIELD_R(s32, item2, 0x50) >> 12);
+                u32 ix = DS_FIELD_R(u32, item2, 0x4C) >> 12;
+                if (x >= ix && x < (s32)(ix + (u32)w) && y >= by && y < by + h) {
+                    return (s32)i;
                 }
             }
         }

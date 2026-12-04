@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 u16 func_02063510(ds_ptr arg0, u32 arg1) {
-    u16 *var_r0;
+    ds_ptr var_r0;
     u16 temp_r1;
     u16 var_r2;
     u32 var_r3;
@@ -13,8 +13,8 @@ u16 func_02063510(ds_ptr arg0, u32 arg1) {
     var_r2 = 0;
     if (var_r3 != 0) {
         do {
-            temp_r1 = *var_r0;
-            var_r0  = (u16 *) ((s8 *) var_r0 + 2);
+            temp_r1 = *DS_PTR(u16, var_r0);
+            var_r0  = (u32)(var_r0 + 2);
             var_r3 -= 1;
             var_r2 += temp_r1;
         } while (var_r3 != 0);

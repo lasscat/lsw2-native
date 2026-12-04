@@ -14,7 +14,7 @@ void func_02086f98(void) {
     y -= 2000;
     idx = month - 1;
     days += y * 365 + (y >> 2);
-    days += DS_ADDR(data_020f86f8)[idx];
+    days += DS_FIELD_R(s32, DS_ADDR(data_020f86f8), (u32)idx << 2);
     days += ((y & 3) != 0 || month > 2);
     DS_FIELD_W(s32, DS_ADDR(data_02108d84), 0x4D4, (days - 1) * 86400 + 0x80000000 +
         (DS_FIELD_R(s32, DS_ADDR(data_02108d84), 0x4D0) +

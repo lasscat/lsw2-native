@@ -2,10 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;} V3;
+typedef ds_vec3 V3;
 
 s32 func_02052840(ds_ptr arg0, s32 arg1, s32 arg2) {
     V3 f;

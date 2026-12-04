@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 void func_020acad0(s32 arg0, s32 arg1) {
-    func_020cb098((s32 *) (DS_ADDR(data_0210a0ec) + (arg1 << 5)));
+    func_020cb098((s32) ((u32)DS_ADDR(data_0210a0ec) + ((u32)arg1 << 5)));
 }

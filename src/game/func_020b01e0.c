@@ -14,7 +14,7 @@ s32 func_020b01e0(s32 arg0) {
         OS_RestoreInterrupts(flags);
         return 0;
     }
-    MI_CpuCopy8(DS_ADDR(data_0210da88), buf, 14);
+    MI_CpuCopy8(DS_ADDR(data_0210da88), ds_host_to_va(buf), 14);
     OS_RestoreInterrupts(flags);
     if (buf[2] & mask) {
         return 2;

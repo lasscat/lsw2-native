@@ -13,6 +13,6 @@ void func_0207fd14(ds_ptr arg0) {
     func_020b3ab0(DS_ADDR(data_027e0bd0));
     func_02090ae8(DS_ADDR(data_0210930c), 0xF, 1);
     func_02091310(DS_ADDR(data_0210930c), 0);
-    func_02093690(DS_ADDR(data_0210930c), *((s32 *) (DS_ADDR(data_02109358) + (DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 4))));
+    func_02093690(DS_ADDR(data_0210930c), DS_FIELD_R(u32, DS_ADDR(data_02109358), (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) << 2));
     DS_FIELD_W(s8, arg0, 0x28, 1);
 }

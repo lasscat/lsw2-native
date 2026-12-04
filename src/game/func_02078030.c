@@ -6,8 +6,8 @@ typedef struct {
     u8 pad[0xC];} T3;
 
 s32 func_02078030(s32 arg0, s32 arg1) {
-    if (func_02085594(DS_ADDR(data_02104d94)[DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A)]) >= arg1) {
-        func_020855ac(DS_ADDR(data_02104d94)[DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A)], 0 - arg1);
+    if (func_02085594(DS_ADDR(data_02104d94) + (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 0xC) >= arg1) {
+        func_020855ac(DS_ADDR(data_02104d94) + (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 0xC, 0 - arg1);
         func_020b8f70(0x1A, 0);
         return 1;
     }

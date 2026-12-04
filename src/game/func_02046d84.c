@@ -29,13 +29,13 @@ void func_02046d84(ds_ptr obj_va, s32 flag) {
     func_0204a1c4(obj->f04 + 0x5ce);
     func_0204a400(obj->f04 + 0x5ce, obj->f04, 0);
     if (func_0204a530(obj->f04 + 0x5ce) != 0) {
-        if (*(u8 *) (obj->f04 + 0x5d7) != 2 || DS_ADDR(data_020ed2f3)[obj->f16 * 16] == 0x1f) {
+        if (DS_FIELD_R(u8, obj->f04, 0x5D7) != 2 || DS_FIELD_R(u8, DS_ADDR(data_020ed2f3), (u32)obj->f16 << 4) == 0x1f) {
             func_0204a544(obj->f04 + 0x5ce, obj->f04);
             obj->f0c |= 1;
             return;
         }
     }
-    if (*(u16 *) (obj->f04 + 0x5ce) & 0xf0) {
+    if (DS_FIELD_R(u16, obj->f04, 0x5CE) & 0xf0) {
         obj->f0c |= 1;
     }
 }
