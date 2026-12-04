@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02070c90(void) {
-    func_02070ca0();
+void func_02070c90(ds_ptr arg0) {
+    func_02070ca0(arg0);
     func_02072f94();
 }

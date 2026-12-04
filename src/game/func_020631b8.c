@@ -7,7 +7,7 @@ s32 func_020631b8(s32 arg0) {
     s32 temp_r0_2;
     s32 temp_r0_3;
 
-    temp_r0_3 = func_02063444();
+    temp_r0_3 = func_02063444(arg0);
     if (temp_r0_3 == 0) {
         return temp_r0_3;
     }

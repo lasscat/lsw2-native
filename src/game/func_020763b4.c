@@ -2,8 +2,8 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020763b4(void) {
-    if ((func_020765e4() == 0) && (func_0205d0d0(DS_ADDR(data_021027f8), 0x400, 4) == 0)) {
+void func_020763b4(ds_ptr arg0) {
+    if ((func_020765e4(arg0) == 0) && (func_0205d0d0(DS_ADDR(data_021027f8), 0x400, 4) == 0)) {
         return;
     }
     func_02063ae0(0, 0);

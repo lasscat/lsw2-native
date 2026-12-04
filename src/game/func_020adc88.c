@@ -2,8 +2,9 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_020adc88(void) {
-    if (WM_SetEntry(0) == 2) {
+s32 func_020adc88(ds_ptr self, s32 enabled) {
+    (void) self;
+    if (WM_SetEntry(0, enabled) == 2) {
         return 1;
     }
     return 0;

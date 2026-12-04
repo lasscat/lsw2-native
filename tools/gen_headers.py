@@ -212,6 +212,36 @@ KNOWN_HLE_PROTOS = {
     "func_020bb4fc": "s32 func_020bb4fc(u16 id, u16 flags, s32 a2, s32 a3, ds_vec3 arg, s32 a5)",
     "func_020ba9f0": "s32 func_020ba9f0(u16 id, ds_vec3 arg)",
     "func_020bace0": "void func_020bace0(ds_ptr src, ds_vec3 arg)",
+    # G. M3 Architect D1 ABI pass (26 ARM-verified prototypes: 25 D1 targets + callee func_02063444)
+    # G1. Derived Entity constructors calling func_02011384 (sole caller: func_02015138.s)
+    "func_0201d98c": "ds_ptr func_0201d98c(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform)",
+    "func_02021c00": "ds_ptr func_02021c00(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform)",
+    "func_020240b0": "ds_ptr func_020240b0(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform)",
+    "func_0202526c": "ds_ptr func_0202526c(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform)",
+    # G2. Direct-called constructors/wrappers & return-value fix (func_02063444)
+    "func_0201c1f8": "ds_ptr func_0201c1f8(ds_ptr arg0, s32 arg1)",
+    "func_02044e54": "ds_ptr func_02044e54(ds_ptr arg0, s32 arg1, s32 arg2)",
+    "func_02062e2c": "s32 func_02062e2c(s32 arg0)",
+    "func_02063444": "s32 func_02063444(s32 arg0)",
+    "func_02073750": "void func_02073750(ds_ptr arg0)",
+    "func_02089a6c": "void func_02089a6c(ds_ptr arg0)",
+    "func_0208dd20": "ds_ptr func_0208dd20(u32 arg0)",
+    # G3. Vtable-dispatched methods & tail-call thunks forwarding entry r0..r2
+    "func_0200ca20": "void func_0200ca20(ds_ptr arg0, s32 arg1, s32 arg2)",
+    "func_0204c508": "s32 func_0204c508(ds_ptr arg0, ds_ptr arg1)",
+    "func_0204d1bc": "s32 func_0204d1bc(ds_ptr arg0, ds_ptr arg1)",
+    "func_0204f728": "s32 func_0204f728(ds_ptr arg0, ds_ptr arg1)",
+    "func_020507c0": "s32 func_020507c0(ds_ptr arg0, ds_ptr arg1)",
+    "func_0205d488": "ds_ptr func_0205d488(ds_ptr arg0, s32 arg1)",
+    "func_0206d2e0": "void func_0206d2e0(ds_ptr arg0)",
+    "func_0206d6c0": "void func_0206d6c0(ds_ptr arg0)",
+    "func_02070c90": "void func_02070c90(ds_ptr arg0)",
+    "func_020763b4": "void func_020763b4(ds_ptr arg0)",
+    "func_02077164": "void func_02077164(ds_ptr arg0)",
+    "func_02097bcc": "void func_02097bcc(ds_ptr arg0, ds_ptr arg1)",
+    "func_02098b5c": "void func_02098b5c(ds_ptr arg0)",
+    "func_0209c900": "void func_0209c900(ds_ptr arg0)",
+    "func_020adc88": "s32 func_020adc88(ds_ptr self, s32 enabled)",
 }
 
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
