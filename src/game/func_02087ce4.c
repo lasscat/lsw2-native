@@ -2,38 +2,38 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-#define ROW(a) ((u16 *) ((u8 *) *(void **) ((s8 *) (a) + 0xd8) + 0x600))
+#define ROW_VA(a) (DS_FIELD_R(ds_ptr, (a), 0xd8) + 0x600u)
 
 void func_02087ce4(ds_ptr arg0, s32 arg1, s32 arg2) {
     u32 v;
-    u16 *dst;
-    s32 idx;
+    ds_ptr dst;
+    u32 idx;
     u8 flag;
 
-    idx  = arg1 + (arg2 << 5);
-    flag = *(u8 *) (*(void **) (DS_ADDR(data_0210930c) + 0x68) + 0x47a);
-    dst  = (u16 *) (*(u8 **) (arg0 + 0xd8) + idx * 2);
-    v    = func_0208c72c(DS_ADDR(data_02104dc4), flag, idx);
-    if (*(u8 *) (arg0 + 0xcf) != (u8) v) {
-        *(u8 *) (arg0 + 0xcf) = (u8) v;
-        if (v > 9) {
-            dst[0]    = ROW(arg0)[1];
-            dst[0x20] = ROW(arg0)[0x21];
-            dst[1]    = ROW(arg0)[0];
-            dst[0x21] = ROW(arg0)[0x20];
+    idx  = (u32) arg1 + ((u32) arg2 << 5);
+    flag = DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x47a);
+    dst  = DS_FIELD_R(ds_ptr, arg0, 0xd8) + (idx << 1);
+    v    = (u32) func_0208c72c(DS_ADDR(data_02104dc4), (u32) flag);
+    if (DS_FIELD_R(u8, arg0, 0xcf) != (u8) v) {
+        DS_FIELD_W(u8, arg0, 0xcf, (u8) v);
+        if (v > 9u) {
+            DS_FIELD_W(u16, dst, 0x00, DS_FIELD_R(u16, ROW_VA(arg0), 0x02));
+            DS_FIELD_W(u16, dst, 0x40, DS_FIELD_R(u16, ROW_VA(arg0), 0x42));
+            DS_FIELD_W(u16, dst, 0x02, DS_FIELD_R(u16, ROW_VA(arg0), 0x00));
+            DS_FIELD_W(u16, dst, 0x42, DS_FIELD_R(u16, ROW_VA(arg0), 0x40));
         } else {
-            dst[1]    = ROW(arg0)[v];
-            dst[0x21] = ROW(arg0)[v + 0x20];
+            DS_FIELD_W(u16, dst, 0x02, DS_FIELD_R(u16, ROW_VA(arg0) + (v << 1), 0x00));
+            DS_FIELD_W(u16, dst, 0x42, DS_FIELD_R(u16, ROW_VA(arg0) + (v << 1), 0x40));
         }
     }
-    if (*(u8 *) (arg0 + 0xcb) != 0) {
+    if (DS_FIELD_R(u8, arg0, 0xcb) != 0u) {
         return;
     }
-    *(u8 *) (arg0 + 0xcb) = 1;
-    dst[2]                       = ROW(arg0)[10];
-    dst[0x22]                    = ROW(arg0)[0x2A];
-    dst[3]                       = ROW(arg0)[1];
-    dst[0x23]                    = ROW(arg0)[0x21];
-    dst[4]                       = ROW(arg0)[0];
-    dst[0x24]                    = ROW(arg0)[0x20];
+    DS_FIELD_W(u8, arg0, 0xcb, 1u);
+    DS_FIELD_W(u16, dst, 0x04, DS_FIELD_R(u16, ROW_VA(arg0), 0x14));
+    DS_FIELD_W(u16, dst, 0x44, DS_FIELD_R(u16, ROW_VA(arg0), 0x54));
+    DS_FIELD_W(u16, dst, 0x06, DS_FIELD_R(u16, ROW_VA(arg0), 0x02));
+    DS_FIELD_W(u16, dst, 0x46, DS_FIELD_R(u16, ROW_VA(arg0), 0x42));
+    DS_FIELD_W(u16, dst, 0x08, DS_FIELD_R(u16, ROW_VA(arg0), 0x00));
+    DS_FIELD_W(u16, dst, 0x48, DS_FIELD_R(u16, ROW_VA(arg0), 0x40));
 }

@@ -3,15 +3,18 @@
 #include "game_protos.h"
 
 void func_02006a50(s32 arg0, s32 arg1) {
-    s32 temp_r0;
-    void *temp_r0_2;
-    temp_r0 = DS_FIELD_R(u16, (arg0 + (arg1 * 2)), 0x6E8);
-    if (temp_r0 == 0xFA) {
+    u16 temp_r0;
+    ds_ptr temp_r0_2;
+    u8 slot;
+
+    temp_r0 = DS_FIELD_R(u16, (u32)arg0 + (u32)arg1 * 2u, 0x6E8u);
+    if (temp_r0 == 0xFAu) {
         return;
     }
-    temp_r0_2 = func_0208dad8((u16) temp_r0);
-    if (DS_FIELD_R(s32, ((DS_FIELD_R(u8, temp_r0_2, 9) * 0x28) + arg0), 0x1D0) != 0) {
-        func_0200c7dc(arg0);
+    temp_r0_2 = func_0208dad8((u32)temp_r0);
+    slot = DS_FIELD_R(u8, temp_r0_2, 9u);
+    if (DS_FIELD_R(s32, (u32)arg0 + (u32)slot * 0x28u, 0x1D0u) != 0) {
+        func_0200c7dc(arg0, (s32)slot);
     }
-    DS_FIELD_W(s16, (arg0 + (DS_FIELD_R(u8, temp_r0_2, 8) * 2)), 0x6E8, 0xFA);
+    DS_FIELD_W(u16, (u32)arg0 + (u32)DS_FIELD_R(u8, temp_r0_2, 8u) * 2u, 0x6E8u, 0xFAu);
 }

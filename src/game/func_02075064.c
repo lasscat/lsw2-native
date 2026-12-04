@@ -5,45 +5,43 @@
 /* Reconstructed from USA ARM9 at 0x02075064 (216 bytes).
  * Names and types are inferred from the binary.
  */
-typedef struct {
+typedef struct Vec {
     ds_ptr data;
     u32 size;
-    u32 capacity;} Vec;
+    u32 capacity;
+} Vec;
 
-typedef struct {
-    u8 b;} Tag;
+static inline void push_back(ds_ptr v_va, Vec *v, u32 value) {
+    u32 size = v->size;
 
-static inline void push_back(Vec *v, u32 *value) {
-    volatile s8 tag; // FAKE: dead one-byte temporary kept in its own stack slot
-    u32 size;
-
-    tag  = 0;
-    size = *(volatile u32 *) &v->size; // FAKE: size is re-read after the tag store
     if (size < v->capacity) {
-        u32 n = size + 1;
-        u32 *slot;
+        u32 n = size + 1u;
 
         v->size = n;
-        slot    = &v->data[n - 1];
-        *slot   = *value;
+        DS_FIELD_W(u32, v->data, (n - 1u) * 4u, value);
         return;
     }
-    func_02075710(v, value, (Tag) {0});
+    {
+        ds_ptr sp_mark = ds_stack_mark();
+        ds_ptr val_va  = ds_stack_alloc(4u);
+
+        DS_FIELD_W(u32, val_va, 0, value);
+        func_02075710(v_va, val_va, 0u);
+        ds_stack_restore(sp_mark);
+    }
 }
 
 void func_02075064(ds_ptr v_va, u32 value, u32 idx) {
-    Vec *v = (v_va != 0u) ? DS_PTR(Vec, v_va) : NULL;
-    volatile s8 tag; // FAKE: dead one-byte temporary kept in its own stack slot
-    u32 need = idx + 1;
+    Vec *v   = (v_va != 0u) ? DS_PTR(Vec, v_va) : NULL;
+    u32 need = idx + 1u;
 
     if (v->capacity < need) {
         u32 size = v->size;
         if (need > size) {
-            func_02075698(v, need - size, (Tag) {0});
+            func_02075698(v_va, need - size, 0u);
         } else if (need < size) {
-            tag     = 0;
-            v->size = *(volatile u32 *) &v->size - (size - need); // FAKE: size is re-read after the tag store
+            v->size = v->size - (size - need);
         }
     }
-    push_back(v, &value);
+    push_back(v_va, v, value);
 }

@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0208ce8c(void) {
+void func_0208ce8c(ds_ptr self) {
     func_02093c9c(DS_ADDR(data_0210930c), 1);
     func_0205ecc4(DS_ADDR(data_02102900), 0x35, 1, 0, 0, 0);
 }

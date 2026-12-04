@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-u8 func_020a6f3c(ds_ptr arg0, s32 arg1) {
+u8 func_020a6f3c(ds_ptr arg0, s32 arg1, s32 hi) {
     u8 var_r4;
 
     var_r4 = arg1 - 1;

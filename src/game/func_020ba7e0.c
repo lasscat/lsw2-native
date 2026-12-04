@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020ba7e0(s32 a0) {
+void func_020ba7e0(void) {
     u32 v;
     s32 r0;
     if (DS_FIELD_R(u32, DS_ADDR(data_027e02a8), 0) & 0x800) {

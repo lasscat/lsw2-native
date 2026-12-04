@@ -2,24 +2,27 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-extern void (*NNS_GfdDefaultFuncFreeTexVram)(void *);
-extern void (*NNS_GfdDefaultFuncFreePlttVram)(void *);
-
 s32 func_020653d4(ds_ptr arg0) {
-    if (DS_FIELD_R(u8, arg0, 0xC) & 1) {
-        if (DS_FIELD_R(ds_ptr, arg0, 0) != 0) {
-            NNS_GfdDefaultFuncFreeTexVram(DS_FIELD_R(ds_ptr, arg0, 0));
+    if (DS_FIELD_R(u8, arg0, 0xCu) & 1u) {
+        ds_ptr key0 = DS_FIELD_R(ds_ptr, arg0, 0u);
+        ds_ptr key1;
+        ds_ptr key2;
+
+        if (key0 != 0u) {
+            (void) DS_ICALL(DS_GLOBAL(ds_ptr, NNS_GfdDefaultFuncFreeTexVram), s32 (*)(s32), (s32) key0);
         }
-        if (DS_FIELD_R(ds_ptr, arg0, 4) != 0) {
-            NNS_GfdDefaultFuncFreeTexVram(DS_FIELD_R(ds_ptr, arg0, 4));
+        key1 = DS_FIELD_R(ds_ptr, arg0, 4u);
+        if (key1 != 0u) {
+            (void) DS_ICALL(DS_GLOBAL(ds_ptr, NNS_GfdDefaultFuncFreeTexVram), s32 (*)(s32), (s32) key1);
         }
-        if (DS_FIELD_R(ds_ptr, arg0, 8) != 0) {
-            NNS_GfdDefaultFuncFreePlttVram(DS_FIELD_R(ds_ptr, arg0, 8));
+        key2 = DS_FIELD_R(ds_ptr, arg0, 8u);
+        if (key2 != 0u) {
+            (void) DS_ICALL(DS_GLOBAL(ds_ptr, NNS_GfdDefaultFuncFreePlttVram), s32 (*)(s32), (s32) key2);
         }
-        DS_FIELD_W(s32, arg0, 0, 0);
-        DS_FIELD_W(s32, arg0, 4, 0);
-        DS_FIELD_W(s32, arg0, 8, 0);
+        DS_FIELD_W(s32, arg0, 0u, 0);
+        DS_FIELD_W(s32, arg0, 4u, 0);
+        DS_FIELD_W(s32, arg0, 8u, 0);
     }
-    DS_FIELD_W(u8, arg0, 0xC, 0U);
+    DS_FIELD_W(u8, arg0, 0xCu, 0u);
     return 1;
 }

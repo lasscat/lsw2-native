@@ -22,10 +22,8 @@
  * it back with a word load, which is how mwccarm passes such an argument.
  */
 typedef struct {
-    u16 value;} UnkShort;
-
-/* The second slot of the vtable is the destructor of the object. */
-typedef void (*UnkVfunc)(void *);
+    u16 value;
+} UnkShort;
 
 typedef struct {
     ds_ptr vtable;
@@ -34,29 +32,31 @@ typedef struct {
     ds_ptr graphics;
     UnkShort field_10;
     ds_ptr child;
-    ds_ptr children[5];} UnkObj;
+    ds_ptr children[5];
+} UnkObj;
 
 s32 func_0209ea20(s32 a0) {
-    UnkObj *self = (UnkObj *) a0;
+    ds_ptr self_va = (ds_ptr) a0;
+    UnkObj *self   = (self_va != 0u) ? DS_PTR(UnkObj, self_va) : NULL;
     u32 i;
 
-    self->vtable = (UnkVfunc *) DS_ADDR(data_020ffb64);
-    for (i = 0; i < 5; i++) {
-        UnkObj *child = (UnkObj *) self->children[i];
-        if (child != NULL) {
-            child->vtable[1](child);
+    self->vtable = DS_ADDR(data_020ffb64);
+    for (i = 0; i < 5u; i++) {
+        ds_ptr child_va = self->children[i];
+        if (child_va != 0u) {
+            DS_VCALL(child_va, 0x04u, void (*)(ds_ptr), child_va);
         }
     }
-    if (self->child != NULL) {
-        UnkObj *child = (UnkObj *) self->child;
-        child->vtable[1](child);
+    if (self->child != 0u) {
+        ds_ptr child_va = self->child;
+        DS_VCALL(child_va, 0x04u, void (*)(ds_ptr), child_va);
     }
     func_02053f24(DS_ADDR(data_02101b98), 0);
     func_020536a8(self->graphics, 0);
-    func_0205353c(self->graphics, self->field_10);
+    func_0205353c(self->graphics, self->field_10.value);
     func_02053ff8(DS_ADDR(data_02101b98), 1, 1);
     func_02054080(DS_ADDR(data_02101b98), 0, 0);
     /* func_02088198 does not use its argument. */
     func_02088198(self->owner);
-    return (s32) self;
+    return a0;
 }

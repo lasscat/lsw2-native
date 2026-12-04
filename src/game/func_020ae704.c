@@ -3,10 +3,13 @@
 #include "game_protos.h"
 
 void func_020ae704(ds_ptr arg0) {
+    u16 err;
     u16 temp_r0;
+    ds_ptr cb;
 
-    if (DS_FIELD_R(u16, arg0, 2) != 0) {
-        func_020ad8b4();
+    err = DS_FIELD_R(u16, arg0, 2);
+    if (err != 0u) {
+        func_020ad8b4((s32) err);
         func_020ad7a4(9);
         return;
     }
@@ -32,8 +35,9 @@ void func_020ae704(ds_ptr arg0) {
             }
             func_020ad528(DS_ADDR(data_0210021c));
             DC_InvalidateRange(DS_ADDR(data_0210b460), 0xC0);
-            if (DS_FIELD_R(ds_ptr, DS_ADDR(data_0210b320), 0x34) != NULL) {
-                DS_FIELD_R(ds_ptr, DS_ADDR(data_0210b320), 0x34)(DS_ADDR(data_0210b460));
+            cb = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210b320), 0x34);
+            if (cb != 0u) {
+                DS_ICALL(cb, void (*)(ds_ptr), DS_ADDR(data_0210b460));
             }
             if (DS_FIELD_R(u16, DS_ADDR(data_0210b320), 4) != 0) {
                 if (func_020ae868() != 0) {
@@ -42,6 +46,7 @@ void func_020ae704(ds_ptr arg0) {
                 func_020ad7a4(9);
                 return;
             }
+            goto block_19;
         default:
         case 4:
         block_19:

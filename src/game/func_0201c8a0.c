@@ -6,11 +6,10 @@
  * Names and types are inferred from the binary.
  */
 void func_0201c8a0(ds_ptr arg0_va, s32 arg1) {
-    u16 *arg0 = (arg0_va != 0u) ? DS_PTR(u16, arg0_va) : NULL;
     u32 var_r6;
     s32 var_r7;
 
-    if (func_0201c814() != 0) {
+    if (func_0201c814(arg0_va) != 0) {
         return;
     }
     var_r7 = 0;
@@ -20,9 +19,9 @@ void func_0201c8a0(ds_ptr arg0_va, s32 arg1) {
     }
     var_r6 = 0;
     do {
-        func_0201c92c(arg0, arg1, var_r6, var_r7);
+        func_0201c92c(arg0_va, arg1, (s32) var_r6, var_r7);
         var_r6 += 1;
     } while (var_r6 < 4U);
     DS_GLOBAL(s32, data_027e02a8) &= ~0x80;
-    *arg0 |= 0x40;
+    DS_FIELD_R(u16, arg0_va, 0) |= 0x40;
 }

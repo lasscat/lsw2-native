@@ -11,8 +11,8 @@ void func_020229f8(ds_ptr arg0, s32 arg1) {
             DS_FIELD_W(s8, arg0, 0x216, 0);
             return;
         }
-        func_020122bc(arg0, arg1);
+        func_020122bc(arg0);
         return;
     }
-    func_020122bc(arg0, arg1);
+    func_020122bc(arg0);
 }

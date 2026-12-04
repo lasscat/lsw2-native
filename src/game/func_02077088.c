@@ -15,12 +15,12 @@ void func_02077088(ds_ptr arg0) {
     if (func_020780a4(arg0) != 0) {
         return;
     }
-    if (*(u8 *) (arg0 + 0xd0) < 3) {
+    if (DS_FIELD_R(u8, arg0, 0xd0) < 3u) {
         if (func_020782a8(arg0) != 0) {
             return;
         }
     }
-    if (*(u8 *) (arg0 + 0xd0) == 3) {
+    if (DS_FIELD_R(u8, arg0, 0xd0) == 3u) {
         if (func_020784b8(arg0) != 0) {
             return;
         }

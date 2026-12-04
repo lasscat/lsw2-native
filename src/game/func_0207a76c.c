@@ -2,30 +2,23 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef void (*Fn)(void *);
-
 void func_0207a76c(ds_ptr arg0_va) {
-    s32 *arg0 = (arg0_va != 0u) ? DS_PTR(s32, arg0_va) : NULL;
     u32 i;
-    s32 *o;
+    ds_ptr o;
 
-    i = 0;
+    i = 0u;
     do {
-        o = arg0[55 + i];
-        if (o != NULL) {
-            if (o != NULL) {
-                DS_FIELD_R(Fn, *(void ***) o, 4)(o);
-            }
-            arg0[55 + i] = 0;
+        o = DS_FIELD_R(ds_ptr, arg0_va, 0xDCu + i * 4u);
+        if (o != 0u) {
+            DS_VCALL(o, 0x4u, void (*)(ds_ptr), o);
+            DS_FIELD_W(ds_ptr, arg0_va, 0xDCu + i * 4u, 0u);
         }
         i++;
-    } while (i < 0x14);
-    o = arg0[0x4b];
-    if (o == NULL) {
+    } while (i < 0x14u);
+    o = DS_FIELD_R(ds_ptr, arg0_va, 0x12Cu);
+    if (o == 0u) {
         return;
     }
-    if (o != NULL) {
-        DS_FIELD_R(Fn, *(void ***) o, 4)(o);
-    }
-    arg0[0x4b] = 0;
+    DS_VCALL(o, 0x4u, void (*)(ds_ptr), o);
+    DS_FIELD_W(ds_ptr, arg0_va, 0x12Cu, 0u);
 }

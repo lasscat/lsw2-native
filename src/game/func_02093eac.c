@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02093eac(ds_ptr arg0, u32 arg1) {
+void func_02093eac(ds_ptr arg0, u32 arg1, u32 alloc_tag) {
     s32 temp_r0;
 
     if (arg1 > 0x3FFFFFFFU) {

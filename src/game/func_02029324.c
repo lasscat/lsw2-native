@@ -6,11 +6,10 @@
  * Names and types are inferred from the binary.
  */
 void func_02029324(ds_ptr destination_va, s32 arg1, s32 arg2, s32 arg3) {
-    s32 *destination = (destination_va != 0u) ? DS_PTR(s32, destination_va) : NULL;
+    DS_UNUSED(arg3);
     if (arg2 == 0) {
-        *destination = 0;
-        *destination -= 0x80000001;
+        DS_FIELD_W(s32, destination_va, 0, 0x7fffffff);
         return;
     }
-    func_0202928c(destination, arg1, arg2 + 0xb0, arg3);
+    func_0202928c(destination_va, (ds_ptr) arg1, (ds_ptr) ((u32) arg2 + 0xb0u));
 }

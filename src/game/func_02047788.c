@@ -3,25 +3,26 @@
 #include "game_protos.h"
 
 ds_ptr func_02047788(ds_ptr arg0) {
-    s32 *p = arg0;
+    ds_ptr p24;
     u32 i;
     s32 t;
 
     DS_FIELD_W(ds_ptr, arg0, 0, DS_ADDR(data_020fe33c));
-    if (DS_FIELD_R(s32, arg0, 0x24) != 0) {
-        func_020b973c();
-        DS_FIELD_W(s32, arg0, 0x24, 0);
+    p24 = DS_FIELD_R(ds_ptr, arg0, 0x24);
+    if (p24 != 0u) {
+        func_020b973c(p24);
+        DS_FIELD_W(ds_ptr, arg0, 0x24, 0u);
     }
-    for (i = 0; i < 2; i++) {
-        t = p[7 + i];
+    for (i = 0; i < 2u; i++) {
+        t = DS_FIELD_R(s32, arg0 + i * 4u, 0x1c);
         if (t == 0) {
             if (t != 0) {
-                func_020bc190(t);
+                func_020bc190((ds_ptr) t);
                 func_0205e84c(t);
             }
-            p[7 + i] = 0;
+            DS_FIELD_W(s32, arg0 + i * 4u, 0x1c, 0);
         }
     }
-    func_0205e84c(arg0);
+    func_0205e84c((s32) arg0);
     return arg0;
 }

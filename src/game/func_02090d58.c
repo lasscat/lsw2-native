@@ -2,10 +2,10 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_02090d58(ds_ptr arg0) {
-    if (DS_FIELD_R(u8, arg0, 0x924) == 0) {
+void func_02090d58(ds_ptr arg0) {
+    if (DS_FIELD_R(u8, arg0, 0x924u) == 0u) {
         return;
     }
-    func_02090d7c();
-    return DS_FIELD_R(u8, arg0, 0x924) = 0U;
+    func_02090d7c(arg0);
+    DS_FIELD_W(u8, arg0, 0x924u, 0u);
 }

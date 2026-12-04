@@ -10,18 +10,18 @@ void func_020599ac(s32 arg0, ds_ptr arg1_va) {
     u8 temp_r0;
     u8 *p;
 
-    if (func_02086534(DS_ADDR(data_02104d90), *arg1) != 0) {
+    if (func_02086534(DS_ADDR(data_02104d90), (s32)*arg1) != 0) {
         return;
     }
-    p = DS_ADDR(data_020eedad);
-    p += *arg1 * 0x14;
+    p = DS_PTR(u8, DS_ADDR(data_020eedad));
+    p += (u32)*arg1 * 0x14u;
     temp_r0 = *p;
-    if (temp_r0 == 1) {
-        func_02086458(DS_ADDR(data_02104d90));
+    if (temp_r0 == 1u) {
+        func_02086458(DS_ADDR(data_02104d90), (s32)*arg1);
         return;
     }
-    if (temp_r0 == 0) {
-        func_02086558(DS_ADDR(data_02104d90));
+    if (temp_r0 == 0u) {
+        func_02086558(DS_ADDR(data_02104d90), (s32)*arg1);
         return;
     }
 }

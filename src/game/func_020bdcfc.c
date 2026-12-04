@@ -2,11 +2,11 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-ds_ptr func_020bdcfc(ds_ptr arg0) {
-    void *temp_r0;
+ds_ptr func_020bdcfc(ds_ptr arg0, ds_ptr arg1) {
+    ds_ptr temp_r0;
 
-    temp_r0                      = func_020bd700();
-    DS_FIELD_W(s32, arg0, 0x68, (s32) DS_FIELD_R(s32, temp_r0, 0));
-    DS_FIELD_W(s32, arg0, 0x6C, (s32) DS_FIELD_R(s32, temp_r0, 4));
-    return temp_r0 + 8;
+    temp_r0 = (ds_ptr) func_020bd700((s32) arg0, (s32) arg1);
+    DS_FIELD_W(s32, arg0, 0x68u, DS_FIELD_R(s32, temp_r0, 0x0u));
+    DS_FIELD_W(s32, arg0, 0x6Cu, DS_FIELD_R(s32, temp_r0, 0x4u));
+    return temp_r0 + 8u;
 }

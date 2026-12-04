@@ -4,23 +4,25 @@
 
 typedef struct {
     u8 a;
-    u8 b;} Pair;
+    u8 b;
+} Pair;
 
 s32 func_0208d7d4(s32 arg0, s32 arg1) {
-    s32 temp_r0;
+    const Pair *pairs = DS_PTR(const Pair, DS_ADDR(data_020f1fba));
+    u32 temp_r0;
     u16 i;
 
-    temp_r0 = func_0208d710();
-    i       = 0;
+    temp_r0 = func_0208d710((u16)arg0);
+    i = 0;
     do {
-        u8 a = DS_ADDR(data_020f1fba)[i].a;
-        if ((temp_r0 & (1 << a)) && (arg1 & (1 << DS_ADDR(data_020f1fba)[i].b))) {
+        u8 a = pairs[i].a;
+        if (((temp_r0 & (1u << a)) != 0u) && (((u32)arg1 & (1u << pairs[i].b)) != 0u)) {
             return 0;
         }
-        if ((temp_r0 & (1 << DS_ADDR(data_020f1fba)[i].b)) && (arg1 & (1 << a))) {
+        if (((temp_r0 & (1u << pairs[i].b)) != 0u) && (((u32)arg1 & (1u << a)) != 0u)) {
             return 0;
         }
         i += 1;
-    } while (DS_ADDR(data_020f1fba)[i].a != 7);
+    } while (pairs[i].a != 7u);
     return 1;
 }

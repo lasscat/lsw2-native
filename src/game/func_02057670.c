@@ -2,42 +2,52 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
+typedef struct Vec3s {
     s16 x;
     s16 y;
-    s16 z;} Vec3s;
+    s16 z;
+} Vec3s;
 
-typedef struct {
+typedef struct Vec3 {
     s32 x;
     s32 y;
-    s32 z;} Vec3;
+    s32 z;
+} Vec3;
 
-typedef struct {
+typedef struct Big {
     u8 unk[0x250];
-    Vec3 pos;} Big;
+    Vec3 pos;
+} Big;
 
 void func_02057670(s32 arg0, ds_ptr arg1_va) {
     Vec3s *arg1 = (arg1_va != 0u) ? DS_PTR(Vec3s, arg1_va) : NULL;
+    ds_ptr sp_mark = ds_stack_mark();
+    ds_ptr t_va = ds_stack_alloc(12u);
+    Vec3 *t = DS_PTR(Vec3, t_va);
+    ds_ptr g_va;
     Big *g;
-    Vec3 *src;
     s16 vy;
-    s32 x, y, z;
-    Vec3 t;
+    s32 x;
+    s32 y;
+    s32 z;
 
-    src = &t;
+    DS_UNUSED(arg0);
+    z   = (s32)((u32)(s32)arg1->z << 12);
+    x   = (s32)((u32)(s32)arg1->x << 12);
     vy  = arg1->y;
-    z   = arg1->z << 12;
-    x   = arg1->x << 12;
-    y   = vy << 12;
-    t.x = x;
-    t.y = y;
-    t.z = z;
+    y   = (s32)((u32)(s32)vy << 12);
+    t->x = x;
+    t->y = y;
+    t->z = z;
 
-    g = func_020aaeb4(x, y, vy, z);
-    if (&g->pos == src) {
+    g_va = func_020aaeb4();
+    if (g_va + 0x250u == t_va) {
+        ds_stack_restore(sp_mark);
         return;
     }
-    g->pos.x = src->x;
-    g->pos.y = src->y;
-    g->pos.z = src->z;
+    g = DS_PTR(Big, g_va);
+    g->pos.x = t->x;
+    g->pos.y = t->y;
+    g->pos.z = t->z;
+    ds_stack_restore(sp_mark);
 }

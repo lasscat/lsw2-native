@@ -2,35 +2,30 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef void (*Fn)(void *);
-
 void func_0208ac98(ds_ptr arg0_va) {
-    s32 *arg0 = (arg0_va != 0u) ? DS_PTR(s32, arg0_va) : NULL;
     u32 i;
-    s32 *o;
+    ds_ptr o_va;
 
     i = 0;
     do {
-        o = arg0[21 + i];
-        if (o != NULL) {
-            if (o != NULL) {
-                DS_FIELD_R(Fn, *(void ***) o, 4)(o);
-            }
-            arg0[21 + i] = 0;
+        o_va = DS_FIELD_R(ds_ptr, arg0_va, 0x54u + i * 4u);
+        if (o_va != 0u) {
+            DS_VCALL(o_va, 0x04u, void (*)(ds_ptr), o_va);
+            DS_FIELD_W(ds_ptr, arg0_va, 0x54u + i * 4u, 0u);
         }
         i++;
-    } while (i < 4);
-    o = arg0[25];
-    if (o != NULL) {
-        DS_FIELD_R(Fn, *(void ***) o, 4)(o);
+    } while (i < 4u);
+    o_va = DS_FIELD_R(ds_ptr, arg0_va, 0x64u);
+    if (o_va != 0u) {
+        DS_VCALL(o_va, 0x04u, void (*)(ds_ptr), o_va);
     }
-    arg0[25] = 0;
-    o        = arg0[26];
-    if (o != NULL) {
-        DS_FIELD_R(Fn, *(void ***) o, 4)(o);
+    DS_FIELD_W(ds_ptr, arg0_va, 0x64u, 0u);
+    o_va = DS_FIELD_R(ds_ptr, arg0_va, 0x68u);
+    if (o_va != 0u) {
+        DS_VCALL(o_va, 0x04u, void (*)(ds_ptr), o_va);
     }
-    arg0[26] = 0;
-    func_020536a8(arg0 + 2);
-    func_020535a8(arg0 + 2);
+    DS_FIELD_W(ds_ptr, arg0_va, 0x68u, 0u);
+    func_020536a8(arg0_va + 8u, 0);
+    func_020535a8(arg0_va + 8u);
     func_02055c48(0);
 }

@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02062fbc(void) {
+void func_02062fbc(s32 reason) {
     func_02054e58(1);
     func_020c987c(1);
     func_020c987c(1);

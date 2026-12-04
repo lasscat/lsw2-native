@@ -10,7 +10,6 @@
  * then its own. It is reconstructed here as plain C, following the same
  * m2c-style idiom already used for the sibling constructors in src/auto.
  */
-void func_020e46bc(s32, s32, s32, void (*)(), void (*)()); /* extern */
 typedef struct {
     ds_ptr f00;
     s32 f04;
@@ -37,12 +36,13 @@ typedef struct {
     s16 fA4[2];
     u8 fA8;
     u8 fA9;
-    u8 fAA;} Unknown_02073a00;
+    u8 fAA;
+} Unknown_02073a00;
 
 ds_ptr func_02073a00(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    Unknown_02073a00 *var_r4 = (Unknown_02073a00 *) arg0;
+    Unknown_02073a00 *var_r4 = DS_PTR(Unknown_02073a00, arg0);
     u32 i;
-    s32 var_r0;
+    ds_ptr var_r0;
 
     var_r4->f00 = DS_ADDR(data_020fe6d0);
     var_r4->f04 = arg1;
@@ -55,35 +55,35 @@ ds_ptr func_02073a00(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     var_r4->f20 = 0;
     var_r4->f24 = 0;
     var_r4->f00 = DS_ADDR(data_020fec0c);
-    func_020534e0(&var_r4->f28);
-    func_020534e0(&var_r4->f30);
+    func_020534e0(arg0 + 0x28u);
+    func_020534e0(arg0 + 0x30u);
     var_r4->f38 = 0;
     var_r4->f3C = 0;
-    func_0206549c(&var_r4->f40);
+    func_0206549c(arg0 + 0x40u);
     var_r4->f70 = 0;
-    func_020e46bc(&var_r4->f74[0], 3, 0xC, func_02064a34, func_0206afa4);
-    var_r4->fA8 = 0;
-    var_r4->fA9 = 0;
-    var_r4->fAA = 0;
-    for (i = 0; i < 2; i++) {
+    func_020e46bc(arg0 + 0x74u, 3u, 0xCu, DS_ADDR(func_02064a34), DS_ADDR(func_0206afa4));
+    var_r4->fA8 = 0u;
+    var_r4->fA9 = 0u;
+    var_r4->fAA = 0u;
+    for (i = 0u; i < 2u; i++) {
         var_r4->f98[i] = 0;
         var_r4->fA0[i] = 0;
-        var_r4->fA4[i] = func_02062a7c(0, 0x40);
+        var_r4->fA4[i] = (s16)func_02062a7c(0, 0x40);
     }
     if (var_r4->f08 == 4) {
         var_r4->f38 = var_r4->f0C;
         var_r4->f3C = var_r4->f10;
     } else {
-        var_r0 = func_0205e80c(0x2C, 3, 4);
-        if (var_r0 != 0) {
-            var_r0 = func_0206d4d0(var_r0, 0, 1, 2, 3);
+        var_r0 = func_0205e80c(0x2Cu, 3u, 4);
+        if (var_r0 != 0u) {
+            var_r0 = func_0206d4d0(var_r0, 0, 1u, 2, 3);
         }
-        var_r4->f38 = var_r0;
-        var_r0      = func_0205e80c(0x2C, 3, 4);
-        if (var_r0 != 0) {
-            var_r0 = func_0206d4d0(var_r0, 1, 1, 0, 1);
+        var_r4->f38 = (s32)var_r0;
+        var_r0 = func_0205e80c(0x2Cu, 3u, 4);
+        if (var_r0 != 0u) {
+            var_r0 = func_0206d4d0(var_r0, 1, 1u, 0, 1);
         }
-        var_r4->f3C = var_r0;
+        var_r4->f3C = (s32)var_r0;
     }
     return arg0;
 }

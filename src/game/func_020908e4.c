@@ -6,8 +6,8 @@
  * Names and types are inferred from the binary.
  */
 s32 func_020908e4(ds_ptr object, s32 index) {
-    s32 value                      = OS_GetTick(object, index);
-    u8 *entry                      = object + index * 16;
+    s32 value    = (s32) (u32) OS_GetTick();
+    ds_ptr entry = object + ((u32) index * 16u);
     DS_FIELD_W(s32, entry, 0x428, value);
     DS_FIELD_W(u8, entry, 0x435, 1);
     return 1;

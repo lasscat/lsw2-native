@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-ds_ptr func_020af0a8(void) {
+ds_ptr func_020af0a8(u16 id) {
     return DS_ADDR(data_021004d4);
 }

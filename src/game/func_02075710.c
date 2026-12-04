@@ -6,10 +6,8 @@
  * Names and types are inferred from the binary.
  */
 
-void func_02075710(s32 arg0, s32 arg1) {
-    volatile s8 sp0;
-
-    sp0 = 0;
-    func_02075784(arg0, 1, 0);
-    func_0207599c(arg0, 1, arg1);
+void func_02075710(ds_ptr arg0, ds_ptr arg1, u32 alloc_tag) {
+    (void) alloc_tag;
+    func_02075784(arg0, 1u, 0u);
+    func_0207599c(arg0, 1u, arg1);
 }

@@ -5,6 +5,6 @@
 /* Reconstructed from USA ARM9 at 0x0209f53c (32 bytes).
  * Names and types are inferred from the binary.
  */
-s32 func_0209f53c(s32 value, u32 index) {
-    return func_0209f55c(value, *(u16 *) (DS_ADDR(data_020eb7bc) + index * 8), index);
+void func_0209f53c(s32 arg0, u32 arg1) {
+    func_0209f55c((ds_ptr) arg0, (s32) DS_FIELD_R(u16, DS_ADDR(data_020eb7bc), arg1 * 8u), (s16) arg1);
 }

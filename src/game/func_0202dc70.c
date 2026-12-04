@@ -2,8 +2,8 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0202dc70(s32 arg0, s32 arg1, s32 arg2) {
-    u16 var_r4;
+ds_ptr func_0202dc70(s32 arg0, s32 arg1, s32 arg2) {
+    u16 var_r4 = 0u;
     s32 var_r3;
     ds_ptr ptr;
 
@@ -17,12 +17,12 @@ void func_0202dc70(s32 arg0, s32 arg1, s32 arg2) {
     }
 
     ptr = func_0205e80c(0x20, 1, 4);
-    if (ptr == 0) {
-        return;
+    if (ptr == 0u) {
+        return 0u;
     }
     if (arg1 != 1) {
         arg2 = 0;
     }
     var_r3 = (arg2 != 0) ? 1 : 0;
-    func_020327ec(ptr, arg0, var_r4, var_r3);
+    return func_020327ec(ptr, arg0, (s16) var_r4, (s8) var_r3);
 }

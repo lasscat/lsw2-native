@@ -6,14 +6,16 @@
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} S_020a0630_Vec;
+    s32 z;
+} S_020a0630_Vec;
 
 typedef struct {
     u8 pad0[0x4c];
     S_020a0630_Vec f4c;
     u16 f58;
     u16 f5a;
-    u16 f5c;} S_020a0630_Big;
+    u16 f5c;
+} S_020a0630_Big;
 
 typedef struct {
     u8 pad00[0x28];
@@ -32,16 +34,15 @@ typedef struct {
     u8 pad241[0x1f];
     ds_ptr p260;
     u8 pad264[0x9c];
-    S_020a0630_Big f300;} S_020a0630_Self;
+    S_020a0630_Big f300;
+} S_020a0630_Self;
 
 void func_020a0630(ds_ptr self_va, ds_ptr unused, u32 arg) {
     S_020a0630_Self *self = (self_va != 0u) ? DS_PTR(S_020a0630_Self, self_va) : NULL;
-    volatile u16 v0;
-    volatile u16 v1;
-    volatile u16 v2;
     u8 sel;
 
-    self->f1fc = DS_ADDR(data_02109358)[arg & 0xff];
+    (void)unused;
+    self->f1fc = DS_FIELD_R(u32, DS_ADDR(data_02109358), (arg & 0xFFu) * 4u);
     {
         S_020a0630_Vec *src = &self->f28;
         if (&self->f300.f4c != src) {
@@ -50,135 +51,130 @@ void func_020a0630(ds_ptr self_va, ds_ptr unused, u32 arg) {
             self->f300.f4c.z = src->z;
         }
     }
-    {
-        u16 a          = self->f40;
-        self->f300.f58 = a;
-        v0             = a;
-    }
-    {
-        u16 b          = self->f42;
-        self->f300.f5a = b;
-        v1             = b;
-    }
-    {
-        u16 c          = self->f44;
-        self->f300.f5c = c;
-        v2             = c;
-    }
-    sel = *(u8 *) ((u8 *) self + arg + 0x208);
+    self->f300.f58 = self->f40;
+    self->f300.f5a = self->f42;
+    self->f300.f5c = self->f44;
+    sel = DS_FIELD_R(u8, self_va + arg, 0x208u);
     switch (sel) {
         case 1:
-            func_020aaad4(self);
-            func_020a4830(self);
-            func_020aa76c(self, &self->f1d8);
-            func_020a2530(self);
-            func_020a2440(self);
-            func_020a210c(self);
-            func_020a0ec4(self);
-            func_020a2c9c(self);
-            func_020a34bc(self);
+            func_020aaad4(self_va, (s32)(self_va + arg));
+            func_020a4830(self_va);
+            func_020aa76c(self_va, self_va + 0x1D8u);
+            func_020a2530(self_va);
+            func_020a2440(self_va);
+            func_020a210c(self_va);
+            func_020a0ec4(self_va);
+            func_020a2c9c(self_va);
+            func_020a34bc(self_va);
             break;
         case 12:
-            func_020a9a30(self);
+            func_020a9a30(self_va);
             break;
         case 2:
-            func_020a41f4(self);
+            func_020a41f4(self_va);
             break;
         case 3: {
-            S_020a0630_Vec v;
-            v.x = 0;
-            v.y = 0;
-            v.z = 0;
-            func_020aa794(self, &v);
-            func_020a3a48(self, &v);
-            func_020a210c(self);
+            ds_ptr sp_mark = ds_stack_mark();
+            ds_ptr v_va = ds_stack_alloc(12u);
+            DS_FIELD_W(s32, v_va, 0u, 0);
+            DS_FIELD_W(s32, v_va, 4u, 0);
+            DS_FIELD_W(s32, v_va, 8u, 0);
+            func_020aa794(self_va, v_va);
+            func_020a3a48(self_va, v_va);
+            func_020a210c(self_va);
+            ds_stack_restore(sp_mark);
             break;
         }
         case 4: {
-            S_020a0630_Vec v;
-            func_020aaad4(self);
-            v.x = 0;
-            v.y = 0;
-            v.z = 0;
-            func_020aa794(self, &v);
-            func_020a1b64(self, &v);
-            func_020aa76c(self, &self->f1d8);
-            func_020a2530(self);
-            func_020a2440(self);
-            func_020a210c(self);
-            func_020a0ec4(self);
-            func_020a34bc(self);
+            ds_ptr sp_mark = ds_stack_mark();
+            ds_ptr v_va = ds_stack_alloc(12u);
+            func_020aaad4(self_va, (s32)(self_va + arg));
+            DS_FIELD_W(s32, v_va, 0u, 0);
+            DS_FIELD_W(s32, v_va, 4u, 0);
+            DS_FIELD_W(s32, v_va, 8u, 0);
+            func_020aa794(self_va, v_va);
+            func_020a1b64(self_va, v_va);
+            func_020aa76c(self_va, self_va + 0x1D8u);
+            func_020a2530(self_va);
+            func_020a2440(self_va);
+            func_020a210c(self_va);
+            func_020a0ec4(self_va);
+            func_020a34bc(self_va);
+            ds_stack_restore(sp_mark);
             break;
         }
         case 5:
-            func_020aaad4(self);
-            func_020a1a0c(self);
-            func_020aa76c(self, &self->f1d8);
-            func_020a2530(self);
-            func_020a2440(self);
-            func_020a210c(self);
-            func_020a34bc(self);
+            func_020aaad4(self_va, (s32)(self_va + arg));
+            func_020a1a0c(self_va);
+            func_020aa76c(self_va, self_va + 0x1D8u);
+            func_020a2530(self_va);
+            func_020a2440(self_va);
+            func_020a210c(self_va);
+            func_020a34bc(self_va);
             break;
         case 6:
-            func_020a16ac(self);
+            func_020a16ac(self_va);
             break;
         case 7:
-            if (self->p260 != 0) {
-                func_020a3a48(self, self->p260);
+            if (self->p260 != 0u) {
+                func_020a3a48(self_va, self->p260);
             } else {
-                S_020a0630_Vec v;
-                v.x = 0;
-                v.y = 0;
-                v.z = 0;
-                func_020aa794(self, &v);
-                func_020a3a48(self, &v);
+                ds_ptr sp_mark = ds_stack_mark();
+                ds_ptr v_va = ds_stack_alloc(12u);
+                DS_FIELD_W(s32, v_va, 0u, 0);
+                DS_FIELD_W(s32, v_va, 4u, 0);
+                DS_FIELD_W(s32, v_va, 8u, 0);
+                func_020aa794(self_va, v_va);
+                func_020a3a48(self_va, v_va);
+                ds_stack_restore(sp_mark);
             }
             break;
         case 8:
-            if (self->p260 != 0) {
-                func_020a1b64(self, self->p260);
-                {
-                    S_020a0630_Vec *src = self->p260;
-                    if (&self->f1d8 != src) {
-                        self->f1d8.x = src->x;
-                        self->f1d8.y = src->y;
-                        self->f1d8.z = src->z;
-                    }
+            if (self->p260 != 0u) {
+                ds_ptr src_va;
+                func_020a1b64(self_va, self->p260);
+                src_va = self->p260;
+                if (self_va + 0x1D8u != src_va) {
+                    self->f1d8.x = DS_FIELD_R(s32, src_va, 0u);
+                    self->f1d8.y = DS_FIELD_R(s32, src_va, 4u);
+                    self->f1d8.z = DS_FIELD_R(s32, src_va, 8u);
                 }
-                func_020a34bc(self);
+                func_020a34bc(self_va);
             } else {
-                S_020a0630_Vec v;
-                func_020aaad4(self);
-                v.x = 0;
-                v.y = 0;
-                v.z = 0;
-                func_020aa794(self, &v);
-                func_020a1b64(self, &v);
-                func_020aa76c(self, &self->f1d8);
-                func_020a2530(self);
-                func_020a2440(self);
-                func_020a0ec4(self);
-                func_020a34bc(self);
+                ds_ptr sp_mark = ds_stack_mark();
+                ds_ptr v_va = ds_stack_alloc(12u);
+                func_020aaad4(self_va, 0);
+                DS_FIELD_W(s32, v_va, 0u, 0);
+                DS_FIELD_W(s32, v_va, 4u, 0);
+                DS_FIELD_W(s32, v_va, 8u, 0);
+                func_020aa794(self_va, v_va);
+                func_020a1b64(self_va, v_va);
+                func_020aa76c(self_va, self_va + 0x1D8u);
+                func_020a2530(self_va);
+                func_020a2440(self_va);
+                func_020a0ec4(self_va);
+                func_020a34bc(self_va);
+                ds_stack_restore(sp_mark);
             }
             break;
         case 9:
-            func_020a0c9c(self);
-            func_020a1450(self);
-            func_020a0ec4(self);
-            func_020a2c9c(self);
+            func_020a0c9c(self_va);
+            func_020a1450(self_va);
+            func_020a0ec4(self_va);
+            func_020a2c9c(self_va);
             break;
         case 10:
-            func_020a09a0(self);
-            func_020a2c9c(self);
+            func_020a09a0(self_va);
+            func_020a2c9c(self_va);
             break;
     }
-    if (self->f23f != 0) {
-        self->f23f = 0;
+    if (self->f23f != 0u) {
+        self->f23f = 0u;
     }
-    if (self->f240 != 0) {
-        self->f240 = 0;
+    if (self->f240 != 0u) {
+        self->f240 = 0u;
     }
-    if (arg == DS_ADDR(data_021027f8)[0x2a]) {
-        func_020a0478(self);
+    if (arg == (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2Au)) {
+        func_020a0478(self_va);
     }
 }

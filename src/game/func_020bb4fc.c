@@ -3,11 +3,6 @@
 #include "game_protos.h"
 
 typedef struct {
-    u8 kind;
-    s32 b;
-    s32 c;} S0;
-
-typedef struct {
     u8 f00;
     u8 f01;
     u8 f02;
@@ -21,7 +16,8 @@ typedef struct {
     s32 f0c;
     s32 f10;
     s32 f14;
-    s32 f18;} SndCmd;
+    s32 f18;
+} SndCmd;
 
 typedef struct {
     ds_ptr ptr;
@@ -35,14 +31,16 @@ typedef struct {
     s32 count;
     s32 f10;
     s32 f14;
-    s32 f18;} SndSlot;
+    s32 f18;
+} SndSlot;
 
 typedef struct {
     u8 pad00[0x14];
     u8 chanPrio[0x14];
     SndCmd cmds[12];
     u8 pad178[0x178 - 0x28 - 12 * 0x1C];
-    SndSlot slots[1];} SndMgr;
+    SndSlot slots[1];
+} SndMgr;
 
 enum {
     SND_ID_NONE      = 0xFFFF, /* id meaning "no sound": nothing is started */
@@ -53,7 +51,7 @@ enum {
     SND_OWNER_CMD    = 0x20,   /* channel owner class for commands (| index) */
     SLOT_FLAG_10     = 0x10,   /* slot flag: channel requested at priority 0xFF */
     SND_PRIO_BIAS    = 0xBE,   /* added to cmd->f03 to form the channel priority */
-    SND_SERIAL_SHIFT = 8,      /* handle = index | serial << 8 */
+    SND_SERIAL_SHIFT = 8       /* handle = index | serial << 8 */
 };
 
 /*
@@ -65,9 +63,11 @@ enum {
  * index | serial << 8, or -1 if no command, slot or channel is available
  * (on channel failure the slot is released and the command freed again).
  */
-s32 func_020bb4fc(s32 id, s32 param, s32 a, s32 b, s32 arg, s32 arg2) {
+s32 func_020bb4fc(u16 id, u16 flags, s32 a2, s32 a3, ds_vec3 arg, s32 a5) {
+    s32 param = (s32) flags;
     s32 idx;
     SndCmd *cmd;
+    ds_ptr snd_va;
     SndSlot *snd;
     s32 i;
     s32 prio;
@@ -85,23 +85,24 @@ s32 func_020bb4fc(s32 id, s32 param, s32 a, s32 b, s32 arg, s32 arg2) {
     if (idx == SND_NONE) {
         return -1;
     }
-    cmd      = DS_ADDR(data_0210dc20).cmds[idx];
-    cmd->f00 = func_020ba9f0(id, arg);
+    cmd      = &DS_GLOBAL(SndMgr, data_0210dc20).cmds[idx];
+    cmd->f00 = (u8) func_020ba9f0(id, arg);
     if (cmd->f00 == SND_NONE) {
         return -1;
     }
-    snd      = DS_ADDR(data_0210dc20).slots[cmd->f00];
+    snd_va   = DS_ADDR(data_0210dc20) + 0x178u + (u32) cmd->f00 * 0x1Cu;
+    snd      = DS_PTR(SndSlot, snd_va);
     cmd->f01 = CMD_STATE_ACTIVE;
-    cmd->f14 = arg2;
+    cmd->f14 = a5;
     cmd->f10 = DS_GLOBAL(s32, data_0210db84)++;
-    if (a == SND_NONE) {
-        a = snd->f09;
+    if (a2 == SND_NONE) {
+        a2 = snd->f09;
     }
-    cmd->f03 = a;
-    if (b == SND_NONE) {
-        b = snd->f0a;
+    cmd->f03 = (u8) a2;
+    if (a3 == SND_NONE) {
+        a3 = snd->f0a;
     }
-    cmd->f04 = b;
+    cmd->f04 = (u8) a3;
     if (param == 0) {
         param = snd->f18;
     }
@@ -115,16 +116,16 @@ s32 func_020bb4fc(s32 id, s32 param, s32 a, s32 b, s32 arg, s32 arg2) {
     } else {
         prio = cmd->f03 + SND_PRIO_BIAS;
     }
-    cmd->f02 = func_020bb388(idx | SND_OWNER_CMD, prio);
+    cmd->f02 = (u8) func_020bb388(idx | SND_OWNER_CMD, prio);
     if (cmd->f02 != SND_NONE) {
-        func_020bb3f8(cmd->f02, idx | SND_OWNER_CMD);
-        DS_GLOBAL(SndMgr, data_0210dc20).chanPrio[cmd->f02] = prio;
-        func_020bada8(cmd->f02, snd);
-        SND_StartTimer(1 << cmd->f02, 0, 0, 0);
+        func_020bb3f8(cmd->f02, (u8) (idx | SND_OWNER_CMD));
+        DS_GLOBAL(SndMgr, data_0210dc20).chanPrio[cmd->f02] = (u8) prio;
+        func_020bada8(cmd->f02, snd_va);
+        SND_StartTimer((s32) (1u << cmd->f02), 0, 0, 0);
         cmd->f18 = SND_GetCurrentCommandTag();
-        return idx | (cmd->f10 << SND_SERIAL_SHIFT);
+        return (s32) ((u32) idx | ((u32) cmd->f10 << SND_SERIAL_SHIFT));
     }
-    func_020ba9b0(snd);
+    func_020ba9b0(snd_va);
     cmd->f01 = CMD_STATE_FREE;
     return -1;
 }

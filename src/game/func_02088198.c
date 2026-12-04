@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02088198(void) {
+void func_02088198(ds_ptr self) {
     func_0206653c(1, 0, 1, 4, 3, 6, 0);
 }

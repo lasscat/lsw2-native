@@ -5,7 +5,8 @@
 typedef struct {
     s32 f00;
     s32 f04;
-    s32 f08;} func_02085658_Elem;
+    s32 f08;
+} func_02085658_Elem;
 
 typedef struct {
     s32 f000;                    /* 0x000 */
@@ -27,8 +28,8 @@ typedef struct {
     func_02085658_Elem f430c[4]; /* 0x430C */
     u8 f433c[8];                 /* 0x433C */
     func_02085658_Elem f4344[4]; /* 0x4344 */
-    u8 f4374[8];                  /* 0x4374 */
-    u8 f437c[0x10C];              /* 0x437C */
+    u8 f4374[8];                 /* 0x4374 */
+    u8 f437c[0x10C];             /* 0x437C */
     s32 f4488[2];                /* 0x4488 */
     u8 f4490[0x1C];              /* 0x4490 */
     u8 f44ac[0x1C];              /* 0x44AC */
@@ -37,9 +38,8 @@ typedef struct {
     s32 f44dc[4];                /* 0x44DC */
     s32 f44ec[8];                /* 0x44EC */
     s32 f450c[2];                /* 0x450C */
-    s32 f4514[4];                /* 0x4514 */} func_02085658_Obj;
-
-extern void func_020e46bc(void *, s32, s32, void (*)(void *), void (*)(void *, s32, s32));
+    s32 f4514[4];                /* 0x4514 */
+} func_02085658_Obj;
 
 ds_ptr func_02085658(ds_ptr arg0_va) {
     func_02085658_Obj *arg0 = (arg0_va != 0u) ? DS_PTR(func_02085658_Obj, arg0_va) : NULL;
@@ -50,13 +50,13 @@ ds_ptr func_02085658(ds_ptr arg0_va) {
     s32 l;
 
     arg0->f000 = 0;
-    func_020e46bc(&arg0->arr4[0], 4, 0xC, func_02085640, func_02085654);
-    func_0208c5ec(&arg0->f034[0]);
+    func_020e46bc(arg0_va + 0x4u, 4u, 0xCu, DS_ADDR(func_02085640), DS_ADDR(func_02085654));
+    func_0208c5ec(arg0_va + 0x34u);
     arg0->f050 = 0;
     arg0->f051 = -1;
-    func_020887fc(&arg0->f064[0]);
-    func_02095e6c(&arg0->f2adc[0]);
-    func_020b02e0(&arg0->f2bbc[0]);
+    func_020887fc(arg0_va + 0x64u);
+    func_02095e6c(arg0_va + 0x2ADCu);
+    func_020b02e0(arg0_va + 0x2BBCu);
 
     p = &arg0->f430c[0];
     do {
@@ -77,9 +77,9 @@ ds_ptr func_02085658(ds_ptr arg0_va) {
     for (i = 0; i < 2; i++) {
         arg0->f4488[i] = 0;
     }
-    func_02062dec((s32) &arg0->f4490[0]);
-    func_02062dec((s32) &arg0->f44ac[0]);
-    arg0->f44c8 = 0x80000000;
+    func_02062dec((s32) (arg0_va + 0x4490u));
+    func_02062dec((s32) (arg0_va + 0x44ACu));
+    arg0->f44c8 = (s32) 0x80000000u;
     for (j = 0; j < 4; j++) {
         arg0->f44cc[j] = 0;
     }
@@ -101,5 +101,5 @@ ds_ptr func_02085658(ds_ptr arg0_va) {
     arg0->f2ad8    = 0;
     arg0->f2ad4    = 0;
     arg0->f2bb8    = 0;
-    return arg0;
+    return arg0_va;
 }

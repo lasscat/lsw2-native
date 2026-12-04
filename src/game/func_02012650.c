@@ -6,7 +6,7 @@
 // Declarations only: the original vtable remains in the ROM data.
 /* Lowered decl-only C++ vtable class Entity to DS_VCALL */
 
-void func_02012650(ds_ptr obj) {
+void func_02012650(ds_ptr obj, ds_ptr other) {
     u32 kind = DS_FIELD_R(u32, obj, 0x194);
     switch (kind) {
         case 0x800: {

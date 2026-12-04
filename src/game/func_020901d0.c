@@ -11,16 +11,16 @@ void func_020901d0(ds_ptr arg0) {
     var_r3 = 0;
     var_r2 = 0;
     do {
-        temp_r1 = ((s32 *) arg0)[var_r2 + 0xF6];
-        var_r2 += 1;
+        temp_r1 = DS_FIELD_R(s32, arg0 + var_r2 * 4u, 0x3D8);
+        var_r2 += 1u;
         var_r3 |= temp_r1;
-    } while (var_r2 < 4U);
+    } while (var_r2 < 4u);
     DS_FIELD_W(s8, arg0, 0x478, 0);
-    temp_r2                      = var_r3 | DS_FIELD_R(s32, arg0, 0x3D0);
+    temp_r2 = var_r3 | DS_FIELD_R(s32, arg0, 0x3D0);
     temp_r2 &= ~DS_FIELD_R(s32, arg0, 0x3D4);
     if (temp_r2 == DS_FIELD_R(s32, arg0, 0x3CC)) {
         return;
     }
     DS_FIELD_W(s32, arg0, 0x3CC, temp_r2);
-    func_02090228();
+    func_02090228(arg0);
 }

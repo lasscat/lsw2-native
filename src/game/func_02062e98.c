@@ -4,7 +4,8 @@
 
 typedef struct {
     u32 sig;
-    u8 pad[8];} Entry;
+    u8 pad[8];
+} Entry;
 
 typedef struct {
     u8 pad[8];
@@ -15,20 +16,15 @@ typedef struct {
     Entry ent[3];
     u8 a[3];
     u8 b[3];
-    u8 c;} Block;
-
-// FAKE: reach the block start from the slot array so the loop base is a separate literal.
-static inline Block *slot_base(void) {
-    return (Block *) (DS_ADDR(data_02104388) - 3);
-}
+    u8 c;
+} Block;
 
 enum {
     SLOT_COUNT            = 3,
     BUF_SIZE              = 0xA0,
     BUF_ALIGN             = 4,
-    SLOT_MAGIC            = 0xFDDB597D,
     CHECK_FAILED          = 1,
-    CHECK_NEEDS_SLOT_INIT = 4,
+    CHECK_NEEDS_SLOT_INIT = 4
 };
 
 /* Boot-time save data setup: allocates the shared buffer, initialises the three slot records,
@@ -38,24 +34,24 @@ void func_02062e98(void) {
     s32 r;
     u32 flags;
 
-    DS_GLOBAL(Block, data_02104364).buf = func_0205e4f8(BUF_SIZE, 3, BUF_ALIGN);
+    DS_GLOBAL(Block, data_02104364).buf = (s32) func_0205e4f8(BUF_SIZE, 3, BUF_ALIGN);
     DS_GLOBAL(Block, data_02104364).c   = 3;
     for (i = 0; i < SLOT_COUNT; i++) {
-        func_02085d94(DS_ADDR(data_02104d90), DS_ADDR(data_02104388)[i]);
-        slot_base()->ent[i].sig = SLOT_MAGIC;
-        slot_base()->a[i]       = 0;
-        slot_base()->b[i]       = 0;
+        func_02085d94((s32) DS_ADDR(data_02104d90), DS_ADDR(data_02104388) + i * 0xCu);
+        DS_GLOBAL(Block, data_02104364).ent[i].sig = 0xFDDB597Du;
+        DS_GLOBAL(Block, data_02104364).a[i]       = 0;
+        DS_GLOBAL(Block, data_02104364).b[i]       = 0;
     }
     if (func_02052df8() == 0) {
         func_02062fbc(1);
     }
-    flags = func_02063588();
+    flags = (u32) func_02063588();
     if (flags == CHECK_FAILED) {
         func_02062fbc(1);
     } else if (flags & CHECK_NEEDS_SLOT_INIT) {
         if (func_0206353c() != 0) {
             for (i = 0; i < SLOT_COUNT; i++) {
-                r = func_02062fe0(i);
+                r = func_02062fe0((s32) i);
                 if (r != 0) {
                     break;
                 }

@@ -3,12 +3,10 @@
 #include "game_protos.h"
 
 typedef struct {
-    u8 v;} Tag;
-
-typedef struct {
     ds_ptr begin;
     s32 size;
-    s32 cap;} Vec;
+    s32 cap;
+} Vec;
 
 static inline void swap_s32(s32 *a, s32 *b) {
     s32 t = *a;
@@ -16,38 +14,37 @@ static inline void swap_s32(s32 *a, s32 *b) {
     *b    = t;
 }
 
-static inline void swap_ptr(s32 **a, s32 **b) {
-    s32 *t = *a;
-    *a     = *b;
-    *b     = t;
+static inline void swap_ptr(ds_ptr *a, ds_ptr *b) {
+    ds_ptr t = *a;
+    *a       = *b;
+    *b       = t;
 }
 
-static inline void tag_use(Tag t) {}
-
 void func_02093d88(ds_ptr self_va, u32 n) {
-    Vec *self = (self_va != 0u) ? DS_PTR(Vec, self_va) : NULL;
-    Vec tmp;
-    s32 *old;
+    ds_ptr sp_mark = ds_stack_mark();
+    ds_ptr tmp_va  = ds_stack_alloc((u32) sizeof(Vec));
+    Vec *self      = DS_PTR(Vec, self_va);
+    Vec *tmp       = DS_PTR(Vec, tmp_va);
+    ds_ptr old;
+    s32 diff;
     s32 bytes;
     s32 cnt;
-    s32 *pcap;
 
-    tmp.begin = 0;
-    tmp.size  = 0;
-    tmp.cap   = 0;
-    func_02093eac(&tmp, n, (Tag) {0});
+    tmp->begin = 0u;
+    tmp->size  = 0;
+    tmp->cap   = 0;
+    func_02093eac(tmp_va, n, 0u);
     old   = self->begin;
-    cnt   = (s32) ((u8 *) (old + self->size) - (u8 *) old) / 4; // FAKE: byte difference stops folding to size*4
+    diff  = (s32) ((old + (u32) self->size * 4u) - old);
+    cnt   = diff / 4;
     bytes = cnt * 4;
-    tag_use((Tag) {0}); // FAKE: empty by-value inline reproducing the dead byte store of an allocator temp
-    ds_memcpy(tmp.begin + tmp.size, old, bytes);
-    ds_memset(old, 0, bytes);
-    tmp.size += cnt;
-    tag_use((Tag) {0}); // FAKE: empty by-value inline reproducing the dead byte store of an allocator temp
+    ds_memcpy(tmp->begin + (u32) tmp->size * 4u, old, (u32) bytes);
+    ds_memset(old, 0, (u32) bytes);
+    tmp->size += cnt;
     self->size = 0;
-    pcap       = &tmp.cap; // FAKE: pointer local keeps the cap swap addressed through a register
-    swap_s32(&self->cap, pcap);
-    swap_ptr(&self->begin, &tmp.begin);
-    swap_s32(&self->size, &tmp.size);
-    func_02093e68(&tmp);
+    swap_s32(&self->cap, &tmp->cap);
+    swap_ptr(&self->begin, &tmp->begin);
+    swap_s32(&self->size, &tmp->size);
+    func_02093e68(tmp_va);
+    ds_stack_restore(sp_mark);
 }

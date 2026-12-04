@@ -3,17 +3,17 @@
 #include "game_protos.h"
 
 enum {
-    SHAPE_FLAT_RADIUS  = 1,
-    SHAPE_CYLINDER     = 2,
-    HALF_SCALE_HI_WORD = 0x3FE00000,
+    SHAPE_FLAT_RADIUS = 1,
+    SHAPE_CYLINDER    = 2
 };
 
-typedef struct {
+typedef struct V {
     s32 x;
     s32 y;
-    s32 z;} V;
+    s32 z;
+} V;
 
-typedef struct {
+typedef struct A {
     u8 pad0[4];
     V c;
     s32 r10;
@@ -21,75 +21,88 @@ typedef struct {
     u8 pad18[7];
     u8 f1f;
     u8 pad20[12];
-    u8 kind;} A;
+    u8 kind;
+} A;
 
-/*
- * Point-in-volume test of point p against shape a (shape type in a->kind).
- * Kind 1: only the XZ-plane distance check against radius r14 (y zeroed on both points).
- * Kind 2: XZ-plane distance check against radius r10, then p->y must lie within the
- *         centre y +/- r14 * 0.5 (func_02007f24 yields 0.5 in 20.12 fixed point scaling).
- * Other kinds are delegated to func_020964c8 (box test). Returns 1 when p is inside.
- * f1f != 0 adds an early accept on the XZ test (meaning of f1f not proved).
- */
 s32 func_020972e0(ds_ptr a_va, ds_ptr p_va) {
     A *a = (a_va != 0u) ? DS_PTR(A, a_va) : NULL;
     V *p = (p_va != 0u) ? DS_PTR(V, p_va) : NULL;
-    V flat_p1;
-    V flat_c1;
-    V flat_p2;
-    V flat_c2;
+    ds_ptr sp_mark;
+    ds_ptr flat_p_va;
+    ds_ptr flat_c_va;
+    ds_ptr half_va;
+    V *flat_p;
+    V *flat_c;
     s32 half0;
     s32 half1;
     s32 v;
     s32 limit;
-    volatile A *vol_a =
-        a; // FAKE: volatile view fixes load order/colouring of r14 and centre-y reads (as in neighbour func_020964c8)
+    s32 ret;
 
     if (a->kind == SHAPE_FLAT_RADIUS) {
-        flat_p1.x = p->x;
-        flat_p1.y = p->y;
-        flat_p1.z = p->z;
-        flat_p1.y = 0;
-        flat_c1.x = a->c.x;
-        flat_c1.y = a->c.y;
-        flat_c1.z = a->c.z;
-        flat_c1.y = 0;
-        if ((a->f1f != 0 && func_0200aef8(&flat_c1, &flat_p1, a->r14) != 0) || func_0200aef8(&a->c, p, a->r14) != 0) {
-            return 1;
+        sp_mark   = ds_stack_mark();
+        flat_p_va = ds_stack_alloc(12u);
+        flat_c_va = ds_stack_alloc(12u);
+        flat_p    = DS_PTR(V, flat_p_va);
+        flat_c    = DS_PTR(V, flat_c_va);
+        flat_p->x = p->x;
+        flat_p->y = p->y;
+        flat_p->z = p->z;
+        flat_p->y = 0;
+        flat_c->x = a->c.x;
+        flat_c->y = a->c.y;
+        flat_c->z = a->c.z;
+        flat_c->y = 0;
+        if ((a->f1f != 0u && func_0200aef8(flat_c_va, flat_p_va, a->r14) != 0) ||
+            func_0200aef8(a_va + 4u, p_va, a->r14) != 0) {
+            ret = 1;
+        } else {
+            ret = 0;
         }
-        return 0;
+        ds_stack_restore(sp_mark);
+        return ret;
     }
     if (a->kind == SHAPE_CYLINDER) {
-        flat_p2.x = p->x;
-        flat_p2.y = p->y;
-        flat_p2.z = p->z;
-        flat_p2.y = 0;
-        flat_c2.x = a->c.x;
-        flat_c2.y = a->c.y;
-        flat_c2.z = a->c.z;
-        flat_c2.y = 0;
-        if (a->f1f != 0 && func_0200aef8(&flat_c2, &flat_p2, a->r10) != 0) {
+        sp_mark   = ds_stack_mark();
+        flat_p_va = ds_stack_alloc(12u);
+        flat_c_va = ds_stack_alloc(12u);
+        half_va   = ds_stack_alloc(4u);
+        flat_p    = DS_PTR(V, flat_p_va);
+        flat_c    = DS_PTR(V, flat_c_va);
+        flat_p->x = p->x;
+        flat_p->y = p->y;
+        flat_p->z = p->z;
+        flat_p->y = 0;
+        flat_c->x = a->c.x;
+        flat_c->y = a->c.y;
+        flat_c->z = a->c.z;
+        flat_c->y = 0;
+        if (a->f1f != 0u && func_0200aef8(flat_c_va, flat_p_va, a->r10) != 0) {
             goto hit;
         }
-        if (func_0200aef8(&flat_c2, &flat_p2, a->r10) == 0) {
+        if (func_0200aef8(flat_c_va, flat_p_va, a->r10) == 0) {
             goto miss;
         }
-        func_02007f24(&half0, 0, HALF_SCALE_HI_WORD);
-        v     = (s32) (((s64) vol_a->r14 * half0 + 0x800) >> 12);
-        limit = vol_a->c.y - v;
+        func_02007f24(half_va, 0.5);
+        half0 = DS_FIELD_R(s32, half_va, 0);
+        v     = (s32)(((s64)a->r14 * (s64)half0 + 0x800) >> 12);
+        limit = a->c.y - v;
         if (p->y < limit) {
             goto miss;
         }
-        func_02007f24(&half1, 0, HALF_SCALE_HI_WORD);
-        v     = (s32) (((s64) vol_a->r14 * half1 + 0x800) >> 12);
-        limit = vol_a->c.y + v;
+        func_02007f24(half_va, 0.5);
+        half1 = DS_FIELD_R(s32, half_va, 0);
+        v     = (s32)(((s64)a->r14 * (s64)half1 + 0x800) >> 12);
+        limit = a->c.y + v;
         if (p->y > limit) {
             goto miss;
         }
     hit:
+        ds_stack_restore(sp_mark);
         return 1;
     miss:
+        ds_stack_restore(sp_mark);
         return 0;
     }
-    return func_020964c8(a, p);
+    return func_020964c8(a_va, p_va);
 }

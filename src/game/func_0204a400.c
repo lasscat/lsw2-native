@@ -2,89 +2,57 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// scan.
-// clang-format off
-s32 func_0204a400(void) {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    mov r10, r0
-    ldrb r0, [r10, #11]
-    mov r9, r1
-    mov r4, r2
-    bl func_0207f478
-    ldr r2, =DS_ADDR(data_020ed4ec)
-    mov r1, #13
-    mla r8, r4, r1, r2
-    mov r7, #0
-    mov r6, r0
-    mov r4, r7
-    mov r5, #4
-    mov r11, #6
-L_0204a438:
-    ldrb r0, [r8]
-    cmp r0, #0
-    beq L_0204a518
-    add r0, r6, r7, lsl #3
-    ldrb r0, [r0, #2]
-    mov r2, r7, lsl #3
-    cmp r0, #0
-    beq L_0204a46c
-    cmp r0, #1
-    beq L_0204a490
-    cmp r0, #2
-    beq L_0204a4b4
-    b L_0204a518
-L_0204a46c:
-    ldrh r1, [r10, #4]
-    ldrh r0, [r6, r2]
-    tst r1, r0
-    beq L_0204a518
-    mov r0, r10
-    mov r1, r9
-    mov r2, r7
-    bl func_0204a1d4
-    b L_0204a518
-L_0204a490:
-    ldrh r1, [r6, r2]
-    ldrh r0, [r10]
-    bics r0, r1, r0
-    bne L_0204a518
-    mov r0, r10
-    mov r1, r9
-    mov r2, r7
-    bl func_0204a1d4
-    b L_0204a518
-L_0204a4b4:
-    ldrh r0, [r10]
-    tst r0, #256
-    beq L_0204a518
-    ldrh r0, [r10, #4]
-    tst r0, #240
-    beq L_0204a518
-    mov r0, r10
-    mov r1, r9
-    mov r2, r7
-    bl func_0204a1d4
-    cmp r0, #0
-    beq L_0204a518
-    ldrh r0, [r10, #4]
-    tst r0, #64
-    strneb r5, [r10, #10]
-    bne L_0204a4fc
-    tst r0, #128
-    strneb r4, [r10, #10]
-L_0204a4fc:
-    ldrh r0, [r10, #4]
-    tst r0, #32
-    strneb r11, [r10, #10]
-    bne L_0204a518
-    tst r0, #16
-    movne r0, #2
-    strneb r0, [r10, #10]
-L_0204a518:
-    add r7, r7, #1
-    cmp r7, #13
-    add r8, r8, #1
-    bcc L_0204a438
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+void func_0204a400(ds_ptr arg0, ds_ptr arg1, s32 arg2) {
+    ds_ptr r6;
+    ds_ptr r8;
+    u32 r7;
+
+    r6 = (ds_ptr)func_0207f478((s32)DS_FIELD_R(u8, arg0, 0xBu));
+    r8 = DS_ADDR(data_020ed4ec) + (u32)arg2 * 13u;
+    for (r7 = 0u; r7 < 13u; r7++, r8 += 1u) {
+        u32 off;
+        u8 mode;
+
+        if (DS_FIELD_R(u8, r8, 0u) == 0u) {
+            continue;
+        }
+        off = r7 << 3;
+        mode = DS_FIELD_R(u8, r6 + off, 2u);
+        if (mode == 0u) {
+            u16 h1 = DS_FIELD_R(u16, arg0, 4u);
+            u16 h0 = DS_FIELD_R(u16, r6 + off, 0u);
+            if ((h1 & h0) != 0u) {
+                func_0204a1d4(arg0, arg1, (s32)r7);
+            }
+        } else if (mode == 1u) {
+            u16 h1 = DS_FIELD_R(u16, r6 + off, 0u);
+            u16 h0 = DS_FIELD_R(u16, arg0, 0u);
+            if (((u32)h1 & ~(u32)h0) == 0u) {
+                func_0204a1d4(arg0, arg1, (s32)r7);
+            }
+        } else if (mode == 2u) {
+            u16 btns;
+            if ((DS_FIELD_R(u16, arg0, 0u) & 0x100u) == 0u) {
+                continue;
+            }
+            if ((DS_FIELD_R(u16, arg0, 4u) & 0xF0u) == 0u) {
+                continue;
+            }
+            if (func_0204a1d4(arg0, arg1, (s32)r7) == 0) {
+                continue;
+            }
+            btns = DS_FIELD_R(u16, arg0, 4u);
+            if ((btns & 0x40u) != 0u) {
+                DS_FIELD_W(u8, arg0, 0xAu, 4u);
+            } else if ((btns & 0x80u) != 0u) {
+                DS_FIELD_W(u8, arg0, 0xAu, 0u);
+            }
+            btns = DS_FIELD_R(u16, arg0, 4u);
+            if ((btns & 0x20u) != 0u) {
+                DS_FIELD_W(u8, arg0, 0xAu, 6u);
+            } else if ((btns & 0x10u) != 0u) {
+                DS_FIELD_W(u8, arg0, 0xAu, 2u);
+            }
+        }
+    }
 }
-// clang-format on

@@ -3,65 +3,50 @@
 #include "game_protos.h"
 
 /* Reconstructed from USA ARM9 at 0x020bace0 (200 bytes).
- * Names and types are inferred from the binary.
+ * `arg` carries the 3-word struct: (u8)arg.x = kind, arg.y = first, arg.z = second.
  */
 
-typedef struct Unk020bace0Src {
-    s32 head;
-    u8 pad_04[4];
-    u8 flags;
-    u8 pad_09[3];
-    s32 count;
-    s32 unk_10;
-    s32 unk_14;
-    s32 unk_18;} Unk020bace0Src;
+void func_020bace0(ds_ptr src_va, ds_vec3 arg) {
+    u8 kind = (u8) arg.x;
+    s32 second;
+    u32 count;
+    u32 size;
+    ds_ptr sp_mark;
+    ds_ptr frame_va;
+    ds_ptr out_va;
+    ds_ptr work_va;
 
-typedef struct Unk020bace0Pair {
-    s32 first;
-    s32 second;} Unk020bace0Pair;
-
-typedef struct Unk020bace0Arg {
-    u8 kind;
-    Unk020bace0Pair p;} Unk020bace0Arg;
-
-typedef struct Unk020bace0Work {
-    Unk020bace0Arg arg;
-    u8 data[0x20];} Unk020bace0Work;
-
-typedef struct Unk020bace0Out {
-    s32 head;
-    s32 zero;
-    s32 size;
-    u8 data[0x20];
-    u8 flag;} Unk020bace0Out;
-
-void func_020bace0(ds_ptr src_va, s32 arg) {
-    Unk020bace0Src *src = (src_va != 0u) ? DS_PTR(Unk020bace0Src, src_va) : NULL;
-    Unk020bace0Work work;
-    Unk020bace0Out out;
-    s32 count;
-    s32 size;
-
-    if (arg.kind == 7) {
+    if (kind == 7u) {
         return;
     }
-    count = src->count;
-    if (src->flags & 2) {
-        out.flag = 1;
-        size     = count << 1;
+
+    sp_mark  = ds_stack_mark();
+    frame_va = ds_stack_alloc(0x5cu);
+    out_va   = frame_va;
+    work_va  = frame_va + 0x30u;
+
+    count = DS_FIELD_R(u32, src_va, 0xc);
+    if (DS_FIELD_R(u8, src_va, 0x8) & 2u) {
+        DS_FIELD_W(u8, out_va, 0x2c, 1u);
+        size = count << 1;
     } else {
-        out.flag = 0;
-        size     = count << 2;
+        DS_FIELD_W(u8, out_va, 0x2c, 0u);
+        size = count << 2;
     }
-    work.arg.kind = arg.kind;
-    work.arg.p    = arg.p;
-    if (work.arg.kind >= 3 && work.arg.kind < 7 && work.arg.p.second == 0) {
-        work.arg.p.second = src->unk_18;
+
+    second = arg.z;
+    DS_FIELD_W(u8, work_va, 0x0, kind);
+    DS_FIELD_W(s32, work_va, 0x4, arg.y);
+    DS_FIELD_W(s32, work_va, 0x8, second);
+    if (kind >= 3u && kind < 7u && second == 0) {
+        DS_FIELD_W(s32, work_va, 0x8, DS_FIELD_R(s32, src_va, 0x18));
     }
-    out.zero = 0;
-    out.head = src->head;
-    out.size = size;
-    func_0205e624(out.data, 0, 0x20);
-    func_020ba104(&work);
-    func_020ba4b8(&work, &out, size);
+
+    DS_FIELD_W(s32, out_va, 0x4, 0);
+    DS_FIELD_W(s32, out_va, 0x0, DS_FIELD_R(s32, src_va, 0x0));
+    DS_FIELD_W(u32, out_va, 0x8, size);
+    func_0205e624(out_va + 0xcu, 0u, 0x20u);
+    func_020ba104(work_va);
+    func_020ba4b8(work_va, out_va, size);
+    ds_stack_restore(sp_mark);
 }

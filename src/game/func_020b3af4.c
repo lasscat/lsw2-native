@@ -2,4 +2,4 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020b3af4(void) {}
+void func_020b3af4(ds_ptr self) {}
