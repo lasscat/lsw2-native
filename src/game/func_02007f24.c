@@ -1,10 +1,13 @@
-/* Converted from lsw2-cpp (func_02007f24) for lsw2-native (32-bit NDS Virtual Arena). */
+/*
+ * Pure native C11 conversion of func_02007f24 (0x02007f24, Fx::Fx(double)).
+ * ARM disassembly (func_02007f24.s):
+ *   Clears *out_va to 0, multiplies IEEE-754 double `val` by 4096.0 (0x40b00000_00000000),
+ *   truncates to signed 32-bit integer (_dfix), and stores the Q19.12 result to *out_va.
+ */
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02007f24(ds_ptr arg0_va, s32 arg1, s32 arg2) {
-    s32 *arg0 = (arg0_va != 0u) ? DS_PTR(s32, arg0_va) : NULL;
-    *arg0 = 0;
-    _dmul(0, 0x40B00000, arg1, arg2);
-    *arg0 = _dfix();
+void func_02007f24(ds_ptr out_va, f64 val) {
+    DS_FIELD_W(s32, out_va, 0, 0);
+    DS_FIELD_W(s32, out_va, 0, (s32)(4096.0 * val));
 }

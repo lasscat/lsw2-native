@@ -1,21 +1,16 @@
-/* Converted from lsw2-cpp (func_02055d0c) for lsw2-native (32-bit NDS Virtual Arena). */
+/*
+ * Pure native C11 rewrite of func_02055d0c (0x02055d0c).
+ * ARM disassembly (_dsd_gap@main_193.s):
+ *   Copies `size` bytes of halfwords from `src` to both `dst1` and `dst2`.
+ */
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// ASM: NitroSDK hand-asm idiom (MIi_CpuCopy16 shape): a fully predicated loop body closed by blt, with r4 saved
-// around a bx lr return (lr unused). Copies r3 bytes of halfwords from r0 to both r1 and r2.
-// clang-format off
-s32 func_02055d0c(void) {
-    stmdb sp!, {r4}
-    mov ip, #0
-L_02055d14:
-    cmp ip, r3
-    ldrlth r4, [r0, ip]
-    strlth r4, [r1, ip]
-    strlth r4, [r2, ip]
-    addlt ip, ip, #2
-    blt L_02055d14
-    ldmia sp!, {r4}
-    bx lr
+void func_02055d0c(ds_ptr src, ds_ptr dst1, ds_ptr dst2, s32 size) {
+    s32 off;
+    for (off = 0; off < size; off += 2) {
+        u16 val = DS_FIELD_R(u16, src, (u32)off);
+        DS_FIELD_W(u16, dst1, (u32)off, val);
+        DS_FIELD_W(u16, dst2, (u32)off, val);
+    }
 }
-// clang-format on

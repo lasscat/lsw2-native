@@ -2,6 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02060198(void) {
-    func_0206bc60(DS_ADDR(data_021029e0));
+s32 func_02060198(ds_ptr self) {
+    DS_UNUSED(self);
+    return func_0206bc60(DS_ADDR(data_021029e0));
 }

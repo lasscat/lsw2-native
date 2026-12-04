@@ -2,24 +2,19 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: only the observed vtable slot is declared.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class ObjABE14 to DS_VCALL */
+ds_ptr func_020abe14(ds_ptr arg0, ds_ptr arg1, s32 arg2) {
+    ds_ptr p = 0u;
 
-void func_020abe14(ds_ptr arg0, ds_ptr arg1, s32 arg2) {
-    s32 p = 0;
-
-    if (func_0201c9e8((void *) arg2) != 0) {
-        p = func_020abf08(arg0, arg2);
+    if (func_0201c9e8((ds_ptr)arg2) != 0u) {
+        p = (ds_ptr)func_020abf08(arg0, arg2);
     }
-    if (p != 0) {
-        func_020abda4(p, 1);
-        return;
+    if (p != 0u) {
+        return (ds_ptr)func_020abda4((s32)p, 1);
     }
-    p = func_0205e80c(0x20, 0, 4);
-    if (p != 0) {
-        p = (s32) func_020abc9c((void *) p, arg1, arg2);
+    p = func_0205e80c(0x20u, 0u, 4);
+    if (p != 0u) {
+        p = func_020abc9c(p, arg1, arg2);
     }
-    DS_VCALL(arg0, 0x08u, void (*)(ds_ptr, ds_ptr), arg0, (void *) p);
-    func_020abda4(p, 0);
+    DS_VCALL(arg0, 0x08u, void (*)(ds_ptr, ds_ptr), arg0, p);
+    return (ds_ptr)func_020abda4((s32)p, 0);
 }

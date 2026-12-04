@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02004b68(s32 arg0) {
-    func_0202ca70(arg0 + 0x5E0);
+s32 func_02004b68(ds_ptr arg0, ds_ptr arg1, ds_ptr arg2, s32 arg3) {
+    return func_0202ca70(arg0 + 0x5E0u, arg1, arg2, arg3);
 }

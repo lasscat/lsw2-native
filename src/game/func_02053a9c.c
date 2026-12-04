@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s16 func_02053a9c(void) {
-    return *func_020531d8();
+s16 func_02053a9c(ds_ptr arg0) {
+    return DS_FIELD_R(s16, func_020531d8(arg0), 0);
 }

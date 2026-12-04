@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0201811c(s32 arg0, s32 arg1, s32 arg2) {
-    func_0201807c(arg0, arg1, arg2 + 0xB0);
+void func_0201811c(ds_ptr arg0, ds_ptr arg1, ds_ptr arg2, s32 arg3) {
+    func_0201807c((s32)arg0, (s32)arg1, arg2 + 0xB0u, arg3);
 }

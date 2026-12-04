@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_0201c7a0(s32 arg0) {
-    func_0201c7e8();
+ds_ptr func_0201c7a0(ds_ptr arg0, ds_ptr arg1) {
+    func_0201c7e8(arg0, arg1);
     return arg0;
 }

@@ -1,36 +1,17 @@
-/* Converted from lsw2-cpp (func_0201eec4) for lsw2-native (32-bit NDS Virtual Arena). */
+/*
+ * Pure native C11 rewrite of func_0201eec4 (0x0201eec4).
+ * ARM disassembly (func_0201eec4.s):
+ *   2D XZ squared distance check: returns 1 iff (a->x - b->x)^2 + (a->z - b->z)^2
+ *   < radius^2 (64-bit smull/smlal arithmetic, sign bit of diff).
+ */
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// ASM: pooled literal 0 (ldr r4,=0 plus a dead mov copy), unscheduled load/sub triples, smull/smlal
-// 64-bit sum of squares and stmdb sp!, {r0-r3} parameter homing are not producible from C.
-// clang-format off
-s32 func_0201eec4(void) {
-    nofralloc
-    stmdb sp!, {r0-r3}
-    stmdb sp!, {r4, lr}
-    ldr r4, =0
-    ldr r2, [sp, #0x10]
-    mov r3, r4
-    ldr r3, [r0]
-    ldr lr, [r1]
-    sub r3, r3, lr
-    ldr ip, [r0, #0x8]
-    ldr lr, [r1, #0x8]
-    sub ip, ip, lr
-    smull r3, lr, r3, r3
-    smlal r3, lr, ip, ip
-    smull r0, ip, r2, r2
-    subs r0, r3, r0
-    sbc r0, lr, ip
-    mov r3, r0, lsr #31
-    cmp r3, #0
-    beq L_end
-    mov r4, #1
-L_end:
-    mov r0, r4
-    ldmia sp!, {r4, lr}
-    add sp, sp, #0x10
-    bx lr
+s32 func_0201eec4(ds_ptr a, ds_ptr b, s32 radius) {
+    s32 dx = (s32)((u32)DS_FIELD_R(s32, a, 0x0) - (u32)DS_FIELD_R(s32, b, 0x0));
+    s32 dz = (s32)((u32)DS_FIELD_R(s32, a, 0x8) - (u32)DS_FIELD_R(s32, b, 0x8));
+    u64 dist_sq = (u64)((s64)dx * (s64)dx) + (u64)((s64)dz * (s64)dz);
+    u64 rad_sq = (u64)((s64)radius * (s64)radius);
+    u64 diff = dist_sq - rad_sq;
+    return (s32)(diff >> 63);
 }
-// clang-format on

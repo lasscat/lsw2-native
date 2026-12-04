@@ -2,4 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0207f4c4(void) {}
+void func_0207f4c4(ds_ptr self) {
+    DS_UNUSED(self);
+}

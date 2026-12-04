@@ -2,8 +2,9 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0205c0bc(ds_ptr arg0) {
-    DS_FIELD_W(s32, arg0, 0, 0);
-    DS_FIELD_W(s16, arg0, 4, 0);
-    DS_FIELD_W(s16, arg0, 6, 0);
+ds_ptr func_0205c0bc(ds_ptr self) {
+    DS_FIELD_W(s32, self, 0, 0);
+    DS_FIELD_W(s16, self, 4, 0);
+    DS_FIELD_W(s16, self, 6, 0);
+    return self;
 }
