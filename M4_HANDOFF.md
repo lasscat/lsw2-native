@@ -32,30 +32,32 @@ After completing M3 (`3,668 / 3,668` unit-green) and the pre-M4 hygiene pass (`4
 
 ## 3. Ordered M4 Work Slices (See [`ROADMAP.md`](ROADMAP.md))
 
-### M4.1 — Function Dispatch Table, 40 Static Constructors & Core Runtime Helpers
-1. **Function dispatch table (`src/hle/ds_fn_table.c`)**:
-   - Generate from `../lsw2-cpp/config/usa/arm9/symbols.txt` so `DS_VCALL` / `DS_ICALL` resolves every ARM9 / ITCM function address (`0x01ff8000..` and `0x02000000..`) to its compiled C11 function pointer.
-2. **Harvest & convert the 40 static constructors**:
-   - `__sinit_020e4c60`..`__sinit_020e5b4c` referenced by `ARM9_CTOR_START` (`0x020FCBA0`), which sit above M0's `< 0x020C0000` cutoff and are required for `ds_boot_crt0_memory` + `ds_boot_call_static_initializers` in [`src/hle/ds_boot.c`](src/hle/ds_boot.c) to reach Checkpoint B1 (pre-`ds_main`).
-3. **Implement missing `ds_*` & CRT/soft-math helpers in `src/hle/`**:
-   - `8` `ds_*` helpers: `ds_abort`, `ds_memcmp`, `ds_memcpy`, `ds_memset`, `ds_sprintf`, `ds_strcat`, `ds_strchr`, `ds_strcpy`.
-   - `4` ARM soft-math / division runtime helpers: `_dflt`, `_dmul`, `_ll_udiv`, `_s32_div_f` (plus any `__stack_chk_*`/`__strcpy_chk`/`memcpy`/`memset` runtime linkage checks if building without libc fortify quirks).
+### M4.1 ✅ — Function Dispatch Table, 40 Static Constructors & Core Runtime Helpers (Completed)
+1. **Function dispatch table (`src/hle/ds_fn_table.c`, `include/ds_fn_table.h`, `tools/gen_fn_table.py`)**:
+   - Generated `lsw2fntable` mapping all **3,668** compiled game functions (`61` ITCM + `3,607` ARM9) to their native C11 function pointers.
+2. **40 static constructors (`src/hle/ds_ctors.c`, `lsw2ctors`)**:
+   - Converted `__sinit_020e4c60`..`__sinit_020e5b4c` + `5` `0x020c08xx/09xx` helpers + `func_020e4858` and verified Checkpoint B1 execution (`21` `__global_destructor_chain` nodes) in [`tests/m4_1_tests.c`](tests/m4_1_tests.c).
+3. **`ds_*`, CRT/soft-math & FX/MI helpers (`src/hle/ds_libc.c`, `src/hle/ds_fx.c`, `src/hle/ds_mi.c`)**:
+   - Implemented all `8` `ds_*` helpers, `4` ARM soft-math helpers (`_dflt`, `_dmul`, `_ll_udiv`, `_s32_div_f`), `5` C++ array/dtor helpers, `3` tiny SDK helpers, `MIi_CpuClearFast`, `MTX_Identity44_`, `FX_Div`, `FX_DivAsync`, `FX_Sqrt`, `func_020c930c`, and `func_020c93c8`.
+   - Reduced link gap from `286` to **`260`** (`255` non-libc HLE + `5` libc/fortify symbols); `ctest` **5/5 PASS**.
 
-### M4.2 — Runtime ROM / Data Arena Loader & NitroFS (`FS_*` / `CARD_*`)
-1. **Runtime `.nds` ROM & Arena Loader (`src/hle/ds_rom.c`)**:
-   - Load a user-supplied USA `.nds` ROM at runtime into the 32-bit virtual arena (`arm9.bin`, ITCM/DTCM, `.data`/`.rodata`/`.bss` via `ds_boot_crt0_memory`), keeping all ROM assets outside Git.
-2. **Cartridge, Backup & NitroFS HLE (`FS_*` / `CARD_*` / `CARDi_*`)**:
-   - Implement `4` `FS_*` symbols against the loaded ROM's FAT/FNT tables (`FS_Init`, `FS_OpenFile`, `FS_SeekFile`, `FS_TryLoadTable`).
-   - Implement `7` `CARD_*` / `CARDi_*` symbols (`CARD_IdentifyBackup`, `CARD_IsAvailable`, `CARD_LockBackup`, `CARD_SetPulledOutCallback`, `CARD_UnlockBackup`, `CARDi_ReadRomID`, `CARDi_RequestStreamCommand`) against ROM ID and a local `saves/` backup backend.
+### M4.2 ✅ — Runtime ROM / Data Arena Loader & NitroFS (`FS_*` / `CARD_*`) (Completed)
+1. **Runtime `.nds` ROM & Arena Loader (`include/ds_rom.h`, `src/hle/ds_rom.c`)**:
+   - Implemented `ds_rom_load_file` / `ds_rom_load_memory` / `ds_rom_chip_id` / `ds_rom_stage_arena` loading ARM9/ARM7 images, `0x027FFE00` header copy, `0x027FF800`/`0x027FFC00` boot area, `0x027FFC80` user settings (with CRC-16), `0x027FFFB0` spinlock masks, and `POSTFLG=1` into `g_ds_mem`.
+2. **Cartridge, Backup & NitroFS HLE (`src/hle/ds_fs.c`, `src/hle/ds_card.c`)**:
+   - Implemented `FS_Init`, `FS_OpenFile`, `FS_SeekFile`, `FS_TryLoadTable`, `func_020d2898`, `func_020d2bc0`, `func_020d2cbc` against loaded ROM FNT/FAT.
+   - Implemented `CARD_IdentifyBackup`, `CARD_IsAvailable`, `CARD_LockBackup`, `CARD_UnlockBackup`, `CARD_SetPulledOutCallback`, `CARDi_ReadRomID`, `CARDi_RequestStreamCommand`, `MIi_LockCard`, `MIi_UnlockCard`, `func_020ccec8`, `func_020ccf20` with `saves/` persistence.
+   - Verified in [`tests/m4_2_tests.c`](tests/m4_2_tests.c) (including real USA `AL7E` ROM boot through BLZ decompression + autoload + 40 ctors to Checkpoint B1 + real `rom.bin` & `../Sound/SoundData.rom` NitroFS reads); link gap reduced `260 -> 242` (`237` non-libc HLE + `5` libc/fortify); `ctest` **6/6 PASS**.
 
-### M4.3 — NitroSDK (`>= 0x020C0000`), NitroSystem & BIOS SWI HLE (`src/hle/`)
+### M4.3 🔄 — NitroSDK (`>= 0x020C0000`), NitroSystem & BIOS SWI HLE (`src/hle/`)
 Close the remaining SDK/HLE gaps cleanly by subsystem (checking `../lsw2port` and `../lsw2-cpp` read-only for exact ABI & state expectations):
-- **`76` unnamed SDK functions (`func_020c099c`..`func_020e4858`)**: classify via `../lsw2-cpp/config/usa/arm9/` (delinks/symbols/disassembly) into MSL/NitroSDK/NitroSystem internals, heap helpers, or tiny math/geometry routines, and implement/alias in `src/hle/`.
-- **`34` NitroSystem + G3D helpers**: `NNS_Fnd*` (`5`), `NNS_G3d*` (`13`), `NNS_Gfd*` (`9`), and the `7` `get*Data*` / `getMdl*` G3D joint/SBC helpers (`getMdlRot_`, `getMdlScale_`, `getMdlTrans_`, `getRotDataEx_`, `getScaleDataEx_`, `getScaleData_`, `getTransDataEx_`).
-- **`41` Graphics (`GX_*`, `GXS_*`, `G3_*`, `G3X_*`, `G3i_*`, `GXx_*`)**.
-- **`50` Core OS / Memory / Math / RTC / PM (`OS_*`, `MI_*`, `MIi_*`, `FX_*`, `MTX_*`, `VEC_*`, `RTC_*`, `DC_*`, `CP_*`, `CPi_*`, `PM_*`)**.
-- **`25` Audio & Touch Input (`SND_*`, `TP_*`)**.
-- **`32` Wireless / Multiboot (`WM_*`, `MB_*`)**: deterministic offline stubs first so single-player boot proceeds cleanly.
+- **M4.3a ✅ Core OS, MI/DMA/Huffman, FX/MTX/VEC, ExpHeap (`NNS_Fnd*`) & MSL/CRT (`67` symbols + `2` callbacks)**:
+  - Implemented [`include/ds_os.h`](include/ds_os.h) + [`src/hle/ds_os.c`](src/hle/ds_os.c) (`OS_*` `16` + `func_020cdf48`/`cdf5c`/`ce878`, `DC_*` `3`, `CP_*` `2`, `RTC_*` `4` + `func_020d4480`, `PM_ForceToPowerOff` + `func_020d403c`), [`src/hle/ds_mi.c`](src/hle/ds_mi.c) (`+14` incl. Huffman `func_020cf544`/`020cf708`), [`src/hle/ds_fx.c`](src/hle/ds_fx.c) (`+10`), [`src/hle/ds_heap.c`](src/hle/ds_heap.c) (`7` `NNS_Fnd*` + `2` callbacks), and [`src/hle/ds_libc.c`](src/hle/ds_libc.c) (`+5` MSL/sort).
+  - Verified in [`tests/m4_3a_tests.c`](tests/m4_3a_tests.c) (`229` assertions incl. real USA `AL7E` ROM); removed temporary `NNS_FndFreeToExpHeap` test mocks; link gap reduced `242 -> 175` (`170` non-libc HLE + `5` libc/fortify); `ctest` **7/7 PASS**.
+- **M4.3b ✅ Graphics (`GX_*`/`G3*`, `41` + `9` unnamed), NitroSystem G3D/GFD (`29` + `20` unnamed) & `0x020c09xx/0fxx` Engine Helpers (`5`)** (`104` symbols + `15` callbacks):
+  - Implemented [`include/ds_gx.h`](include/ds_gx.h) + [`src/hle/ds_gx.c`](src/hle/ds_gx.c) (`50` symbols), [`src/hle/ds_g3d.c`](src/hle/ds_g3d.c) (`49` symbols + `15` callbacks), [`src/hle/ds_engine_sdk.c`](src/hle/ds_engine_sdk.c) (`5` symbols), MMIO-safe 32-bit helpers in [`src/hle/ds_mi.c`](src/hle/ds_mi.c), and `ds_fn_table_register_runtime()` entries in [`src/hle/ds_libc.c`](src/hle/ds_libc.c).
+  - Verified in [`tests/m4_3b_tests.c`](tests/m4_3b_tests.c) (`164` synthetic assertions, `174` with real USA `AL7E` ROM); link gap reduced `175 -> 71` (`66` non-libc HLE + `5` libc/fortify); `ctest` **8/8 PASS**.
+- **M4.3c ⬜ Audio & Touch (`SND_*` `19`, `TP_*` `6` + `4` unnamed) & Wireless/Multiboot offline stubs (`WM_*` `22`, `MB_*` `10` + `5` unnamed)** (`66` symbols -> `0` remaining).
 
 ### M4.4 — Platform Wiring & Full-Game Link Gate
 1. Adapt PPU/GX/SND/input + Headless + SDL3 platform backends from read-only `../lsw2port` into `src/platform/`.
@@ -66,11 +68,10 @@ Close the remaining SDK/HLE gaps cleanly by subsystem (checking `../lsw2port` an
 
 ## 4. Suggested Next-Session Starting Options
 
-When starting the next session, choose one of these concrete entry points:
+When starting the next session (**M4.1, M4.2, M4.3a, and M4.3b are complete**; `71` raw / `66` non-libc HLE symbols remain), choose one of these concrete entry points:
 
-- **Option A (Recommended — M4.1 Foundation)**: Build `src/hle/ds_fn_table.c`, convert the 40 static constructors (`__sinit_020e4c60`..`__sinit_020e5b4c`), and implement the 8 `ds_*` + 4 ARM soft-math helpers, adding CTest coverage up to Checkpoint B1.
-- **Option B (Discovery First — Triage the 76 `func_020c*`..`func_020e*` Symbols)**: Inspect all 76 unnamed high-address functions against read-only `../lsw2-cpp` (`symbols.txt`, `delinks.txt`, `arm9.bin`) to map exact signatures/SDK origins before writing the M4.3 HLE modules.
-- **Option C (Boot Path — M4.2 ROM Loader & NitroFS)**: Build `src/hle/ds_rom.c` + `FS_*` / `CARD_*` first so real USA ROM assets populate the 32-bit virtual arena and Checkpoint B0/B1 can be exercised against a local `.nds` ROM.
+- **Option A (Recommended — M4.3c Audio, Touch & Wireless/Multiboot)**: Implement `SND_*` (`19`), `TP_*` (`6` + `4` unnamed), and deterministic offline `WM_*`/`MB_*` stubs (`32` + `5` unnamed) (`66` symbols total, reducing the remaining non-libc HLE gap `66 -> 0`).
+- **Option B (M4.4 Platform Wiring after M4.3c)**: Adapt PPU/GX/SND/input + Headless + SDL3 platform backends from read-only `../lsw2port` into `src/platform/` and wire `lsw2-native-headless` and `lsw2-native`.
 
 ---
 

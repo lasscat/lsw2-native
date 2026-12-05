@@ -1,0 +1,410 @@
+/*
+ * lsw2-native: Pure C11 NitroSystem Expandable Heap (NNS_Fnd*) HLE (M4.3a).
+ *
+ * Bit-compatible with USA ARM9 NNSFndHeapHead (0x24 B), NNSiFndExpHeapHead
+ * (0x14 B), and NNSiFndExpHeapMBlockHead (0x10 B at payload - 0x10) so game
+ * helpers like func_020c293c (blockSize at -0xC) and func_020c2944 (groupID at
+ * -0xE) inspect heap allocations identically to native DS code.
+ */
+#include "ds_compat.h"
+#include "game_protos.h"
+
+#include <string.h>
+
+enum {
+    EXPHEAP_SIG_HEAP  = 0x48505845u, /* 'EXPH' */
+    EXPHEAP_SIG_FREE  = 0x4652u,     /* 'FR' */
+    EXPHEAP_SIG_USED  = 0x5544u,     /* 'UD' */
+    EXPHEAP_HEAD_SIZE = 0x38u,
+    EXPHEAP_MBLK_SIZE = 0x10u,
+    EXPHEAP_MIN_FREE  = 0x14u,       /* 0x10 header + 4-byte minimum payload */
+
+    EXPHEAP_OFF_ATTR      = 0x20u,
+    EXPHEAP_OFF_FREELIST  = 0x24u,
+    EXPHEAP_OFF_USEDLIST  = 0x2Cu,
+    EXPHEAP_OFF_GROUPID   = 0x34u,
+    EXPHEAP_OFF_FEATURE   = 0x36u
+};
+
+/* MBlock field offsets relative to block header VA (payload - 0x10) */
+enum {
+    MBLK_SIG  = 0x00u, /* u16 */
+    MBLK_ATTR = 0x02u, /* u16: [0..7]=groupID, [8..14]=alignPad, [15]=dir */
+    MBLK_SIZE = 0x04u, /* u32 payload size */
+    MBLK_PREV = 0x08u, /* ds_ptr */
+    MBLK_NEXT = 0x0Cu  /* ds_ptr */
+};
+
+static void mblk_list_remove(ds_ptr list_va, ds_ptr blk_va) {
+    ds_ptr head = DS_FIELD_R(ds_ptr, list_va, 0u);
+    ds_ptr tail = DS_FIELD_R(ds_ptr, list_va, 4u);
+    ds_ptr prev = DS_FIELD_R(ds_ptr, blk_va, MBLK_PREV);
+    ds_ptr next = DS_FIELD_R(ds_ptr, blk_va, MBLK_NEXT);
+
+    if (prev != 0u) {
+        DS_FIELD_W(ds_ptr, prev, MBLK_NEXT, next);
+    } else if (head == blk_va) {
+        DS_FIELD_W(ds_ptr, list_va, 0u, next);
+    }
+
+    if (next != 0u) {
+        DS_FIELD_W(ds_ptr, next, MBLK_PREV, prev);
+    } else if (tail == blk_va) {
+        DS_FIELD_W(ds_ptr, list_va, 4u, prev);
+    }
+
+    DS_FIELD_W(ds_ptr, blk_va, MBLK_PREV, 0u);
+    DS_FIELD_W(ds_ptr, blk_va, MBLK_NEXT, 0u);
+}
+
+static void mblk_list_insert(ds_ptr list_va, ds_ptr blk_va, ds_ptr prev_va) {
+    ds_ptr head = DS_FIELD_R(ds_ptr, list_va, 0u);
+    ds_ptr tail = DS_FIELD_R(ds_ptr, list_va, 4u);
+    ds_ptr next_va;
+
+    if (prev_va == 0u) {
+        next_va = head;
+        DS_FIELD_W(ds_ptr, list_va, 0u, blk_va);
+    } else {
+        next_va = DS_FIELD_R(ds_ptr, prev_va, MBLK_NEXT);
+        DS_FIELD_W(ds_ptr, prev_va, MBLK_NEXT, blk_va);
+    }
+
+    if (next_va != 0u) {
+        DS_FIELD_W(ds_ptr, next_va, MBLK_PREV, blk_va);
+    } else {
+        DS_FIELD_W(ds_ptr, list_va, 4u, blk_va);
+    }
+
+    if (head == 0u && tail == 0u) {
+        DS_FIELD_W(ds_ptr, list_va, 0u, blk_va);
+        DS_FIELD_W(ds_ptr, list_va, 4u, blk_va);
+    }
+
+    DS_FIELD_W(ds_ptr, blk_va, MBLK_PREV, prev_va);
+    DS_FIELD_W(ds_ptr, blk_va, MBLK_NEXT, next_va);
+}
+
+static void init_mblock(ds_ptr blk_va, u16 sig, u16 attr, u32 payload_size) {
+    DS_FIELD_W(u16, blk_va, MBLK_SIG, sig);
+    DS_FIELD_W(u16, blk_va, MBLK_ATTR, attr);
+    DS_FIELD_W(u32, blk_va, MBLK_SIZE, payload_size);
+    DS_FIELD_W(ds_ptr, blk_va, MBLK_PREV, 0u);
+    DS_FIELD_W(ds_ptr, blk_va, MBLK_NEXT, 0u);
+}
+
+static void recycle_region(ds_ptr heap_va, ds_ptr start_va, ds_ptr end_va) {
+    if (end_va <= start_va || (end_va - start_va) < EXPHEAP_MIN_FREE) {
+        return;
+    }
+
+    ds_ptr free_list = heap_va + EXPHEAP_OFF_FREELIST;
+    ds_ptr prev_free = 0u;
+    ds_ptr next_free = DS_FIELD_R(ds_ptr, free_list, 0u);
+
+    while (next_free != 0u && next_free < start_va) {
+        prev_free = next_free;
+        next_free = DS_FIELD_R(ds_ptr, next_free, MBLK_NEXT);
+    }
+
+    int merge_left = 0;
+    if (prev_free != 0u) {
+        ds_ptr prev_end = prev_free + EXPHEAP_MBLK_SIZE + DS_FIELD_R(u32, prev_free, MBLK_SIZE);
+        if (prev_end == start_va) {
+            merge_left = 1;
+        }
+    }
+
+    int merge_right = (next_free != 0u && next_free == end_va);
+
+    if (merge_left && merge_right) {
+        ds_ptr right_end = next_free + EXPHEAP_MBLK_SIZE + DS_FIELD_R(u32, next_free, MBLK_SIZE);
+        mblk_list_remove(free_list, next_free);
+        DS_FIELD_W(u32, prev_free, MBLK_SIZE, right_end - (prev_free + EXPHEAP_MBLK_SIZE));
+    } else if (merge_left) {
+        DS_FIELD_W(u32, prev_free, MBLK_SIZE, end_va - (prev_free + EXPHEAP_MBLK_SIZE));
+    } else if (merge_right) {
+        ds_ptr right_end = next_free + EXPHEAP_MBLK_SIZE + DS_FIELD_R(u32, next_free, MBLK_SIZE);
+        ds_ptr rp        = DS_FIELD_R(ds_ptr, next_free, MBLK_PREV);
+        ds_ptr rn        = DS_FIELD_R(ds_ptr, next_free, MBLK_NEXT);
+
+        init_mblock(start_va, EXPHEAP_SIG_FREE, 0u, right_end - (start_va + EXPHEAP_MBLK_SIZE));
+        DS_FIELD_W(ds_ptr, start_va, MBLK_PREV, rp);
+        DS_FIELD_W(ds_ptr, start_va, MBLK_NEXT, rn);
+
+        if (rp != 0u) {
+            DS_FIELD_W(ds_ptr, rp, MBLK_NEXT, start_va);
+        } else {
+            DS_FIELD_W(ds_ptr, free_list, 0u, start_va);
+        }
+        if (rn != 0u) {
+            DS_FIELD_W(ds_ptr, rn, MBLK_PREV, start_va);
+        } else {
+            DS_FIELD_W(ds_ptr, free_list, 4u, start_va);
+        }
+    } else {
+        init_mblock(start_va, EXPHEAP_SIG_FREE, 0u, end_va - (start_va + EXPHEAP_MBLK_SIZE));
+        mblk_list_insert(free_list, start_va, prev_free);
+    }
+}
+
+static u32 align_up_u32(u32 val, u32 align) {
+    return ((val + align - 1u) / align) * align;
+}
+
+static u32 align_down_u32(u32 val, u32 align) {
+    return (val / align) * align;
+}
+
+ds_ptr NNS_FndCreateExpHeapEx(ds_ptr start, u32 size, u16 option) {
+    ds_ptr end   = (start + size) & ~3u;
+    ds_ptr base  = (start + 3u) & ~3u;
+
+    if (base > end || (end - base) < (EXPHEAP_HEAD_SIZE + EXPHEAP_MIN_FREE)) {
+        return 0u;
+    }
+
+    memset(DS_PTR(u8, base), 0, EXPHEAP_HEAD_SIZE);
+
+    DS_FIELD_W(u32, base, 0x00u, EXPHEAP_SIG_HEAP);
+    DS_FIELD_W(ds_ptr, base, 0x18u, base + EXPHEAP_HEAD_SIZE);
+    DS_FIELD_W(ds_ptr, base, 0x1Cu, end);
+    DS_FIELD_W(u32, base, EXPHEAP_OFF_ATTR, (u32)option);
+
+    ds_ptr first_free = base + EXPHEAP_HEAD_SIZE;
+    init_mblock(first_free, EXPHEAP_SIG_FREE, 0u, end - (first_free + EXPHEAP_MBLK_SIZE));
+    DS_FIELD_W(ds_ptr, base, EXPHEAP_OFF_FREELIST + 0u, first_free);
+    DS_FIELD_W(ds_ptr, base, EXPHEAP_OFF_FREELIST + 4u, first_free);
+
+    return base;
+}
+
+ds_ptr NNS_FndAllocFromExpHeapEx(ds_ptr heap, u32 size, s32 alignment) {
+    if (heap == 0u) {
+        return 0u;
+    }
+    if (size == 0u) {
+        size = 1u;
+    }
+    size = (size + 3u) & ~3u;
+
+    u32 dir = (alignment < 0) ? 1u : 0u;
+    u32 align;
+    if (alignment == 0) {
+        align = 4u;
+    } else if (alignment < 0) {
+        align = (u32)(-(s64)alignment);
+    } else {
+        align = (u32)alignment;
+    }
+    if (align < 4u) {
+        align = 4u;
+    }
+
+    u16    feature   = DS_FIELD_R(u16, heap, EXPHEAP_OFF_FEATURE);
+    int    best_fit  = ((feature & 1u) != 0u);
+    ds_ptr free_list = heap + EXPHEAP_OFF_FREELIST;
+    ds_ptr used_list = heap + EXPHEAP_OFF_USEDLIST;
+
+    ds_ptr chosen_blk     = 0u;
+    ds_ptr chosen_payload = 0u;
+    u32    chosen_bsize   = 0xFFFFFFFFu;
+
+    ds_ptr cur = (dir == 0u) ? DS_FIELD_R(ds_ptr, free_list, 0u)
+                             : DS_FIELD_R(ds_ptr, free_list, 4u);
+    while (cur != 0u) {
+        u32    bsize     = DS_FIELD_R(u32, cur, MBLK_SIZE);
+        ds_ptr blk_start = cur;
+        ds_ptr blk_end   = cur + EXPHEAP_MBLK_SIZE + bsize;
+        ds_ptr payload   = 0u;
+        int    fits      = 0;
+
+        if (dir == 0u) {
+            ds_ptr min_p = blk_start + EXPHEAP_MBLK_SIZE;
+            payload      = align_up_u32(min_p, align);
+            if (payload >= min_p && payload <= blk_end && size <= (blk_end - payload)) {
+                fits = 1;
+            }
+        } else {
+            if (bsize >= size) {
+                ds_ptr max_p = blk_end - size;
+                payload      = align_down_u32(max_p, align);
+                if (payload >= blk_start + EXPHEAP_MBLK_SIZE) {
+                    fits = 1;
+                }
+            }
+        }
+
+        if (fits) {
+            if (!best_fit) {
+                chosen_blk     = cur;
+                chosen_payload = payload;
+                break;
+            }
+            if (bsize < chosen_bsize) {
+                chosen_bsize   = bsize;
+                chosen_blk     = cur;
+                chosen_payload = payload;
+            }
+        }
+
+        cur = (dir == 0u) ? DS_FIELD_R(ds_ptr, cur, MBLK_NEXT)
+                          : DS_FIELD_R(ds_ptr, cur, MBLK_PREV);
+    }
+
+    if (chosen_blk == 0u) {
+        return 0u;
+    }
+
+    ds_ptr blk_start  = chosen_blk;
+    ds_ptr blk_end    = chosen_blk + EXPHEAP_MBLK_SIZE + DS_FIELD_R(u32, chosen_blk, MBLK_SIZE);
+    ds_ptr hdr        = chosen_payload - EXPHEAP_MBLK_SIZE;
+    ds_ptr tail_start = chosen_payload + size;
+
+    mblk_list_remove(free_list, chosen_blk);
+
+    u32 align_pad = 0u;
+    if (hdr > blk_start) {
+        u32 front_gap = hdr - blk_start;
+        if (front_gap >= EXPHEAP_MIN_FREE) {
+            recycle_region(heap, blk_start, hdr);
+        } else {
+            align_pad = front_gap;
+        }
+    }
+
+    u32 used_size = size;
+    if (blk_end > tail_start) {
+        u32 back_gap = blk_end - tail_start;
+        if (back_gap >= EXPHEAP_MIN_FREE) {
+            recycle_region(heap, tail_start, blk_end);
+        } else {
+            used_size = blk_end - chosen_payload;
+        }
+    }
+
+    u16 group_id = (u16)(DS_FIELD_R(u16, heap, EXPHEAP_OFF_GROUPID) & 0xFFu);
+    u16 attr     = (u16)(((dir & 1u) << 15) | ((align_pad & 0x7Fu) << 8) | group_id);
+    init_mblock(hdr, EXPHEAP_SIG_USED, attr, used_size);
+    mblk_list_insert(used_list, hdr, DS_FIELD_R(ds_ptr, used_list, 4u));
+
+    if ((DS_FIELD_R(u32, heap, EXPHEAP_OFF_ATTR) & 1u) != 0u) {
+        memset(DS_PTR(u8, chosen_payload), 0, (size_t)used_size);
+    }
+
+    return chosen_payload;
+}
+
+void NNS_FndFreeToExpHeap(s32 heap_s, s32 mem_s) {
+    if (heap_s == 0 || mem_s == 0) {
+        return;
+    }
+    ds_ptr heap    = (ds_ptr)heap_s;
+    ds_ptr mem     = (ds_ptr)mem_s;
+    ds_ptr blk     = mem - EXPHEAP_MBLK_SIZE;
+    u16    attr    = DS_FIELD_R(u16, blk, MBLK_ATTR);
+    u32    bsize   = DS_FIELD_R(u32, blk, MBLK_SIZE);
+    u32    pad     = (u32)((attr >> 8) & 0x7Fu);
+    ds_ptr r_start = blk - pad;
+    ds_ptr r_end   = mem + bsize;
+
+    mblk_list_remove(heap + EXPHEAP_OFF_USEDLIST, blk);
+    recycle_region(heap, r_start, r_end);
+}
+
+s32 NNS_FndResizeForMBlockExpHeap(ds_ptr heap, ds_ptr mem, u32 new_size) {
+    if (heap == 0u || mem == 0u) {
+        return 0;
+    }
+    if (new_size == 0u) {
+        new_size = 1u;
+    }
+    new_size = (new_size + 3u) & ~3u;
+
+    ds_ptr blk      = mem - EXPHEAP_MBLK_SIZE;
+    u32    old_size = DS_FIELD_R(u32, blk, MBLK_SIZE);
+
+    if (new_size == old_size) {
+        return (s32)old_size;
+    }
+
+    if (new_size < old_size) {
+        u32 diff = old_size - new_size;
+        if (diff >= EXPHEAP_MIN_FREE) {
+            ds_ptr split_start = mem + new_size;
+            ds_ptr split_end   = mem + old_size;
+            recycle_region(heap, split_start, split_end);
+            DS_FIELD_W(u32, blk, MBLK_SIZE, new_size);
+        }
+        return (s32)DS_FIELD_R(u32, blk, MBLK_SIZE);
+    }
+
+    /* Grow into an immediately adjacent free block if one exists and fits. */
+    ds_ptr free_list = heap + EXPHEAP_OFF_FREELIST;
+    ds_ptr adj_start = mem + old_size;
+    ds_ptr cur       = DS_FIELD_R(ds_ptr, free_list, 0u);
+    while (cur != 0u && cur < adj_start) {
+        cur = DS_FIELD_R(ds_ptr, cur, MBLK_NEXT);
+    }
+    if (cur != adj_start) {
+        return 0;
+    }
+
+    ds_ptr free_end = cur + EXPHEAP_MBLK_SIZE + DS_FIELD_R(u32, cur, MBLK_SIZE);
+    ds_ptr need_end = mem + new_size;
+    if (free_end < need_end) {
+        return 0;
+    }
+
+    mblk_list_remove(free_list, cur);
+    u32 rem = free_end - need_end;
+    if (rem >= EXPHEAP_MIN_FREE) {
+        recycle_region(heap, need_end, free_end);
+        DS_FIELD_W(u32, blk, MBLK_SIZE, new_size);
+    } else {
+        DS_FIELD_W(u32, blk, MBLK_SIZE, free_end - mem);
+    }
+
+    u32 grown_size = DS_FIELD_R(u32, blk, MBLK_SIZE);
+    if ((DS_FIELD_R(u32, heap, EXPHEAP_OFF_ATTR) & 1u) != 0u && grown_size > old_size) {
+        memset(DS_PTR(u8, mem + old_size), 0, (size_t)(grown_size - old_size));
+    }
+    return (s32)grown_size;
+}
+
+u16 NNS_FndSetAllocModeForExpHeap(ds_ptr heap, u32 mode) {
+    u16 feature = DS_FIELD_R(u16, heap, EXPHEAP_OFF_FEATURE);
+    u16 old     = (u16)(feature & 1u);
+    feature     = (u16)((feature & (u16)~1u) | (u16)(mode & 1u));
+    DS_FIELD_W(u16, heap, EXPHEAP_OFF_FEATURE, feature);
+    return old;
+}
+
+u16 func_020c292c(ds_ptr heap, u16 group_id) {
+    u16 old = DS_FIELD_R(u16, heap, EXPHEAP_OFF_GROUPID);
+    DS_FIELD_W(u16, heap, EXPHEAP_OFF_GROUPID, (u16)(group_id & 0xFFu));
+    return old;
+}
+
+ds_ptr ds_expheap_allocator_alloc(ds_ptr allocator, u32 size) {
+    ds_ptr heap  = DS_FIELD_R(ds_ptr, allocator, 4u);
+    s32    align = DS_FIELD_R(s32, allocator, 8u);
+    return NNS_FndAllocFromExpHeapEx(heap, size, align);
+}
+
+void ds_expheap_allocator_free(ds_ptr allocator, ds_ptr mem) {
+    s32 heap = DS_FIELD_R(s32, allocator, 4u);
+    NNS_FndFreeToExpHeap(heap, (s32)mem);
+}
+
+void func_020c2b6c(ds_ptr allocator, s32 heap, s32 align) {
+    ds_ptr vtbl_va = DS_ADDR(data_020f87b0);
+    if (*DS_PTR(const u32, vtbl_va) == 0u) {
+        DS_FIELD_W(ds_ptr, vtbl_va, 0u, 0x020C2AA0u);
+        DS_FIELD_W(ds_ptr, vtbl_va, 4u, 0x020C2AB4u);
+    }
+    DS_FIELD_W(ds_ptr, allocator, 0x00u, vtbl_va);
+    DS_FIELD_W(s32, allocator, 0x04u, heap);
+    DS_FIELD_W(s32, allocator, 0x08u, align);
+    DS_FIELD_W(s32, allocator, 0x0Cu, 0);
+}

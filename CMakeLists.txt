@@ -34,6 +34,16 @@ add_library(lsw2runtime STATIC
     src/hle/ds_runtime.c
     src/hle/ds_boot.c
     src/hle/ds_mi.c
+    src/hle/ds_fx.c
+    src/hle/ds_libc.c
+    src/hle/ds_rom.c
+    src/hle/ds_fs.c
+    src/hle/ds_card.c
+    src/hle/ds_os.c
+    src/hle/ds_heap.c
+    src/hle/ds_gx.c
+    src/hle/ds_g3d.c
+    src/hle/ds_engine_sdk.c
 )
 target_include_directories(lsw2runtime PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -58,6 +68,24 @@ if(LSW2_GAME_SOURCES)
         $<$<COMPILE_LANGUAGE:C>:${LSW2_C_WARNINGS}>
         $<$<COMPILE_LANGUAGE:CXX>:${LSW2_COMMON_WARNINGS}>
     )
+
+    add_library(lsw2ctors STATIC
+        src/hle/ds_ctors.c
+    )
+    target_include_directories(lsw2ctors PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+    target_link_libraries(lsw2ctors PUBLIC lsw2game lsw2runtime)
+    target_compile_options(lsw2ctors PRIVATE ${LSW2_C_WARNINGS})
+
+    add_library(lsw2fntable STATIC
+        src/hle/ds_fn_table.c
+    )
+    target_include_directories(lsw2fntable PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+    target_link_libraries(lsw2fntable PUBLIC lsw2game lsw2ctors lsw2runtime)
+    target_compile_options(lsw2fntable PRIVATE ${LSW2_C_WARNINGS})
 endif()
 
 # --------------------------------------------------------------------------
@@ -106,4 +134,35 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sbc_fifo_tests.c")
     target_link_libraries(lsw2_sbc_fifo_tests PRIVATE lsw2runtime)
     target_compile_options(lsw2_sbc_fifo_tests PRIVATE ${LSW2_C_WARNINGS})
     add_test(NAME sbc_fifo_tests COMMAND lsw2_sbc_fifo_tests)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/m4_1_tests.c" AND TARGET lsw2ctors)
+    add_executable(lsw2_m4_1_tests tests/m4_1_tests.c)
+    target_link_libraries(lsw2_m4_1_tests PRIVATE lsw2ctors lsw2game lsw2runtime)
+    target_compile_options(lsw2_m4_1_tests PRIVATE ${LSW2_C_WARNINGS})
+    add_test(NAME m4_1_tests COMMAND lsw2_m4_1_tests)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/m4_2_tests.c" AND TARGET lsw2ctors)
+    add_executable(lsw2_m4_2_tests
+        tests/m4_2_tests.c
+        src/game/AutoloadCallback.c
+    )
+    target_link_libraries(lsw2_m4_2_tests PRIVATE lsw2ctors lsw2game lsw2runtime)
+    target_compile_options(lsw2_m4_2_tests PRIVATE ${LSW2_C_WARNINGS})
+    add_test(NAME m4_2_tests COMMAND lsw2_m4_2_tests)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/m4_3a_tests.c")
+    add_executable(lsw2_m4_3a_tests tests/m4_3a_tests.c)
+    target_link_libraries(lsw2_m4_3a_tests PRIVATE lsw2runtime)
+    target_compile_options(lsw2_m4_3a_tests PRIVATE ${LSW2_C_WARNINGS})
+    add_test(NAME m4_3a_tests COMMAND lsw2_m4_3a_tests)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/m4_3b_tests.c")
+    add_executable(lsw2_m4_3b_tests tests/m4_3b_tests.c)
+    target_link_libraries(lsw2_m4_3b_tests PRIVATE lsw2runtime)
+    target_compile_options(lsw2_m4_3b_tests PRIVATE ${LSW2_C_WARNINGS})
+    add_test(NAME m4_3b_tests COMMAND lsw2_m4_3b_tests)
 endif()

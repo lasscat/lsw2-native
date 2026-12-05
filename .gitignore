@@ -1,4 +1,5 @@
 *.nds
+*.sav
 build/
 out/
 local/
