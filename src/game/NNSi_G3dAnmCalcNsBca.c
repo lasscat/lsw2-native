@@ -2,27 +2,8 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef s32 fx32;
-
-typedef struct NNSG3dResAnmHeader {
-    u8 category0;
-    u8 revision;
-    u16 category1;} NNSG3dResAnmHeader;
-
-typedef struct NNSG3dResJntAnm {
-    NNSG3dResAnmHeader anmHeader;
-    u16 numFrame;
-    u16 flag;} NNSG3dResJntAnm;
-
-typedef struct NNSG3dAnmObj {
-    fx32 frame;
-    fx32 ratio;
-    ds_ptr resAnm;} NNSG3dAnmObj;
-
-typedef struct NNSG3dJntAnmResult NNSG3dJntAnmResult;
-
 enum {
-    FX32_SHIFT = 12,
+    FX32_SHIFT = 12
 };
 
 /*
@@ -31,15 +12,14 @@ enum {
  * (frame count shifted to fx32) and fetches the SRT result for joint dataIdx.
  */
 void NNSi_G3dAnmCalcNsBca(ds_ptr pResult, ds_ptr pAnmObj_va, u32 dataIdx) {
-    NNSG3dAnmObj *pAnmObj = (pAnmObj_va != 0u) ? DS_PTR(NNSG3dAnmObj, pAnmObj_va) : NULL;
-    fx32 frame                 = pAnmObj->frame;
-    const NNSG3dResJntAnm *anm = (const NNSG3dResJntAnm *) pAnmObj->resAnm;
+    s32 frame = DS_FIELD_R(s32, pAnmObj_va, 0);       /* ldr ip, [r1] */
+    ds_ptr anm = DS_FIELD_R(ds_ptr, pAnmObj_va, 8);   /* ldr r0, [r1, #8] */
+    s32 num_frame = (s32)DS_FIELD_R(u16, anm, 4);     /* ldrh r1, [r0, #4] */
 
-    if (frame >= (anm->numFrame << FX32_SHIFT)) {
-        frame = (anm->numFrame << FX32_SHIFT) - 1;
+    if (frame >= (num_frame << FX32_SHIFT)) {
+        frame = (num_frame << FX32_SHIFT) - 1;        /* subge ip, r1, #1 */
     } else if (frame < 0) {
-        frame = 0;
+        frame = 0;                                     /* movlt ip, #0 */
     }
-
     getJntSRTAnmResult_(anm, dataIdx, frame, pResult);
 }

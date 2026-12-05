@@ -2,52 +2,50 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-// Declaration is identical to the pilot class in src/auto/func_02020a9c.cpp,
-// so the coordinator can keep both translation units on one shared interface.
-/* Lowered decl-only C++ vtable class Entity to DS_VCALL */
-
-// Sub-structure observed at offset 0x200 of the entity.
+/* Partial interface: unknown virtuals retain their observed vtable slots. */
+/* Sub-structure observed at offset 0x200 of the entity. */
 typedef struct Anim {
     u8 pad00[0x12];
-    u16 f212; // 0x12
+    u16 f212;
     u8 pad14[2];
-    s8 f216;  // 0x16
-    u8 f217;  // 0x17
-    s8 f218;  // 0x18
-    s8 f219;  // 0x19} Anim;
+    s8 f216;
+    u8 f217;
+    s8 f218;
+    s8 f219;
+} Anim;
 
-// Object returned by func_02017800; only slots 0x50 and 0x54 are observed.
-/* Lowered decl-only C++ vtable class Comp to DS_VCALL */
-
-#define ANIM(o) ((Anim *) ((s8 *) (o) + 0x200))
+/* Object returned by func_02017800; only slots 0x50 and 0x54 are observed. */
 
 void func_020261fc(ds_ptr obj) {
-    if (ANIM(obj)->f212 == 0x162) {
-        s8 cur = ANIM(obj)->f216;
-        if (ANIM(obj)->f218 == cur) {
+    ds_ptr anim = (ds_ptr) ((u32) obj + 0x200u);
+    Anim *an = DS_PTR(Anim, anim);
+
+    if (an->f212 == 0x162) {
+        s8 cur = an->f216;
+        if (an->f218 == cur) {
             return;
         }
-        DS_FIELD_W(u8, obj, 0x218, cur);
-        if (func_02017800(obj, 0) != 0) {
-            ds_ptr comp = func_02017800(obj, 0);
-            if (DS_FIELD_R(u8, obj, 0x21a) != 0 && ANIM(obj)->f219 != ANIM(obj)->f218) {
+        DS_FIELD_W(u8, obj, 0x218u, (u8) cur);
+        if (func_02017800((s32) obj, 0) != 0) {
+            ds_ptr comp = (ds_ptr) func_02017800((s32) obj, 0);
+            if ((DS_FIELD_R(u8, obj, 0x21au) != 0u) &&
+                (DS_FIELD_R(s8, anim, 0x19u) != DS_FIELD_R(s8, anim, 0x18u))) {
                 DS_VCALL(comp, 0x54u, void (*)(ds_ptr), comp);
-            } else if (ANIM(obj)->f219 == ANIM(obj)->f218) {
+            } else if (DS_FIELD_R(s8, anim, 0x19u) == DS_FIELD_R(s8, anim, 0x18u)) {
                 DS_VCALL(comp, 0x50u, void (*)(ds_ptr), comp);
             }
         }
-        DS_FIELD_W(u8, obj, 0x21a, 1);
-    } else if (DS_FIELD_R(u16, obj, 0x212) == 0xed) {
-        if (func_02017800(obj, 0) != 0) {
-            ds_ptr comp = func_02017800(obj, 0);
-            if (DS_FIELD_R(u8, obj, 0x21a) != 0 && DS_FIELD_R(u8, obj, 0x1bc) == 0) {
+        DS_FIELD_W(u8, obj, 0x21au, 1u);
+    } else if (DS_FIELD_R(u16, obj, 0x212u) == 0xedu) {
+        if (func_02017800((s32) obj, 0) != 0) {
+            ds_ptr comp = (ds_ptr) func_02017800((s32) obj, 0);
+            if ((DS_FIELD_R(u8, obj, 0x21au) != 0u) &&
+                (DS_FIELD_R(u8, obj, 0x1bcu) == 0u)) {
                 DS_VCALL(comp, 0x54u, void (*)(ds_ptr), comp);
-            } else if (DS_FIELD_R(u8, obj, 0x1bc) == 1) {
+            } else if (DS_FIELD_R(u8, obj, 0x1bcu) == 1u) {
                 DS_VCALL(comp, 0x50u, void (*)(ds_ptr), comp);
             }
         }
-        DS_FIELD_W(u8, obj, 0x21a, 1);
+        DS_FIELD_W(u8, obj, 0x21au, 1u);
     }
 }

@@ -90,10 +90,10 @@ void func_0206c8e8(ds_ptr o_va) {
             left = btn_left(o, i);
             top  = btn_top(o);
             if (x >= left && x < left + HIT_BOX_SIZE && y >= top && y < top + HIT_BOX_SIZE) {
-                func_0206c49c(o, (u16 *) func_02053b14(&o->s54), i);
+                func_0206c49c(o_va, (ds_ptr) func_02053b14(o_va + 0x54), i);
                 o->f.b7 = 1;
             } else {
-                func_0206c49c(o, (u16 *) func_02053b14(&o->s54), 3);
+                func_0206c49c(o_va, (ds_ptr) func_02053b14(o_va + 0x54), 3);
                 o->f.b7 = 0;
             }
             goto end;
@@ -122,13 +122,11 @@ void func_0206c8e8(ds_ptr o_va) {
                 o->s6c = -1;
             }
         }
-        func_0206c49c(o, (u16 *) func_02053b14(&o->s54), o->s6c);
+        func_0206c49c(o_va, (ds_ptr) func_02053b14(o_va + 0x54), o->s6c);
         o->f.b6 = 1;
         {
             u16 hit;
             Obj *q;
-            // FAKE: q = o in both arms keeps the u16 0/1 diamond from being rebuilt into an int compare (which adds a u16
-            // conversion)
             if (o->s6c >= 0) {
                 hit = 1;
                 q   = o;
@@ -143,11 +141,11 @@ void func_0206c8e8(ds_ptr o_va) {
     if (o->f.b6) {
         if (o->f.b7) {
             o->f.sel = o->s6c;
-            func_0206d06c(o);
+            func_0206d06c(o_va);
             o->s60 = 4;
         }
         o->f.b6 = 0;
-        func_0206c49c(o, (u16 *) func_02053b14(&o->s54), 3);
+        func_0206c49c(o_va, (ds_ptr) func_02053b14(o_va + 0x54), 3);
     }
 end:
     if (o->f.b6) {
@@ -175,7 +173,7 @@ end:
         } else {
             o->f.sel = o->f.mode;
         }
-        func_0206c49c(o, (u16 *) func_02053b14(&o->s54), o->f.sel);
+        func_0206c49c(o_va, (ds_ptr) func_02053b14(o_va + 0x54), o->f.sel);
     }
     if (!o->f.b2) {
         return;
@@ -186,7 +184,7 @@ end:
     if (func_0205d088(DS_ADDR(data_021027f8), 2) != 0) {
         return;
     }
-    func_0206c49c(o, (u16 *) func_02053b14(&o->s54), 3);
-    func_0206d06c(o);
+    func_0206c49c(o_va, (ds_ptr) func_02053b14(o_va + 0x54), 3);
+    func_0206d06c(o_va);
     o->s60 = 4;
 }

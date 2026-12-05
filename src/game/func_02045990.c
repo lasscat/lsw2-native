@@ -43,33 +43,33 @@ typedef struct Info {
     u8 pad0[0x20];
     u8 f20;} Info;
 
-static inline void link_set(Link *l, Owner *owner) {
+static inline void link_set(Link *l, ds_ptr owner_va) {
     Link *cur;
-    Link **new_head;
-    Link **p;
+    ds_ptr *new_head;
+    ds_ptr p;
 
-    new_head = (Link **) owner; // FAKE: seed from owner (NULL when owner is NULL) so the test reuses b
-    if (owner != NULL) {
-        new_head = &owner->head;
+    new_head = NULL; // FAKE: seed from owner (NULL when owner is NULL) so the test reuses b
+    if (owner_va != 0u) {
+        new_head = &DS_PTR(Owner, owner_va)->head;
     }
     p = l->head;
-    if (p != NULL) {
-        cur = *p;
+    if (p != 0u) {
+        cur = DS_PTR(Link, *DS_PTR(ds_ptr, p));
         if (cur != l) {
             do {
-                p   = &cur->next;
-                cur = cur->next;
+                p   = ds_host_to_va(&cur->next);
+                cur = DS_PTR(Link, cur->next);
             } while (cur != l);
         }
-        *p = l->next;
+        *DS_PTR(ds_ptr, p) = l->next;
     }
     if (new_head != NULL) {
-        l->head   = new_head;
+        l->head   = ds_host_to_va(new_head);
         l->next   = *new_head;
-        *new_head = l;
+        *new_head = ds_host_to_va(l);
     } else {
-        l->head = NULL;
-        l->next = NULL;
+        l->head = 0;
+        l->next = 0;
     }
 }
 
@@ -110,74 +110,98 @@ static inline void ang_eq3(Ang *dst, Ang b) {
 
 void func_02045990(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Ent *a;
-    Owner *b;
-    s32 c;
-    Ang heading;
-    Ang ta;
-    Ang delta;
-    Ang tcb;
+    ds_ptr mark;
+    ds_ptr a_va, b_va, c_va;
+    ds_ptr heading_va, ta_va, delta_va, tcb_va, tb_va;
+    ds_ptr *a;
+    ds_ptr *b;
+    Ent *e4;
+    Ang *heading;
+    Ang *ta;
+    Ang *delta;
+    Ang *tcb;
     Ang back;
     Ang half;
     Ang n1;
-    Ang tb;
+    Ang *tb;
     Ang n2;
     Info *info;
     u8 kind;
     s32 d;
     Ent *e;
 
-    if (!(self->f4->f6C4 & 4) && (self->f4->f6C4 & 2)) {
+    mark = ds_stack_mark();
+    a_va = ds_stack_alloc(sizeof(ds_ptr));
+    a = DS_PTR(ds_ptr, a_va);
+    b_va = ds_stack_alloc(sizeof(ds_ptr));
+    b = DS_PTR(ds_ptr, b_va);
+    c_va = ds_stack_alloc(sizeof(s32));
+    heading_va = ds_stack_alloc(sizeof(Ang));
+    heading = DS_PTR(Ang, heading_va);
+    ta_va = ds_stack_alloc(sizeof(Ang));
+    ta = DS_PTR(Ang, ta_va);
+    delta_va = ds_stack_alloc(sizeof(Ang));
+    delta = DS_PTR(Ang, delta_va);
+    tcb_va = ds_stack_alloc(sizeof(Ang));
+    tcb = DS_PTR(Ang, tcb_va);
+    tb_va = ds_stack_alloc(sizeof(Ang));
+    tb = DS_PTR(Ang, tb_va);
+    e4 = DS_PTR(Ent, self->f4);
+
+    if (!(e4->f6C4 & 4) && (e4->f6C4 & 2)) {
         func_02004b78(self->f4, 0x1D);
         self->fC |= 1;
+        ds_stack_restore(mark);
         return;
     }
-    heading = self->f4->heading;
-    if (func_0204a880(self->f4->f5CE)) {
-        if (func_0204a590(self->f4->f5CE, &heading)) {
-            func_0204a5bc(&delta, self->f4->f5CE);
-            ang_eq3(&heading, delta);
+    *heading = e4->heading;
+    if (func_0204a880(ds_host_to_va(e4->f5CE))) {
+        if (func_0204a590(ds_host_to_va(e4->f5CE), heading_va)) {
+            func_0204a5bc(delta_va, ds_host_to_va(e4->f5CE));
+            ang_eq3(heading, *delta);
         }
-    } else if (func_0202cb44(self->f4->f5E0)) {
-        func_0201811c(&tcb, self->f4, (void *) func_0202cb44(self->f4->f5E0), 0);
-        ang_set(&heading, tcb);
+    } else if (func_0202cb44(ds_host_to_va(e4->f5E0))) {
+        func_0201811c(tcb_va, self->f4, (ds_ptr) func_0202cb44(ds_host_to_va(e4->f5E0)), 0);
+        ang_set(heading, *tcb);
     }
     info = NULL;
-    if (self->f4->f6EC != 0xFA) {
-        info = func_0208dad8(self->f4->f6EC);
+    if (e4->f6EC != 0xFA) {
+        info = DS_PTR(Info, func_0208dad8(e4->f6EC));
     }
     kind = 0;
     if (info != NULL) {
         kind = info->f20;
     }
-    func_02007914(self->f4, heading, kind, 6, &a, &b, &c);
-    if (self->f4->f6C3 != 0x23 && a != NULL) {
-        func_0201811c(&ta, self->f4, a, 0);
-        d = ang_diff(&ta, a->heading);
+    func_02007914(self->f4, heading->v, kind, 6, a_va, b_va, c_va);
+    if (e4->f6C3 != 0x23 && *a != 0u) {
+        func_0201811c(ta_va, self->f4, *a, 0);
+        d = ang_diff(ta, DS_PTR(Ent, *a)->heading);
         if (d < 0) {
             d = -d;
         }
         if (d > 0x6000) {
             ang_init(&half, 0x8000);
-            ang_add_to(&back, &a->heading, half);
-            ang_set(&self->f4->target, back);
-            e = self->f4;
+            ang_add_to(&back, &DS_PTR(Ent, *a)->heading, half);
+            ang_set(&e4->target, back);
+            e = e4;
             ent_calc_turn(e, &n1);
             ent_turn_to(e, e->heading, n1);
             func_02004b78(self->f4, 0x11);
             self->fC |= 1;
+            ds_stack_restore(mark);
             return;
         }
     }
-    if (b != NULL) {
-        link_set(&self->link, b);
-        func_0201811c(&tb, self->f4, b, 0);
-        ang_set(&self->f4->target, tb);
+    if (*b != 0u) {
+        link_set(&self->link, *b);
+        func_0201811c(tb_va, self->f4, *b, 0);
+        ang_set(&e4->target, *tb);
     } else {
-        ang_set(&self->f4->target, heading);
+        ang_set(&e4->target, *heading);
     }
-    e = self->f4;
+    e = e4;
     ent_calc_turn(e, &n2);
     ent_turn_to(e, e->heading, n2);
-    self->f4->f1A8 |= 0x100;
+    e4->f1A8 |= 0x100;
+    ds_stack_restore(mark);
 }

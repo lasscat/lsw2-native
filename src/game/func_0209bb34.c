@@ -2,47 +2,39 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* Layout of the object this function resets; only the fields listed here are
- * touched (the rest is padding that the original object also left alone). */
-typedef struct {
-    u8 pad0[0x10];
-    ds_ptr f10;
-    u8 pad1[0x18];
-    u8 f2c[4];
-    u8 pad2[8];
-    u32 f38;
-    u8 pad3[0x14];
-    u8 f50;} Obj;
-
+/* Byte-offset fields touched on obj_va: f10 @ +0x10 (ds_ptr), f2c[i] @ +0x2C+i,
+ * f38 @ +0x38 (word), f50 @ +0x50 (byte). */
 void func_0209bb34(ds_ptr obj_va) {
-    Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
     u8 i;
-    void *p;
+    ds_ptr entry;
+    ds_ptr p;
 
-    obj->f50 = 1;
-    obj->f38 = DS_FIELD_R(u32, DS_ADDR(data_02108d90), 0x4c8);
+    DS_FIELD_W(u8, obj_va, 0x50, 1);
+    DS_FIELD_W(u32, obj_va, 0x38, DS_FIELD_R(u32, DS_ADDR(data_02108d90), 0x4C8));
     func_02001688(0);
     for (i = 0; i < 4; i++) {
-        void *entry = *(void **) ((u8 *) DS_ADDR(data_0210930c) + i * 4 + 0x4c);
-
+        entry = DS_FIELD_R(ds_ptr,
+                           (ds_ptr)((u32)DS_ADDR(data_0210930c) + (u32)i * 4),
+                           0x4C);
         if (entry != 0) {
-            obj->f2c[i] = DS_FIELD_R(u8, entry, 0x6bb);
+            DS_FIELD_W(u8, (ds_ptr)((u32)obj_va + (u32)i), 0x2C,
+                       DS_FIELD_R(u8, entry, 0x6BB));
         } else {
-            obj->f2c[i] = 0x64;
+            DS_FIELD_W(u8, (ds_ptr)((u32)obj_va + (u32)i), 0x2C, 0x64);
         }
     }
     func_020016c0();
-    p = obj->f10;
+    p = DS_FIELD_R(ds_ptr, obj_va, 0x10);
     if (p != 0) {
-        if (p) {
-            func_0209ce44(p);
-            func_0205e84c(p);
+        if (p != 0) {
+            func_0209ce44((s32)p);
+            func_0205e84c((s32)p);
         }
-        obj->f10 = 0;
+        DS_FIELD_W(ds_ptr, obj_va, 0x10, 0);
     }
-    p = func_0205e80c(0x12c, 3, 4);
+    p = func_0205e80c(0x12C, 3, 4);
     if (p != 0) {
         p = func_0209cc5c(p);
     }
-    obj->f10 = p;
+    DS_FIELD_W(ds_ptr, obj_va, 0x10, p);
 }

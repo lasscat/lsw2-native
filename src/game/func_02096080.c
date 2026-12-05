@@ -62,47 +62,57 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 }
 
 static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
-    if (a->x != b->x || a->y != b->y || a->z != b->z) {
-        return 1;
+    if (a->x == b->x && a->y == b->y && a->z == b->z) {
+        return 0;
     }
-    return 0;
+    return 1;
 }
 
 void func_02096080(ds_ptr self_va, ds_ptr arg1) {
     Owner *self = (self_va != 0u) ? DS_PTR(Owner, self_va) : NULL;
     Vec3 v;
-    Params b;
+    ds_ptr mark;
+    ds_ptr b_va;
+    ds_ptr sp_va;
     Spawned *sp;
     Mgr **pp;
     Mgr *m;
-    Entry *e;
+    ds_ptr e;
 
-    e = DS_ADDR(data_02109358)[self->f3b];
+    /* ldr r0,[data_02109358 + f3b << 2] : table of DS entity addresses. */
+    e = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) self->f3b * 4u);
     if (arg1 != e) {
         return;
     }
-    if ((DS_GLOBAL(u32, data_027e02a8) & 0x40) == 0) {
-        if (e->f6f0 != 0xea) {
+    if ((DS_GLOBAL(u32, data_027e02a8) & 0x40u) == 0) {
+        if (DS_FIELD_R(u16, e, 0x6f0) != 0xea) {
             return;
         }
         func_02006220(e, 0);
-        sp = func_0205e80c(0x6f8, 0, 4);
-        if (sp != 0) {
-            b.pos.x   = 0;
-            b.pos.y   = 0;
-            b.pos.z   = 0;
-            b.scale.x = 0x1000;
-            b.scale.y = 0x1000;
-            b.scale.z = 0x1000;
-            b.rot.x   = 0;
-            b.rot.y   = 0;
-            b.rot.z   = 0;
-            b.f1      = 1;
-            b.f2      = 1;
-            sp        = func_020029c4(sp, 2, 0x17, 0, &b);
+        sp_va = func_0205e80c(0x6f8, 0, 4);
+        sp = (sp_va != 0u) ? DS_PTR(Spawned, sp_va) : NULL;
+        if (sp != NULL) {
+            Params *b;
+            mark = ds_stack_mark();
+            b_va = ds_stack_alloc((u32) sizeof(Params));
+            b = DS_PTR(Params, b_va);
+            b->pos.x   = 0;
+            b->pos.y   = 0;
+            b->pos.z   = 0;
+            b->scale.x = 0x1000;
+            b->scale.y = 0x1000;
+            b->scale.z = 0x1000;
+            b->rot.x   = 0;
+            b->rot.y   = 0;
+            b->rot.z   = 0;
+            b->f1      = 1;
+            b->f2      = 1;
+            func_020029c4(sp_va, 2, 0x17u, 0, b_va);
+            ds_stack_restore(mark);
         }
-        pp  = DS_ADDR(data_02107860); // FAKE: cached address of the manager pointer (keeps its literal in a callee-saved register)
-        m   = *pp;
+        /* Literal data_02107860 holds the manager pointer (ldr r4, .L; ldr ip,[r4]). */
+        pp = (Mgr **) DS_FIELD_PTR(ds_ptr, DS_ADDR(data_02107860), 0);
+        m  = *pp;
         v.x = 0;
         v.y = 0;
         v.z = 0;
@@ -111,17 +121,17 @@ void func_02096080(ds_ptr self_va, ds_ptr arg1) {
             vec_set(&sp->pos, &v);
             sp->fd1 = 1;
         }
-        func_0209bce0(*pp, self->f3b, 5);
+        func_0209bce0((s32) ds_host_to_va(*pp), (s32) self->f3b, 5);
         (*pp)->f6  = 1;
         (*pp)->f8  = 0;
         (*pp)->f42 = 0;
-        func_0209bd50(*pp, -1);
+        func_0209bd50((s32) ds_host_to_va(*pp), -1);
     } else {
-        s8 c = DS_GLOBAL(Big, data_02106d90).fad0->f41;
+        s8 c = DS_FIELD_R(s8, DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad0), 0x41);
         if (c == -1) {
             return;
         }
-        if (c != self->f3b) {
+        if (c != (s8) self->f3b) {
             return;
         }
         func_020b04f0(DS_ADDR(data_0210794c), 0x1d, 0, 0xff);

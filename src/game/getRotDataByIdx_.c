@@ -17,8 +17,8 @@ typedef union MtxFx33 {
 } MtxFx33;
 
 /* Per pivot position: the four matrix slots that receive the two stored
- * values and their (optionally negated) copies. */
-extern const u8 pivotUtil_[][4];
+ * values and their (optionally negated) copies. The table lives at the DS
+ * symbol pivotUtil_ (0x020f88a0). */
 
 enum {
     ROT_INFO_PIVOT      = 0x8000,      /* record lives in the 3-halfword pivot table */
@@ -44,7 +44,8 @@ enum {
  * Returns 1.
  */
 s32 getRotDataByIdx_(ds_ptr pRot_va, ds_ptr pivotRecords, ds_ptr packedRecords, u16 info) {
-    MtxFx33 *pRot = (pRot_va != 0u) ? DS_PTR(MtxFx33, pRot_va) : NULL;
+    MtxFx33 *pRot = DS_PTR(MtxFx33, pRot_va);
+    const u8 *pivotUtil = DS_PTR(const u8, DS_ADDR(pivotUtil_));
     if (info & ROT_INFO_PIVOT) {
         const fx16 *data;
         u32 idxPivot;
@@ -60,18 +61,18 @@ s32 getRotDataByIdx_(ds_ptr pRot_va, ds_ptr pivotRecords, ds_ptr packedRecords, 
         pRot->_01 = 0;
         pRot->_00 = 0;
 
-        data                             = (const fx16 *) pivotRecords + (info & ROT_INFO_INDEX_MASK) * 3;
+        data                             = DS_PTR(const fx16, pivotRecords) + (u32)(info & ROT_INFO_INDEX_MASK) * 3u;
         A                                = data[1];
         B                                = data[2];
         idxPivot                         = (u32) (data[0] & PIVOT_POS_MASK);
         pRot->a[idxPivot]                = (data[0] & PIVOT_NEG) ? -FX32_ONE : FX32_ONE;
-        pRot->a[pivotUtil_[idxPivot][0]] = A;
-        pRot->a[pivotUtil_[idxPivot][1]] = B;
-        pRot->a[pivotUtil_[idxPivot][2]] = (data[0] & PIVOT_NEG_B) ? -B : B;
-        pRot->a[pivotUtil_[idxPivot][3]] = (data[0] & PIVOT_NEG_A) ? -A : A;
+        pRot->a[pivotUtil[(u32)idxPivot * 4u + 0u]] = A;
+        pRot->a[pivotUtil[(u32)idxPivot * 4u + 1u]] = B;
+        pRot->a[pivotUtil[(u32)idxPivot * 4u + 2u]] = (data[0] & PIVOT_NEG_B) ? -B : B;
+        pRot->a[pivotUtil[(u32)idxPivot * 4u + 3u]] = (data[0] & PIVOT_NEG_A) ? -A : A;
         return 0;
     } else {
-        const fx16 *data = (const fx16 *) packedRecords + (info & ROT_INFO_INDEX_MASK) * 5;
+        const fx16 *data = DS_PTR(const fx16, packedRecords) + (u32)(info & ROT_INFO_INDEX_MASK) * 5u;
         fx16 _12;
         fx16 v;
 

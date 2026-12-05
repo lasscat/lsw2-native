@@ -52,7 +52,6 @@ void func_02071b9c(ds_ptr self) {
     s32 count;
     s32 i;
     s32 mask;
-    Msg msg;
 
     if (func_020724e0(self, 1) != 0) {
         if (DS_FIELD_R(s32, self, 0xb0) != 1) {
@@ -131,9 +130,12 @@ void func_02071b9c(ds_ptr self) {
                     func_020b01a8();
                     while (func_020b01bc() != 0 && func_020b01bc() != 5 && func_020b01bc() != 1) {
                     }
-                    DS_GLOBAL(ds_ptr, data_0210b348)->vt->f04(DS_GLOBAL(ds_ptr, data_0210b348));
-                    while (DS_GLOBAL(ds_ptr, data_0210b348)->vt->f50(DS_GLOBAL(ds_ptr, data_0210b348)) == 0) {
-                        DS_GLOBAL(ds_ptr, data_0210b348)->vt->f08(DS_GLOBAL(ds_ptr, data_0210b348));
+                    DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 4, void (*)(ds_ptr),
+                             DS_GLOBAL(ds_ptr, data_0210b348));
+                    while (DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x50, s32 (*)(ds_ptr),
+                                    DS_GLOBAL(ds_ptr, data_0210b348)) == 0) {
+                        DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 8, void (*)(ds_ptr),
+                                 DS_GLOBAL(ds_ptr, data_0210b348));
                     }
                     func_0205ecc4(DS_ADDR(data_02102900), 0x26, 1, 0, 7, 0);
                 } else if (func_020b006c() != 0) {
@@ -150,9 +152,12 @@ void func_02071b9c(ds_ptr self) {
                     func_020b00cc();
                     while (func_020b01bc() != 0 && func_020b01bc() != 5) {
                     }
-                    DS_GLOBAL(ds_ptr, data_0210b348)->vt->f04(DS_GLOBAL(ds_ptr, data_0210b348));
-                    while (DS_GLOBAL(ds_ptr, data_0210b348)->vt->f50(DS_GLOBAL(ds_ptr, data_0210b348)) == 0) {
-                        DS_GLOBAL(ds_ptr, data_0210b348)->vt->f08(DS_GLOBAL(ds_ptr, data_0210b348));
+                    DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 4, void (*)(ds_ptr),
+                             DS_GLOBAL(ds_ptr, data_0210b348));
+                    while (DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x50, s32 (*)(ds_ptr),
+                                    DS_GLOBAL(ds_ptr, data_0210b348)) == 0) {
+                        DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 8, void (*)(ds_ptr),
+                                 DS_GLOBAL(ds_ptr, data_0210b348));
                     }
                     func_0207281c();
                     func_0205ecc4(DS_ADDR(data_02102900), 0x21, 1, 0, 0, 1);
@@ -169,7 +174,12 @@ void func_02071b9c(ds_ptr self) {
             s32 n;
             s32 j;
             s32 bits;
-            bits               = DS_FIELD_R(u16, data_021092f4->vt->get(DS_GLOBAL(ds_ptr, data_021092f4), result), 0x66);
+            ds_ptr mark;
+            ds_ptr msg_va;
+            Msg *msg;
+            bits               = DS_FIELD_R(u16, DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0,
+                                                   ds_ptr (*)(ds_ptr, s32),
+                                                   DS_GLOBAL(ds_ptr, data_021092f4), result), 0x66);
             DS_GLOBAL(State, data_02104d2c).mask = bits;
             n                  = result;
             for (j = n; j < func_02073044(); j++) {
@@ -179,11 +189,15 @@ void func_02071b9c(ds_ptr self) {
             }
             DS_GLOBAL(State, data_02104d2c).count = n;
             if (n == DS_FIELD_R(s32, self, 0xac)) {
-                func_0205ce5c(DS_ADDR(data_021027f8), data_02104d2c.count);
+                func_0205ce5c(DS_ADDR(data_021027f8), DS_GLOBAL(State, data_02104d2c).count);
                 func_02073054(DS_GLOBAL(State, data_02104d2c).count);
-                msg.total = func_02073044();
-                msg.count = DS_GLOBAL(State, data_02104d2c).count;
-                func_020b04f0(DS_ADDR(data_0210794c), 0x13, &msg, 0xff);
+                mark   = ds_stack_mark();
+                msg_va = ds_stack_alloc(sizeof(Msg));
+                msg    = DS_PTR(Msg, msg_va);
+                msg->total = func_02073044();
+                msg->count = DS_GLOBAL(State, data_02104d2c).count;
+                func_020b04f0(DS_ADDR(data_0210794c), 0x13, msg_va, 0xff);
+                ds_stack_restore(mark);
                 DS_FIELD_W(s32, self, 0xa0, 5);
             }
             break;

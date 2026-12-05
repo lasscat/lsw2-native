@@ -5,31 +5,9 @@
 typedef s32 fx32;
 typedef s32 BOOL;
 
-typedef struct VecFx32 {
-    fx32 x, y, z;} VecFx32;
-
-typedef union MtxFx33 {
-    struct {
-        fx32 _00, _01, _02;
-        fx32 _10, _11, _12;
-        fx32 _20, _21, _22;
-    };
-    fx32 m[3][3];
-    fx32 a[9];
-} MtxFx33;
-
-typedef struct NNSG3dResAnmHeader {
-    u8 category0;
-    u8 revision;
-    u16 category1;} NNSG3dResAnmHeader;
-
-typedef struct NNSG3dResJntAnm {
-    NNSG3dResAnmHeader anmHeader;
-    u16 numFrame;
-    u16 numNode;
-    u32 flag;
-    u32 ofsRot3;
-    u32 ofsRot5;} NNSG3dResJntAnm;
+/* MtxFx33 is a 3x3 fx32 matrix in DS memory at byte offsets 0..0x20:
+ * _00 @0x00, _01 @0x04, _02 @0x08, _10 @0x0c, _11 @0x10, _12 @0x14,
+ * _20 @0x18, _21 @0x1c, _22 @0x20.  VecFx32 rows are at +0x00/+0x0c/+0x18. */
 
 enum {
     SRTINFO_STEP_MASK         = 0xc0000000, /* 0: one record per frame */
@@ -39,23 +17,25 @@ enum {
     FX32_SHIFT                = 12, /* 20.12 fixed point */
 };
 
-/* axb = a x b in 20.12 fixed point (32-bit products). */
-static inline void vecCross_(const VecFx32 *a, const VecFx32 *b, VecFx32 *axb) {
-    fx32 x, y, z;
+/* axb = a x b in 20.12 fixed point (32-bit products), all operands ds_ptr. */
+static inline void vecCross_(ds_ptr a, ds_ptr b, ds_ptr axb) {
+    fx32 ax = DS_FIELD_R(fx32, a, 0x00);
+    fx32 ay = DS_FIELD_R(fx32, a, 0x04);
+    fx32 az = DS_FIELD_R(fx32, a, 0x08);
+    fx32 bx = DS_FIELD_R(fx32, b, 0x00);
+    fx32 by = DS_FIELD_R(fx32, b, 0x04);
+    fx32 bz = DS_FIELD_R(fx32, b, 0x08);
 
-    x = (a->y * b->z - a->z * b->y) >> FX32_SHIFT;
-    y = (a->z * b->x - a->x * b->z) >> FX32_SHIFT;
-    z = (a->x * b->y - a->y * b->x) >> FX32_SHIFT;
-
-    axb->x = x;
-    axb->y = y;
-    axb->z = z;
+    DS_FIELD_W(fx32, axb, 0x00, (ay * bz - az * by) >> FX32_SHIFT);
+    DS_FIELD_W(fx32, axb, 0x04, (az * bx - ax * bz) >> FX32_SHIFT);
+    DS_FIELD_W(fx32, axb, 0x08, (ax * by - ay * bx) >> FX32_SHIFT);
 }
 
 /*
  * Rotation track of a joint animation at time Frame (20.12, whole frames used).
  * pData[0] is the track info word, pData[1] the offset (from pJntAnm) of its
  * u16 record-index array; records are decoded by getRotDataByIdx_.
+ * pJntAnm fields: ofsRot3 @0x0c, ofsRot5 @0x10.
  *
  * Step 1 uses index = frame. Step 2/4 store one index per 2/4 frames:
  * frames on a step use it directly; frames past the last-interp frame read
@@ -66,17 +46,17 @@ static inline void vecCross_(const VecFx32 *a, const VecFx32 *b, VecFx32 *axb) {
  * a single packed record, it is rebuilt as row0 x row1.
  */
 void getRotData_(ds_ptr pRot_va, s32 Frame, ds_ptr pData_va, ds_ptr pJntAnm_va) {
-    MtxFx33 *pRot = (pRot_va != 0u) ? DS_PTR(MtxFx33, pRot_va) : NULL;
-    u32 *pData = (pData_va != 0u) ? DS_PTR(u32, pData_va) : NULL;
-    NNSG3dResJntAnm *pJntAnm = (pJntAnm_va != 0u) ? DS_PTR(NNSG3dResJntAnm, pJntAnm_va) : NULL;
-    u32 frame           = (u32) (Frame >> FX32_SHIFT);
-    const u16 *pDataRot = (const u16 *) ((const u8 *) pJntAnm + pData[1]);
-    u32 info            = pData[0];
+    u32 info        = DS_FIELD_R(u32, pData_va, 0x00); /* ldr r9,[r2] */
+    u32 data_ofs    = DS_FIELD_R(u32, pData_va, 0x04); /* ldr r2,[r2,#4] */
+    u32 frame       = (u32)(Frame >> FX32_SHIFT);     /* asr r3,r1,#12 */
+    ds_ptr pDataRot = pJntAnm_va + data_ofs;           /* add r8,r4,r2 */
+    ds_ptr pArray3  = pJntAnm_va + DS_FIELD_R(u32, pJntAnm_va, 0x0c); /* ldr r7,[r4,#12] */
+    ds_ptr pArray5  = pJntAnm_va + DS_FIELD_R(u32, pJntAnm_va, 0x10); /* ldr r6,[r4,#16] */
+    ds_ptr mark     = ds_stack_mark();
+    ds_ptr r_va     = ds_stack_alloc(36); /* 9 fx32 words: ARM sp frame temp */
     u32 idx;
     u32 idx_sub;
     u32 last_interp;
-    const void *pArray3 = (const u8 *) pJntAnm + pJntAnm->ofsRot3; /* pivot records */
-    const void *pArray5 = (const u8 *) pJntAnm + pJntAnm->ofsRot5; /* packed records */
 
     if (!(info & SRTINFO_STEP_MASK)) {
         idx = frame;
@@ -106,7 +86,6 @@ void getRotData_(ds_ptr pRot_va, s32 Frame, ds_ptr pData_va, ds_ptr pJntAnm_va) 
             }
 
             if (frame & 1) {
-                MtxFx33 r;
                 BOOL doCross = 0;
 
                 if (frame & 2) {
@@ -117,28 +96,32 @@ void getRotData_(ds_ptr pRot_va, s32 Frame, ds_ptr pData_va, ds_ptr pJntAnm_va) 
                     idx_sub = idx + 1;
                 }
 
-                doCross |= getRotDataByIdx_(pRot, pArray3, pArray5, pDataRot[idx]);
-                doCross |= getRotDataByIdx_(&r, pArray3, pArray5, pDataRot[idx_sub]);
+                doCross |= getRotDataByIdx_(pRot_va, pArray3, pArray5,
+                            (u16)DS_FIELD_R(u16, pDataRot, (u32)idx * 2u));
+                doCross |= getRotDataByIdx_(r_va, pArray3, pArray5,
+                            (u16)DS_FIELD_R(u16, pDataRot, (u32)idx_sub * 2u));
 
-                /* 3:1 toward pDataRot[idx]; scale is dropped by normalization */
-                pRot->_00 = pRot->_00 * 3 + r._00;
-                pRot->_01 = pRot->_01 * 3 + r._01;
-                pRot->_02 = pRot->_02 * 3 + r._02;
-                pRot->_10 = pRot->_10 * 3 + r._10;
-                pRot->_11 = pRot->_11 * 3 + r._11;
-                pRot->_12 = pRot->_12 * 3 + r._12;
+                /* 3:1 toward the first record; scale is dropped by normalization:
+                 * add r1,r1,r1,lsl #1; add r1,r2,r1 (r2 = second record). */
+                DS_FIELD_W(fx32, pRot_va, 0x00, DS_FIELD_R(fx32, pRot_va, 0x00) * 3 + DS_FIELD_R(fx32, r_va, 0x00));
+                DS_FIELD_W(fx32, pRot_va, 0x04, DS_FIELD_R(fx32, pRot_va, 0x04) * 3 + DS_FIELD_R(fx32, r_va, 0x04));
+                DS_FIELD_W(fx32, pRot_va, 0x08, DS_FIELD_R(fx32, pRot_va, 0x08) * 3 + DS_FIELD_R(fx32, r_va, 0x08));
+                DS_FIELD_W(fx32, pRot_va, 0x0c, DS_FIELD_R(fx32, pRot_va, 0x0c) * 3 + DS_FIELD_R(fx32, r_va, 0x0c));
+                DS_FIELD_W(fx32, pRot_va, 0x10, DS_FIELD_R(fx32, pRot_va, 0x10) * 3 + DS_FIELD_R(fx32, r_va, 0x10));
+                DS_FIELD_W(fx32, pRot_va, 0x14, DS_FIELD_R(fx32, pRot_va, 0x14) * 3 + DS_FIELD_R(fx32, r_va, 0x14));
 
-                VEC_Normalize((VecFx32 *) &pRot->_00, (VecFx32 *) &pRot->_00);
-                VEC_Normalize((VecFx32 *) &pRot->_10, (VecFx32 *) &pRot->_10);
+                VEC_Normalize(pRot_va, pRot_va);
+                VEC_Normalize(pRot_va + 0x0cu, pRot_va + 0x0cu);
 
                 if (!doCross) {
-                    pRot->_20 = pRot->_20 * 3 + r._20;
-                    pRot->_21 = pRot->_21 * 3 + r._21;
-                    pRot->_22 = pRot->_22 * 3 + r._22;
-                    VEC_Normalize((VecFx32 *) &pRot->_20, (VecFx32 *) &pRot->_20);
+                    DS_FIELD_W(fx32, pRot_va, 0x18, DS_FIELD_R(fx32, pRot_va, 0x18) * 3 + DS_FIELD_R(fx32, r_va, 0x18));
+                    DS_FIELD_W(fx32, pRot_va, 0x1c, DS_FIELD_R(fx32, pRot_va, 0x1c) * 3 + DS_FIELD_R(fx32, r_va, 0x1c));
+                    DS_FIELD_W(fx32, pRot_va, 0x20, DS_FIELD_R(fx32, pRot_va, 0x20) * 3 + DS_FIELD_R(fx32, r_va, 0x20));
+                    VEC_Normalize(pRot_va + 0x18u, pRot_va + 0x18u);
                 } else {
-                    vecCross_((VecFx32 *) &pRot->_00, (VecFx32 *) &pRot->_10, (VecFx32 *) &pRot->_20);
+                    vecCross_(pRot_va, pRot_va + 0x0cu, pRot_va + 0x18u);
                 }
+                ds_stack_restore(mark);
                 return;
             } else {
                 idx = frame >> 2;
@@ -151,35 +134,39 @@ void getRotData_(ds_ptr pRot_va, s32 Frame, ds_ptr pData_va, ds_ptr pJntAnm_va) 
     }
 
 getrot_interp_50: {
-    MtxFx33 r;
     BOOL doCross = 0;
 
-    doCross |= getRotDataByIdx_(pRot, pArray3, pArray5, pDataRot[idx]);
-    doCross |= getRotDataByIdx_(&r, pArray3, pArray5, pDataRot[idx + 1]);
+    doCross |= getRotDataByIdx_(pRot_va, pArray3, pArray5,
+                (u16)DS_FIELD_R(u16, pDataRot, (u32)idx * 2u));
+    doCross |= getRotDataByIdx_(r_va, pArray3, pArray5,
+                (u16)DS_FIELD_R(u16, pDataRot, ((u32)idx + 1u) * 2u));
 
-    pRot->_00 += r._00;
-    pRot->_01 += r._01;
-    pRot->_02 += r._02;
-    pRot->_10 += r._10;
-    pRot->_11 += r._11;
-    pRot->_12 += r._12;
+    DS_FIELD_W(fx32, pRot_va, 0x00, DS_FIELD_R(fx32, pRot_va, 0x00) + DS_FIELD_R(fx32, r_va, 0x00));
+    DS_FIELD_W(fx32, pRot_va, 0x04, DS_FIELD_R(fx32, pRot_va, 0x04) + DS_FIELD_R(fx32, r_va, 0x04));
+    DS_FIELD_W(fx32, pRot_va, 0x08, DS_FIELD_R(fx32, pRot_va, 0x08) + DS_FIELD_R(fx32, r_va, 0x08));
+    DS_FIELD_W(fx32, pRot_va, 0x0c, DS_FIELD_R(fx32, pRot_va, 0x0c) + DS_FIELD_R(fx32, r_va, 0x0c));
+    DS_FIELD_W(fx32, pRot_va, 0x10, DS_FIELD_R(fx32, pRot_va, 0x10) + DS_FIELD_R(fx32, r_va, 0x10));
+    DS_FIELD_W(fx32, pRot_va, 0x14, DS_FIELD_R(fx32, pRot_va, 0x14) + DS_FIELD_R(fx32, r_va, 0x14));
 
-    VEC_Normalize((VecFx32 *) &pRot->_00, (VecFx32 *) &pRot->_00);
-    VEC_Normalize((VecFx32 *) &pRot->_10, (VecFx32 *) &pRot->_10);
+    VEC_Normalize(pRot_va, pRot_va);
+    VEC_Normalize(pRot_va + 0x0cu, pRot_va + 0x0cu);
 
     if (!doCross) {
-        pRot->_20 += r._20;
-        pRot->_21 += r._21;
-        pRot->_22 += r._22;
-        VEC_Normalize((VecFx32 *) &pRot->_20, (VecFx32 *) &pRot->_20);
+        DS_FIELD_W(fx32, pRot_va, 0x18, DS_FIELD_R(fx32, pRot_va, 0x18) + DS_FIELD_R(fx32, r_va, 0x18));
+        DS_FIELD_W(fx32, pRot_va, 0x1c, DS_FIELD_R(fx32, pRot_va, 0x1c) + DS_FIELD_R(fx32, r_va, 0x1c));
+        DS_FIELD_W(fx32, pRot_va, 0x20, DS_FIELD_R(fx32, pRot_va, 0x20) + DS_FIELD_R(fx32, r_va, 0x20));
+        VEC_Normalize(pRot_va + 0x18u, pRot_va + 0x18u);
     } else {
-        vecCross_((VecFx32 *) &pRot->_00, (VecFx32 *) &pRot->_10, (VecFx32 *) &pRot->_20);
+        vecCross_(pRot_va, pRot_va + 0x0cu, pRot_va + 0x18u);
     }
-}
+    ds_stack_restore(mark);
     return;
+}
 
 getrot_nointerp:
-    if (getRotDataByIdx_(pRot, pArray3, pArray5, pDataRot[idx])) {
-        vecCross_((VecFx32 *) &pRot->_00, (VecFx32 *) &pRot->_10, (VecFx32 *) &pRot->_20);
+    if (getRotDataByIdx_(pRot_va, pArray3, pArray5,
+                         (u16)DS_FIELD_R(u16, pDataRot, (u32)idx * 2u))) {
+        vecCross_(pRot_va, pRot_va + 0x0cu, pRot_va + 0x18u);
     }
+    ds_stack_restore(mark);
 }

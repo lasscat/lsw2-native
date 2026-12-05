@@ -3,74 +3,84 @@
 #include "game_protos.h"
 
 s32 func_020ab40c(s32 arg0, u16 arg1) {
-    u16 sp0;
-    void *sp4;
-    s32 r4;
-    void *r7;
+    ds_ptr sp0_va;
+    ds_ptr sp4_va;
+    ds_ptr r4;
+    ds_ptr r7;
+    ds_ptr mark;
 
     if (arg1 == 0xffff) {
         return 0;
     }
-    *(u16 *) (arg0 + 0x12) = arg1;
-    r7                     = DS_GLOBAL(ds_ptr, data_021027f4);
-    sp0                    = arg1;
-    func_0205af6c(&sp4, r7, &sp0);
-    r4 = (s32) sp4;
-    if (r4 == (s32) r7 + 4) {
-        r4 = 0;
+    DS_FIELD_W(u16, arg0, 0x12, arg1);
+    r7 = DS_GLOBAL(ds_ptr, data_021027f4);
+
+    /* ARM frame: sp+0 is the u16 input, sp+4 is the word output of func_0205af6c. */
+    mark   = ds_stack_mark();
+    sp0_va = ds_stack_alloc(4u);
+    sp4_va = ds_stack_alloc(4u);
+    DS_FIELD_W(u16, sp0_va, 0, arg1);
+    func_0205af6c(sp4_va, r7, sp0_va);
+    r4 = DS_FIELD_R(ds_ptr, sp4_va, 0);
+
+    if (r4 == r7 + 4u) {
+        r4 = 0u;
     } else {
-        func_0205b1e0((s32) r7, *(s32 *) (r4 + 0x10), 1);
-        r4 = *(s32 *) (*(s32 *) (r4 + 0x10));
+        func_0205b1e0((s32) r7, DS_FIELD_R(s32, r4, 0x10), 1);
+        r4 = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, r4, 0x10), 0);
     }
-    if (r4 == 0) {
-        s32 base;
+
+    if (r4 == 0u) {
+        ds_ptr base;
         u16 off;
         u16 type;
 
         r4   = func_0205ab30(arg1);
-        off  = *(u16 *) (r4 + 0xc);
-        type = *(u16 *) (r4 + 0xe);
-        base = r4 + off;
+        off  = DS_FIELD_R(u16, r4, 0xc);
+        type = DS_FIELD_R(u16, r4, 0xe);
+        base = (ds_ptr) ((u32) r4 + (u32) off);
         if (type == 1) {
-            if (*(u32 *) r4 == 0x30585442) {
-                base = r4 + *(u32 *) base;
+            if (DS_FIELD_R(u32, r4, 0) == 0x30585442u) {
+                base = (ds_ptr) ((u32) r4 + DS_FIELD_R(u32, base, 0));
             } else {
-                base = 0;
+                base = 0u;
             }
         } else {
-            base = r4 + *(u32 *) (base + 4);
+            base = (ds_ptr) ((u32) r4 + DS_FIELD_R(u32, (u32) base + 4u, 0));
         }
-        func_020ab8e4(arg0, r4, (void *) base);
+        func_020ab8e4(arg0, (s32) r4, base);
     }
-    {
-        s32 base;
-        u16 off;
-        u16 type;
 
-        off  = *(u16 *) (r4 + 0xc);
-        type = *(u16 *) (r4 + 0xe);
-        base = r4 + off;
+    {
+        ds_ptr base;
+        u16 off  = DS_FIELD_R(u16, r4, 0xc);
+        u16 type = DS_FIELD_R(u16, r4, 0xe);
+
+        base = (ds_ptr) ((u32) r4 + (u32) off);
         if (type == 1) {
-            if (*(u32 *) r4 == 0x30585442) {
-                base = r4 + *(u32 *) base;
+            if (DS_FIELD_R(u32, r4, 0) == 0x30585442u) {
+                base = (ds_ptr) ((u32) r4 + DS_FIELD_R(u32, base, 0));
             } else {
-                base = 0;
+                base = 0u;
             }
         } else {
-            base = r4 + *(u32 *) (base + 4);
+            base = (ds_ptr) ((u32) r4 + DS_FIELD_R(u32, (u32) base + 4u, 0));
         }
-        *(s32 *) (arg0 + 0xc) = base;
+        DS_FIELD_W(u32, arg0, 0xc, base);
     }
-    *(u16 *) (arg0 + 0x14) |= 4;
+
+    DS_FIELD_W(u16, arg0, 0x14, (u16) (DS_FIELD_R(u16, arg0, 0x14) | 4u));
     {
-        s32 p = *(s32 *) (arg0 + 4);
-        s32 q = p + *(u16 *) (p + 0xe);
-        func_020c61e0(p + *(s32 *) (q + 0xc), 0, 0x40);
+        ds_ptr p = DS_FIELD_R(ds_ptr, arg0, 4);
+        ds_ptr q = (ds_ptr) ((u32) p + DS_FIELD_R(u16, p, 0xe));
+        func_020c61e0((s32) ((u32) p + DS_FIELD_R(u32, q, 0xc)), 0, 0x40);
     }
     {
-        s32 p = *(s32 *) (arg0 + 4);
-        s32 q = p + *(u16 *) (p + 0xe);
-        func_020c61e0(p + *(s32 *) (q + 0xc), 0, 0x80);
+        ds_ptr p = DS_FIELD_R(ds_ptr, arg0, 4);
+        ds_ptr q = (ds_ptr) ((u32) p + DS_FIELD_R(u16, p, 0xe));
+        func_020c61e0((s32) ((u32) p + DS_FIELD_R(u32, q, 0xc)), 0, 0x80);
     }
+
+    ds_stack_restore(mark);
     return 1;
 }

@@ -27,8 +27,6 @@ typedef struct TextCtx {
     s32 tileSize;
     s32 mode;} TextCtx;
 
-extern u8 data_021046fc[][64];
-
 enum {
     MACRO_DEPTH   = 4,     /* nested "@n" macro expansions */
     FILL_NONE     = -1,      /* ctx->fill: start from the existing tiles */
@@ -52,93 +50,93 @@ enum {
 
 s32 func_02065c90(ds_ptr ctx_va, s32 tile, s32 x, s32 y, ds_ptr text) {
     TextCtx *ctx = (ctx_va != 0u) ? DS_PTR(TextCtx, ctx_va) : NULL;
-    u8 *stack[MACRO_DEPTH]; /* macro return points */
-    u32 buf[0x40];
-    u8 *str;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr buf_va = ds_stack_alloc(0x40u * (u32) sizeof(u32));
+    u32 *buf = DS_PTR(u32, buf_va);
+    ds_ptr stack[MACRO_DEPTH]; /* macro return points (DS addresses) */
+    ds_ptr str;
     s32 inMacro;
     s32 depth = 0;
-    u16 *map;      /* map entry of the current column */
+    ds_ptr map;      /* map entry of the current column */
     s32 tiles;     /* tile graphics base */
-    Font *font;
-    Font *font2;
-    Font *font1;
+    ds_ptr font1;
     s32 cols;
-    u8 *glyph;
+    ds_ptr glyph;
     s32 shift;
     s32 color;
     s32 rows;      /* tiles per column */
     s32 glyphIdx;
     u32 c;
-    u32 *bufPtr;
 
-    map   = (u16 *) func_0206640c(ctx, ctx->map, x, y);
+    map   = (ds_ptr) func_0206640c(ctx_va, ctx->map, x, y);
     font1 = ctx->font;
     tiles = ctx->tiles;
     y &= 7;
-    rows  = (y + font1->height + 7) >> 3;
-    font2 = ctx->font2;
+    rows  = (y + DS_FIELD_R(u8, font1, 8) + 7) >> 3;
     x &= 7;
     color  = ctx->color;
-    bufPtr = buf;
     if (ctx->fill == FILL_NONE) {
-        func_020662d8(ctx, bufPtr, rows, map, tiles);
+        func_020662d8(ctx_va, buf_va, rows, map, tiles);
     } else {
-        func_020661e4(ctx, (s32 *) bufPtr, rows, ctx->fill);
+        func_020661e4(ctx_va, buf_va, rows, ctx->fill);
     }
     str     = text;
     inMacro = 0;
-    while (*str != 0 || inMacro != 0) {
-        c = *str;
+    while (DS_FIELD_R(u8, str, 0) != 0 || inMacro != 0) {
+        c = DS_FIELD_R(u8, str, 0);
         if (inMacro != 0 && c == 0) {
             str = stack[--depth];
             if (depth == 0) {
                 inMacro = 0;
             }
-            c = *str;
+            c = DS_FIELD_R(u8, str, 0);
             if (c == 0) {
                 break;
             }
         }
         if (depth < MACRO_DEPTH && c == '@') {
-            stack[depth] = str + 1;
-            if (data_021046fc[str[1] - '1'][0] != 0) {
-                str          = data_021046fc[str[1] - '1'];
+            u32 mi = (u32) (DS_FIELD_R(u8, str, 1) - (u8) '1');
+            stack[depth] = (ds_ptr) ((u32) str + 1u);
+            if (DS_FIELD_R(u8, DS_ADDR(data_021046fc) + mi * 64u, 0) != 0) {
+                str          = DS_ADDR(data_021046fc) + mi * 64u;
                 inMacro      = 1;
-                stack[depth] = stack[depth] + 1;
+                stack[depth] = (ds_ptr) ((u32) stack[depth] + 1u);
                 depth++;
             } else {
-                str += 2;
+                str = (ds_ptr) ((u32) str + 2u);
                 continue;
             }
         }
-        c = *str;
+        c = DS_FIELD_R(u8, str, 0);
         if (c >= WIDE_CODE_MIN) {
-            c        = (u16) (c << 8) | *++str;
-            font     = font2;
-            glyphIdx = c - font->first;
+            ds_ptr font2 = ctx->font2;
+            str = (ds_ptr) ((u32) str + 1u);
+            c = (u32) ((u16) (c << 8) | DS_FIELD_R(u8, str, 0));
+            glyphIdx = (s32) c - DS_FIELD_R(u16, font2, 0xau);
+            font1 = font2;
         } else {
-            font     = font1;
-            glyphIdx = c - font->first;
+            glyphIdx = (s32) c - DS_FIELD_R(u16, font1, 0xau);
         }
-        if (glyphIdx < 0 || glyphIdx > font->last - font->first) {
+        if (glyphIdx < 0 || glyphIdx > (s32) (DS_FIELD_R(u16, font1, 0xcu) - DS_FIELD_R(u16, font1, 0xau))) {
             glyphIdx = 1;
         }
-        glyph = font->glyphs + font->offsets[glyphIdx];
+        glyph = (ds_ptr) (DS_FIELD_R(ds_ptr, font1, 0x18u) +
+                          DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, font1, 0x10u) + (u32) glyphIdx * 4u, 0));
         shift = 0;
-        cols  = font->widths[glyphIdx];
+        cols  = DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, font1, 0x14u) + (u32) glyphIdx, 0);
         while (cols--) {
             if (ctx->mode == MODE_8BPP) {
                 u8 *dst = (u8 *) buf + y * 8 + x;
-                s32 h   = font->height;
+                s32 h   = DS_FIELD_R(u8, font1, 8);
                 while (h--) {
                     s32 pix;
                     if (shift == 8) {
-                        glyph++;
+                        glyph = (ds_ptr) ((u32) glyph + 1u);
                         shift = 0;
                     }
-                    pix = (*glyph >> shift) & 0xF;
+                    pix = (DS_FIELD_R(u8, glyph, 0) >> shift) & 0xF;
                     if (pix != 0) {
-                        *dst = pix + color;
+                        *dst = (u8) (pix + color);
                     }
                     dst += 8;
                     shift += 4;
@@ -146,21 +144,21 @@ s32 func_02065c90(ds_ptr ctx_va, s32 tile, s32 x, s32 y, ds_ptr text) {
             } else {
                 s32 odd;
                 u8 *dst = (u8 *) buf + (x + y * 8) / 2;
-                s32 h   = font->height;
+                s32 h   = DS_FIELD_R(u8, font1, 8);
                 if (h-- != 0) {
                     odd = x & 1;
                     do {
                         s32 pix;
                         if (shift == 8) {
-                            glyph++;
+                            glyph = (ds_ptr) ((u32) glyph + 1u);
                             shift = 0;
                         }
-                        pix = (*glyph >> shift) & 0xF;
+                        pix = (DS_FIELD_R(u8, glyph, 0) >> shift) & 0xF;
                         if (pix != 0) {
                             if (odd == 0) {
-                                *dst = (*dst & 0xF0) | (pix + color);
+                                *dst = (u8) ((*dst & 0xF0) | (pix + color));
                             } else {
-                                *dst = (*dst & 0xF) | ((pix + color) << 4);
+                                *dst = (u8) ((*dst & 0xF) | ((pix + color) << 4));
                             }
                         }
                         dst += 4;
@@ -170,21 +168,22 @@ s32 func_02065c90(ds_ptr ctx_va, s32 tile, s32 x, s32 y, ds_ptr text) {
             }
             if (++x == TILE_PX) {
                 x = 0;
-                func_0206636c(ctx, (s32 *) bufPtr, rows, map, tiles, tile);
+                func_0206636c(ctx_va, buf_va, rows, map, tiles, tile);
                 tile += rows;
-                map++;
+                map = (ds_ptr) ((u32) map + 2u);
                 if (ctx->fill == FILL_NONE) {
-                    func_020662d8(ctx, bufPtr, rows, map, tiles);
+                    func_020662d8(ctx_va, buf_va, rows, map, tiles);
                 } else {
-                    func_020661e4(ctx, (s32 *) bufPtr, rows, ctx->fill);
+                    func_020661e4(ctx_va, buf_va, rows, ctx->fill);
                 }
             }
         }
-        str++;
+        str = (ds_ptr) ((u32) str + 1u);
     }
     if (x > 0) {
-        func_0206636c(ctx, (s32 *) bufPtr, rows, map, tiles, tile);
+        func_0206636c(ctx_va, buf_va, rows, map, tiles, tile);
         tile += rows;
     }
+    ds_stack_restore(mark);
     return tile;
 }

@@ -44,46 +44,62 @@ enum {
 
 void func_0209c4cc(ds_ptr arg0) {
     s32 pos;
-    u8 *text0;
-    s32 width0;
-    u8 *text1;
-    s32 width1;
-    UnkVal y;
-    UnkVal x;
     u8 line;
     s32 str_id0;
     s32 str_id1;
-    void **mgr; /* address of DS_GLOBAL(ds_ptr, data_02107860), see FAKE below */
+    ds_ptr slot_mark;
+    ds_ptr text0_slot_va;
+    ds_ptr width0_slot_va;
+    ds_ptr text1_slot_va;
+    ds_ptr width1_slot_va;
+    ds_ptr child;
+    UnkVal y;
+    UnkVal x;
 
     func_02065600(arg0 + TEXT_OFF, 4);
     func_0206574c(arg0 + TEXT_OFF, 6, -1);
     pos = func_02065be8(arg0 + TEXT_OFF, 1, 0x80, 8, func_02066708(TITLE_STR_ID), 1);
     func_0206574c(arg0 + TEXT_OFF, 0, -1);
-    mgr = (void **) DS_ADDR(data_02107860); // FAKE: cached, type-punned address of the manager pointer (keeps its literal in a
-                                    // callee-saved register across the first func_0209d840 call)
-    str_id0 = func_0209d840(((Holder *) *mgr)->id, DS_ADDR(data_021027f8)[0x2a], 0);
-    str_id1 = func_0209d840(((Holder *) *mgr)->id, DS_ADDR(data_021027f8)[0x2a], 1);
+    str_id0 = func_0209d840(DS_FIELD_R(s32, DS_GLOBAL(ds_ptr, data_02107860), 0x10),
+                            DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a), 0);
+    str_id1 = func_0209d840(DS_FIELD_R(s32, DS_GLOBAL(ds_ptr, data_02107860), 0x10),
+                            DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a), 1);
     x.v     = 0x8000;
     y.v     = 0x8000;
-    func_0201ad50(arg0 + CHILD_OFF, 1, DS_ADDR(data_020f7728), x, y, 0, data_027e02a4);
-    ((Obj *) *(void **) (arg0 + CHILD_OFF))->flags |= 8;
-    func_0201b2b8(*(void **) (arg0 + CHILD_OFF), 0x36a, 0);
+    func_0201ad50(arg0 + CHILD_OFF, 1, DS_ADDR(data_020f7728), x.v, y.v, 0,
+                  (ds_ptr) DS_GLOBAL(s32, data_027e02a4));
+    child = DS_FIELD_R(ds_ptr, arg0, CHILD_OFF);
+    DS_FIELD_R(u32, child, 8) |= 8;
+    func_0201b2b8(child, 0x36a, 0);
+
+    slot_mark = ds_stack_mark();
+    text0_slot_va = ds_stack_alloc((u32) 4);
+    width0_slot_va = ds_stack_alloc((u32) 4);
+    text1_slot_va = ds_stack_alloc((u32) 4);
+    width1_slot_va = ds_stack_alloc((u32) 4);
+
     if (str_id0 != NO_STRING) {
-        text0  = func_02066708(str_id0);
-        width0 = WIDTH_UNLIMITED;
-        line   = 0;
-        while (*text0 != 0) {
-            pos  = func_02065af8(arg0 + TEXT_OFF, pos, 0x80, line * LINE_STEP + FIRST_LINE_0, 0xe8, &text0, 1, &width0);
+        *DS_PTR(ds_ptr, text0_slot_va) = func_02066708(str_id0);
+        *DS_PTR(s32, width0_slot_va) = WIDTH_UNLIMITED;
+        line = 0;
+        /* ARM: ldrb r1,[text_slot] then cmp #0 - no helper, same loop shape. */
+        while (*DS_PTR(u8, *DS_PTR(ds_ptr, text0_slot_va)) != 0u) {
+            pos = func_02065af8(arg0 + TEXT_OFF, pos, 0x80,
+                                (s32) line * LINE_STEP + FIRST_LINE_0,
+                                0xe8, text0_slot_va, 1, width0_slot_va);
             line = line + 1;
         }
     }
     if (str_id1 != NO_STRING) {
-        text1  = func_02066708(str_id1);
-        width1 = WIDTH_UNLIMITED;
-        line   = 0;
-        while (*text1 != 0) {
-            pos  = func_02065af8(arg0 + TEXT_OFF, pos, 0x80, line * LINE_STEP + FIRST_LINE_1, 0xe8, &text1, 1, &width1);
+        *DS_PTR(ds_ptr, text1_slot_va) = func_02066708(str_id1);
+        *DS_PTR(s32, width1_slot_va) = WIDTH_UNLIMITED;
+        line = 0;
+        while (*DS_PTR(u8, *DS_PTR(ds_ptr, text1_slot_va)) != 0u) {
+            pos = func_02065af8(arg0 + TEXT_OFF, pos, 0x80,
+                                (s32) line * LINE_STEP + FIRST_LINE_1,
+                                0xe8, text1_slot_va, 1, width1_slot_va);
             line = line + 1;
         }
     }
+    ds_stack_restore(slot_mark);
 }

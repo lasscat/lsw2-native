@@ -10,37 +10,38 @@
 // only the method at slot 0x38 is observed here.
 /* Lowered decl-only C++ vtable class C3A1A0Target to DS_VCALL */
 
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;} Vec3;
-
 void func_0203a1a0(ds_ptr obj) {
+    ds_ptr child;
+
     func_0203a438(obj);
+    child = DS_FIELD_R(ds_ptr, obj, 4);
 
     switch (DS_FIELD_R(u8, obj, 0xd)) {
         case 0: {
-            s32 flags = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, obj, 4), 0x1b8);
+            s32 flags = DS_FIELD_R(s32, child, 0x1b8);
             if (flags & 0x800) {
-                u8 *q = (u8 *) DS_FIELD_R(ds_ptr, obj, 0x10);
-                u8 *q2;
-                void *res;
+                ds_ptr q = DS_FIELD_R(ds_ptr, obj, 0x10);
+                ds_ptr q2;
+                ds_ptr res;
                 if (q != 0) {
                     q -= 4;
                 }
                 if (q != 0) {
-                    DS_FIELD_R(ds_ptr, obj, 4)->action(0x1a, 1, 1, 0);
-                    q2 = (u8 *) DS_FIELD_R(ds_ptr, obj, 0x10);
+                    DS_VCALL(child, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32),
+                             child, 0x1a, 1, 1, 0);
+                    q2 = DS_FIELD_R(ds_ptr, obj, 0x10);
                     if (q2 != 0) {
                         q2 -= 4;
                     }
-                    ((ds_ptr) q2)->unknown38(DS_FIELD_R(ds_ptr, obj, 4));
-                    if (DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, obj, 4), 0x5da) == DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a)) {
-                        q2 = (u8 *) DS_FIELD_R(ds_ptr, obj, 0x10);
+                    DS_VCALL(q2, 0x38u, void (*)(ds_ptr, ds_ptr), q2, child);
+                    if (DS_FIELD_R(u8, child, 0x5da) ==
+                        DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a)) {
+                        q2 = DS_FIELD_R(ds_ptr, obj, 0x10);
                         if (q2 != 0) {
                             q2 -= 4;
                         }
-                        res = func_020aa8f0(func_020aaeb4(), q2 + 0xb0, 1, 0, 0xff, 0);
+                        res = func_020aa8f0((s32) func_020aaeb4(),
+                                            (s32) (q2 + 0xb0u), 1, 0, 0xff, 0);
                     } else {
                         res = 0;
                     }
@@ -49,23 +50,23 @@ void func_0203a1a0(ds_ptr obj) {
                     return;
                 }
             }
-            DS_FIELD_W(u8, DS_FIELD_R(ds_ptr, obj, 4), 0x6ba, 0);
+            DS_FIELD_W(u8, child, 0x6ba, 0);
             DS_FIELD_R(u8, obj, 0xc) |= 1;
             return;
         }
         case 1: {
-            u8 *p = (u8 *) DS_FIELD_R(ds_ptr, obj, 0x10);
-            u8 *q = p;
+            ds_ptr p = DS_FIELD_R(ds_ptr, obj, 0x10);
+            ds_ptr q = p;
             if (p != 0) {
                 q = p - 4;
             }
             if (q == 0) {
-                DS_FIELD_W(u8, DS_FIELD_R(ds_ptr, obj, 4), 0x6ba, 0);
+                DS_FIELD_W(u8, child, 0x6ba, 0);
                 DS_FIELD_R(u8, obj, 0xc) |= 1;
             }
             {
-                u8 *r = (u8 *) DS_FIELD_R(ds_ptr, obj, 0x10);
-                u8 *s = r;
+                ds_ptr r = DS_FIELD_R(ds_ptr, obj, 0x10);
+                ds_ptr s = r;
                 s32 flag;
                 if (r != 0) {
                     s = r - 4;
@@ -76,35 +77,42 @@ void func_0203a1a0(ds_ptr obj) {
                     flag = 0;
                 }
                 if (flag != 0) {
-                    u8 *t = (u8 *) DS_FIELD_R(ds_ptr, obj, 0x10);
+                    ds_ptr t = DS_FIELD_R(ds_ptr, obj, 0x10);
                     if (t != 0) {
                         t -= 4;
                     }
-                    func_02006b74(DS_FIELD_R(ds_ptr, obj, 4), *(Vec3 *) ((u8 *) DS_FIELD_R(ds_ptr, t, 0x34) + 4));
+                    ds_ptr pv = DS_FIELD_R(ds_ptr, t, 0x34) + 4u;
+                    func_02006b74(child, (ds_vec3) {
+                        DS_FIELD_R(s32, pv, 0), DS_FIELD_R(s32, pv, 4),
+                        DS_FIELD_R(s32, pv, 8)});
                 } else {
-                    u8 *t = (u8 *) DS_FIELD_R(ds_ptr, obj, 0x10);
+                    ds_ptr t = DS_FIELD_R(ds_ptr, obj, 0x10);
                     if (t != 0) {
                         t -= 4;
                     }
-                    func_02006b74(DS_FIELD_R(ds_ptr, obj, 4), *(Vec3 *) (t + 0xb0));
+                    ds_ptr pv = t + 0xb0u;
+                    func_02006b74(child, (ds_vec3) {
+                        DS_FIELD_R(s32, pv, 0), DS_FIELD_R(s32, pv, 4),
+                        DS_FIELD_R(s32, pv, 8)});
                 }
             }
             {
-                u8 *t = (u8 *) DS_FIELD_R(ds_ptr, obj, 0x10);
+                ds_ptr t = DS_FIELD_R(ds_ptr, obj, 0x10);
                 if (t != 0) {
                     t -= 4;
                 }
-                func_02018200(DS_FIELD_R(ds_ptr, obj, 4), t, 0);
+                func_02018200(child, t, 0);
             }
             return;
         }
         case 4: {
-            void *p = DS_FIELD_R(ds_ptr, obj, 0x20);
+            ds_ptr p = DS_FIELD_R(ds_ptr, obj, 0x20);
             if (p != 0) {
                 func_020aa7c0(func_020aaeb4(), p);
             }
-            DS_FIELD_W(u8, DS_FIELD_R(ds_ptr, obj, 4), 0x6ba, 0);
-            DS_FIELD_R(ds_ptr, obj, 4)->action(0, 1, 1, 0);
+            DS_FIELD_W(u8, child, 0x6ba, 0);
+            DS_VCALL(child, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32),
+                     child, 0, 1, 1, 0);
             DS_FIELD_R(u8, obj, 0xc) |= 1;
             return;
         }

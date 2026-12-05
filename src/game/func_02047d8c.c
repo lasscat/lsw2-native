@@ -2,26 +2,24 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Ang {
+typedef struct {
     u16 v;
-;
+} Ang;
 
-struct Flags {
+typedef struct {
     u16 flag_a : 1;
-    u16 flag_b : 1;} Ang;
+    u16 flag_b : 1;
+} Flags;
 
 typedef struct V3 {
     s32 x;
     s32 y;
-    s32 z;} V3;
+    s32 z;
+} V3;
 
-// Partial interface: only the observed vtable slot is declared.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class EntityBase to DS_VCALL */
-
-class Entity : public EntityBase {
-public:
-    u8 pad4[8];
+/* Lowered decl-only C++ vtable class EntityBase to DS_VCALL. */
+typedef struct Entity {
+    u8 pad4[0xc];
     u16 type;
     u8 pad0e[0x52];
     s32 mtx[0x14];
@@ -37,7 +35,7 @@ public:
     u8 f5d7;
     u8 pad5d8[0xdc];
     Ang turn;
-};
+} Entity;
 
 typedef struct Obj {
     u8 pad0[4];
@@ -45,7 +43,10 @@ typedef struct Obj {
     u8 pad8[4];
     u8 flag;
     u8 pad_d;
-    u8 timer;} Obj;
+    u8 timer;
+} Obj;
+
+typedef void (*PlayFn)(ds_ptr self, s32 anim, s32 arg2, s32 arg3, s32 arg4);
 
 static inline void ang_set(Ang *dst, Ang src) {
     dst->v = src.v;
@@ -61,83 +62,85 @@ static inline Ang ang_make(u16 v) {
     return r;
 }
 
-static inline Ang *ctl_get(Ang *out, void *ctl) {
-    func_0204a5bc(out, ctl);
+static inline Ang *ctl_get(Ang *out, ds_ptr ctl_va) {
+    func_0204a5bc(ds_host_to_va(out), ctl_va);
     return out;
 }
 
 static inline void ang_half_diff_to(Ang *out, const Ang *a, Ang off, Ang b) {
-    out->v = (s16) (u16) ((u16) (a->v + off.v) - b.v) / 2;
+    out->v = (u16) (((s16) (u16) ((u16) (a->v + off.v) - b.v)) / 2);
 }
 
 static inline Ang ang_add2(const Ang *a, Ang b) {
-    return ang_make(a->v + b.v);
+    return ang_make((u16) (a->v + b.v));
 }
 
 static inline void ang_add_to_n(Ang *out, const Ang *a, Ang b) {
-    if (a) {
-        out->v = a->v + b.v;
+    if (a != NULL) {
+        out->v = (u16) (a->v + b.v);
     }
 }
 
 void func_02047d8c(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
+    Entity *ent = DS_PTR(Entity, self->ent);
+    ds_ptr ctl_va = ds_host_to_va(ent->ctl);
     Entity *tgt;
     Ang a;
     Ang r;
     Ang b;
-    Ang ang;
+    Ang ang = { 0 };
     Ang h;
     Ang k8;
     Ang k;
-    s32 thr;
+    s32 thr = 0;
     s32 v[3];
 
     if (self->timer != 0) {
         self->timer--;
     }
-    if (self->ent->flags.flag_b == 1) {
-        u32 t = self->ent->anim;
+    if (ent->flags.flag_b == 1) {
+        u16 t = ent->anim;
         if (t >= 0x36 && t <= 0x3b) {
-            self->ent->play(t + 6, 1, 1, 0);
+            DS_VCALL(self->ent, 0x24, PlayFn, self->ent, (s32) t + 6, 1, 1, 0);
         }
     }
     if (self->timer == 0) {
-        func_02048038(self);
-        a = self->ent->ang;
-        if (func_0204a590(self->ent->ctl, &a)) {
-            ang_add_to_n(&r, ctl_get(&b, self->ent->ctl), a);
-            ang_set(&self->ent->turn, r);
+        func_02048038(self_va);
+        a = ent->ang;
+        if (func_0204a590(ctl_va, ds_host_to_va(&a)) != 0u) {
+            ang_add_to_n(&r, ctl_get(&b, ctl_va), a);
+            ang_set(&ent->turn, r);
         } else {
-            tgt = 0;
-            if (tgt != 0 && tgt->type == 0x10) {
-                s32 dz, dy, dx;
-                func_0200ad80(v, tgt->mtx);
-                {
-                    V3 *tp = &tgt->pos;
-                    dz = self->ent->pos.z - tp->z;
-                    dy = self->ent->pos.y - tp->y;
-                    dx = self->ent->pos.x - tp->x;
-                }
-                func_02007f24(&thr, 0xa1cac083, 0x3febb645);
+            tgt = NULL;
+            if (tgt != NULL && tgt->type == 0x10) {
+                s32 dz;
+                s32 dy;
+                s32 dx;
+                V3 *tp = &tgt->pos;
+                union { u64 bits; f64 value; } kf;
+                func_0200ad80(ds_host_to_va(v), ds_host_to_va(tgt->mtx));
+                dz = ent->pos.z - tp->z;
+                dy = ent->pos.y - tp->y;
+                dx = ent->pos.x - tp->x;
+                kf.bits = 0x3febb645a1cac083ULL;
+                func_02007f24(ds_host_to_va(&thr), kf.value);
                 if ((s32) (((s64) dx * v[0] + (s64) dy * v[1] + (s64) dz * v[2] + 0x800) >> 12) > thr) {
-                    func_0201807c(&ang, self->ent, &tgt->pos, 0);
-                    ang_set(&self->ent->turn, ang);
+                    func_0201807c((s32) ds_host_to_va(&ang), (s32) self->ent, ds_host_to_va(tp), 0);
+                    ang_set(&ent->turn, ang);
                     ang_make_to(&k8, 0x8000);
-                    ang_half_diff_to(&h, &tgt->ang, k8, self->ent->turn);
-                    ang_set(&self->ent->turn, ang_add2(&self->ent->turn, h));
+                    ang_half_diff_to(&h, &tgt->ang, k8, ent->turn);
+                    ang_set(&ent->turn, ang_add2(&ent->turn, h));
                 }
             }
         }
     }
     k.v = 0x1555;
-    func_02018210(self->ent, self->ent->turn, k);
-    func_0204a1c4(self->ent->ctl);
-    func_0204a400(self->ent->ctl, self->ent, 5);
-    if (self->ent->f5d7 != 0) {
-        func_0204a544(self->ent->ctl, self->ent);
+    func_02018210(self->ent, ent->turn.v, k.v);
+    func_0204a1c4(ctl_va);
+    func_0204a400(ctl_va, self->ent, 5);
+    if (ent->f5d7 != 0) {
+        func_0204a544(ctl_va, self->ent);
         self->flag |= 1;
     }
-}
-
 }

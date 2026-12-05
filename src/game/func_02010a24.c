@@ -2,37 +2,34 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Ctrl02010a24 {
-    u8 unk_00[0x28];
-    u16 unk_28;} Ctrl02010a24;
-
-typedef struct Unk02010a24 {
-    u8 unk_00[0x8c];
-    s32 unk_8c;
-    u8 unk_90[0x148 - 0x90];
-    ds_ptr unk_148;
-    u8 unk_14c[0x190 - 0x14c];
-    ds_ptr unk_190;
-    u8 unk_194[0x1a8 - 0x194];
-    u16 unk_1a8;} Unk02010a24;
+/* self->+0x190 is a DS address of a control block whose +0x28 halfword gates
+ * this call. self->+0x148 is a DS address of a word value; the value (or 0) is
+ * shifted right 12 and passed by value as the 5th argument. The local is not
+ * passed as a DS address, so no ds_stack allocation is required. */
 
 void func_02010a24(ds_ptr self_va, u16 arg) {
-    Unk02010a24 *self = (self_va != 0u) ? DS_PTR(Unk02010a24, self_va) : NULL;
-    s32 *p;
+    ds_ptr ctrl_va;
+    ds_ptr p_va;
     s32 v;
     s32 *vp;
+    ds_ptr sub_va;
 
-    if (arg == self->unk_190->unk_28) {
+    ctrl_va = DS_FIELD_R(ds_ptr, self_va, 0x190);
+    if (arg == DS_FIELD_R(u16, ctrl_va, 0x28)) {
         return;
     }
-    func_0205c8b0(self->unk_190, self);
+    func_0205c8b0((s32) ctrl_va, (s32) self_va);
+
     vp = &v;
-    p  = self->unk_148;
-    if (p) {
-        v = *p;
+    p_va = DS_FIELD_R(ds_ptr, self_va, 0x148);
+    if (p_va != 0) {
+        v = DS_FIELD_R(s32, p_va, 0);
     } else {
         v = 0;
     }
-    func_0205c37c(self->unk_190, self, arg, &self->unk_8c, *vp >> 12);
-    self->unk_1a8 |= 0x200;
+    func_0205c37c(ctrl_va, self_va, (s32) arg, (ds_ptr)((u32) self_va + 0x8Cu),
+                  *vp >> 12);
+
+    sub_va = (ds_ptr)((u32) self_va + 0x100u);
+    DS_FIELD_W(u16, sub_va, 0xA8u, (u16) (DS_FIELD_R(u16, sub_va, 0xA8u) | 0x200u));
 }

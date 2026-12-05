@@ -35,80 +35,99 @@ typedef struct {
     u8 mid2[0x10];
     ds_ptr child;} Obj;
 
+enum {
+    CHILD_POS_OFF = 0xb0,  /* ARM [r2, #0xb0]: Ent/Ent.tpl.pos */
+    CHILD_FLAG_OFF = 0xd1, /* ARM [r2, #0xd1]: Ent.tpl.f[1] */
+    CHILD_F1BE_OFF = 0x1be,/* ARM child + 0x100 + 0xbe */
+    PAR_POS_OFF   = 0x4,   /* ARM [r3, #0x4]: Par.pos */
+    OBJ_POS_OFF   = 0xb0,  /* ARM r4 + 0xb0: Obj.tpl.pos */
+};
+
 void func_020202bc(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
+    ds_ptr mark;
+    ds_ptr t_va;   /* func_020accac out Tpl / func_02015138 template */
+    ds_ptr p_va;   /* u16 p[4] */
+    ds_ptr v_va;   /* s32 v[3] */
+    ds_ptr child;
+    ds_ptr par;
     u16 type = obj->type;
-    s32 v[3];
     u32 var;
 
+    /* func_020accac and func_02015138 take DS addresses of these local buffers. */
+    mark = ds_stack_mark();
+    t_va = ds_stack_alloc((u32)sizeof(Tpl));
+    p_va = ds_stack_alloc(8u); /* four u16 p[] entries, byte offsets 0/2/4 */
+    v_va = ds_stack_alloc((u32)(sizeof(s32) * 3));
+
     if (type == 0x182) {
-        u16 p[4];
-        Tpl t;
-        v[0] = 0x1000;
-        v[1] = 0x1000;
-        v[2] = 0x1000;
-        p[0] = 0;
-        p[1] = obj->tpl.w[1];
-        p[2] = 0;
-        func_020accac(&t, &obj->tpl.pos, p, v);
-        obj->child = func_02015138(0x198, 0, &t);
+        DS_FIELD_W(s32, v_va, 0, 0x1000);
+        DS_FIELD_W(s32, v_va, 4, 0x1000);
+        DS_FIELD_W(s32, v_va, 8, 0x1000);
+        DS_FIELD_W(u16, p_va, 0, 0);
+        DS_FIELD_W(u16, p_va, 2, obj->tpl.w[1]);
+        DS_FIELD_W(u16, p_va, 4, 0);
+        func_020accac(t_va, (ds_ptr)((u32)obj_va + OBJ_POS_OFF), p_va, v_va);
+        obj->child = func_02015138(0x198, 0, t_va);
     } else if (type == 0x57) {
-        u16 p[4];
-        Tpl t;
-        v[0] = 0x1000;
-        v[1] = 0x1000;
-        v[2] = 0x1000;
-        p[0] = 0;
-        p[1] = obj->tpl.w[1];
-        p[2] = 0;
-        func_020accac(&t, &obj->tpl.pos, p, v);
-        obj->child = func_02015138(0x19f, 0, &t);
+        DS_FIELD_W(s32, v_va, 0, 0x1000);
+        DS_FIELD_W(s32, v_va, 4, 0x1000);
+        DS_FIELD_W(s32, v_va, 8, 0x1000);
+        DS_FIELD_W(u16, p_va, 0, 0);
+        DS_FIELD_W(u16, p_va, 2, obj->tpl.w[1]);
+        DS_FIELD_W(u16, p_va, 4, 0);
+        func_020accac(t_va, (ds_ptr)((u32)obj_va + OBJ_POS_OFF), p_va, v_va);
+        obj->child = func_02015138(0x19f, 0, t_va);
     } else {
-        u16 p[4];
-        Tpl t;
-        v[0] = 0x1000;
-        v[1] = 0x1000;
-        v[2] = 0x1000;
-        p[0] = 0;
-        p[1] = obj->tpl.w[1];
-        p[2] = 0;
-        func_020accac(&t, &obj->tpl.pos, p, v);
-        obj->child = func_02015138(0x197, 0, &t);
+        DS_FIELD_W(s32, v_va, 0, 0x1000);
+        DS_FIELD_W(s32, v_va, 4, 0x1000);
+        DS_FIELD_W(s32, v_va, 8, 0x1000);
+        DS_FIELD_W(u16, p_va, 0, 0);
+        DS_FIELD_W(u16, p_va, 2, obj->tpl.w[1]);
+        DS_FIELD_W(u16, p_va, 4, 0);
+        func_020accac(t_va, (ds_ptr)((u32)obj_va + OBJ_POS_OFF), p_va, v_va);
+        obj->child = func_02015138(0x197, 0, t_va);
     }
 
     var = (obj->parent != 0);
     if (var != 0) {
-        Ent *child = obj->child;
-        Par *par   = obj->parent;
-        if ((child->tpl.pos.x != par->pos.x) || (child->tpl.pos.y != par->pos.y) || (child->tpl.pos.z != par->pos.z)) {
+        child = obj->child;
+        par   = obj->parent;
+        if (DS_FIELD_R(s32, child, CHILD_POS_OFF + 0) != DS_FIELD_R(s32, par, PAR_POS_OFF + 0) ||
+            DS_FIELD_R(s32, child, CHILD_POS_OFF + 4) != DS_FIELD_R(s32, par, PAR_POS_OFF + 4) ||
+            DS_FIELD_R(s32, child, CHILD_POS_OFF + 8) != DS_FIELD_R(s32, par, PAR_POS_OFF + 8)) {
             var = 1;
         } else {
             var = 0;
         }
         if (var != 0) {
-            if ((void *) &child->tpl.pos != (void *) &par->pos) {
-                child->tpl.pos.x = par->pos.x;
-                child->tpl.pos.y = par->pos.y;
-                child->tpl.pos.z = par->pos.z;
+            if ((ds_ptr)((u32)child + CHILD_POS_OFF) != (ds_ptr)((u32)par + PAR_POS_OFF)) {
+                DS_FIELD_W(s32, child, CHILD_POS_OFF + 0, DS_FIELD_R(s32, par, PAR_POS_OFF + 0));
+                DS_FIELD_W(s32, child, CHILD_POS_OFF + 4, DS_FIELD_R(s32, par, PAR_POS_OFF + 4));
+                DS_FIELD_W(s32, child, CHILD_POS_OFF + 8, DS_FIELD_R(s32, par, PAR_POS_OFF + 8));
             }
-            child->tpl.f[1] = 1;
+            DS_FIELD_W(u8, child, CHILD_FLAG_OFF, 1);
         }
     } else {
-        Ent *child = obj->child;
-        Vec *own   = &obj->tpl.pos;
-        if ((child->tpl.pos.x != own->x) || (child->tpl.pos.y != own->y) || (child->tpl.pos.z != own->z)) {
+        Vec *own = &obj->tpl.pos;
+
+        child = obj->child;
+        if (DS_FIELD_R(s32, child, CHILD_POS_OFF + 0) != own->x ||
+            DS_FIELD_R(s32, child, CHILD_POS_OFF + 4) != own->y ||
+            DS_FIELD_R(s32, child, CHILD_POS_OFF + 8) != own->z) {
             var = 1;
         } else {
             var = 0;
         }
         if (var != 0) {
-            if ((void *) &child->tpl.pos != (void *) own) {
-                child->tpl.pos.x = own->x;
-                child->tpl.pos.y = own->y;
-                child->tpl.pos.z = own->z;
+            if ((ds_ptr)((u32)child + CHILD_POS_OFF) != (ds_ptr)((u32)obj_va + OBJ_POS_OFF)) {
+                DS_FIELD_W(s32, child, CHILD_POS_OFF + 0, own->x);
+                DS_FIELD_W(s32, child, CHILD_POS_OFF + 4, own->y);
+                DS_FIELD_W(s32, child, CHILD_POS_OFF + 8, own->z);
             }
-            child->tpl.f[1] = 1;
+            DS_FIELD_W(u8, child, CHILD_FLAG_OFF, 1);
         }
     }
-    obj->child->f1be = 0;
+    DS_FIELD_W(u16, obj->child, CHILD_F1BE_OFF, 0);
+    ds_stack_restore(mark);
 }

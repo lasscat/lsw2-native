@@ -76,12 +76,6 @@ static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
     return 0;
 }
 
-static inline void rot_swz(Rot3 *d, const Rot3 *s) {
-    d->x = s->z;
-    d->y = s->y;
-    d->z = s->x;
-}
-
 static inline int half_eq(u16 a, Half b) {
     return a == b.v;
 }
@@ -109,7 +103,7 @@ static inline UnkVal fx_init(UnkVal *d, s32 v) {
 }
 
 static inline void obj_setup(UnkVal f1c4, UnkVal f1c8, UnkVal f1a0, UnkVal f1a4) {
-    Obj *o  = func_020aaeb4();
+    Obj *o  = DS_PTR(Obj, func_020aaeb4());
     o->f1c4 = f1c4.v;
     o->f1c8 = f1c8.v;
     o->f1a0 = f1a0.v;
@@ -141,12 +135,12 @@ static inline void ent_get_h(Ent *e, Half *d) {
 }
 
 static inline void ent_set_ca_cur(const Half *h) {
-    ent_set_ca(DS_ADDR(data_02109358)[DS_GLOBAL(Cfg, data_021027f8).f2a], *h);
+    ent_set_ca(DS_PTR(Ent, DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) DS_GLOBAL(Cfg, data_021027f8).f2a * 4)), *h);
 }
 
 static inline void ent_restore_h(const Half *h) {
     ent_set_ca_cur(h);
-    half_copy(DS_ADDR(data_02109358)[DS_GLOBAL(Cfg, data_021027f8).f2a]->f6b4, h);
+    half_copy(&DS_PTR(Ent, DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) DS_GLOBAL(Cfg, data_021027f8).f2a * 4))->f6b4, h);
 }
 
 static inline Half half_make(u16 v) {
@@ -160,7 +154,7 @@ static inline void obj_set_rot(Half x, Half y, Half z) {
     Rot3 *pr;
     Obj *o;
 
-    o  = func_020aaeb4();
+    o  = DS_PTR(Obj, func_020aaeb4());
     pr = &r;
     /* Member copies keep the three dead Half argument stores of the target. */
     pr->x.v = x.v;
@@ -219,7 +213,7 @@ void func_0207fdec(ds_ptr arg0_va) {
     v.y = 0;
     v.z = 0;
     pv  = &v;
-    o   = func_020aaeb4();
+    o   = DS_PTR(Obj, func_020aaeb4());
     if (vec_ne(&o->pos, pv)) {
         vec_set(&o->pos, pv);
         o->f49 = 1;
@@ -227,7 +221,7 @@ void func_0207fdec(ds_ptr arg0_va) {
     obj_set_rot(half_make(0), half_make(0), half_make(0));
 
     s.v = SCALED_1;
-    func_020a0440(func_020aaeb4(), s, data_021027f8.f2a);
+    func_020a0440(func_020aaeb4(), s.v, DS_GLOBAL(Cfg, data_021027f8).f2a);
     func_02090c1c(DS_ADDR(data_0210930c));
     func_020b9c90(DS_ADDR(data_0210db30));
     if (arg0->f28 == 0) {
@@ -237,18 +231,18 @@ void func_0207fdec(ds_ptr arg0_va) {
     saved_pos.x = 0;
     saved_pos.y = 0;
     saved_pos.z = 0;
-    e           = DS_ADDR(data_02109358)[DS_GLOBAL(Cfg, data_021027f8).f2a];
+    e           = DS_PTR(Ent, DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) DS_GLOBAL(Cfg, data_021027f8).f2a * 4));
     src         = &e->fb0;
     vec_set(&saved_pos, src);
     ent_get_h(e, &saved_h);
     flag = e->f40;
     id   = func_0207fcc0();
     func_02081994(DS_GLOBAL(Mgr, data_02102900).f4, id);
-    func_020917c8(DS_ADDR(data_0210930c), data_021027f8.f2a, id + 0x49);
-    ent_set_pos(DS_ADDR(data_02109358)[DS_GLOBAL(Cfg, data_021027f8).f2a], &saved_pos);
+    func_020917c8(DS_ADDR(data_0210930c), DS_GLOBAL(Cfg, data_021027f8).f2a, id + 0x49);
+    ent_set_pos(DS_PTR(Ent, DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) DS_GLOBAL(Cfg, data_021027f8).f2a * 4)), &saved_pos);
     ent_restore_h(&saved_h);
     if (flag) {
-        func_02093690(DS_ADDR(data_0210930c), DS_ADDR(data_02109358)[DS_GLOBAL(Cfg, data_021027f8).f2a]);
+        func_02093690(DS_ADDR(data_0210930c), DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) DS_GLOBAL(Cfg, data_021027f8).f2a * 4));
     }
     arg0->f28 = 0;
 }

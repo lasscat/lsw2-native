@@ -74,10 +74,12 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 }
 
 static inline Angle get_ang(ds_ptr o) {
-    return *(Angle *) &o->ang;
+    return DS_FIELD_R(Angle, o, 0xca);
 }
 
 void func_0200d214(ds_ptr self, s32 arg1, ...) {
+    Ent *e = (self != 0u) ? DS_PTR(Ent, self) : NULL;
+    Ent *obj_e;
     u32 t;
     s32 b;
     ds_ptr obj;
@@ -89,46 +91,45 @@ void func_0200d214(ds_ptr self, s32 arg1, ...) {
     s32 x;
     s32 z;
     s32 nx;
-    s32 nz;
-    s32 z2;
     s32 xc;
     s32 zc;
 
-    if (self->held != 0) {
-        b = self->hold_count - 1;
-        self->hold_count = b;
+    if (e->held != 0) {
+        b = (s32) e->hold_count - 1;
+        e->hold_count = (u8) b;
         if ((b & 0xff) == 0) {
-            self->flags |= 2;
+            e->flags |= 2;
         }
         return;
     }
-    self->timer -= 1;
-    t = self->timer;
+    e->timer = (u16) (e->timer - 1);
+    t = e->timer;
     if (t > 0xf) {
         if ((s32) t % 15 == 0) {
-            func_020b9584(0x6a, &self->pos);
+            func_020b9584(0x6a, (ds_ptr) (self + (u32) 0xb0));
         }
     } else {
         if ((s32) t % 5 == 0) {
-            func_020b9584(0x6a, &self->pos);
+            func_020b9584(0x6a, (ds_ptr) (self + (u32) 0xb0));
         }
     }
-    if (self->timer == 0xf) {
+    if (e->timer == 0xf) {
         DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x8b, 1, 1, 0);
     }
-    if (self->timer == 0) {
+    if (e->timer == 0) {
         func_0200cef4(self);
     }
-    if (self->mode != 0) {
-        self->f84 = 0x18;
+    if (e->mode != 0) {
+        e->f84 = 0x18;
     }
-    if (self->mode == 2) {
-        obj = self->target;
-        if (obj != 0 && (obj->flags & 2) != 2 && (obj->flags & 0x800) != 0x800) {
-            s = DS_ADDR(data_020f88c4)[(obj->ang >> 4) * 2];
-            c = DS_ADDR(data_020f88c4)[(obj->ang >> 4) * 2 + 1];
-            x = self->rel.x;
-            z = self->rel.z;
+    if (e->mode == 2) {
+        obj = e->target;
+        obj_e = (obj != 0u) ? DS_PTR(Ent, obj) : NULL;
+        if (obj != 0u && (obj_e->flags & 2) != 2 && (obj_e->flags & 0x800) != 0x800) {
+            s = DS_FIELD_R(s32, DS_ADDR(data_020f88c4), (u32) (obj_e->ang >> 4) * 8u);
+            c = DS_FIELD_R(s32, DS_ADDR(data_020f88c4), (u32) (obj_e->ang >> 4) * 8u + 4u);
+            x = e->rel.x;
+            z = e->rel.z;
             nx = fxmul(z, s);
             xc = fxmul(x, c);
             nx += xc;
@@ -136,21 +137,21 @@ void func_0200d214(ds_ptr self, s32 arg1, ...) {
             zc = fxmul(z, c);
             x = -(x - zc);
             rot.x = nx;
-            rot.y = self->rel.y;
+            rot.y = e->rel.y;
             rot.z = x;
-            vec_add(&pos, &obj->pos, &rot);
-            if (vec_ne(&self->pos, &pos)) {
-                vec_set(&self->pos, &pos);
-                self->pos_dirty = 1;
+            vec_add(&pos, &obj_e->pos, &rot);
+            if (vec_ne(&e->pos, &pos)) {
+                vec_set(&e->pos, &pos);
+                e->pos_dirty = 1;
             }
-            ang = get_ang(self->target);
-            if (self->ang != ang.v) {
-                self->ang = ang.v;
-                self->ang_dirty = 1;
+            ang = get_ang(e->target);
+            if (e->ang != ang.v) {
+                e->ang = ang.v;
+                e->ang_dirty = 1;
             }
         } else {
-            self->mode = 0;
-            self->flags |= 0x20;
+            e->mode = 0;
+            e->flags |= 0x20;
         }
     }
     func_02010384(self, arg1);

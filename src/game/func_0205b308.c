@@ -30,31 +30,53 @@ typedef struct {
     ds_ptr last;} Cursor;
 
 void func_0205b308(ds_ptr tree_va, s32 force) {
-    Tree *tree = (tree_va != 0u) ? DS_PTR(Tree, tree_va) : NULL;
-    u16 key;
-    Node *cur = tree->first;
-    Node *end = (Node *) &tree->sentinel;
+    ds_ptr mark;
+    ds_ptr next_va;
+    ds_ptr key_va;
+    ds_ptr *next;
+    u16 *key;
+    ds_ptr cur;
+    ds_ptr end;
+    ds_ptr payload;
+    u32 w;
+    u32 cnt;
     Cursor c;
-    c.last = cur; // FAKE: never-read struct slot (sp8) forces the begin store; no volatile needed
+
+    cur = DS_FIELD_R(ds_ptr, tree_va, 0x8);
+    end = tree_va + 0x4u;
+    c.last = cur;
+
+    mark    = ds_stack_mark();
+    next_va = ds_stack_alloc(sizeof(ds_ptr));
+    key_va  = ds_stack_alloc(sizeof(u16));
+    next    = DS_PTR(ds_ptr, next_va);
+    key     = DS_PTR(u16, key_va);
 
     if (cur == end) {
+        ds_stack_restore(mark);
         return;
     }
     do {
-        Node *node = cur;
-        c.next     = cur;
-        func_0205b5d8(&c.next);
-        if (node->payload->packed.flag == 0) {
-            if (force == 0 && node->payload->packed.cnt != 0) {
-                node->payload->packed.cnt -= 1;
+        *next = cur;
+        func_0205b5d8(next_va);
+        payload = DS_FIELD_R(ds_ptr, cur, 0x10);
+        w       = DS_FIELD_R(u32, payload, 0x8);
+        /* flag = (w << 8) >> 31 (ARM lsl #8 / lsrs #0x1f). */
+        if (((w << 8) >> 31) == 0u) {
+            /* cnt = (w << 9) >> 25 (ARM lsl #9 / lsrs #0x19). */
+            cnt = (w << 9) >> 25;
+            if (force == 0 && cnt != 0u) {
+                w = (w & ~0x7f0000u) | ((cnt - 1u) << 16);
+                DS_FIELD_W(u32, payload, 0x8, w);
             } else {
-                key = node->payload->packed.key;
-                func_0205e5b0(node->payload->data);
-                func_0205e84c((s32) node->payload);
-                func_0205b3cc(tree, &key);
+                *key = (u16) DS_FIELD_R(u32, payload, 0x8);
+                func_0205e5b0((s32) DS_FIELD_R(s32, payload, 0));
+                func_0205e84c((s32) payload);
+                func_0205b3cc((s32) tree_va, (s32) key_va);
             }
         }
-        cur = c.next;
+        cur = *next;
     } while (cur != end);
-    c.last = cur; // FAKE: matching end store to the same slot
+    c.last = cur;
+    ds_stack_restore(mark);
 }

@@ -14,7 +14,7 @@ typedef struct {
     u32 result;
     u64 input;} CPRegs;
 
-// Declarations only: unknown virtuals keep their observed vtable slots.
+/* Declarations only: unknown virtuals keep their observed vtable slots. */
 typedef struct Actor {
     ds_ptr vtable;
     u8 unknown04[8];
@@ -72,134 +72,147 @@ static inline s32 multiplyFixed(s32 value, const Fixed *scale) {
     return (s32) (((s64) value * scale->value + 0x800) >> 12);
 }
 static inline Vec3 *worldOffset(Vec3 *result, ds_ptr actor, const Vec3 *offset) {
-    if (actor->rotationDirty) {
-        actor->matrixDirty   = 1;
-        actor->rotationDirty = 0;
-        func_01ffa6f8(actor->matrix, actor->rotation);
+    Actor *a = DS_PTR(Actor, actor);
+    if (a->rotationDirty) {
+        a->matrixDirty   = 1;
+        a->rotationDirty = 0;
+        func_01ffa6f8((ds_ptr)((u32)actor + 0x8cu), (ds_ptr)((u32)actor + 0xc8u));
     }
-    func_01ffa958(result, actor->matrix, offset);
-    if (actor->scale.x.value != 0x1000 || actor->scale.y.value != 0x1000 || actor->scale.z.value != 0x1000) {
-        Fixed x   = actor->scale.x;
+    func_01ffa958(ds_host_to_va(result), (ds_ptr)((u32)actor + 0x8cu), ds_host_to_va(offset));
+    if (a->scale.x.value != 0x1000 || a->scale.y.value != 0x1000 || a->scale.z.value != 0x1000) {
+        Fixed x   = a->scale.x;
         result->x = multiplyFixed(result->x, &x);
-        Fixed y   = actor->scale.y;
+        Fixed y   = a->scale.y;
         result->y = multiplyFixed(result->y, &y);
-        Fixed z   = actor->scale.z;
+        Fixed z   = a->scale.z;
         result->z = multiplyFixed(result->z, &z);
     }
-    result->x += actor->position.x;
-    result->y += actor->position.y;
-    result->z += actor->position.z;
+    result->x += a->position.x;
+    result->y += a->position.y;
+    result->z += a->position.z;
     return result;
 }
 static inline void releaseTo(ds_ptr actor, ds_ptr other) {
     DS_VCALL(actor, 0x40u, void (*)(ds_ptr, ds_ptr), actor, other);
 }
-static inline void setLink(Link *link, const Vec3 *start, const Vec3 *end) {
-    vec_set(&link->start, start);
-    vec_set(&link->end, end);
+static inline void setLink(ds_ptr link, const Vec3 *start, const Vec3 *end) {
+    vec_set(DS_PTR(Vec3, (u32)link + 0x1bcu), start);
+    vec_set(DS_PTR(Vec3, (u32)link + 0x1c8u), end);
 }
-static inline void destroyChain(Self *self) {
-    Chain *chain = self->chain;
-    if (chain != 0) {
+static inline void destroyChain(ds_ptr self_va) {
+    ds_ptr chain = DS_FIELD_R(ds_ptr, self_va, 0x34u);
+    if (chain != 0u) {
         func_0204a0c4(chain);
-        func_0205e84c(chain);
+        func_0205e84c((s32)chain);
     }
-    self->chain = 0;
+    DS_FIELD_W(ds_ptr, self_va, 0x34u, 0u);
 }
 
 void func_02049180(ds_ptr self_va) {
-    Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    Vec3 corners[5];
-    Vec3 size;
-    Vec3 cur;
-    Vec3 prev;
-    Vec3 tmp;
-    Vec3 box;
-    Vec3 p0;
-    Vec3 q;
-    Vec3 qs;
-    Vec3 w0;
-    Vec3 w1;
-    Vec3 lastPos;
-    Vec3 last;
-    Vec3 lastScaled;
-    ds_ptr actor = self->chain->owner;
-    ds_ptr owner;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr corners_va = ds_stack_alloc(sizeof(Vec3) * 5);
+    ds_ptr size_va    = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr cur_va     = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr prev_va    = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr tmp_va     = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr box_va     = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr p0_va      = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr q_va       = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr qs_va      = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr w0_va      = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr w1_va      = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr lastPos_va = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr last_va    = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr lastScaled_va = ds_stack_alloc(sizeof(Vec3));
+    ds_ptr d_va       = ds_stack_alloc(sizeof(Vec3));
+    Vec3 *corners = DS_PTR(Vec3, corners_va);
+    Vec3 *size    = DS_PTR(Vec3, size_va);
+    Vec3 *cur     = DS_PTR(Vec3, cur_va);
+    Vec3 *prev    = DS_PTR(Vec3, prev_va);
+    Vec3 *tmp     = DS_PTR(Vec3, tmp_va);
+    Vec3 *q       = DS_PTR(Vec3, q_va);
+    Vec3 *w0      = DS_PTR(Vec3, w0_va);
+    Vec3 *w1      = DS_PTR(Vec3, w1_va);
+    Vec3 *lastPos = DS_PTR(Vec3, lastPos_va);
+    Vec3 *last    = DS_PTR(Vec3, last_va);
+    Vec3 *d       = DS_PTR(Vec3, d_va);
+    ds_ptr chain_va = DS_FIELD_R(ds_ptr, self_va, 0x34u);
+    Chain *chain = DS_PTR(Chain, chain_va);
+    ds_ptr actor = chain->owner;
+    ds_ptr owner = actor;
     Segment *seg;
     int i;
     Segment *prevSeg;
-    Link *link;
+    ds_ptr link;
     Vec3 *a;
     Vec3 *b;
+    s32 count;
 
-    {
-        Vec3 *c = corners;
-        vec_init(c, -0x1000, 0, -0x1000);
-        c = &corners[1];
-        vec_init(c, 0x1000, 0, -0x1000);
-        c = &corners[2];
-        vec_init(c, 0x1000, 0, 0x1000);
-        c = &corners[3];
-        vec_init(c, -0x1000, 0, 0x1000);
-        vec_init(&size, 0, 0, 0);
-        c = &corners[4];
-        vec_init(c, 0, 0, 0);
-    }
+    vec_init(&corners[0], -0x1000, 0, -0x1000);
+    vec_init(&corners[1],  0x1000, 0, -0x1000);
+    vec_init(&corners[2],  0x1000, 0,  0x1000);
+    vec_init(&corners[3], -0x1000, 0,  0x1000);
+    vec_init(size, 0, 0, 0);
+    vec_init(&corners[4], 0, 0, 0);
 
-    owner = self->chain->owner;
-    if (owner->kind == 2 && owner->variant == 0x54) {
-        vec_set(&size, vec_init(&tmp, 0x2000, 0, 0x5000));
-        func_0204a124(&box, &size, &actor->scale);
-        if (func_02049cf4(self, &box)) {
-            releaseTo(owner, self->actor);
-            destroyChain(self);
+    count = DS_FIELD_R(u8, chain_va, 0x68u);
+    if (DS_PTR(Actor, owner)->kind == 2 && DS_PTR(Actor, owner)->variant == 0x54) {
+        vec_set(size, vec_init(tmp, 0x2000, 0, 0x5000));
+        func_0204a124(box_va, size_va, (ds_ptr)((u32)actor + 0xbcu));
+        if (func_02049cf4(self_va, box_va)) {
+            releaseTo(owner, DS_FIELD_R(ds_ptr, self_va, 0x4u));
+            destroyChain(self_va);
+            ds_stack_restore(mark);
             return;
         }
         {
-            Segment *s          = &self->chain->segs[self->chain->count - 1];
-            Link *l             = s->link;
-            volatile CPRegs *cp = (CPRegs *) 0x40002b0;
-            Vec3 d;
+            Segment *s = &chain->segs[count - 1];
+            ds_ptr l = s->link;
             s64 t;
-            vec_sub(&d, &l->end, &l->start);
-            t         = (s64) d.z * d.z;
-            t         = (s64) d.x * d.x + (s64) d.y * d.y + t;
-            cp->mode  = 1;
-            cp->input = t << 2;
-            while (cp->mode & 0x8000) {
+            u64 input;
+            vec_sub(d, DS_PTR(Vec3, (u32)l + 0x1c8u), DS_PTR(Vec3, (u32)l + 0x1bcu));
+            t  = (s64) d->z * d->z;
+            t  = (s64) d->x * d->x + (s64) d->y * d->y + t;
+            input = (u64) t << 2;
+            DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+            DS_MMIO_W32(0x40002b8u, (u32)input);
+            DS_MMIO_W32(0x40002bcu, (u32)(input >> 32));
+            while (DS_MMIO_R16(DS_REG_SQRTCNT) & 0x8000u) {
             }
-            if ((s32) (DS_MMIO_R32(0x40002b4u) + 1) >> 1 >= 0x2d000) {
-                func_020b9584(0xaf, &s->link->start);
-                destroyChain(self);
+            if (((s32)(DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1u) >> 1) >= 0x2d000) {
+                func_020b9584(0xafu, (ds_ptr)((u32)l + 0x1bcu));
+                destroyChain(self_va);
+                ds_stack_restore(mark);
                 return;
             }
         }
     }
-    func_02049854(self);
+    func_02049854(self_va);
 
-    seg = &self->chain->segs[0];
-    func_0204a124(&p0, &corners[seg->corner], &size);
-    func_0200d6d0(&cur, &p0, seg->height);
-    for (i = 0; i < self->chain->count - 1; i++) {
-        prev.x  = cur.x;
-        prev.y  = cur.y;
-        prev.z  = cur.z;
+    seg = &chain->segs[0];
+    func_0204a124(p0_va, ds_host_to_va(&corners[seg->corner]), size_va);
+    func_0200d6d0(cur_va, p0_va, seg->height);
+    for (i = 0; i < count - 1; i++) {
+        prev->x  = cur->x;
+        prev->y  = cur->y;
+        prev->z  = cur->z;
         prevSeg = seg;
-        seg     = &self->chain->segs[i + 1];
-        func_0204a124(&qs, &corners[seg->corner], &size);
-        func_0200d6d0(&q, &qs, seg->height);
-        vec_set(&cur, &q);
-        a    = worldOffset(&w0, actor, &prev);
-        b    = worldOffset(&w1, actor, &cur);
+        seg     = &chain->segs[i + 1];
+        func_0204a124(qs_va, ds_host_to_va(&corners[seg->corner]), size_va);
+        func_0200d6d0(q_va, qs_va, seg->height);
+        vec_set(cur, q);
+        a    = worldOffset(w0, actor, prev);
+        b    = worldOffset(w1, actor, cur);
         link = prevSeg->link;
         setLink(link, a, b);
         func_02001b28(link);
     }
-    seg = &self->chain->segs[self->chain->count - 1];
-    func_0204a124(&lastScaled, &corners[seg->corner], &size);
-    func_0200d6d0(&last, &lastScaled, seg->height);
-    a    = worldOffset(&lastPos, actor, &last);
+    seg = &chain->segs[count - 1];
+    func_0204a124(lastScaled_va, ds_host_to_va(&corners[seg->corner]), size_va);
+    func_0200d6d0(last_va, lastScaled_va, seg->height);
+    a    = worldOffset(lastPos, actor, last);
     link = seg->link;
-    setLink(link, a, &self->actor->position);
+    setLink(link, a, DS_PTR(Vec3, (u32)DS_FIELD_R(ds_ptr, self_va, 0x4u) + 0xb0u));
     func_02001b28(link);
+    ds_stack_restore(mark);
 }

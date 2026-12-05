@@ -2,104 +2,44 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u16 v;} Id16;
-
-typedef struct Actor {
-    u8 pad0[0xca];
-    Id16 id;         /* 0xca */
-    u8 pad1[0xd0 - 0xcc];
-    u8 dirty;        /* 0xd0 */
-    u8 pad2[0x6b4 - 0xd1];
-    Id16 id2;        /* 0x6b4 */
-    u16 b6;          /* 0x6b6 */
-    u8 pad3[0x804 - 0x6b8];
-    ds_ptr link; /* 0x804 */} Actor;
-
-typedef struct Other {
-    u8 pad0[0x1c];
-    u8 kind;   /* 0x1c */
-    u8 pad1d;
-    u8 f1e;    /* 0x1e */
-    u8 pad1f;
-    u8 a;      /* 0x20 */
-    u8 b;      /* 0x21 */} Other;
-
-typedef struct Node {
-    ds_ptr obj;
-    ds_ptr next;} Node;
-
-typedef struct Pair {
-    u8 a, b;} Pair;
-
-typedef struct Slot {
-    u8 pad0[0x24];
-    s16 kind;       /* 0x24 */
-    u16 ids[5];     /* 0x26 */
-    Pair pairs[7];  /* 0x30 */
-    u8 b6;          /* 0x3e */
-    u8 active;      /* 0x3f */} Slot;
-
-typedef struct Base {
-    u8 pad0[0x21c0];
-    Slot slots[1];} Base;
-
-typedef struct Globals {
-    u8 pad0[4];
-    ds_ptr list; /* 0x04 */
-    u8 pad8[0x4c - 8];
-    ds_ptr f4c; /* 0x4c */
-    u8 pad50[0x68 - 0x50];
-    ds_ptr f68; /* 0x68 */} Globals;
-
-typedef struct Holder Holder;
-typedef struct Entity04800 Entity04800;
-typedef struct Ent Ent;
-
-static inline void actor_set_id(s32 idx, Id16 id) {
-    Id16 t   = id;
-    Actor *a = DS_ADDR(data_02109358)[idx];
-    if (a->id.v != t.v) {
-        a->id    = t;
-        a->dirty = 1;
-    }
-}
-
-static inline void actor_set_id2(s32 idx, Id16 id) {
-    Id16 t                    = id;
-    DS_ADDR(data_02109358)[idx]->id2.v = t.v;
-}
-
 enum {
-    SLOT_KIND_SKIP = 100,  /* slot kind that is not (re)created */
-    SLOT_ID_SKIP   = 0xfa,   /* ids[] entry that is not applied */
+    SLOT_KIND_SKIP = 100,
+    SLOT_ID_SKIP   = 0xfa,
     SLOT_ID_COUNT  = 5,
     STATUS_FLAG_40 = 0x40,
     SEL_NONE       = -1,
 };
 
-/*
- * Refresh the actor DS_ADDR(data_02109358)[idx] from slot idx of base (64-byte slots).
- * Does nothing if the slot is inactive, or, when func_02093fa8 is non-zero and
- * idx != 0, unless bit 0x40 of DS_GLOBAL(s32, data_027e02a8) is set.
- * With an actor and a non-skip slot kind: calls func_020917c8 with the kind, then
- * restores the actor's saved 0xca id (setting 0xd0 to 1 on change), copies it to
- * 0x6b4 and stores the slot byte 0x3e at 0x6b6. With no actor: calls func_02091b88.
- * Each non-skip ids[] entry is then passed to func_020063d4, then func_02004800.
- * Finally, if sel is valid and its (a, b) byte pair is set, the first listed object
- * of kind 1..4 with the same pair is stored at actor+0x804; when idx equals
- * DS_ADDR(data_021027f8)[0x2a] it is also passed to func_0200e738 and func_020675d8.
- */
+static inline void actor_set_id(s32 idx, u16 t) {
+    ds_ptr a = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32)idx * 4u);
+    if (DS_FIELD_R(u16, a, 0xca) != t) {
+        DS_FIELD_W(u16, a, 0xca, t);
+        DS_FIELD_W(u8, a, 0xd0, 1u);
+    }
+}
+
+static inline void actor_set_id2(s32 idx, u16 t) {
+    ds_ptr a = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32)idx * 4u);
+    DS_FIELD_W(u16, a + 0x600u, 0xb4u, t);
+}
+
 void func_0208a31c(ds_ptr base_va, s32 idx, s32 sel) {
-    Base *base = (base_va != 0u) ? DS_PTR(Base, base_va) : NULL;
-    Actor *actor;
-    Node *node;
-    u8 *pa;
-    u8 *pb;
+    ds_ptr base;
+    ds_ptr w0;
+    ds_ptr actor;
+    ds_ptr node;
+    ds_ptr obj;
+    ds_ptr pa;
+    ds_ptr pb;
+    s32 kind;
+    u16 id;
     u8 i;
 
-    actor = DS_ADDR(data_02109358)[idx];
-    if (base->slots[idx].active == 0) {
+    base  = base_va;
+    w0    = base + (u32)idx * 0x40u;              /* lsl #6 */
+    actor = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32)idx * 4u);
+
+    if (DS_FIELD_R(u8, w0 + 0x2000u, 0x1ffu) == 0) {
         return;
     }
     if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != 0 && idx != 0) {
@@ -107,54 +47,75 @@ void func_0208a31c(ds_ptr base_va, s32 idx, s32 sel) {
             return;
         }
     }
-    if (actor != NULL && base->slots[idx].kind != SLOT_KIND_SKIP) {
-        Id16 id = actor->id;
-        func_020917c8(DS_ADDR(data_0210930c), idx, base->slots[idx].kind);
+
+    kind = DS_FIELD_R(s16, w0 + 0x2100u, 0xe4u);
+    if (actor != 0u && kind != SLOT_KIND_SKIP) {
+        id = DS_FIELD_R(u16, actor, 0xca);
+        func_020917c8(DS_ADDR(data_0210930c), idx, kind);
         actor_set_id(idx, id);
         actor_set_id2(idx, id);
-        DS_ADDR(data_02109358)[idx]->b6 = base->slots[idx].b6;
-    } else if (base->slots[idx].kind != SLOT_KIND_SKIP) {
-        func_02091b88((Holder *) DS_ADDR(data_0210930c), idx, base->slots[idx].kind, (s32) (DS_GLOBAL(Globals, data_0210930c).f4c + 0xb0), 0);
+        actor = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32)idx * 4u);
+        DS_FIELD_W(u16, actor + 0x600u, 0xb6u,
+                   DS_FIELD_R(u8, w0 + 0x2000u, 0x1feu));
+    } else if (kind != SLOT_KIND_SKIP) {
+        func_02091b88(DS_ADDR(data_0210930c), idx, kind,
+                      DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4cu) + 0xb0u, 0);
     }
-    actor = DS_ADDR(data_02109358)[idx];
-    if (actor == NULL) {
+
+    actor = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32)idx * 4u);
+    if (actor == 0u) {
         return;
     }
     for (i = 0; i < SLOT_ID_COUNT; i++) {
-        if (base->slots[idx].ids[i] != SLOT_ID_SKIP) {
-            func_020063d4(actor, base->slots[idx].ids[i], NULL);
+        u16 value = DS_FIELD_R(u16, w0 + 0x2100u, 0xe6u + (u32)i * 2u);
+        if (value != SLOT_ID_SKIP) {
+            func_020063d4(actor, value, 0u);
         }
     }
-    func_02004800((Entity04800 *) actor);
-    if (((u8 *) func_020aaeb4())[0x4a] == 0) {
+    func_02004800(actor);
+
+    if (DS_FIELD_R(u8, func_020aaeb4(), 0x4au) == 0) {
         return;
     }
-    if (((u8 *) func_020aaeb4())[0x25c] != 0) {
+    if (DS_FIELD_R(u8, func_020aaeb4(), 0x25cu) != 0) {
         return;
     }
     if (sel == SEL_NONE) {
         return;
     }
-    if (base->slots[idx].pairs[sel].a == 0 && base->slots[idx].pairs[sel].b == 0xff) {
+
+    pa = w0 + (u32)sel * 2u + 0x21f0u;
+    pb = w0 + (u32)sel * 2u + 0x21f1u;
+    if (DS_FIELD_R(u8, pa, 0) == 0 && DS_FIELD_R(u8, pb, 0) == 0xffu) {
         return;
     }
-    node = DS_GLOBAL(Globals, data_0210930c).list;
-    if (node == NULL) {
+    node = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4u);
+    if (node == 0u) {
         return;
     }
-    pa = (u8 *) base + idx * 64 + sel * 2 + 0x21f0;
-    pb = (u8 *) base + idx * 64 + sel * 2 + 0x21f1;
+
     do {
-        Other *obj = node->obj;
-        if ((s32) obj->kind >= 1 && (s32) obj->kind <= 4 && obj->a == *pa && obj->b == *pb) {
-            actor->link = obj;
-            if (idx != DS_ADDR(data_021027f8)[0x2a]) {
+        u8 k;
+        obj = DS_FIELD_R(ds_ptr, node, 0x0u);
+        k = DS_FIELD_R(u8, obj, 0x1cu);
+        if ((s32)k >= 1 && (s32)k <= 4 &&
+            DS_FIELD_R(u8, obj, 0x20u) == DS_FIELD_R(u8, pa, 0) &&
+            DS_FIELD_R(u8, obj, 0x21u) == DS_FIELD_R(u8, pb, 0)) {
+            ds_ptr fx_base;
+
+            DS_FIELD_W(u32, actor, 0x804u, obj);
+            if (idx != (s32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2au)) {
                 return;
             }
             func_0200e738(actor, obj);
-            func_020675d8(*(u8 **) (*(u8 **) (DS_GLOBAL(Globals, data_0210930c).f68 + 0x38c) + 4) + 0x28, obj->f1e);
+            /* ARM: ldr [data_0210930c]; ldr [+0x68]; ldr [+0x38c]; ldr [+4]; add #0x28. */
+            fx_base = DS_FIELD_R(ds_ptr,
+                      DS_FIELD_R(ds_ptr,
+                      DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68u),
+                      0x38cu), 4u) + 0x28u;
+            func_020675d8(fx_base, DS_FIELD_R(u8, obj, 0x1eu));
             return;
         }
-        node = node->next;
-    } while (node != NULL);
+        node = DS_FIELD_R(ds_ptr, node, 0x4u);
+    } while (node != 0u);
 }

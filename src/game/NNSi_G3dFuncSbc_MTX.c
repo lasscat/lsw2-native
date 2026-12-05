@@ -2,15 +2,17 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct NNSG3dRS NNSG3dRS;
-typedef void (*NNSG3dSbcCallBackFunc)(NNSG3dRS *rs);
+/* ARM field offsets: c +0x00, unk4 +0x04, flag +0x08,
+ * cbVecFunc[32] +0x0c (cmd 3 -> +0x18), cbVecTiming[32] +0x8c (cmd 3 -> +0x8f). */
+typedef struct {
+    ds_ptr c;
+    u32 unk4;
+    u32 flag;
+    ds_ptr cbVecFunc[32];
+    u8 cbVecTiming[32];
+} NNSG3dRS;
 
-typedef struct NNSG3dRS {
-    /* 0x00 */ const u8 *c;
-    /* 0x04 */ u32 unk4;
-    /* 0x08 */ u32 flag;
-    /* 0x0C */ NNSG3dSbcCallBackFunc cbVecFunc[32];
-    /* 0x8C */ u8 cbVecTiming[32];} NNSG3dRS;
+typedef void (*NNSG3dSbcCallBackFn)(ds_ptr);
 
 enum {
     RSFLAG_NODE_VISIBLE     = 0x001,
@@ -24,49 +26,56 @@ enum {
     G3OP_RESTORE_MTX        = 0x14,
 };
 
-static inline u32 CheckFuncCallBack(NNSG3dRS *rs, u32 cmd) {
-    return rs->cbVecFunc[cmd] ? rs->cbVecTiming[cmd] : CALLBACK_TIMING_NONE;
+/* The ARM loads the callback word from rs+0x0c+cmd*4 and blx r1; this is a
+ * direct function-pointer field, not a vtable, so DS_ICALL is used. */
+static inline u32 CheckFuncCallBack(ds_ptr rs_va, u32 cmd) {
+    ds_ptr fn = DS_FIELD_R(ds_ptr, rs_va, 0x0cu + cmd * 4u);
+    return fn != 0u ? (u32) DS_FIELD_R(u8, rs_va, 0x8cu + cmd) : (u32) CALLBACK_TIMING_NONE;
 }
 
-static inline u32 CallBackCheck_A(NNSG3dRS *rs, u32 cmd, u32 *pTiming) {
-    u32 timing = CheckFuncCallBack(rs, cmd);
+static inline u32 CallBackCheck_A(ds_ptr rs_va, u32 cmd, u32 *pTiming) {
+    u32 timing = CheckFuncCallBack(rs_va, cmd);
     *pTiming   = timing;
     if (timing == CALLBACK_TIMING_A) {
-        rs->flag &= ~RSFLAG_SKIP;
-        (*rs->cbVecFunc[cmd])(rs);
-        *pTiming = CheckFuncCallBack(rs, cmd);
-        return rs->flag & RSFLAG_SKIP;
+        DS_FIELD_W(u32, rs_va, 8u, DS_FIELD_R(u32, rs_va, 8u) & ~(u32) RSFLAG_SKIP);
+        DS_ICALL(DS_FIELD_R(ds_ptr, rs_va, 0x0cu + cmd * 4u), NNSG3dSbcCallBackFn, rs_va);
+        *pTiming = CheckFuncCallBack(rs_va, cmd);
+        return DS_FIELD_R(u32, rs_va, 8u) & (u32) RSFLAG_SKIP;
     }
-    return 0;
+    return 0u;
 }
 
-static inline void CallBackCheck_C(NNSG3dRS *rs, u32 cmd, u32 timing) {
+static inline void CallBackCheck_C(ds_ptr rs_va, u32 cmd, u32 timing) {
     if (timing == CALLBACK_TIMING_C) {
-        rs->flag &= ~RSFLAG_SKIP;
-        (*rs->cbVecFunc[cmd])(rs);
+        DS_FIELD_W(u32, rs_va, 8u, DS_FIELD_R(u32, rs_va, 8u) & ~(u32) RSFLAG_SKIP);
+        DS_ICALL(DS_FIELD_R(ds_ptr, rs_va, 0x0cu + cmd * 4u), NNSG3dSbcCallBackFn, rs_va);
     }
 }
 
 /*
- * SBC (structure byte code) MTX command handler, dispatched from the SBC
- * command table (data_02101498). The command is 2 bytes: opcode, then a
- * matrix-stack index. Unless drawing is skipped or the node is invisible:
+ * SBC MTX command handler. Unless drawing is skipped or the node is invisible,
  * run a timing-A callback (which may set the skip flag), then, if neither
- * skipped nor GE commands disabled, queue a geometry MTX_RESTORE (0x14) of
- * that stack index; finally run a timing-C callback. Always advances the
- * byte-code pointer past the command. `opt` is unused.
+ * skipped nor GE commands are disabled, queue a geometry MTX_RESTORE (0x14) of
+ * the stack index; finally run a timing-C callback. Always advances c past the
+ * two-byte command. `opt` is unused.
  */
 void NNSi_G3dFuncSbc_MTX(ds_ptr rs_va, u32 opt) {
-    NNSG3dRS *rs = (rs_va != 0u) ? DS_PTR(NNSG3dRS, rs_va) : NULL;
-    if (!(rs->flag & RSFLAG_OPT_SKIP_SBCDRAW) && (rs->flag & RSFLAG_NODE_VISIBLE)) {
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr arg_va = ds_stack_alloc(4u);
+    u32 flag = DS_FIELD_R(u32, rs_va, 8u);
+
+    DS_UNUSED(opt);
+    if (!(flag & RSFLAG_OPT_SKIP_SBCDRAW) && (flag & RSFLAG_NODE_VISIBLE)) {
         u32 timing;
-        if (!CallBackCheck_A(rs, SBC_MTX, &timing)) {
-            u32 arg = rs->c[1];
-            if (!(rs->flag & RSFLAG_OPT_NOGECMD)) {
-                NNS_G3dGeBufferOP_N(G3OP_RESTORE_MTX, &arg, 1);
+        if (!CallBackCheck_A(rs_va, SBC_MTX, &timing)) {
+            u32 arg = (u32) DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, rs_va, 0u), 1u);
+            DS_FIELD_W(u32, arg_va, 0u, arg);
+            if (!(DS_FIELD_R(u32, rs_va, 8u) & RSFLAG_OPT_NOGECMD)) {
+                NNS_G3dGeBufferOP_N(G3OP_RESTORE_MTX, arg_va, 1u);
             }
         }
-        CallBackCheck_C(rs, SBC_MTX, timing);
+        CallBackCheck_C(rs_va, SBC_MTX, timing);
     }
-    rs->c += 2;
+    DS_FIELD_W(ds_ptr, rs_va, 0u, DS_FIELD_R(ds_ptr, rs_va, 0u) + 2u);
+    ds_stack_restore(mark);
 }

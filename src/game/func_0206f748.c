@@ -2,30 +2,40 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: the manager object behind the global pointer
-// DS_GLOBAL(ds_ptr, data_0210b348) is only used through its slot 0x3c virtual here.  The
-// declaration matches the one already used for the same global in
-// src/auto/func_020719e0.cpp.  Declarations only: the original vtable
-// remains in the ROM data.
-/* Lowered decl-only C++ vtable class GlobalManager to DS_VCALL */
-
-#define PTR(base, off) ((void *) ((s8 *) (base) + (off)))
-
+/* The manager behind DS_GLOBAL(data_0210b348) is used only through the
+ * indirect call at vtable byte offset 0x3c. The frozen vcall_slots list is
+ * empty, so the ARM `ldr r1,[r1,#0x3c] / blx r1` is expressed as explicit
+ * vptr/slot reads plus DS_ICALL rather than an unevidenced DS_VCALL. */
 void func_0206f748(ds_ptr obj) {
-    DS_GLOBAL(ds_ptr, data_0210b348)->unknown3c();
+    ds_ptr mgr = DS_GLOBAL(ds_ptr, data_0210b348);
+    ds_ptr vt;
+    ds_ptr ctx;
+    ds_ptr text;
+    s32 first;
+    s32 second;
+    s32 third;
 
-    func_0206574c(PTR(obj, 0x5c), 6, -2);
-    func_02065600(PTR(obj, 0x5c), 4);
+    vt = DS_FIELD_R(ds_ptr, mgr, 0);
+    DS_ICALL(DS_FIELD_R(ds_ptr, vt, 0x3cu), void (*)(ds_ptr), mgr);
 
-    s32 first = func_02065be8(PTR(obj, 0x5c), 1, 127, 12, func_02066708(102), 1);
-    func_0206574c(PTR(obj, 0x5c), 0, -2);
-    DS_FIELD_W(u32, obj, 0xa0, first);
+    ctx = obj + 0x5cu;
+    func_0206574c(ctx, 6, -2);   /* r1=6, r2=6-8=-2 */
+    func_02065600(ctx, 4);
 
-    s32 second                  = func_02065be8(PTR(obj, 0x5c), first, 86, 152, func_02066708(105), 1);
-    s32 third                   = func_02065be8(PTR(obj, 0x5c), second, 170, 152, func_02066708(138), 1);
-    DS_FIELD_W(u32, obj, 0x98, third);
+    /* ARM: func_02066708 runs first, its result is spilled to [sp], then
+     * func_02065be8 is called. Keep them as separate ordered statements. */
+    text = func_02066708(102);   /* 0x66 */
+    first = func_02065be8(ctx, 1, 127, 12, text, 1);
+    func_0206574c(ctx, 0, -2);   /* r1=0, r2=0-2=-2 */
+    DS_FIELD_W(u32, obj, 0xa0u, (u32) first);
 
-    func_02065600(PTR(obj, 0x5c), 3);
-    func_0206574c(PTR(obj, 0x5c), 9, -2);
-    func_02072900(652);
+    text = func_02066708(105);   /* 0x69 */
+    second = func_02065be8(ctx, first, 86, 152, text, 1);
+    text = func_02066708(138);   /* 0x8a */
+    third = func_02065be8(ctx, second, 170, 152, text, 1);
+    DS_FIELD_W(u32, obj, 0x98u, (u32) third);
+
+    func_02065600(ctx, 3);
+    func_0206574c(ctx, 9, -2);   /* r1=9, r2=9-11=-2 */
+    func_02072900(652);          /* r0=0x28c */
 }

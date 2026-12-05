@@ -57,10 +57,10 @@ s32 func_020299a0(ds_ptr arg0, ds_ptr owner_va, u16 ang) {
     int x, y, z;
     s32 sin_a;
     s32 cos_a;
-    s32 box[6];
-    V3 v;
+    ds_ptr mark;
 
-    sh = owner->shape;
+    DS_UNUSED(arg0);
+    sh = DS_PTR(Shape, owner->shape);
     if (sh != NULL) {
         if (sh->kind == 3) {
             horiz = sh->f2c;
@@ -71,8 +71,11 @@ s32 func_020299a0(ds_ptr arg0, ds_ptr owner_va, u16 ang) {
         } else {
             return 0;
         }
-        sin_a = DS_ADDR(data_020f88c4)[(ang.v >> ANGLE_INDEX_SHIFT) * 2];
-        cos_a = DS_ADDR(data_020f88c4)[(ang.v >> ANGLE_INDEX_SHIFT) * 2 + 1];
+        {
+            s16 *sine = DS_PTR(s16, DS_ADDR(data_020f88c4));
+            sin_a = sine[(u32) (ang >> ANGLE_INDEX_SHIFT) * 2u];
+            cos_a = sine[(u32) (ang >> ANGLE_INDEX_SHIFT) * 2u + 1u];
+        }
         x     = fx_mul(horiz, sin_a);
         z     = fx_mul(horiz, cos_a);
         /* Order matters for the register assignment: py is read before the x sum and the
@@ -82,13 +85,26 @@ s32 func_020299a0(ds_ptr arg0, ds_ptr owner_va, u16 ang) {
         x    = sh->px + x;
         drop = -drop;
         y += drop;
-        v.x = x;
-        v.y = y;
-        v.z = z;
-        func_0204c5fc(box, &v, &sh->extent);
-        if (func_0204c8a8(*(s32 *) (*(u8 **) (DS_ADDR(data_0210930c) + 0x68) + 0x384), box) == 0) {
-            return 1;
+        mark    = ds_stack_mark();
+        {
+            ds_ptr v_va   = ds_stack_alloc((u32) sizeof(V3));
+            ds_ptr box_va = ds_stack_alloc(6u * (u32) sizeof(s32));
+            V3 *v         = DS_PTR(V3, v_va);
+            ds_ptr obj;
+            v->x = x;
+            v->y = y;
+            v->z = z;
+            func_0204c5fc(box_va, (s32) v_va,
+                          (s32) ds_host_to_va(&sh->extent));
+            obj = DS_FIELD_R(ds_ptr,
+                             DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68u),
+                             0x384u);
+            if (func_0204c8a8(obj, box_va) == 0) {
+                ds_stack_restore(mark);
+                return 1;
+            }
         }
+        ds_stack_restore(mark);
     }
     return 0;
 }

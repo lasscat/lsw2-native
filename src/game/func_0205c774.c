@@ -50,9 +50,8 @@ s32 func_0205c774(ds_ptr self_va, ds_ptr actor, ds_ptr input_va, s32 index) {
     Input *input = (input_va != 0u) ? DS_PTR(Input, input_va) : NULL;
     s32 result;
     s32 i;
-    Item *obj;
-    u8 skip;
-    s32 kind;
+    ds_ptr b_va;
+    ds_ptr mark;
 
     if (index >= self->count) {
         index = self->count - 1;
@@ -61,10 +60,15 @@ s32 func_0205c774(ds_ptr self_va, ds_ptr actor, ds_ptr input_va, s32 index) {
         return 0;
     }
     result = 0;
+    mark = ds_stack_mark();
+    /* &b is sp+0xc in ARM: a local byte passed as a DS address. */
+    b_va = ds_stack_alloc(4u);
     for (i = 0; i < self->num; i++) {
-        obj  = func_01ffa478(self->item[i], index);
-        skip = obj->skip;
-        kind = obj->kind;
+        ds_ptr item = self->item[i];
+        ds_ptr obj = func_01ffa478(item, index);
+        u8 skip = DS_FIELD_R(u8, obj, 0xe);
+        s32 kind = (s32) DS_FIELD_R(u8, obj, 0xf);
+
         if (skip == 0 && iabs(self->current - (u16) index) == 1 && (input->flag_a | input->flag_b) == 0) {
             continue;
         }
@@ -75,13 +79,14 @@ s32 func_0205c774(ds_ptr self_va, ds_ptr actor, ds_ptr input_va, s32 index) {
             result = 1;
         }
         if (kind >= 2) {
-            func_0205ca98(actor + ACTOR_SUB_OFFSET, obj, input);
+            func_0205ca98(actor + ACTOR_SUB_OFFSET, obj, input_va);
         } else {
-            Byte b;
-            u8 type = self->item[i]->type;
-            func_0200af88(&b.v, self->item[i]->flag);
-            func_020084b0(actor + ACTOR_ITEM_OFFSET, b, type, obj, input);
+            u8 type = DS_FIELD_R(u8, item, 0x8);
+            s8 flag = (s8) DS_FIELD_R(u8, item, 0x9);
+            func_0200af88(b_va, flag);
+            func_020084b0(actor + ACTOR_ITEM_OFFSET, (s32) DS_FIELD_R(u8, b_va, 0), (s32) type, obj, input_va);
         }
     }
+    ds_stack_restore(mark);
     return result;
 }

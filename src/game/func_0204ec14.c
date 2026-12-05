@@ -104,7 +104,7 @@ static inline s32 has_link(Obj *obj) {
     s32 flag = 0;
     u8 *p;
     if (obj->f40 != 0 && obj->f41 != 0) {
-        p = obj->f54;
+        p = DS_PTR(u8, obj->f54);
         if (p) {
             p -= 4;
         }
@@ -117,80 +117,91 @@ static inline s32 has_link(Obj *obj) {
 
 void func_0204ec14(ds_ptr out, ds_ptr obj_va, ds_ptr box, ds_ptr dir, ds_ptr a4, ds_ptr a5, s32 a6, s32 a7, s32 a8, s32 a9) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    Hit hit;
-    Hit t2;
-    Hit t1;
-    V3 v;
-    V3 off;
-    Box nb;
-    Res r;
-    Fx l2;
-    Fx l1;
-    Node *node;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr hit_va = ds_stack_alloc(sizeof(Hit));
+    ds_ptr t2_va = ds_stack_alloc(sizeof(Hit));
+    ds_ptr t1_va = ds_stack_alloc(sizeof(Hit));
+    ds_ptr v_va = ds_stack_alloc(sizeof(V3));
+    ds_ptr off_va = ds_stack_alloc(sizeof(V3));
+    ds_ptr nb_va = ds_stack_alloc(sizeof(Box));
+    ds_ptr r_va = ds_stack_alloc(sizeof(Res));
+    ds_ptr l2_va = ds_stack_alloc(sizeof(Fx));
+    ds_ptr l1_va = ds_stack_alloc(sizeof(Fx));
+    Hit *hit = DS_PTR(Hit, hit_va);
+    Hit *t2 = DS_PTR(Hit, t2_va);
+    Hit *t1 = DS_PTR(Hit, t1_va);
+    V3 *v = DS_PTR(V3, v_va);
+    V3 *off = DS_PTR(V3, off_va);
+    Box *nb = DS_PTR(Box, nb_va);
+    Res *r = DS_PTR(Res, r_va);
+    Fx *l2 = DS_PTR(Fx, l2_va);
+    Fx *l1 = DS_PTR(Fx, l1_va);
+    ds_ptr node_va = obj->f20;
+    Node *node = (node_va != 0u) ? DS_PTR(Node, node_va) : NULL;
     Pair *p;
     s32 *q;
-    u8 *lp;
+    ds_ptr lp;
 
-    hit.a.x = 0;
-    hit.a.y = 0;
-    hit.a.z = 0;
-    hit.b   = 0;
-    hit.c   = 0;
-    hit.d   = 0;
-    p       = hit.p;
+    hit->a.x = 0;
+    hit->a.y = 0;
+    hit->a.z = 0;
+    hit->b   = 0;
+    hit->c   = 0;
+    hit->d   = 0;
+    p        = hit->p;
     do {
         p->s   = 0;
         p->v.x = 0;
         p->v.y = 0;
         p->v.z = 0;
         p++;
-    } while (p < hit.p + 3);
+    } while (p < hit->p + 3);
 
-    node = obj->f20;
-    func_0204da60(&v, dir, a5);
+    func_0204da60(v_va, dir, a5);
     if (has_link(obj)) {
         lp = obj->f54;
-        if (lp != 0) {
+        if (lp != 0u) {
             lp -= 4;
         }
-        v.x += DS_FIELD_R(s32, lp, 0x78);
-        v.y += DS_FIELD_R(s32, lp, 0x7c);
-        v.z += DS_FIELD_R(s32, lp, 0x80);
+        v->x += DS_FIELD_R(s32, lp, 0x78);
+        v->y += DS_FIELD_R(s32, lp, 0x7c);
+        v->z += DS_FIELD_R(s32, lp, 0x80);
     }
 
-    func_0204dbd8(&t1, obj, node, box, &v, a4);
-    hit_set(&hit, &t1);
+    func_0204dbd8(t1_va, obj_va, node_va, box, v_va, a4);
+    hit_set(hit, t1);
 
-    if ((hit.b != 0 || hit.c != 0) && a8.v != 0) {
-        off.y = a8.v;
-        off.x = 0;
-        off.z = 0;
-        q     = nb.min;
+    if ((hit->b != 0 || hit->c != 0) && a8 != 0) {
+        off->y = a8;
+        off->x = 0;
+        off->z = 0;
+        q      = nb->min;
         do {
             *q++ = 0;
-        } while (q < (s32 *) (&nb + 1));
-        func_0204c74c(box, &off, &nb);
-        if (node != 0) {
-            node->f8 += a8.v;
+        } while (q < (s32 *) (nb + 1));
+        func_0204c74c(box, off_va, nb_va);
+        if (node != NULL) {
+            node->f8 += a8;
         }
-        func_0204dbd8(&t2, obj, node, &nb, dir, a4);
-        func_020111c4(&l1, &hit.a);
-        func_020111c4(&l2, &t2.a);
-        if (fx_val(&l2) > l1.v) {
-            r = func_01ff9188(a4, box, &off);
-            if (r.b >= RES_B_MIN) {
-                hit_set(&hit, &t2);
-                hit.a.y += a8.v;
+        func_0204dbd8(t2_va, obj_va, node_va, nb_va, dir, a4);
+        func_020111c4(l1_va, hit_va);
+        func_020111c4(l2_va, t2_va);
+        if (fx_val(l2) > l1->v) {
+            func_01ff9188(r_va, a4, box, off_va);
+            if (r->b >= RES_B_MIN) {
+                hit_set(hit, t2);
+                hit->a.y += a8;
             }
         }
-        if (node != 0) {
-            node->f8 -= a8.v;
+        if (node != NULL) {
+            node->f8 -= a8;
         }
     }
 
-    if (hit.a.y > 0) {
-        a7.v += hit.a.y;
+    if (hit->a.y > 0) {
+        a7 += hit->a.y;
     }
-    a7.v += a8.v;
-    func_0204e66c(out, obj, box, a4, a6, a7, a9, &hit);
+    a7 += a8;
+    func_0204e66c(out, obj_va, box, a4, a6, a7, a9, hit_va);
+    ds_stack_restore(mark);
 }

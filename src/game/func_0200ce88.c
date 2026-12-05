@@ -11,7 +11,7 @@ void func_0200ce88(ds_ptr self, ds_ptr arg1) {
         func_0200cc40(self, arg1);
         return;
     }
-    ds_ptr obj = *arg1;
+    ds_ptr obj = DS_FIELD_R(ds_ptr, arg1, 0u);
     u16 state   = DS_FIELD_R(u16, obj, 0xc);
     // The state 1 and state 2 paths both dispatch slot 0x2c. The state 1 path
     // is the else arm of the first test, which is how the original block

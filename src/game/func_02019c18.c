@@ -51,9 +51,22 @@ enum {
     GLB_FLAGS_BASE_CHANGED   = 0xa4,
 };
 
+/* Frozen ARM field byte offsets on Obj; explicit constants keep the call set unchanged. */
+enum {
+    OBJ_ROT       = 0x8C,
+    OBJ_TRANS     = 0xB0,
+    OBJ_SCALE     = 0xBC,
+    OBJ_ANG       = 0xC8,
+    MTX_TAIL_WORD = 0x24  /* &m.m[9] = 9 * 4 */
+};
+
 static inline void GeMtxMode(s32 mode) {
-    s32 x = mode;
-    NNS_G3dGeBufferOP_N(GE_OP_MTX_MODE, &x, 1);
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr x_va = ds_stack_alloc((u32)sizeof(s32));
+    s32 *x = DS_PTR(s32, x_va);
+    *x = mode;
+    NNS_G3dGeBufferOP_N(GE_OP_MTX_MODE, x_va, 1);
+    ds_stack_restore(mark);
 }
 
 static inline void VecCopy(const Vec3 *s, Vec3 *d) {
@@ -63,33 +76,47 @@ static inline void VecCopy(const Vec3 *s, Vec3 *d) {
 }
 
 static inline void GlbLookAt(const Vec3 *camPos, const Vec3 *camUp, const Vec3 *target) {
-    VecCopy(camPos, DS_ADDR(NNS_G3dGlb).camPos);
-    VecCopy(camUp, DS_ADDR(NNS_G3dGlb).camUp);
-    VecCopy(target, DS_ADDR(NNS_G3dGlb).camTarget);
-    G3i_LookAt_(camPos, camUp, target, 0, DS_ADDR(data_027e0c60));
-    DS_GLOBAL(Glb, NNS_G3dGlb).flag &= ~GLB_FLAGS_CAMERA_CHANGED;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr camPos_va = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr camUp_va = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr target_va = ds_stack_alloc((u32)sizeof(Vec3));
+    Glb *glb = DS_PTR(Glb, DS_ADDR(NNS_G3dGlb));
+    VecCopy(camPos, DS_PTR(Vec3, camPos_va));
+    VecCopy(camUp, DS_PTR(Vec3, camUp_va));
+    VecCopy(target, DS_PTR(Vec3, target_va));
+    VecCopy(DS_PTR(Vec3, camPos_va), &glb->camPos);
+    VecCopy(DS_PTR(Vec3, camUp_va), &glb->camUp);
+    VecCopy(DS_PTR(Vec3, target_va), &glb->camTarget);
+    G3i_LookAt_(camPos_va, camUp_va, target_va, 0, DS_ADDR(data_027e0c60));
+    glb->flag &= ~GLB_FLAGS_CAMERA_CHANGED;
+    ds_stack_restore(mark);
 }
 
 static inline void GePopMtx(s32 n) {
-    s32 x = n;
-    NNS_G3dGeBufferOP_N(GE_OP_MTX_POP, &x, 1);
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr x_va = ds_stack_alloc((u32)sizeof(s32));
+    s32 *x = DS_PTR(s32, x_va);
+    *x = n;
+    NNS_G3dGeBufferOP_N(GE_OP_MTX_POP, x_va, 1);
+    ds_stack_restore(mark);
 }
 
 /* Loads the object's base scale, translation and rotation (rebuilding the rotation
  * matrix from its angles when marked dirty) into the global state, flushes it and
  * draws the textured quad. */
-static inline void DrawObj(Obj *obj) {
-    func_020c4304(&obj->scale);
-    func_020c42dc(&obj->trans);
+static inline void DrawObj(ds_ptr obj_va) {
+    Obj *obj = DS_PTR(Obj, obj_va);
+    func_020c4304(obj_va + (u32)OBJ_SCALE);
+    func_020c42dc(obj_va + (u32)OBJ_TRANS);
     if (obj->rotDirty) {
         obj->rotChanged = 1;
         obj->rotDirty   = 0;
-        func_01ffa6f8(obj->rot, obj->ang);
+        func_01ffa6f8(obj_va + (u32)OBJ_ROT, obj_va + (u32)OBJ_ANG);
     }
-    MI_Copy36B(obj->rot, DS_ADDR(data_027e0cd0));
+    MI_Copy36B(obj_va + (u32)OBJ_ROT, DS_ADDR(data_027e0cd0));
     DS_GLOBAL(Glb, NNS_G3dGlb).flag &= ~GLB_FLAGS_BASE_CHANGED;
     func_020c4234();
-    func_02019f74(obj);
+    func_02019f74(obj_va);
 }
 
 /* Draws an object's textured quad in one of three ways:
@@ -103,18 +130,23 @@ static inline void DrawObj(Obj *obj) {
 void func_02019c18(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
     if (obj->billboard) {
-        Mtx43 m = DS_GLOBAL(Mtx43, data_020e5d38);
-        func_01ffac98(func_020ace3c(func_020aaea8() + 0x4c), &obj->trans, (Vec3 *) &m.m[9]);
-        m.m[0] = obj->scale.x;
-        m.m[4] = obj->scale.y;
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr m_va = ds_stack_alloc((u32)sizeof(Mtx43));
+        Mtx43 *m = DS_PTR(Mtx43, m_va);
+        *m = DS_GLOBAL(Mtx43, data_020e5d38);
+        func_01ffac98(func_020ace3c(func_020aaea8() + 0x4c),
+                      obj_va + (u32)OBJ_TRANS, m_va + (u32)MTX_TAIL_WORD);
+        m->m[0] = obj->scale.x;
+        m->m[4] = obj->scale.y;
         GeMtxMode(MTX_MODE_POSITION_VECTOR);
-        NNS_G3dGeBufferOP_N(GE_OP_MTX_LOAD_4x3, &m, 12);
-        func_02019f74(obj);
+        NNS_G3dGeBufferOP_N(GE_OP_MTX_LOAD_4x3, m_va, 12);
+        func_02019f74(obj_va);
+        ds_stack_restore(mark);
         return;
     }
     if (obj->screenSpace) {
         GeMtxMode(MTX_MODE_PROJECTION);
-        NNS_G3dGeBufferOP_N(GE_OP_MTX_PUSH, NULL, 0);
+        NNS_G3dGeBufferOP_N(GE_OP_MTX_PUSH, 0u, 0);
         G3i_OrthoW_(0, SCREEN_H_FX, 0, SCREEN_W_FX, FX32_ONE, -FX32_ONE, FX32_ONE, 0, DS_ADDR(data_027e0c1c));
         DS_GLOBAL(Glb, NNS_G3dGlb).flag &= ~GLB_FLAGS_PROJ_CHANGED;
         {
@@ -124,8 +156,8 @@ void func_02019c18(ds_ptr obj_va) {
             GlbLookAt(&pos, &up, &target);
         }
         GeMtxMode(MTX_MODE_POSITION_VECTOR);
-        NNS_G3dGeBufferOP_N(GE_OP_MTX_IDENTITY, NULL, 0);
-        DrawObj(obj);
+        NNS_G3dGeBufferOP_N(GE_OP_MTX_IDENTITY, 0u, 0);
+        DrawObj(obj_va);
         GeMtxMode(MTX_MODE_PROJECTION);
         GePopMtx(1);
         GeMtxMode(MTX_MODE_POSITION_VECTOR);
@@ -135,6 +167,6 @@ void func_02019c18(ds_ptr obj_va) {
         DS_GLOBAL(Glb, NNS_G3dGlb).flag &= ~GLB_FLAGS_CAMERA_CHANGED;
     } else {
         GeMtxMode(MTX_MODE_POSITION_VECTOR);
-        DrawObj(obj);
+        DrawObj(obj_va);
     }
 }

@@ -2,22 +2,9 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct VecFx32 {
-    s32 x;
-    s32 y;
-    s32 z;} VecFx32;
-
-typedef struct MtxFx33 {
-    s32 m[3][3];} MtxFx33;
-
-/* Joint animation result: flag word, scale, two extra scale vectors, rotation, translation. */
-typedef struct NNSG3dJntAnmResult {
-    u32 flag;
-    VecFx32 scale;
-    VecFx32 scaleEx0;
-    VecFx32 scaleEx1;
-    MtxFx33 rot;
-    VecFx32 trans;} NNSG3dJntAnmResult;
+/* NNSG3dJntAnmResult layout: flag @0x00, scale @0x04, scaleEx0 @0x10,
+ * scaleEx1 @0x1c, rot @0x28 (9 words), trans @0x4c (3 words).
+ * All addresses passed to NNS_G3dGeBufferOP_N are 32-bit DS addresses. */
 
 enum {
     JNTANM_RESULTFLAG_SCALE_ONE  = 0x01,
@@ -48,20 +35,25 @@ enum {
  * unless flagged as one.
  */
 void NNSi_G3dSendJointSRTBasic(ds_ptr result_va) {
-    NNSG3dJntAnmResult *result = (result_va != 0u) ? DS_PTR(NNSG3dJntAnmResult, result_va) : NULL;
-    if (!(result->flag & JNTANM_RESULTFLAG_TRANS_ZERO)) {
-        if (!(result->flag & JNTANM_RESULTFLAG_ROT_ZERO)) {
-            /* rotation + translation are contiguous: 12 words */
-            NNS_G3dGeBufferOP_N(G3OP_MTX_MULT_4x3, (void *) &result->rot, G3OP_MTX_MULT_4x3_NPARAMS);
+    u32 flag = DS_FIELD_R(u32, result_va, 0x00);
+
+    if (!(flag & JNTANM_RESULTFLAG_TRANS_ZERO)) {
+        if (!(flag & JNTANM_RESULTFLAG_ROT_ZERO)) {
+            /* rotation + translation are contiguous: 12 words @result+0x28 */
+            NNS_G3dGeBufferOP_N(G3OP_MTX_MULT_4x3, result_va + 0x28u,
+                                G3OP_MTX_MULT_4x3_NPARAMS);
         } else {
-            NNS_G3dGeBufferOP_N(G3OP_MTX_TRANS, (void *) &result->trans, G3OP_MTX_TRANS_NPARAMS);
+            NNS_G3dGeBufferOP_N(G3OP_MTX_TRANS, result_va + 0x4cu,
+                                G3OP_MTX_TRANS_NPARAMS);
         }
     } else {
-        if (!(result->flag & JNTANM_RESULTFLAG_ROT_ZERO)) {
-            NNS_G3dGeBufferOP_N(G3OP_MTX_MULT_3x3, (void *) &result->rot, G3OP_MTX_MULT_3x3_NPARAMS);
+        if (!(flag & JNTANM_RESULTFLAG_ROT_ZERO)) {
+            NNS_G3dGeBufferOP_N(G3OP_MTX_MULT_3x3, result_va + 0x28u,
+                                G3OP_MTX_MULT_3x3_NPARAMS);
         }
     }
-    if (!(result->flag & JNTANM_RESULTFLAG_SCALE_ONE)) {
-        NNS_G3dGeBufferOP_N(G3OP_MTX_SCALE, (void *) &result->scale, G3OP_MTX_SCALE_NPARAMS);
+    if (!(DS_FIELD_R(u32, result_va, 0x00) & JNTANM_RESULTFLAG_SCALE_ONE)) {
+        NNS_G3dGeBufferOP_N(G3OP_MTX_SCALE, result_va + 0x04u,
+                            G3OP_MTX_SCALE_NPARAMS);
     }
 }

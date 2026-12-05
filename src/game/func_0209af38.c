@@ -15,14 +15,8 @@
  *          viewport, the objects on the wrong side are notified and the
  *          resulting pair is handed to func_020a0eb0.
  *
- * The two stack slots written in the first branch and the pair written in the
- * second branch are volatile locals: they are dead after the call, but the
- * original code still stores them, so they are kept as volatile scalars.
- *
- * NOTE: mwccarm 2.0/sp1p5 is sensitive to the declaration order of the
- * locals below (diff_y is declared before diff_x and the two assignments are
- * written in that order); reordering them changes the register allocation of
- * the second branch and no longer reproduces the original bytes.
+ * The two stack slots written in the first branch are volatile locals: they
+ * are dead after the call, but the original code still stores them.
  */
 
 /* The global viewport description; byte 0 holds the mode flags. */
@@ -49,61 +43,71 @@ typedef struct {
     u8 pad2[4];
     s32 view_x;
     s32 view_y;
-    u8 visible;} Object;
+    u8 visible;
+} Object;
 
 void func_0209af38(ds_ptr self_va) {
-    Object *self = (self_va != 0u) ? DS_PTR(Object, self_va) : NULL;
-    s32 i;
-    s32 dx_sq, dy_sq, dist_sq;
-    s32 limits[2];
+    ds_ptr vp = DS_ADDR(data_021044a4);
+    ds_ptr mark = ds_stack_mark();
+    s32 i, dx_sq, dy_sq, dist_sq;
     volatile s32 scratch[2];
 
-    for (i = 0; i < 4; i++) {
-        func_0201b318(self->targets[i], 0);
+    for (i = 0; i < 4; ++i) {
+        func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xacu + (u32) i * 4u), 0);
     }
 
-    if (DS_GLOBAL(Viewport, data_021044a4).flags.bit4) {
-        self->view_x = DS_GLOBAL(Viewport, data_021044a4).limit_x << 12;
-        self->view_y = DS_GLOBAL(Viewport, data_021044a4).limit_y << 12;
-        dx_sq        = 0xa4000 - self->view_x;
-        dy_sq        = 0x4d000 - self->view_y;
-        dist_sq      = (s32) (((s64) dx_sq * dx_sq + 0x800) >> 12) + (s32) (((s64) dy_sq * dy_sq + 0x800) >> 12);
-        scratch[0]   = dist_sq;
-        scratch[1]   = dist_sq;
+    if (((DS_FIELD_R(u8, vp, 0u) << 27u) >> 31u) != 0u) {
+        DS_FIELD_W(s32, self_va, 0xc0u, (s32) DS_FIELD_R(u16, vp, 0x2au) << 12);
+        DS_FIELD_W(s32, self_va, 0xc4u, (s32) DS_FIELD_R(u16, vp, 0x2cu) << 12);
+        dx_sq = 0xa4000 - DS_FIELD_R(s32, self_va, 0xc0u);
+        dy_sq = 0x4d000 - DS_FIELD_R(s32, self_va, 0xc4u);
+        dist_sq = (s32) (((s64) dx_sq * dx_sq + 0x800) >> 12) +
+                  (s32) (((s64) dy_sq * dy_sq + 0x800) >> 12);
+        scratch[0] = dist_sq;
+        scratch[1] = dist_sq;
         if (FX_Sqrt(dist_sq) < 0x30000) {
-            self->visible = 1;
+            DS_FIELD_W(u8, self_va, 0xc8u, 1u);
         }
-    } else if (DS_GLOBAL(Viewport, data_021044a4).flags.bit2) {
-        s32 limit_x, limit_y, diff_y, diff_x;
+        /* No explicit return here: the first branch falls through to the
+         * single shared epilogue, exactly as the baseline source did. */
+    } else if (((DS_FIELD_R(u8, vp, 0u) << 29u) >> 31u) != 0u) {
+        ds_ptr limits_va = ds_stack_alloc(8u);
+        s32 limit_y, limit_x, diff_y, diff_x;
+        ds_ptr a;
 
-        if (self->visible == 0) {
+        /* This is the ONLY explicit return in the frozen source (ARM
+         * addeq/popeq when visible == 0). */
+        if (DS_FIELD_R(u8, self_va, 0xc8u) == 0) {
+            ds_stack_restore(mark);
             return;
         }
-        limit_x = DS_GLOBAL(Viewport, data_021044a4).limit_x << 12;
-        limit_y = DS_GLOBAL(Viewport, data_021044a4).limit_y << 12;
+        limit_y = (s32) DS_FIELD_R(u16, vp, 0x2cu) << 12;
+        limit_x = (s32) DS_FIELD_R(u16, vp, 0x2au) << 12;
         if (limit_y >= 0x7d000) {
             limit_y = 0x7d000;
         } else if (limit_y <= 0x1d000) {
             limit_y = 0x1d000;
         }
-        diff_y = limit_y - self->view_y;
-        diff_x = limit_x - self->view_x;
+        diff_y = limit_y - DS_FIELD_R(s32, self_va, 0xc4u);
+        diff_x = limit_x - DS_FIELD_R(s32, self_va, 0xc0u);
         if (diff_x > 0) {
-            func_0201b318(self->targets[3], 1);
+            func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xb8u), 1);
         }
         if (diff_x < 0) {
-            func_0201b318(self->targets[2], 1);
+            func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xb0u), 1);
         }
         if (diff_y < 0) {
-            func_0201b318(self->targets[0], 1);
+            func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xacu), 1);
         }
         if (diff_y > 0) {
-            func_0201b318(self->targets[1], 1);
+            func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xb4u), 1);
         }
-        limits[0] = diff_x;
-        limits[1] = diff_y;
-        func_020a0eb0(func_020aaeb4(), limits);
+        DS_FIELD_W(s32, limits_va, 0u, diff_x);
+        DS_FIELD_W(s32, limits_va, 4u, diff_y);
+        a = func_020aaeb4();
+        func_020a0eb0(a, limits_va);
     } else {
-        self->visible = 0;
+        DS_FIELD_W(u8, self_va, 0xc8u, 0u);
     }
+    ds_stack_restore(mark);
 }

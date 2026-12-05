@@ -20,6 +20,11 @@ enum {
     VISIBLE_ROWS      = 4,    /* rows filled by func_0207b420; first_visible is clamped to count - 4 */
     ENTRY_COUNT_FULL  = 0x1d, /* table length when flag bit 10 of DS_GLOBAL(Global, data_02104d90) is set */
     ENTRY_COUNT_BASIC = 0xc,
+    F0C_OFF           = 0xc,  /* ARM r4 + 12: func_02067bc0 / func_02067be4 context */
+    ENTRY_STRIDE      = 8,    /* ARM lsl #3: 8-byte Entry */
+    SLOT_STRIDE       = 4,    /* ARM lsl #2: word slots */
+    ID_STRIDE         = 2,    /* ARM lsl #1: u16 ids in data_020ee670 */
+    F48_OFF           = 0x48, /* ARM str r8, [r0, #72]: f48[j] word slots */
 };
 
 /* 8-byte table entry; kind selects which flag set of DS_GLOBAL(Global, data_02104d90) gates it, arg is the bit. */
@@ -62,16 +67,26 @@ typedef struct {
  * func_02054c80 items (ids from DS_ADDR(data_020ee670)) and refreshes them via func_0207b5dc. */
 ds_ptr func_0207a9c4(ds_ptr self_va, ds_ptr owner, ds_ptr arg2, ds_ptr arg3) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    const Entry *tab;
+    ds_ptr mark;
+    ds_ptr out_va;
+    ds_ptr pair_va;
+    ds_ptr f0c_va;
+    ds_ptr tab_va;
+    ds_ptr p;
     s32 n;
     s32 i;
-    Sprite *p;
+
+    /* out/pair are local buffers whose DS addresses are passed to func_02054c80. */
+    mark    = ds_stack_mark();
+    out_va  = ds_stack_alloc((u32)sizeof(Byte8));
+    pair_va = ds_stack_alloc((u32)sizeof(ShortPair));
+    f0c_va  = (ds_ptr)((u32)self_va + F0C_OFF);
 
     self->vtable = DS_ADDR(data_020fe77c);
     self->owner  = owner;
     self->f08    = 0;
     self->vtable = DS_ADDR(data_020ff050);
-    func_02067bc0(self->f0C);
+    func_02067bc0(f0c_va);
     self->f14           = arg2;
     self->f18           = arg3;
     self->first_visible = 0;
@@ -82,37 +97,42 @@ ds_ptr func_0207a9c4(ds_ptr self_va, ds_ptr owner, ds_ptr arg2, ds_ptr arg3) {
     self->entries       = 0;
 
     if (func_02086204(DS_ADDR(data_02104d90), 10) != 0) {
-        n   = ENTRY_COUNT_FULL;
-        tab = DS_ADDR(data_020ee704);
+        n      = ENTRY_COUNT_FULL;
+        tab_va = DS_ADDR(data_020ee704);
     } else {
-        n   = ENTRY_COUNT_BASIC;
-        tab = DS_ADDR(data_020ee6a4);
+        n      = ENTRY_COUNT_BASIC;
+        tab_va = DS_ADDR(data_020ee6a4);
     }
-    self->entries = func_0205e818(n * 4, 3, 4);
+    self->entries = func_0205e818((u32)n * SLOT_STRIDE, 3, 4);
     for (i = 0; i < n; i++) {
-        switch (tab[i].kind) {
+        u32 off = (u32)i * ENTRY_STRIDE;
+        u8 kind = DS_FIELD_R(u8, tab_va, off);
+        u8 arg  = DS_FIELD_R(u8, tab_va, off + 1u);
+        ds_ptr entry_va = (ds_ptr)((u32)tab_va + off);
+
+        switch (kind) {
             case 2:
-                if (func_020865dc(DS_ADDR(data_02104d90), tab[i].arg) != 0) {
-                    self->entries[self->entry_count++] = (Entry *) &tab[i];
+                if (func_020865dc(DS_ADDR(data_02104d90), arg) != 0) {
+                    DS_FIELD_W(ds_ptr, self->entries, (u32)self->entry_count++ * SLOT_STRIDE, entry_va);
                 }
                 break;
             case 1:
-                if (func_02086630(DS_ADDR(data_02104d90), tab[i].arg) != 0) {
-                    self->entries[self->entry_count++] = (Entry *) &tab[i];
+                if (func_02086630(DS_ADDR(data_02104d90), arg) != 0) {
+                    DS_FIELD_W(ds_ptr, self->entries, (u32)self->entry_count++ * SLOT_STRIDE, entry_va);
                 }
                 break;
             case 3:
                 if (func_0208671c(DS_ADDR(data_02104d90), 11) != 0) {
-                    self->entries[self->entry_count++] = (Entry *) &tab[i];
+                    DS_FIELD_W(ds_ptr, self->entries, (u32)self->entry_count++ * SLOT_STRIDE, entry_va);
                 }
                 break;
             case 4:
                 if (func_0208671c(DS_ADDR(data_02104d90), 10) != 0) {
-                    self->entries[self->entry_count++] = (Entry *) &tab[i];
+                    DS_FIELD_W(ds_ptr, self->entries, (u32)self->entry_count++ * SLOT_STRIDE, entry_va);
                 }
                 break;
             default:
-                self->entries[self->entry_count++] = (Entry *) &tab[i];
+                DS_FIELD_W(ds_ptr, self->entries, (u32)self->entry_count++ * SLOT_STRIDE, entry_va);
                 break;
         }
     }
@@ -127,7 +147,7 @@ ds_ptr func_0207a9c4(ds_ptr self_va, ds_ptr owner, ds_ptr arg2, ds_ptr arg3) {
     func_020536a8(self->f14, 1);
     func_0206574c(self->f18, 9, -2);
     func_02065be8(self->f18, 0x31, 0x80, 0x22, func_02066708(0x3b), 1);
-    func_02067be4(self->f0C, 1, 0, 0xd8, 0x3a, 0x28, 0x75);
+    func_02067be4(f0c_va, 1, 0, 0xd8, 0x3a, 0x28, 0x75);
     func_020540b4(DS_ADDR(data_02101b98), 0x2f, 0x3f);
 
     for (i = 0; i < LIST_SLOTS; i++) {
@@ -136,34 +156,31 @@ ds_ptr func_0207a9c4(ds_ptr self_va, ds_ptr owner, ds_ptr arg2, ds_ptr arg3) {
             p = func_0201abbc(p, 1);
         }
         self->slots[i] = p;
-        p->flags &= ~1;
-        func_02060cd0(self->slots[i], i + 4, 1);
+        DS_FIELD_W(u32, p, 8, DS_FIELD_R(u32, p, 8) & ~1u);
+        func_02060cd0(self->slots[i], (u32)((u32)i + 4u), 1);
     }
 
     for (i = 0; i < VISIBLE_ROWS; i++) {
-        func_0207b420(self, self->first_visible + i);
+        func_0207b420(self_va, self->first_visible + i);
     }
-    func_0207b540(self);
+    func_0207b540(self_va);
 
     {
         s32 j;
-        Byte8 out;
-        ShortPair pair;
-        Byte4 bytes;
 
-        bytes.f00 = 0;
-        bytes.f01 = 0;
-        bytes.f02 = 0;
-        bytes.f03 = 0;
+        DS_FIELD_W(s16, pair_va, 0, 0);
+        DS_FIELD_W(s16, pair_va, 2, 0);
         for (j = 0; j < 2; j++) {
-            self->f48[j] = 0;
-            pair.f00     = 0;
-            pair.f02     = 0;
-            func_02054c80(&out, self->f14, DS_ADDR(data_020ee670)[j], 2, 1 + j * 0x18, 0x40, 0, 0x10, &pair, bytes);
+            /* ARM: add r0, r4, r9, lsl #2 ; str r8, [r0, #72] -- word stride 4 at +0x48. */
+            DS_FIELD_W(s32, self_va, (u32)j * SLOT_STRIDE + (u32)F48_OFF, 0);
+            func_02054c80(out_va, self->f14,
+                          (u32)DS_FIELD_R(u16, DS_ADDR(data_020ee670), (u32)j * ID_STRIDE),
+                          2, (u32)(1 + j * 0x18), 0x40, 0, 0x10, pair_va, 0);
         }
     }
 
-    func_0207b5dc(self, 0, 0);
-    func_0207b5dc(self, 1, 0);
-    return self;
+    func_0207b5dc(self_va, 0, 0);
+    func_0207b5dc(self_va, 1, 0);
+    ds_stack_restore(mark);
+    return self_va;
 }

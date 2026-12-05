@@ -17,65 +17,78 @@ typedef struct {
 
 /* 32-bit words holding one bit per flag id, at self + 0x4518. */
 enum {
-    FLAG_WORDS = 0x4518
+    FLAG_WORDS = 0x4518,
+    DB14_FLAGS = 0xA,
+    FOG_ENABLE = 0x40,
+    FOG_SLOPE  = 0x44,
+    FOG_OFFSET = 0x46
 };
 
 static inline int FlagWord(int id) {
     return id >> 5;
 }
 
-static inline u8 Db14Flags(const UnkDb14 *p) {
-    return p->flags;
+static inline u8 Db14Flags(ds_ptr p) {
+    return DS_FIELD_R(u8, p, DB14_FLAGS);
 }
 
-static inline void SetFlag(u8 *self, s32 id, s32 value) {
-    u32 *flags          = (u32 *) (self + FLAG_WORDS);
-    flags[FlagWord(id)] = (flags[FlagWord(id)] & ~(1 << (id & 0x1F))) | (value << (id & 0x1F));
+static inline void SetFlag(ds_ptr self, s32 id, s32 value) {
+    u32 off = (u32)FLAG_WORDS + (u32)FlagWord(id) * 4u;
+    u32 flags = DS_FIELD_R(u32, self, off);
+    flags = (flags & ~((u32)1u << (id & 0x1F))) | ((u32)value << (id & 0x1F));
+    DS_FIELD_W(u32, self, off, flags);
 }
 
-static inline s32 IsFlagSet(u8 *self, s32 index, s32 shift) {
+static inline s32 IsFlagSet(ds_ptr self, s32 index, s32 shift) {
+    u32 off = (u32)FLAG_WORDS + (u32)index * 4u;
     s32 set = 1;
-    if (!(DS_FIELD_R(s32, self + index * 4, FLAG_WORDS) & (1 << shift))) {
+    if ((DS_FIELD_R(u32, self, off) & ((u32)1u << shift)) == 0) {
         set = 0;
     }
     return set;
 }
 
-static inline void StoreFlag(u8 *self, s32 id, s32 shift, s32 value) {
-    u32 *flags = (u32 *) (self + FLAG_WORDS);
-    flags[FlagWord(id)] &= ~(1 << shift);
-    flags[FlagWord(id)] |= value << shift;
+static inline void StoreFlag(ds_ptr self, s32 id, s32 shift, s32 value) {
+    u32 off = (u32)FLAG_WORDS + (u32)FlagWord(id) * 4u;
+    u32 flags = DS_FIELD_R(u32, self, off);
+    flags &= ~((u32)1u << shift);
+    flags |= (u32)value << shift;
+    DS_FIELD_W(u32, self, off, flags);
 }
 
-static inline void Refresh(u8 *self, s32 notify) {
+static inline void Refresh(ds_ptr self, s32 notify) {
     if (notify != 0) {
         if (DS_GLOBAL(s32, data_027e02a8) & 3) {
             func_02093c9c(DS_ADDR(data_0210930c), 0);
         }
-        func_02088b84((s32 *) (self + 0x64), func_020917b4(DS_ADDR(data_0210930c)));
-        func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0x12, self[0x28D0], 0);
+        func_02088b84((ds_ptr)(self + 0x64), func_020917b4(DS_ADDR(data_0210930c)));
+        func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0x12,
+                      DS_FIELD_R(u8, self, 0x28D0), 0);
         func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
     }
 }
 
-static inline void RefreshAll(u8 *self, s32 notify) {
+static inline void RefreshAll(ds_ptr self, s32 notify) {
     if (notify != 0) {
         u8 i;
         if (DS_GLOBAL(s32, data_027e02a8) & 3) {
             func_02093c9c(DS_ADDR(data_0210930c), 0);
         }
-        func_02088b84((s32 *) (self + 0x64), func_020917b4(DS_ADDR(data_0210930c)));
+        func_02088b84((ds_ptr)(self + 0x64), func_020917b4(DS_ADDR(data_0210930c)));
         for (i = 0; i < 4; i++) {
-            *(u16 *) (self + i * 0x40 + 0x2250) = 0xFA;
+            DS_FIELD_W(u16, self, 0x2250u + (u32)i * 0x40u, 0xFAu);
         }
-        func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0x12, self[0x28D0], 0);
+        func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0x12,
+                      DS_FIELD_R(u8, self, 0x28D0), 0);
         func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
     }
 }
 
 static inline void FogOff(void) {
-    DS_GLOBAL(UnkFog, data_027e0874).fogEnable = 0;
-    G3X_SetFog(0, 0, data_027e0874.fogSlope, data_027e0874.fogOffset);
+    DS_FIELD_W(u8, DS_ADDR(data_027e0874), FOG_ENABLE, 0);
+    G3X_SetFog(0, 0,
+               (s32)DS_FIELD_R(u16, DS_ADDR(data_027e0874), FOG_SLOPE),
+               (s32)DS_FIELD_R(u16, DS_ADDR(data_027e0874), FOG_OFFSET));
 }
 
 /*
@@ -93,10 +106,10 @@ s32 func_02086810(ds_ptr self, s32 id, s32 notify) {
         state = 0;
     }
     {
-        u32 *flags = (u32 *) (self + FLAG_WORDS);
-        flags[index] &= ~(1 << shift);
-        // FAKE: same word as flags[index] above, respelled as id >> 5; forces the target's register colouring
-        flags[id >> 5] |= state << shift;
+        u32 off = (u32)FLAG_WORDS + (u32)index * 4u;
+        u32 flags = DS_FIELD_R(u32, self, off);
+        flags = (flags & ~((u32)1u << shift)) | ((u32)state << shift);
+        DS_FIELD_W(u32, self, off, flags);
     }
 
     if (state != 0) {
@@ -111,7 +124,9 @@ s32 func_02086810(ds_ptr self, s32 id, s32 notify) {
             case 16:
             case 17:
                 if (Db14Flags(DS_ADDR(data_0210db14)) & 0x20) {
-                    DS_GLOBAL(UnkDb14, data_0210db14).flags &= ~0x20;
+                    ds_ptr db14 = DS_ADDR(data_0210db14);
+                    DS_FIELD_W(u8, db14, DB14_FLAGS,
+                               (u8)(DS_FIELD_R(u8, db14, DB14_FLAGS) & 0xDFu));
                 }
                 switch (id) {
                     case 2:
@@ -132,7 +147,11 @@ s32 func_02086810(ds_ptr self, s32 id, s32 notify) {
                                 func_020b90e4(0x1C, 0xFF);
                                 break;
                         }
-                        DS_GLOBAL(UnkDb14, data_0210db14).flags |= 0x20;
+                        {
+                            ds_ptr db14 = DS_ADDR(data_0210db14);
+                            DS_FIELD_W(u8, db14, DB14_FLAGS,
+                                       (u8)(DS_FIELD_R(u8, db14, DB14_FLAGS) | 0x20u));
+                        }
                         break;
                 }
                 SetFlag(self, 9, 0);
@@ -153,8 +172,8 @@ s32 func_02086810(ds_ptr self, s32 id, s32 notify) {
                 RefreshAll(self, notify);
                 break;
             case 4:
-                if (func_0206af20(*(void **) (self + 0x2AD4)) == 0) {
-                    func_0206adbc(*(void **) (self + 0x2AD4));
+                if (func_0206af20(DS_FIELD_R(ds_ptr, self, 0x2AD4)) == 0) {
+                    func_0206adbc(DS_FIELD_R(ds_ptr, self, 0x2AD4));
                 }
                 break;
             case 3:
@@ -162,7 +181,7 @@ s32 func_02086810(ds_ptr self, s32 id, s32 notify) {
                 Refresh(self, notify);
                 break;
             case 6:
-                if (func_020867ec((s32) self, 2) != 0) {
+                if (func_020867ec((s32)self, 2) != 0) {
                     SetFlag(self, 2, 0);
                     RefreshAll(self, notify);
                 }
@@ -172,8 +191,8 @@ s32 func_02086810(ds_ptr self, s32 id, s32 notify) {
     } else {
         switch (id) {
             case 4:
-                if (func_0206af20(*(void **) (self + 0x2AD4)) != 0) {
-                    func_0206aecc(*(void **) (self + 0x2AD4));
+                if (func_0206af20(DS_FIELD_R(ds_ptr, self, 0x2AD4)) != 0) {
+                    func_0206aecc(DS_FIELD_R(ds_ptr, self, 0x2AD4));
                 }
                 break;
             case 2:
@@ -181,7 +200,11 @@ s32 func_02086810(ds_ptr self, s32 id, s32 notify) {
             case 7:
             case 8:
             case 9:
-                DS_GLOBAL(UnkDb14, data_0210db14).flags &= ~0x20;
+                {
+                    ds_ptr db14 = DS_ADDR(data_0210db14);
+                    DS_FIELD_W(u8, db14, DB14_FLAGS,
+                               (u8)(DS_FIELD_R(u8, db14, DB14_FLAGS) & 0xDFu));
+                }
             case 5:
             case 13:
             case 14:

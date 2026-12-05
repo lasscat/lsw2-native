@@ -24,32 +24,49 @@ typedef struct {
 typedef struct {
     ds_ptr node;} Unk0205b248Iter;
 
-static inline u32 refCount(Unk0205b248Entry *e) {
-    return (e->unk_08 << 9) >> 25;
+static inline u32 refCount(u32 w) {
+    return (w << 9) >> 25;
 }
 
 void func_0205b248(ds_ptr a0, u16 a1, ...) {
-    Unk0205b248Iter it;
-    Unk0205b248Iter cur;
-    Unk0205b248Node *n;
-    s32 res;
-    Unk0205b248Entry *e;
-    // FAKE: volatile view of n->unk_10 so each access re-reads the entry pointer (stops load merging)
-    Unk0205b248Entry *volatile *pe;
+    ds_ptr mark;
+    ds_ptr it_va;
+    ds_ptr a1_va;
+    ds_ptr res_va;
+    Unk0205b248Iter *it;
+    u32 *a1p;
+    ds_ptr n;
+    ds_ptr e;
+    u32 w;
+    u32 rc;
 
-    func_0205af6c(&it, a0, &a1);
-    n  = it.node;
-    pe = &n->unk_10;
-    if (refCount(*pe) == 0) {
+    mark   = ds_stack_mark();
+    it_va  = ds_stack_alloc(sizeof(Unk0205b248Iter));
+    a1_va  = ds_stack_alloc(sizeof(u32));
+    res_va = ds_stack_alloc(sizeof(s32));
+    it     = DS_PTR(Unk0205b248Iter, it_va);
+    a1p    = DS_PTR(u32, a1_va);
+    *a1p   = (u32) a1;
+
+    func_0205af6c(it_va, a0, a1_va);
+    n = it->node;
+    e = DS_FIELD_R(ds_ptr, n, 0x10);
+    w = DS_FIELD_R(u32, e, 0x8);
+    if (refCount(w) == 0u) {
+        ds_stack_restore(mark);
         return;
     }
-    e         = *pe;
-    e->unk_08 = (e->unk_08 & ~0x7f0000) | (((refCount(e) - 1) & 0x7f) << 16);
-    if (refCount(*pe) != 0) {
+    w  = DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, n, 0x10), 0x8);
+    rc = refCount(w);
+    w  = (w & ~0x7f0000u) | (((rc - 1u) & 0x7fu) << 16);
+    DS_FIELD_W(u32, DS_FIELD_R(ds_ptr, n, 0x10), 0x8, w);
+    w = DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, n, 0x10), 0x8);
+    if (refCount(w) != 0u) {
+        ds_stack_restore(mark);
         return;
     }
-    func_0205e5b0((*pe)->unk_00);
-    func_0205e84c(*pe);
-    cur.node = n;
-    func_0205b488(&res, a0, cur);
+    func_0205e5b0((s32) DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, n, 0x10), 0));
+    func_0205e84c((s32) DS_FIELD_R(ds_ptr, n, 0x10));
+    func_0205b488(res_va, a0, (s32) n);
+    ds_stack_restore(mark);
 }

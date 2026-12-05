@@ -12,32 +12,32 @@ typedef struct Rs Rs;
 
 typedef struct {
     /* 0x00 */ u8 pad00[0x10];
-    /* 0x10 */ void *anmJnt;
-    /* 0x14 */ s32 (*funcBlendJnt)(JntResult *, void *, u32);
+    /* 0x10 */ ds_ptr anmJnt;
+    /* 0x14 */ ds_ptr funcBlendJnt;
     /* 0x18 */ u8 pad18[0x34 - 0x18];
-    /* 0x34 */ JntResult *recJntAnm;} RenderObj;
+    /* 0x34 */ ds_ptr recJntAnm;} RenderObj;
 
 typedef struct {
     u16 flag;
     s16 m0;} Srt;
 
 typedef struct Rs {
-    /* 0x00 */ u8 *c;
-    /* 0x04 */ RenderObj *pRenderObj;
+    /* 0x00 */ ds_ptr c;
+    /* 0x04 */ ds_ptr pRenderObj;
     /* 0x08 */ u32 flag;
     /* 0x0C */ u8 pad0C[0x24 - 0x0C];
-    /* 0x24 */ void (*cbFunc)(Rs *);
+    /* 0x24 */ ds_ptr cbFunc;
     /* 0x28 */ u8 pad28[0x92 - 0x28];
     /* 0x92 */ u8 cbTiming;
     /* 0x93 */ u8 pad93[0xAE - 0x93];
     /* 0xAE */ u8 currentNodeDesc;
     /* 0xAF */ u8 padAF[0xB4 - 0xAF];
-    /* 0xB4 */ JntResult *pJntAnmResult;
+    /* 0xB4 */ ds_ptr pJntAnmResult;
     /* 0xB8 */ u8 padB8[0xD4 - 0xB8];
-    /* 0xD4 */ u8 *pResNodeInfo;
+    /* 0xD4 */ ds_ptr pResNodeInfo;
     /* 0xD8 */ u8 padD8[0xE8 - 0xD8];
-    /* 0xE8 */ void (*funcJntScale)(JntResult *, u8 *, u8 *, u32);
-    /* 0xEC */ void (*funcJntMtx)(JntResult *);
+    /* 0xE8 */ ds_ptr funcJntScale;
+    /* 0xEC */ ds_ptr funcJntMtx;
     /* 0xF0 */ u8 padF0[0x12C - 0xF0];
     /* 0x12C */ JntResult tmpJntAnmResult;} Rs;
 
@@ -46,17 +46,17 @@ extern const u8 data_020f88a1[][4];
 extern const u8 data_020f88a2[][4];
 extern const u8 data_020f88a3[][4];
 enum {
-    RSFLAG_NODEDESC_SEEN = 0x10,  /* set whenever a node-description command runs */
-    RSFLAG_CB_SKIP       = 0x40,  /* set by the callback to skip the following step */
-    RSFLAG_RECORD        = 0x80,  /* recompute into the recorded result array */
-    RSFLAG_NO_GECMD      = 0x100, /* suppress geometry-engine commands */
-    RSFLAG_SKIP_NODE     = 0x400, /* only keep the matrix-stack bookkeeping */
+    RSFLAG_NODEDESC_SEEN = 0x10,
+    RSFLAG_CB_SKIP       = 0x40,
+    RSFLAG_RECORD        = 0x80,
+    RSFLAG_NO_GECMD      = 0x100,
+    RSFLAG_SKIP_NODE     = 0x400,
 };
 
 enum {
-    OPT_RESTORE       = 0x40, /* operand byte 4 is a matrix-stack slot to restore */
-    OPT_STORE         = 0x20, /* operand byte 4 is a matrix-stack slot to store */
-    OPT_RESTORE_STORE = 0x60, /* restore from byte 5, store to byte 4 */
+    OPT_RESTORE       = 0x40,
+    OPT_STORE         = 0x20,
+    OPT_RESTORE_STORE = 0x60,
 };
 
 enum {
@@ -66,9 +66,9 @@ enum {
 
 enum {
     CB_TIMING_NONE = 0,
-    CB_TIMING_A    = 1, /* before the joint result is computed */
-    CB_TIMING_B    = 2, /* before the joint matrix is sent */
-    CB_TIMING_C    = 3, /* after the joint matrix is sent */
+    CB_TIMING_A    = 1,
+    CB_TIMING_B    = 2,
+    CB_TIMING_C    = 3,
 };
 
 enum {
@@ -89,44 +89,34 @@ enum {
 
 enum {
     FX32_ONE       = 0x1000,
-    NODE_INFO_DICT = 0x6, /* u16 offset of the node dictionary in pResNodeInfo */
+    NODE_INFO_DICT = 0x6,
     BASE_CMD_LEN   = 4,
 };
 
-/* Callback timing for this command, NONE when no callback is installed. */
 static inline u32 cb_timing(Rs *rs) {
     return rs->cbFunc ? rs->cbTiming : 0;
 }
 
-/* Runs the callback at `want`, refreshes the timing, returns its skip request. */
 static inline u32 cb_check(Rs *rs, u32 *timing, u32 want) {
     if (*timing == want) {
         rs->flag &= ~RSFLAG_CB_SKIP;
-        rs->cbFunc(rs);
+        DS_ICALL(rs->cbFunc, void (*)(Rs *), rs);
         *timing = cb_timing(rs);
         return rs->flag & RSFLAG_CB_SKIP;
     }
     return 0;
 }
 
-/*
- * Node-description command handler (entry in the command table data_02101498).
- * Operand byte 1 is the node index. Unless the node is skipped it optionally
- * restores a matrix-stack slot, builds the joint result (from the record,
- * the blend callback, or the node's packed translation/rotation data,
- * including the pivot-compressed rotation form), hands it to funcJntScale
- * and funcJntMtx, optionally stores the matrix to a slot, and finally emits
- * a matrix store for nodes with a nonzero entry in DS_ADDR(data_027e02bc). The
- * callback is run at timing A/B/C and can skip each step.
- */
 void func_01ffbf00(ds_ptr rs_va, u32 opt) {
-    Rs *rs = (rs_va != 0u) ? DS_PTR(Rs, rs_va) : NULL;
+    Rs *rs = DS_PTR(Rs, rs_va);
     u32 cmdLen = BASE_CMD_LEN;
-    u32 idx    = rs->c[1];
+    u32 idx    = DS_FIELD_R(u8, rs->c, 1);
     u32 timing;
     JntResult *res;
+    ds_ptr arg_mark = ds_stack_mark();
+    ds_ptr arg_va = ds_stack_alloc((u32)sizeof(u32));
 
-    rs->currentNodeDesc = idx;
+    DS_FIELD_W(u8, rs_va, 0xAE, idx);
     rs->flag |= RSFLAG_NODEDESC_SEEN;
 
     if (rs->flag & RSFLAG_SKIP_NODE) {
@@ -136,11 +126,12 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
         if (opt == OPT_STORE || opt == OPT_RESTORE_STORE) {
             cmdLen++;
             if (!(rs->flag & RSFLAG_NO_GECMD)) {
-                u32 arg = rs->c[4];
-                NNS_G3dGeBufferOP_N(GEOP_MTX_RESTORE, &arg, 1);
+                DS_PTR(u32, arg_va)[0] = DS_FIELD_R(u8, rs->c, 4);
+                NNS_G3dGeBufferOP_N(GEOP_MTX_RESTORE, arg_va, 1);
             }
         }
-        rs->c += cmdLen;
+        rs->c = (ds_ptr)((u32)rs->c + cmdLen);
+        ds_stack_restore(arg_mark);
         return;
     }
 
@@ -148,21 +139,23 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
         u32 arg;
         cmdLen++;
         if (opt == OPT_RESTORE) {
-            arg = rs->c[4];
+            arg = DS_FIELD_R(u8, rs->c, 4);
         } else {
-            arg = rs->c[5];
+            arg = DS_FIELD_R(u8, rs->c, 5);
         }
         if (!(rs->flag & RSFLAG_NO_GECMD)) {
-            NNS_G3dGeBufferOP_N(GEOP_MTX_RESTORE, &arg, 1);
+            DS_PTR(u32, arg_va)[0] = arg;
+            NNS_G3dGeBufferOP_N(GEOP_MTX_RESTORE, arg_va, 1);
         }
     }
 
-    rs->pJntAnmResult = &rs->tmpJntAnmResult;
+    rs->pJntAnmResult = ds_host_to_va(&rs->tmpJntAnmResult);
     timing            = cb_timing(rs);
     if (!cb_check(rs, &timing, CB_TIMING_A)) {
         u32 useRec;
-        if (rs->pRenderObj->recJntAnm) {
-            res    = &rs->pRenderObj->recJntAnm[idx];
+        RenderObj *ro = DS_PTR(RenderObj, rs->pRenderObj);
+        if (ro->recJntAnm) {
+            res    = DS_PTR(JntResult, ro->recJntAnm + (u32)idx * 0x58u);
             useRec = !(rs->flag & RSFLAG_RECORD);
         } else {
             res    = &rs->tmpJntAnmResult;
@@ -170,12 +163,14 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
         }
         if (!useRec) {
             res->flag = 0;
-            if (!rs->pRenderObj->anmJnt || !rs->pRenderObj->funcBlendJnt(res, rs->pRenderObj->anmJnt, idx)) {
-                u8 *data = rs->pResNodeInfo;
-                u8 *dict = data + *(u16 *) (data + NODE_INFO_DICT);
-                u8 *p;
-                Srt *srt = (Srt *) (data + *(u32 *) (dict + 4 + *(u16 *) dict * idx));
-                p        = (u8 *) (srt + 1);
+            if (!ro->anmJnt ||
+                !DS_ICALL(ro->funcBlendJnt, s32 (*)(JntResult *, ds_ptr, u32), res, ro->anmJnt, idx)) {
+                ds_ptr data_va  = rs->pResNodeInfo;
+                ds_ptr dict_va  = (ds_ptr)((u32)data_va + DS_FIELD_R(u16, data_va, NODE_INFO_DICT));
+                ds_ptr srt_va   = (ds_ptr)((u32)data_va +
+                                            DS_FIELD_R(u32, dict_va, 4 + DS_FIELD_R(u16, dict_va, 0) * idx));
+                Srt *srt = DS_PTR(Srt, srt_va);
+                u8 *p    = (u8 *)(srt + 1);
 
                 if (srt->flag & SRTFLAG_TRANS_ZERO) {
                     res->flag |= RESULTFLAG_TRANS_ZERO;
@@ -194,7 +189,7 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
                     s32 A;
                     A = ((s16 *) p)[0];
                     B = ((s16 *) p)[1];
-                    func_020cf518(res->rot);
+                    DS_ICALL(DS_ADDR(func_020cf518), void (*)(ds_ptr), ds_host_to_va(res->rot));
                     res->rot[idxPivot]                   = (srt->flag & SRTFLAG_PIVOT_MINUS) ? -FX32_ONE : FX32_ONE;
                     res->rot[pivotUtil_[idxPivot][0]]    = A;
                     res->rot[data_020f88a1[idxPivot][0]] = B;
@@ -213,14 +208,14 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
                     res->rot[8] = ((s16 *) p)[7];
                     p += 16;
                 }
-                rs->funcJntScale(res, p, rs->c, srt->flag);
+                DS_ICALL(rs->funcJntScale, void (*)(JntResult *, u8 *, ds_ptr, u32), res, p, rs->c, srt->flag);
             }
         }
-        rs->pJntAnmResult = res;
+        rs->pJntAnmResult = ds_host_to_va(res);
     }
 
     if (!cb_check(rs, &timing, CB_TIMING_B) && !(rs->flag & RSFLAG_NO_GECMD)) {
-        rs->funcJntMtx(rs->pJntAnmResult);
+        DS_ICALL(rs->funcJntMtx, void (*)(ds_ptr), rs->pJntAnmResult);
     }
     rs->pJntAnmResult = 0;
 
@@ -228,22 +223,24 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
         u32 skip = 0;
         if (timing == CB_TIMING_C) {
             rs->flag &= ~RSFLAG_CB_SKIP;
-            rs->cbFunc(rs);
+            DS_ICALL(rs->cbFunc, void (*)(Rs *), rs);
             skip = rs->flag & RSFLAG_CB_SKIP;
         }
         if (opt == OPT_STORE || opt == OPT_RESTORE_STORE) {
             cmdLen++;
             if (!skip && !(rs->flag & RSFLAG_NO_GECMD)) {
-                u32 arg = rs->c[4];
-                NNS_G3dGeBufferOP_N(GEOP_MTX_STORE, &arg, 1);
+                DS_PTR(u32, arg_va)[0] = DS_FIELD_R(u8, rs->c, 4);
+                NNS_G3dGeBufferOP_N(GEOP_MTX_STORE, arg_va, 1);
             }
         }
     }
     {
-        u32 arg = DS_ADDR(data_027e02bc)[idx];
+        u32 arg = DS_FIELD_R(u32, DS_ADDR(data_027e02bc), idx * 4u);
         if (arg) {
-            NNS_G3dGeBufferOP_N(GEOP_MTX_STORE, &arg, 1);
+            DS_PTR(u32, arg_va)[0] = arg;
+            NNS_G3dGeBufferOP_N(GEOP_MTX_STORE, arg_va, 1);
         }
     }
-    rs->c += cmdLen;
+    rs->c = (ds_ptr)((u32)rs->c + cmdLen);
+    ds_stack_restore(arg_mark);
 }

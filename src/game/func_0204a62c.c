@@ -31,7 +31,7 @@ void func_0204a62c(ds_ptr arg0, ds_ptr arg1) {
              ((u32) (DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, arg1, 0x298), 0x7A) << 0x1E) >> 0x1F) != 1) ||
             DS_FIELD_R(u8, arg0, 0x9) == 3 ||
             (DS_FIELD_R(u8, arg0, 0x9) == 1 &&
-             (*((u8 *) (DS_ADDR(data_020f6bab) + (DS_FIELD_R(u8, arg1, 0x6C3) * 0x24))) == 1 ||
+             (DS_FIELD_R(u8, DS_ADDR(data_020f6bab), DS_FIELD_R(u8, arg1, 0x6C3) * 0x24) == 1 ||
               (DS_FIELD_R(u8, arg1, 0x6C4) & 2) != 0))) {
             DS_FIELD_W(u8, arg0, 0x9, 0);
         }
@@ -45,7 +45,9 @@ void func_0204a62c(ds_ptr arg0, ds_ptr arg1) {
     }
 
     if (DS_FIELD_R(u16, arg0, 0) & 0xF0) {
-        if (func_020aae08(func_020aaeb4(), DS_FIELD_R(u8, arg0, 0xC)) == 9) {
+        /* ARM: bl func_020aaeb4, ldrb r1,[r5,#0xc], bl func_020aae08. */
+        ds_ptr a = func_020aaeb4();
+        if (func_020aae08((s32)a, (s32)DS_FIELD_R(u8, arg0, 0xC)) == 9) {
             func_0204a804(arg0, arg1);
         } else if (r6 != 6 && r6 != 11) {
             DS_VCALL(arg1, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), arg1, 6, 1, 0, 0);

@@ -48,12 +48,14 @@ typedef enum {
 
 void func_02048fd4(ds_ptr self_va, s32 arg1) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    Group *g;
+    Group *gp;
     Slot *slot;
-    void *obj;
-    Bool flag;
+    Actor *ac;
     Actor *a;
     Actor *b;
+    ds_ptr g;
+    ds_ptr obj;
+    Bool flag;
     u16 idx;
     s32 s;
     s32 c;
@@ -68,23 +70,34 @@ void func_02048fd4(ds_ptr self_va, s32 arg1) {
     DirTable tab;
 
     g = func_0205e80c(0x6c, 3, 4);
-    if (g != NULL) {
+    if (g != 0u) {
         g = func_0204a02c(g, self->actor, arg1);
     }
     self->group = g;
-    slot        = &g->slots[g->count];
+    gp          = DS_PTR(Group, g);
+    slot        = &gp->slots[gp->count];
     obj         = func_0205e80c(0x1d4, 0, 4);
-    if (obj != NULL) {
-        flag = (self->actor->flags & 0x80000000) ? NO : YES;
+    if (obj != 0u) {
+        ac   = DS_PTR(Actor, self->actor);
+        flag = (ac->flags & 0x80000000) ? NO : YES;
         obj  = func_02001a78(obj, 0x2d, flag);
     }
     slot->obj = obj;
     /* Offset from the group actor to self->actor, rotated by minus the group actor's angle (fx 20.12, rounded). */
-    a   = self->group->actor;
-    b   = self->actor;
+    a   = DS_PTR(Actor, DS_FIELD_R(ds_ptr, g, 0));
+    b   = DS_PTR(Actor, self->actor);
     idx = -a->ang;
-    s   = DS_ADDR(data_020f88c4)[(idx >> 4) * 2];
-    c   = DS_ADDR(data_020f88c4)[(idx >> 4) * 2 + 1];
+    /* ARM: asr #4; lsl r2,r0,#1; add r0,r2,#1; lsl r2,r2,#1;
+     *            lsl r0,r0,#1; ldrsh from [r1,r2] and [r1,r0].
+     * Keep the two separate lsl #1 shifts instead of a folded << 2. */
+    {
+        s32 k       = (s32) (idx >> 4);
+        s32 sin_off = (k << 1) << 1;
+        s32 cos_off = ((k << 1) + 1) << 1;
+
+        s = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) sin_off);
+        c = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) cos_off);
+    }
     dz  = b->pos.z;
     dz -= a->pos.z;
     dx = b->pos.x;
@@ -102,6 +115,6 @@ void func_02048fd4(ds_ptr self_va, s32 arg1) {
     col          = (s32) xc + (s32) zs >= 0 ? 1 : 0;
     slot->dir    = tab.v[row][col];
     slot->active = 1;
-    self->group->count++;
+    gp->count++;
     func_020b95bc(0x3f, self->actor);
 }

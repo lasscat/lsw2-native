@@ -51,14 +51,15 @@ enum {
 // is set) in self->slots[def->slot], runs the per-slot handling (func_02006ab4 with the slot
 // number, func_02006360 / func_0200c7dc refreshes), then for a changed part model calls
 // func_0200c724, the part object's slot-0x08 virtual and the func_0201c778/func_0201c858/
-// func_020ab574 sequence on a 5-halfword buffer. Always ends with func_02003b5c(self).
+// func_020ab574 sequence on a 5-halfword buffer. Always ends with func_02003b5c(self_va).
 
 void func_020063d4(ds_ptr self_va, u16 id, ds_ptr arg2) {
     Actor *self = (self_va != 0u) ? DS_PTR(Actor, self_va) : NULL;
     ItemDef *def;
     ItemDef *prev;
     u16 sound;
-    u16 values[5];
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr values_va = ds_stack_alloc(sizeof(u16) * 5);
 
     if (func_020867ec(DS_ADDR(data_02104d90), 0xf) != 0) {
         if (id == 0x64) {
@@ -72,98 +73,104 @@ void func_020063d4(ds_ptr self_va, u16 id, ds_ptr arg2) {
     if (arg2 == 0) {
         arg2 = self->fe0 + 0x14;
     }
-    def  = func_0208dad8(id);
+    def  = DS_PTR(ItemDef, func_0208dad8(id));
     prev = 0;
     if (self->slots[0] != SLOT_EMPTY) {
-        prev = func_0208dad8(self->slots[0]);
+        prev = DS_PTR(ItemDef, func_0208dad8(self->slots[0]));
     }
     self->slots[def->slot] = id;
 
     switch (def->slot) {
         case 0:
             if (def->sound != ID_NONE) {
-                func_02006ab4(self, def->sound, 0, arg2);
+                func_02006ab4(self_va, def->sound, 0, arg2);
             }
-            if (def->model == 0x276 || (self->slots[3] != SLOT_EMPTY && func_0208dad8(self->slots[3])->flag28 != 0)) {
-                func_02003b5c(self);
+            if (def->model == 0x276 || (self->slots[3] != SLOT_EMPTY && DS_PTR(ItemDef, func_0208dad8(self->slots[3]))->flag28 != 0)) {
+                func_02003b5c(self_va);
+                ds_stack_restore(mark);
                 return;
             }
-            func_02006360(self);
+            func_02006360(self_va);
             break;
         case 1:
             if (def->sound != ID_NONE) {
-                func_02006ab4(self, def->sound, 1, arg2);
+                func_02006ab4(self_va, def->sound, 1, arg2);
             }
             if (def->kind == 0xb) {
-                if (self->slots[0] != SLOT_EMPTY && func_0208dad8(self->slots[0])->model != 0x276) {
-                    func_02003b5c(self);
+                if (self->slots[0] != SLOT_EMPTY && DS_PTR(ItemDef, func_0208dad8(self->slots[0]))->model != 0x276) {
+                    func_02003b5c(self_va);
+                    ds_stack_restore(mark);
                     return;
                 }
-                func_02006360(self);
+                func_02006360(self_va);
                 break;
             }
-            func_02003b5c(self);
+            func_02003b5c(self_va);
+            ds_stack_restore(mark);
             return;
         case 2:
             if (def->sound != ID_NONE) {
-                func_02006ab4(self, def->sound, 2, arg2);
+                func_02006ab4(self_va, def->sound, 2, arg2);
             }
-            func_02003b5c(self);
+            func_02003b5c(self_va);
+            ds_stack_restore(mark);
             return;
         case 3:
-            if (self->slots[0] == SLOT_EMPTY || func_0208dad8(self->slots[0])->model == 0x276) {
+            if (self->slots[0] == SLOT_EMPTY || DS_PTR(ItemDef, func_0208dad8(self->slots[0]))->model == 0x276) {
                 self->f6f3 = 0;
             }
-            if ((def->flag28 != 0 && self->slots[0] != SLOT_EMPTY && func_0208dad8(self->slots[0])->kind != 5) ||
+            if ((def->flag28 != 0 && self->slots[0] != SLOT_EMPTY && DS_PTR(ItemDef, func_0208dad8(self->slots[0]))->kind != 5) ||
                 (id == 0xb1 && !(self->slots[0] != SLOT_EMPTY &&
-                                 (func_0208dad8(self->slots[0])->kind == 5 || func_0208dad8(self->slots[0])->kind == 0xc)))) {
+                                 (DS_PTR(ItemDef, func_0208dad8(self->slots[0]))->kind == 5 || DS_PTR(ItemDef, func_0208dad8(self->slots[0]))->kind == 0xc)))) {
                 if (self->slots[0] != SLOT_EMPTY) {
-                    if (func_0208dad8(self->slots[0])->model != 0x276) {
+                    if (DS_PTR(ItemDef, func_0208dad8(self->slots[0]))->model != 0x276) {
                         if (id == 0xb1) {
-                            func_02006360(self);
-                            func_02003b5c(self);
+                            func_02006360(self_va);
+                            func_02003b5c(self_va);
+                            ds_stack_restore(mark);
                             return;
                         }
                     } else {
-                        func_02006360(self);
+                        func_02006360(self_va);
                     }
                 } else {
-                    func_02006360(self);
+                    func_02006360(self_va);
                 }
             } else if (def->flag28 != 0) {
                 if (self->f248 != 0) {
-                    func_0200c7dc(self, 3);
+                    func_0200c7dc(self_va, 3);
                 }
-                func_02006360(self);
+                func_02006360(self_va);
             }
             if (self->slots[0] != SLOT_EMPTY &&
-                (func_0208dad8(self->slots[0])->kind == 5 || func_0208dad8(self->slots[0])->kind == 0xc) && id == 0xb1) {
-                func_02003b5c(self);
+                (DS_PTR(ItemDef, func_0208dad8(self->slots[0]))->kind == 5 || DS_PTR(ItemDef, func_0208dad8(self->slots[0]))->kind == 0xc) && id == 0xb1) {
+                func_02003b5c(self_va);
+                ds_stack_restore(mark);
                 return;
             }
             break;
         case 4: {
             s32 cur = self->slots[4];
             if (cur != SLOT_EMPTY) {
-                ItemDef *other = func_0208dad8(cur);
+                ItemDef *other = DS_PTR(ItemDef, func_0208dad8(cur));
                 if (self->parts[other->part].obj != 0) {
-                    func_0200c7dc(self, other->part);
+                    func_0200c7dc(self_va, other->part);
                 }
             }
             break;
         }
     }
 
-    if ((def->model != 0x276 && def->model != func_0200c8c4(self, def->part)) || (def->kind == 0xb && def->slot == 1)) {
+    if ((def->model != 0x276 && def->model != func_0200c8c4(self_va, def->part)) || (def->kind == 0xb && def->slot == 1)) {
         if ((def->kind == 0xb && def->slot == 1)) {
-            func_0200c724(self, 0x1c1, 3, 3);
+            func_0200c724(self_va, 0x1c1, 3, 3);
         } else {
             if (((u16) (id + 0xff3e) <= 1 && self->f6bb >= 0x49 && self->f6bb <= 0x4b &&
                  (prev == 0 || prev->model == 0x276))) {
-                func_0200c724(self, 0x1c1, 3, 3);
-                func_02006360(self);
+                func_0200c724(self_va, 0x1c1, 3, 3);
+                func_02006360(self_va);
             }
-            func_0200c724(self, def->model, def->part, def->part);
+            func_0200c724(self_va, def->model, def->part, def->part);
             if (def->flag19 != 0) {
                 self->parts[def->part].f10 = 1;
             }
@@ -176,7 +183,8 @@ void func_020063d4(ds_ptr self_va, u16 id, ds_ptr arg2) {
                 res = func_02010c54(def->model, 0x65);
             }
             if (res != 0) {
-                self->parts[def->part].DS_VCALL(obj, 0x08u, void (*)(ds_ptr, u32, u32, u32, u32), obj, res, 0, 1, 0);
+                DS_VCALL(self->parts[def->part].obj, 0x08u, void (*)(ds_ptr, u32, u32, u32, u32),
+                         self->parts[def->part].obj, (u32) res, 0u, 1u, 0u);
                 self->parts[def->part].fe = 1;
             }
         }
@@ -186,22 +194,23 @@ void func_020063d4(ds_ptr self_va, u16 id, ds_ptr arg2) {
             if (self->slots[0] == SLOT_EMPTY) {
                 sound = ID_NONE;
             } else {
-                sound = func_0208dad8(self->slots[0])->sound;
+                sound = DS_PTR(ItemDef, func_0208dad8(self->slots[0]))->sound;
             }
         }
         if (sound != ID_NONE) {
-            func_0201c778(values);
-            func_0201c858(values, 0, sound);
+            func_0201c778(values_va);
+            func_0201c858(values_va, 0, sound);
             if (def->slot == 4 && (id == 0xe8 || id == 0xef)) {
-                func_0201c858(values, 1, 0x269);
+                func_0201c858(values_va, 1, 0x269);
             }
             if ((def->kind == 0xb && def->slot == 1) || ((u16) (id + 0xff3e) <= 1 && self->f6bb >= 0x49 &&
                                                          self->f6bb <= 0x4b && (prev == 0 || prev->model == 0x276))) {
-                func_020ab574(self->f248 + 4, values, 1);
+                func_020ab574(self->f248 + 4, (s32) values_va, 1);
             } else {
-                func_020ab574((u8 *) self->parts[def->part].obj + 4, values, 1);
+                func_020ab574(self->parts[def->part].obj + 4, (s32) values_va, 1);
             }
         }
     }
-    func_02003b5c(self);
+    func_02003b5c(self_va);
+    ds_stack_restore(mark);
 }

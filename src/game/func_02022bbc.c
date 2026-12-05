@@ -82,7 +82,7 @@ enum {
 
 void func_02022bbc(ds_ptr self_va, ds_ptr pp_va) {
     Entity *self = (self_va != 0u) ? DS_PTR(Entity, self_va) : NULL;
-    Target *pp = (pp_va != 0u) ? DS_PTR(Target, pp_va) : NULL;
+    ds_ptr t_va;
     Target *t;
     u16 a;
     s32 s;
@@ -102,18 +102,24 @@ void func_02022bbc(ds_ptr self_va, ds_ptr pp_va) {
     s32 tt;
     s64 m;
 
-    t = *pp;
+    t_va = DS_FIELD_R(ds_ptr, pp_va, 0);
+    t = (t_va != 0u) ? DS_PTR(Target, t_va) : NULL;
     if (t == NULL) {
         return;
     }
     a  = -self->yaw.v;
-    s  = DS_ADDR(data_020f88c4)[(a >> 4) * 2];
-    c  = DS_ADDR(data_020f88c4)[(a >> 4) * 2 + 1];
+    {
+        /* lsl r3,r0,#1 / lsl r5,r3,#1 / add r0,r3,#1 / lsl r3,r0,#1:
+         * s16 table indexed with two scale-2 strides -> byte offsets 4h, 4h+2. */
+        const s16 *ang = DS_PTR(const s16, DS_ADDR(data_020f88c4));
+        s = ang[(u32)(a >> 4) * 2u];
+        c = ang[(u32)(a >> 4) * 2u + 1u];
+    }
     dz = t->z;
     dz -= self->z;
     dx = t->x;
     dx -= self->x;
-    p  = self->f20;
+    p  = DS_PTR(Sub20, self->f20);
     w  = p->f28;
     h  = p->f30;
     dy = t->y - self->y;
@@ -131,7 +137,7 @@ void func_02022bbc(ds_ptr self_va, ds_ptr pp_va) {
     if (t->f0c != 1) {
         return;
     }
-    if (func_0204a880(t->f5ce) == 0) {
+    if (func_0204a880(t_va + 0x5ce) == 0) {
         return;
     }
     if (dy >= cy + MARGIN) {
@@ -150,7 +156,7 @@ void func_02022bbc(ds_ptr self_va, ds_ptr pp_va) {
             Angle step;
             angle_set(&step, YAW_STEP);
             set_yaw(self, angle_add(self->yaw.v, step, &res));
-            func_02022fa0(self);
+            func_02022fa0(self_va);
             return;
         }
         if ((nz <= cz - h && nx < cx + w && nx > cx + MARGIN) || (nz >= cz + h && nx > cx - w && nx < cx - MARGIN)) {
@@ -158,7 +164,7 @@ void func_02022bbc(ds_ptr self_va, ds_ptr pp_va) {
             Angle step;
             angle_set(&step, YAW_STEP);
             set_yaw(self, angle_sub(self->yaw.v, step, &res));
-            func_02022fa0(self);
+            func_02022fa0(self_va);
             return;
         }
     } else {
@@ -174,7 +180,7 @@ void func_02022bbc(ds_ptr self_va, ds_ptr pp_va) {
             Angle step;
             angle_set(&step, YAW_STEP);
             set_yaw(self, angle_add(self->yaw.v, step, &res));
-            func_02022fa0(self);
+            func_02022fa0(self_va);
             return;
         }
         if ((nx <= cx - w && nz > cz - h && nz < cz - MARGIN) || (nx >= cx + w && nz < cz + h && nz > cz + MARGIN)) {
@@ -182,7 +188,7 @@ void func_02022bbc(ds_ptr self_va, ds_ptr pp_va) {
             Angle step;
             angle_set(&step, YAW_STEP);
             set_yaw(self, angle_sub(self->yaw.v, step, &res));
-            func_02022fa0(self);
+            func_02022fa0(self_va);
             return;
         }
     }

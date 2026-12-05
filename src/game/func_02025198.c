@@ -17,39 +17,39 @@ typedef struct Owner {
     u8 count;} Owner;
 
 void func_02025198(ds_ptr self_va) {
-    Owner *self = (self_va != 0u) ? DS_PTR(Owner, self_va) : NULL;
     int i;
-    for (i = 0; i < self->count; i++) {
-        Node **p;
-        Node **prev;
-        u8 *a = (u8 *) self->entries[i].first;
-        u8 *n = a;
-        if (a != 0) {
-            n = a - 4;
+    for (i = 0; i < (int) DS_FIELD_R(u8, self_va, 0x230); i++) {
+        ds_ptr entry = (ds_ptr) ((u32) self_va + 0x220u + (u32) i * 8u);
+        ds_ptr p;
+        ds_ptr prev;
+        ds_ptr a = DS_FIELD_R(ds_ptr, entry, 0x0);
+        ds_ptr n = a;
+        if (a != 0u) {
+            n = (ds_ptr) ((u32) a - 4u);
         }
-        if (n == 0) {
+        if (n == 0u) {
             continue;
         }
-        if (a != 0) {
-            a = a - 4;
+        if (a != 0u) {
+            a = (ds_ptr) ((u32) a - 4u);
         }
-        ((Node *) a)->flags |= 2;
-        prev = 0;
-        p    = self->entries[i].first;
-        if (p != 0) {
-            while (*p != (Node *) (self->entries + i)) {
-                p    = &(*p)->next;
-                prev = 0;
+        DS_FIELD_W(u32, a, 0x8, DS_FIELD_R(u32, a, 0x8) | 2u);
+        prev = 0u;
+        p = DS_FIELD_R(ds_ptr, entry, 0x0);
+        if (p != 0u) {
+            while (DS_FIELD_R(ds_ptr, p, 0x0) != entry) {
+                p = (ds_ptr) ((u32) DS_FIELD_R(ds_ptr, p, 0x0) + 4u);
+                prev = 0u;
             }
-            *p = self->entries[i].second;
+            DS_FIELD_W(ds_ptr, p, 0x0, DS_FIELD_R(ds_ptr, entry, 0x4));
         }
-        if (prev != 0) {
-            self->entries[i].first  = prev;
-            self->entries[i].second = *prev;
-            *prev                   = (Node *) (self->entries + i);
+        if (prev != 0u) {
+            DS_FIELD_W(ds_ptr, entry, 0x0, prev);
+            DS_FIELD_W(ds_ptr, entry, 0x4, DS_FIELD_R(ds_ptr, prev, 0x0));
+            DS_FIELD_W(ds_ptr, prev, 0x0, entry);
         } else {
-            self->entries[i].first  = 0;
-            self->entries[i].second = 0;
+            DS_FIELD_W(ds_ptr, entry, 0x0, 0u);
+            DS_FIELD_W(ds_ptr, entry, 0x4, 0u);
         }
     }
 }

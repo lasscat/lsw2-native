@@ -46,7 +46,7 @@ typedef struct {
     u8 pad[0x29];
     u8 count;} Config;
 
-extern u8 data_020eebb8[][5];
+/* data_020eebb8 is a DS-arena row table (5 u8 per row), read via DS_PTR. */
 
 static inline int ang_eq(const Ang *a, Ang b) {
     return a->v == b.v;
@@ -62,10 +62,6 @@ static inline void ang_set(Ang *d, u16 v) {
 static inline void ang_put(Ang *d, u16 v) {
     d->v = v;
 }
-static inline void ang_cpy(Ang *d, Ang a) {
-    *d = a;
-}
-
 static inline void vec_set(Vec3 *d, const Vec3 *s) {
     if (d != s) {
         d->x = s->x;
@@ -113,22 +109,30 @@ enum {
 void func_02091e30(ds_ptr self_va, s32 idx, ds_ptr target_va) {
     Holder *self = (self_va != 0u) ? DS_PTR(Holder, self_va) : NULL;
     Entity *target = (target_va != 0u) ? DS_PTR(Entity, target_va) : NULL;
-    Vec3 posA;
+    u8 (*ids)[5] = (u8 (*)[5]) ds_va_to_host(DS_ADDR(data_020eebb8));
+    ds_ptr mark;
+    ds_ptr posA_va;
+    ds_ptr rotA_va;
+    ds_ptr scale_va;
+    ds_ptr mtx_va;
+    ds_ptr posT_va;
+    Vec3 *posA;
+    Rot *rotA;
+    Vec3 *scale;
+    Vec3 *posT;
     Vec3 v6a0A;
     s32 itemsA[5];
-    Vec3 posT;
     s32 itemsT[5];
-    Vec3 scale;
-    Rot rotA;
     Rot rotT;
-    s32 mtx[18];
     s32 f6b6A;
     s32 f6b6T;
     s32 a804;
     s32 selA;
     s32 selT;
+    ds_ptr slot_va;
+    ds_ptr obj;
+    Entity *obj_ent;
     Entity *e;
-    Entity *obj;
     s32 i;
     u8 j;
     u32 k;
@@ -137,48 +141,60 @@ void func_02091e30(ds_ptr self_va, s32 idx, ds_ptr target_va) {
     u16 cur;
 
     if (target->mode == 1) {
-        func_020922f4(self, idx, target->f5da);
+        func_020922f4(self_va, idx, (s32) target->f5da);
         return;
     }
-    e      = self->slots[idx];
-    a804   = e->f804;
-    posA.x = e->pos.x;
-    posA.y = e->pos.y;
-    posA.z = e->pos.z;
+    mark = ds_stack_mark();
+    posA_va  = ds_stack_alloc((u32) sizeof(Vec3));
+    rotA_va  = ds_stack_alloc((u32) sizeof(Rot));
+    scale_va = ds_stack_alloc((u32) sizeof(Vec3));
+    mtx_va   = ds_stack_alloc((u32) (18u * sizeof(s32)));
+    posT_va  = ds_stack_alloc((u32) sizeof(Vec3));
+    posA  = DS_PTR(Vec3, posA_va);
+    rotA  = DS_PTR(Rot, rotA_va);
+    scale = DS_PTR(Vec3, scale_va);
+    posT  = DS_PTR(Vec3, posT_va);
+
+    slot_va = self->slots[idx];
+    e       = DS_PTR(Entity, slot_va);
+    a804    = e->f804;
+    posA->x = e->pos.x;
+    posA->y = e->pos.y;
+    posA->z = e->pos.z;
     {
-        Entity *slot_ent = self->slots[idx];
-        selA             = slot_ent->selector;
+        Entity *slot_ent = e;
+        selA             = (s32) slot_ent->selector;
         v6a0A.x          = slot_ent->v6a0.x;
         v6a0A.y          = slot_ent->v6a0.y;
         v6a0A.z          = slot_ent->v6a0.z;
-        rotA.x           = slot_ent->rot.x;
-        rotA.y           = slot_ent->rot.y;
-        rotA.z           = slot_ent->rot.z;
-        rotA.w           = slot_ent->rot.w;
+        rotA->x          = slot_ent->rot.x;
+        rotA->y          = slot_ent->rot.y;
+        rotA->z          = slot_ent->rot.z;
+        rotA->w          = slot_ent->rot.w;
     }
-    f6b6A  = self->slots[idx]->f6b6;
-    posT.x = target->pos.x;
-    posT.y = target->pos.y;
-    posT.z = target->pos.z;
+    f6b6A  = e->f6b6;
+    posT->x = target->pos.x;
+    posT->y = target->pos.y;
+    posT->z = target->pos.z;
     rotT   = target->rot;
-    selT   = target->selector;
+    selT   = (s32) target->selector;
     f6b6T  = target->f6b6;
 
     for (i = 0; i < 5; i++) {
         itemsA[i] = itemsT[i] = ID_NONE;
     }
     for (i = 0; i < 5; i++) {
-        id = data_020eebb8[self->slots[idx]->selector][i];
+        id = ids[selA][i];
         if (id != ID_NONE) {
-            slot = func_0208da74(id);
-            cur  = self->slots[idx]->items[(u8) slot];
+            slot = func_0208da74((u32) id);
+            cur  = e->items[(u8) slot];
             if (cur != id) {
                 itemsA[slot] = cur;
             }
         }
-        id = data_020eebb8[target->selector][i];
+        id = ids[selT][i];
         if (id != ID_NONE) {
-            slot = func_0208da74(id);
+            slot = func_0208da74((u32) id);
             cur  = target->items[(u8) slot];
             if (cur != id) {
                 itemsT[slot] = cur;
@@ -186,39 +202,41 @@ void func_02091e30(ds_ptr self_va, s32 idx, ds_ptr target_va) {
         }
     }
 
-    func_02091b88(self, idx, selT, &posT, 1);
+    func_02091b88(self_va, idx, selT, (s32) posT_va, 1);
     target->flags |= 2;
     obj = func_0205e80c(OBJ_SIZE, 0, 4);
-    if (obj != NULL) {
-        scale.x = FX_ONE;
-        scale.y = FX_ONE;
-        scale.z = FX_ONE;
-        func_020accac(mtx, &posA, &rotA, &scale);
-        obj = func_020029c4(obj, 2, selA, 0, mtx);
+    if (obj != 0u) {
+        scale->x = FX_ONE;
+        scale->y = FX_ONE;
+        scale->z = FX_ONE;
+        func_020accac(mtx_va, posA_va, rotA_va, scale_va);
+        obj = func_020029c4(obj, 2, (u32) selA, 0, mtx_va);
     }
-    func_0200b938(self->slots[idx]->f69c, 3);
-    vec_set(&self->slots[idx]->v6a0, &v6a0A);
-    ent_set_rot(self->slots[idx], &rotT);
-    ent_set_rot(obj, &rotA);
-    ent_set_f6b4(self->slots[idx], rotT.y.v);
-    ent_set_f6b4(obj, rotA.y.v);
-    self->slots[idx]->f6b6 = f6b6A;
-    obj->f6b6              = f6b6T;
+    obj_ent = DS_PTR(Entity, obj);
+    func_0200b938((s32) (slot_va + 0x69cu), 3);
+    vec_set(&e->v6a0, &v6a0A);
+    ent_set_rot(e, &rotT);
+    ent_set_rot(obj_ent, rotA);
+    ent_set_f6b4(e, rotT.y.v);
+    ent_set_f6b4(obj_ent, rotA->y.v);
+    e->f6b6     = f6b6A;
+    obj_ent->f6b6 = f6b6T;
 
     for (j = 0; j < 5; j++) {
         if (itemsT[j] != ID_NONE) {
-            func_020063d4(self->slots[idx], itemsT[j], 0);
+            func_020063d4(slot_va, (u16) itemsT[j], 0u);
         }
         if (itemsA[j] != ID_NONE) {
-            func_020063d4(obj, itemsA[j], 0);
+            func_020063d4(obj, (u16) itemsA[j], 0u);
         }
     }
-    func_02004800(self->slots[idx]);
+    func_02004800(slot_va);
     func_02004800(obj);
-    self->slots[idx]->f804 = a804;
+    e->f804 = a804;
     func_02060158(DS_ADDR(data_02102900), 0, 0x11, 0);
-    func_0200ee88(self->slots[idx]);
+    func_0200ee88(slot_va);
     for (k = 0; k < DS_GLOBAL(Config, data_021027f8).count; k++) {
-        self->slots[k]->f7fc = 0;
+        DS_PTR(Entity, self->slots[k])->f7fc = 0;
     }
+    ds_stack_restore(mark);
 }

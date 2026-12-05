@@ -7,9 +7,6 @@ typedef struct {
     s32 y;
     s32 z;} Vec3;
 
-typedef struct {
-    s32 v;} Fx;
-
 typedef struct Node {
     u8 pad_00[0x8];
     u32 flags;
@@ -36,6 +33,21 @@ typedef struct Obj {
     ds_ptr a;
     ds_ptr b;} Obj;
 
+/* Frozen ARM field byte offsets inside Node (r1/r2/r6/r7 base):
+ * flags +0x08, pos +0xb0, sx +0xbc, sy +0xc0, dirty +0xd1,
+ * dc +0xdc, e0 +0xe0, e4 +0xe4, e8 +0xe8, f5 +0xf5. */
+enum {
+    NODE_FLAGS = 0x08,
+    NODE_SX    = 0xbc,
+    NODE_SY    = 0xc0,
+    NODE_DIRTY = 0xd1,
+    NODE_DC    = 0xdc,
+    NODE_E0    = 0xe0,
+    NODE_E4    = 0xe4,
+    NODE_E8    = 0xe8,
+    NODE_F5    = 0xf5
+};
+
 static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
     if (a->x != b->x || a->y != b->y || a->z != b->z) {
         return 1;
@@ -58,34 +70,18 @@ static inline void node_set_pos(Node *n, const Vec3 *v) {
     }
 }
 
-static inline void node_set_sx_fx(Node *n, Fx v) {
-    if (n->sx != v.v) {
-        n->sx    = v.v;
-        n->dirty = 1;
+static inline void node_sx(ds_ptr n, s32 v) {
+    if (DS_FIELD_R(s32, n, (u32) NODE_SX) != v) {
+        DS_FIELD_W(s32, n, (u32) NODE_SX, v);
+        DS_FIELD_W(u8, n, (u32) NODE_DIRTY, 1u);
     }
 }
 
-static inline void node_set_sy_fx(Node *n, Fx v) {
-    if (n->sy != v.v) {
-        n->sy    = v.v;
-        n->dirty = 1;
+static inline void node_sy(ds_ptr n, s32 v) {
+    if (DS_FIELD_R(s32, n, (u32) NODE_SY) != v) {
+        DS_FIELD_W(s32, n, (u32) NODE_SY, v);
+        DS_FIELD_W(u8, n, (u32) NODE_DIRTY, 1u);
     }
-}
-
-static inline void node_sx_pp(Node **pp, Fx x) {
-    node_set_sx_fx(*pp, x);
-}
-
-static inline void node_sy_pp(Node **pp, Fx y) {
-    node_set_sy_fx(*pp, y);
-}
-
-static inline void node_sx(Node **pp, s32 v) {
-    node_sx_pp(pp, (Fx) {v});
-}
-
-static inline void node_sy(Node **pp, s32 v) {
-    node_sy_pp(pp, (Fx) {v});
 }
 
 /*
@@ -116,79 +112,79 @@ enum {
 
 void func_0208bbd8(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    void *mesh;
-    void *mat;
-    Node *n;
+    ds_ptr mesh;
+    ds_ptr mat;
+    ds_ptr n;
     Vec3 pos;
     Vec3 pos2;
     const Vec3 *src;
+    s32 pal_val;
 
     mesh = func_0205e80c(MESH_SIZE, 3, 4);
-    if (mesh) {
-        mesh = func_0205a018(mesh, data_020f024c.name, 1);
+    if (mesh != 0u) {
+        mesh = func_0205a018(mesh, (s32) DS_ADDR(data_020f024c), 1);
     }
     func_0205a060(mesh);
     mat = func_0205e80c(MAT_SIZE, 3, 4);
-    if (mat) {
+    if (mat != 0u) {
         mat = func_0205a96c(mat, PAL_COUNT);
     }
-    src = func_0205ab44(DS_GLOBAL(Entry, data_020f024c).id); // FAKE: palette data parked in the pos pointer so src = &pos is a later web
-                                           // (colouring zero=r3 node=r2 pos=r5)
-    func_0205aa74(mat, src);
+    pal_val = (s32) func_0205ab44((u16) DS_GLOBAL(Entry, data_020f024c).id);
+    func_0205aa74(mat, pal_val);
     func_0205a9ec(mat);
     n = func_0205e80c(NODE_SIZE, 3, 4);
-    if (n) {
-        n = func_020199d0(n, 0, mesh, mat);
+    if (n != 0u) {
+        n = func_020199d0(n, 0, (s32) mesh, (s32) mat);
     }
     self->a = n;
-    node_sx(&self->a, FX_32);
-    node_sy(&self->a, FX_32);
-    n           = self->a;
-    n->dc       = 0;
-    n->e0       = 0;
-    n->e4       = FX_32;
-    n->e8       = FX_32;
-    self->a->f5 = 1;
+    node_sx(n, FX_32);
+    node_sy(n, FX_32);
+    DS_FIELD_W(s32, n, (u32) NODE_DC, 0);
+    DS_FIELD_W(s32, n, (u32) NODE_E0, 0);
+    DS_FIELD_W(s32, n, (u32) NODE_E4, FX_32);
+    DS_FIELD_W(s32, n, (u32) NODE_E8, FX_32);
+    DS_FIELD_W(u8, n, (u32) NODE_F5, 1u);
     pos.x       = NODE1_X;
     pos.y       = NODE1_Y;
     pos.z       = 0;
     src         = &pos;
-    node_set_pos(self->a, src);
+    node_set_pos(DS_PTR(Node, self->a), src);
     func_0201a38c(self->a, 3);
-    self->a->flags &= ~1;
+    DS_FIELD_W(u32, self->a, (u32) NODE_FLAGS,
+               DS_FIELD_R(u32, self->a, (u32) NODE_FLAGS) & ~1u);
 
     mesh = func_0205e80c(MESH_SIZE, 3, 4);
-    if (mesh) {
+    if (mesh != 0u) {
         mesh = func_02059fb4(mesh, 0x80, 0x140, 3);
     }
-    func_02059efc(func_0205ab1c(NODE2_RES_ID), *(void **) mesh);
+    func_02059efc(func_0205ab1c(NODE2_RES_ID), DS_FIELD_R(ds_ptr, mesh, 0u));
     func_0205ab6c(NODE2_RES_ID);
     func_0205a3a0(mesh, 0x80, 0x20, 10);
     func_0205a060(mesh);
     mat = func_0205e80c(MAT_SIZE, 3, 4);
-    if (mat) {
+    if (mat != 0u) {
         mat = func_0205a96c(mat, PAL_COUNT);
     }
-    func_0205aa74(mat, func_0205ab44(NODE2_PAL_ID));
+    func_0205aa74(mat, (s32) func_0205ab44(NODE2_PAL_ID));
     func_0205a9ec(mat);
     n = func_0205e80c(NODE_SIZE, 3, 4);
-    if (n) {
-        n = func_020199d0(n, 0, mesh, mat);
+    if (n != 0u) {
+        n = func_020199d0(n, 0, (s32) mesh, (s32) mat);
     }
     self->b = n;
-    node_sx(&self->b, FX_128);
-    node_sy(&self->b, FX_32);
-    n           = self->b;
-    n->dc       = 0;
-    n->e0       = 0;
-    n->e4       = FX_128;
-    n->e8       = FX_32;
-    self->b->f5 = 1;
+    node_sx(n, FX_128);
+    node_sy(n, FX_32);
+    DS_FIELD_W(s32, n, (u32) NODE_DC, 0);
+    DS_FIELD_W(s32, n, (u32) NODE_E0, 0);
+    DS_FIELD_W(s32, n, (u32) NODE_E4, FX_128);
+    DS_FIELD_W(s32, n, (u32) NODE_E8, FX_32);
+    DS_FIELD_W(u8, n, (u32) NODE_F5, 1u);
     pos2.x      = NODE2_X;
     pos2.y      = NODE2_Y;
     pos2.z      = 0;
     src         = &pos2;
-    node_set_pos(self->b, src);
+    node_set_pos(DS_PTR(Node, self->b), src);
     func_0201a38c(self->b, 3);
-    self->b->flags &= ~1;
+    DS_FIELD_W(u32, self->b, (u32) NODE_FLAGS,
+               DS_FIELD_R(u32, self->b, (u32) NODE_FLAGS) & ~1u);
 }

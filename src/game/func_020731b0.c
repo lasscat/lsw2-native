@@ -36,9 +36,12 @@ enum {
  * at +0x30, the sub-object at +0x38 and the text field at +0x94
  * (positions/sizes are 20.12 fixed point). */
 void func_020731b0(ds_ptr self) {
-    Vec out;
-    ShortPair pair;
-    Quad q;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr out_va = ds_stack_alloc((u32)sizeof(Vec));
+    ds_ptr pair_va = ds_stack_alloc((u32)sizeof(ShortPair));
+    ShortPair *pair = DS_PTR(ShortPair, pair_va);
+    Vec *out = DS_PTR(Vec, out_va);
+    u32 q;
     UnkVal uv;
     UnkVal sz;
 
@@ -47,15 +50,14 @@ void func_020731b0(ds_ptr self) {
     DS_FIELD_W(u8, self, FLAG_BYTE_B_OFF, 0);
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
     func_02053f44(DS_ADDR(data_02101b98), BUF_SIZE);
-    func_020534f4(self + SPRITE_OFF, 1, 1, data_020ee018);
+    /* ARM: ldrh r3,[data_020ee018]; strh r3,[sp]; ldr r3,[sp] -> zero-extended word. */
+    func_020534f4(self + SPRITE_OFF, 1, 1, DS_FIELD_R(u16, DS_ADDR(data_020ee018), 0));
 
-    pair.a = 0;
-    pair.b = 0;
-    q.a    = 0;
-    q.b    = 0;
-    q.c    = 0;
-    q.d    = 0;
-    func_02054c80(&out, self + SPRITE_OFF, SPRITE_ID, 0, 1, 0, 0, 0x10, &pair, q);
+    pair->a = 0;
+    pair->b = 0;
+    q = 0;
+    func_02054c80(out_va, self + SPRITE_OFF, SPRITE_ID, 0, 1, 0, 0, 0x10, pair_va, (s32)q);
+    (void)out;
 
     func_0206d6cc(self + SUBOBJ_OFF);
     func_0206d7fc(self + SUBOBJ_OFF, 1);
@@ -63,7 +65,9 @@ void func_020731b0(ds_ptr self) {
     func_02072f30(DS_GLOBAL(s32, data_027e02a4), SOUND_ID, 4, 0);
 
     DS_FIELD_W(s32, self, TEXT_PTR_OFF, 0);
-    sz.v                                 = TEXT_SIZE_VAL;
-    uv.v                                 = TEXT_POS_VAL;
-    func_0201ad50(self + TEXT_OFF, (void *) 2, DS_ADDR(data_020ee018) + 1, uv, sz, 0, (void *) 1);
+    sz.v = TEXT_SIZE_VAL;
+    uv.v = TEXT_POS_VAL;
+    /* Relocation data_020ee018 + 2 (addend 2) is the third argument. */
+    func_0201ad50(self + TEXT_OFF, 2u, DS_ADDR(data_020ee018) + 2u, uv.v, sz.v, 0u, 1u);
+    ds_stack_restore(mark);
 }

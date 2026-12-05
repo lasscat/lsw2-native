@@ -2,65 +2,58 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// The three words copied from the argument block.
-typedef struct FieldsAA91C {
-    ds_ptr f00;
-    ds_ptr f04;
-    ds_ptr f08;} FieldsAA91C;
-
-// The object this function creates.
-typedef struct NewAA91C {
-    ds_ptr self; // 0x00: points at the field block below.
-    FieldsAA91C fields; // 0x04.
-    ds_ptr f10;
-    ds_ptr f14;
-    ds_ptr f18;
-    ds_ptr f1c;
-    ds_ptr f20;
-    s32 type; // 0x24.
-    u8 flag28; // 0x28.
-    u8 flag29; // 0x29.} NewAA91C;
-
-struct ObjAA91C;
-
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class SubAA91C to DS_VCALL */
-
-typedef struct ObjAA91C {
-    u8 pad000[0x300];
-    u16 pad300[0x4a];
-    SubAA91C sub; // 0x394.} ObjAA91C;
+/* Lowered decl-only C++ vtable class SubAA91C to DS_VCALL (vtable slot 0x08).
+ * New object layout: self 0x00, fields 0x04..0x0c, f10..f20 0x10..0x20,
+ * type 0x24, flag28 0x28, flag29 0x29. Sub-object vtable at obj+0x394. */
 
 ds_ptr func_020aa91c(ds_ptr obj, ds_ptr args_va, s32 type, s32 index, u8 a, u8 b) {
-    FieldsAA91C *args = (args_va != 0u) ? DS_PTR(FieldsAA91C, args_va) : NULL;
-    NewAA91C *p = (NewAA91C *) func_0205e824(0x2c);
-    if (p != 0) {
-        p->fields.f00 = 0;
-        p->fields.f04 = 0;
-        p->fields.f08 = 0;
-        p->f10        = 0;
-        p->f14        = 0;
-        p->f18        = 0;
-        p->f1c        = 0;
-        p->f20        = 0;
-        p->flag28     = 0xff;
-        p->flag29     = 0;
+    /* mov r8,r0 / mov r7,r1 / mov r6,r2 / mov r5,r3 / mov r0,#0x2c
+     * bl func_0205e824 / movs r4,r0 */
+    ds_ptr p = func_0205e824(0x2cu);
+    if (p != 0u) {
+        /* str r1(=0) [r4,#4..#0x20] ; mov r0,#0xff ; strb [r4,#0x28] ; strb r1 [r4,#0x29] */
+        DS_FIELD_W(u32, p, 0x4, 0u);
+        DS_FIELD_W(u32, p, 0x8, 0u);
+        DS_FIELD_W(u32, p, 0xc, 0u);
+        DS_FIELD_W(u32, p, 0x10, 0u);
+        DS_FIELD_W(u32, p, 0x14, 0u);
+        DS_FIELD_W(u32, p, 0x18, 0u);
+        DS_FIELD_W(u32, p, 0x1c, 0u);
+        DS_FIELD_W(u32, p, 0x20, 0u);
+        DS_FIELD_W(u8, p, 0x28, 0xffu);
+        DS_FIELD_W(u8, p, 0x29, 0u);
     }
-    p->f1c = 0;
+
+    /* .L_020aa970: mov r0,#0 ; str r0,[r4,#0x1c] ; cmp r6,#0 ; cmpne r6,#6 ; bne */
+    DS_FIELD_W(u32, p, 0x1c, 0u);
     if ((type == 0 || type == 6) && DS_FIELD_R(u16, obj, 0x3a0) == 0) {
-        p->f1c = DS_ADDR(data_020ffbd4)[index];
+        /* add r0,r8,#0x300 ; ldrh r0,[r0,#0xa0] ; ldreq r0,[r0, r5, lsl#2] ; streq r0,[r4,#0x1c] */
+        DS_FIELD_W(u32, p, 0x1c, DS_FIELD_R(u32, DS_ADDR(data_020ffbd4), (u32)index * 4u));
     }
-    p->f20 = DS_ADDR(data_020ffbd4)[index];
-    if (&p->fields != args) {
-        p->fields.f00 = args->f00;
-        p->fields.f04 = args->f04;
-        p->fields.f08 = args->f08;
+
+    /* .L_020aa99c: ldr r1,.L_020aaa04 ; ldr r1,[r1, r5, lsl#2] ; str r1,[r4,#0x20] */
+    DS_FIELD_W(u32, p, 0x20, DS_FIELD_R(u32, DS_ADDR(data_020ffbd4), (u32)index * 4u));
+
+    /* add r0,r4,#4 ; cmp r0,r7 ; beq .L_020aa9cc */
+    if (p + 4u != args_va) {
+        /* ldr r0,[r7,#0/#4/#8] ; str r0,[r4,#4/#8/#0xc] */
+        DS_FIELD_W(u32, p, 0x4, DS_FIELD_R(u32, args_va, 0x0));
+        DS_FIELD_W(u32, p, 0x8, DS_FIELD_R(u32, args_va, 0x4));
+        DS_FIELD_W(u32, p, 0xc, DS_FIELD_R(u32, args_va, 0x8));
     }
-    p->self   = &p->fields;
-    p->type   = type;
-    p->flag28 = a;
-    p->flag29 = b;
-    obj->sub.unknown08(p);
+
+    /* .L_020aa9cc: add r0,r4,#4 ; str r0,[r4,#0]
+     * ldrb r0,[sp,#0x18] (a) ; str r6,[r4,#0x24]
+     * ldrb r1,[sp,#0x1c] (b) ; strb r0,[r4,#0x28] ; strb r1,[r4,#0x29] */
+    DS_FIELD_W(u32, p, 0x0, p + 4u);
+    DS_FIELD_W(u32, p, 0x24, (u32)type);
+    DS_FIELD_W(u8, p, 0x28, a);
+    DS_FIELD_W(u8, p, 0x29, b);
+
+    /* add r0,r8,#0x394 ; ldr r2,[r0,#0] ; mov r1,r4 ; ldr r2,[r2,#8] ; blx r2
+     * -> vtable slot 0x08, receiver = obj+0x394, argument = p */
+    DS_VCALL(obj + 0x394u, 0x08u, void (*)(ds_ptr, ds_ptr), obj + 0x394u, p);
+
+    /* mov r0,r4 */
     return p;
 }

@@ -2,67 +2,41 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Fixed-point 12.12 vector.
-struct V3 {
-    s32 x, y, z;
-
-    // FAKE: zeroing default constructor = dead stores; they make the compiler load `mov r1, #0` ahead
-    // of the allocation call (target order r1, r0, r2) and are then removed. Not used by the original.
-    V3() {
-        x = 0;
-        y = 0;
-        z = 0;
-    }
-    V3(s32 ax, s32 ay, s32 az) {
-        x = ax;
-        y = ay;
-        z = az;
-    }
-    void Set(s32 ax, s32 ay, s32 az) {
-        x = ax;
-        y = ay;
-        z = az;
-    }
-};
-
-typedef struct S16V3 {
-    s16 x, y, z;} S16V3;
-
-struct R3 {
-    u16 x, y, z;
-    R3() {}
-    R3(u16 ax, u16 ay, u16 az) {
-        x = ax;
-        y = ay;
-        z = az;
-    }
-};
-
-typedef struct Mtx {
-    u8 d[0x48];} Mtx;
-
-typedef struct Obj {
-    u8 pad[8];
-    u32 flags;
-    u8 rest[0xd4 - 12];} Obj;
-
-// Plain-name ROM functions; the C++ new/constructor sequence is spelled out as the calls it compiles to.
-
 ds_ptr func_02051430(ds_ptr arg0_va) {
-    S16V3 *arg0 = (arg0_va != 0u) ? DS_PTR(S16V3, arg0_va) : NULL;
-    s32 z = arg0->z << 12;
-    s32 y = arg0->y << 12;
-    s32 x = arg0->x << 12;
-    V3 pos;
-    pos.Set(x, y, z);
-    Obj *obj = (Obj *) func_0205e80c(0xd4, 0, 4);
+    ds_ptr mark = ds_stack_mark();
+
+    /* Fixed-point 12.12 position vector: x@+0, y@+4, z@+8 (word stores). */
+    ds_ptr pos_va = ds_stack_alloc(12);
+    s32 x = ((s32)DS_FIELD_R(s16, arg0_va, 0x0)) << 12;
+    s32 y = ((s32)DS_FIELD_R(s16, arg0_va, 0x2)) << 12;
+    s32 z = ((s32)DS_FIELD_R(s16, arg0_va, 0x4)) << 12;
+    DS_FIELD_W(s32, pos_va, 0x0, x);
+    DS_FIELD_W(s32, pos_va, 0x4, y);
+    DS_FIELD_W(s32, pos_va, 0x8, z);
+
+    ds_ptr obj = func_0205e80c(0xd4u, 0u, 4);
     if (obj != 0) {
-        Mtx m;
-        V3 scale(0x1000, 0x1000, 0x1000);
-        R3 rot(0, 0, 0);
-        func_020accac(&m, &pos, &rot, &scale);
-        obj = func_020179b4(obj, 0x200, 0, &m);
+        /* Rotation: u16 x@+0, y@+2, z@+4 -- all zero (halfword stores). 8 bytes
+           keeps the following allocations word-aligned like the ARM frame. */
+        ds_ptr rot_va = ds_stack_alloc(8);
+        DS_FIELD_W(u16, rot_va, 0x0, 0u);
+        DS_FIELD_W(u16, rot_va, 0x2, 0u);
+        DS_FIELD_W(u16, rot_va, 0x4, 0u);
+
+        /* Scale: s32 x@+0, y@+4, z@+8 -- all 0x1000 (word stores). */
+        ds_ptr scale_va = ds_stack_alloc(12);
+        DS_FIELD_W(s32, scale_va, 0x0, 0x1000);
+        DS_FIELD_W(s32, scale_va, 0x4, 0x1000);
+        DS_FIELD_W(s32, scale_va, 0x8, 0x1000);
+
+        /* Matrix scratch (0x48 bytes), filled by func_020accac. */
+        ds_ptr m_va = ds_stack_alloc(0x48u);
+
+        func_020accac(m_va, pos_va, rot_va, scale_va);
+        obj = func_020179b4(obj, 0x200, 0, (s32)m_va);
     }
-    obj->flags |= 0x200000;
+
+    DS_FIELD_W(u32, obj, 0x8, DS_FIELD_R(u32, obj, 0x8) | 0x200000u);
+    ds_stack_restore(mark);
     return obj;
 }

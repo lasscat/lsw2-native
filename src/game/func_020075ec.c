@@ -9,12 +9,8 @@
 // The heading is finally copied to the field at 0x6b4.
 
 // 20.12 fixed-point value.
-struct Fx {
-    s32 v;
-    Fx() {}
-    Fx(s32 x) :
-        v(x) {}
-};
+typedef struct {
+    s32 v;} Fx;
 
 // Binary angle: 0x10000 = 360 degrees.
 typedef struct {
@@ -25,15 +21,15 @@ typedef struct {
     s32 y;
     s32 z;} Vec3;
 
-// Result of the slot-0x3c virtual; the non-trivial copy constructor makes
-// the compiler return it through a hidden pointer in r0 (this in r1).
-class Dist {
-public:
-    s32 v;
-    Dist(const Dist &other);
-};
+// Result of the slot-0x3c virtual; ARM returns it through a hidden
+// pointer in r0 (this in r1).
+typedef struct {
+    s32 v;} Dist;
 
+// vtable pointer at offset 0, slot 0x3c is get_move_dist(u16) which
+// writes the returned Dist through the hidden ds_ptr first argument.
 typedef struct Obj {
+    ds_ptr vtable;
     u8 pad4[4];
     u32 flags;
     u8 padc[0x60 - 0xc];
@@ -47,23 +43,9 @@ typedef struct Obj {
     u8 pad184[0x5ce - 0x184];
     u16 input_bits;
     u8 pad5d0[0x6b4 - 0x5d0];
-    Ang heading_copy;
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual Dist get_move_dist(u16 arg); // Slot 0x3c.} Obj;
+    Ang heading_copy;} Obj;
+
+typedef void (*get_move_dist_fn)(ds_ptr, ds_ptr, u16);
 
 enum {
     INPUT_TURN_INC = 0x20,
@@ -75,12 +57,12 @@ enum {
     DEG_TO_ANG     = 0xb6, // 65536 / 360.
 };
 
-static inline s32 fx_mul(Fx a, s32 b) {
-    return (s32) (((s64) a.v * b + 0x800) >> 12);
+static inline s32 fx_mul(s32 a, s32 b) {
+    return (s32) (((s64) a * b + 0x800) >> 12);
 }
 
-static inline void ang_from_deg(Ang *out, Fx deg) {
-    out->v = fx_mul(deg, DEG_TO_ANG);
+static inline void ang_from_deg(Ang *out, s32 deg) {
+    out->v = (u16) fx_mul(deg, DEG_TO_ANG);
 }
 
 static inline void ang_add_to(Ang *out, u16 base, Ang d) {
@@ -112,6 +94,7 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 
 // Rotate v in the x/z plane: x' = x*cos + z*sin, z' = z*cos - x*sin.
 static inline void vec_rot_y(Vec3 *v, u16 ang) {
+    const s16 *tbl = DS_PTR(const s16, DS_ADDR(data_020f88c4));
     s32 s;
     s32 c;
     s32 x;
@@ -119,8 +102,8 @@ static inline void vec_rot_y(Vec3 *v, u16 ang) {
     s32 nx;
     s32 t;
 
-    s  = DS_ADDR(data_020f88c4)[(ang >> 4) * 2];
-    c  = DS_ADDR(data_020f88c4)[(ang >> 4) * 2 + 1];
+    s  = tbl[(ang >> 4) * 2];
+    c  = tbl[(ang >> 4) * 2 + 1];
     x  = v->x;
     z  = v->z;
     t  = (s32) (((s64) z * s + 0x800) >> 12);
@@ -134,13 +117,20 @@ static inline void vec_rot_y(Vec3 *v, u16 ang) {
 
 void func_020075ec(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
+    ds_ptr mark;
+    ds_ptr dist_va;
+    Dist *dist;
     s32 moved;
+
+    mark = ds_stack_mark();
+    dist_va = ds_stack_alloc(sizeof(Dist));
+    dist = DS_PTR(Dist, dist_va);
 
     if (self->input_bits & INPUT_TURN_INC) {
         Ang turned;
         Ang step;
 
-        ang_from_deg(&step, Fx(TURN_STEP_DEG));
+        ang_from_deg(&step, TURN_STEP_DEG);
         ang_add_to(&turned, self->heading.v, step);
         obj_set_heading(self, turned);
     }
@@ -148,7 +138,7 @@ void func_020075ec(ds_ptr self_va) {
         Ang turned;
         Ang step;
 
-        ang_from_deg(&step, Fx(TURN_STEP_DEG));
+        ang_from_deg(&step, TURN_STEP_DEG);
         ang_sub_to(&turned, self->heading.v, step);
         obj_set_heading(self, turned);
     }
@@ -158,11 +148,11 @@ void func_020075ec(ds_ptr self_va) {
 
         moved = 1;
         self->flags &= ~FLAG_NOT_MOVED;
-        Dist dist = self->get_move_dist(self->f182);
+        DS_VCALL(self_va, 0x3c, get_move_dist_fn, dist_va, self_va, self->f182);
 
         v.x = DS_GLOBAL(s32, data_020ff9a8);
         v.y = self->pos.y;
-        v.z = dist.v;
+        v.z = dist->v;
         vec_rot_y(&v, self->heading.v);
         vec_set(&self->pos, &v);
     } else if (self->input_bits & INPUT_MOVE_NEG) {
@@ -170,11 +160,11 @@ void func_020075ec(ds_ptr self_va) {
 
         moved = 1;
         self->flags &= ~FLAG_NOT_MOVED;
-        Dist dist = self->get_move_dist(self->f182);
+        DS_VCALL(self_va, 0x3c, get_move_dist_fn, dist_va, self_va, self->f182);
 
         v.x = DS_GLOBAL(s32, data_020ff9a8);
         v.y = self->pos.y;
-        v.z = -dist.v;
+        v.z = -dist->v;
         vec_rot_y(&v, self->heading.v);
         vec_set(&self->pos, &v);
     }
@@ -182,4 +172,5 @@ void func_020075ec(ds_ptr self_va) {
         self->flags |= FLAG_NOT_MOVED;
     }
     obj_set_heading_copy(self, self->heading);
+    ds_stack_restore(mark);
 }

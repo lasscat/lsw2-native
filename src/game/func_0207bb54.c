@@ -104,6 +104,9 @@ void func_0207bb54(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
     Point pt;
     s32 idx;
+    ds_ptr mark;
+    ds_ptr idx_slot;
+    s32 *idxp;
 
     if (self->state != STATE_ACTIVE) {
         return;
@@ -112,7 +115,7 @@ void func_0207bb54(ds_ptr self_va) {
         if (self->mode == 0) {
         } else if (self->mode == 1) {
             {
-                Stats *dst = DS_ADDR(data_02104de2)[self->sel];
+                Stats *dst = DS_PTR(Stats, (u32)DS_ADDR(data_02104de2) + (u32)self->sel * (u32)sizeof(Stats));
                 dst->v[0]  = DS_GLOBAL(Stats, data_02104d48).v[0];
                 dst->v[1]  = DS_GLOBAL(Stats, data_02104d48).v[1];
                 dst->v[2]  = DS_GLOBAL(Stats, data_02104d48).v[2];
@@ -121,7 +124,7 @@ void func_0207bb54(ds_ptr self_va) {
                 dst->v[5]  = DS_GLOBAL(Stats, data_02104d48).v[5];
             }
             func_02086458(DS_ADDR(data_02104d90), self->sel + SLOT_BIT_BASE);
-            DS_GLOBAL(Data6f90, data_02106f90).f48  = self->sel + SLOT_BIT_BASE;
+            DS_GLOBAL(Data6f90, data_02106f90).f48  = (u16)(self->sel + SLOT_BIT_BASE);
             DS_GLOBAL(Game, data_02106d90).f262 = 4;
             DS_GLOBAL(Game, data_02106d90).f263 = 1;
             DS_GLOBAL(Game, data_02106d90).fbb2 = 0xe;
@@ -137,48 +140,58 @@ void func_0207bb54(ds_ptr self_va) {
         return;
     }
 
+    mark = ds_stack_mark();
+    idx_slot = ds_stack_alloc(sizeof(s32));
+    idxp = DS_PTR(s32, idx_slot);
+    *idxp = ENTRY_COUNT;
+
     if (DS_GLOBAL(Touch, data_021044a4).b2) {
-        idx  = ENTRY_COUNT;
         pt.x = DS_GLOBAL(Touch, data_021044a4).x;
         pt.y = DS_GLOBAL(Touch, data_021044a4).y;
-        if (func_02064998(DS_ADDR(data_021044a4), pt, DS_ADDR(data_020efee8), ENTRY_COUNT, &idx) == 0) {
+        if (func_02064998((s32)DS_ADDR(data_021044a4),
+                          (s32)((u32)pt.x | ((u32)(u16)pt.y << 16)),
+                          DS_ADDR(data_020efee8), ENTRY_COUNT, idx_slot) == 0) {
+            ds_stack_restore(mark);
             return;
         }
+        idx = *idxp;
         if (self->sel == idx) {
             if (!DS_GLOBAL(Touch, data_021044a4).b4) {
                 if (--self->timer != 0) {
+                    ds_stack_restore(mark);
                     return;
                 }
             }
             func_020b8f70(VOICE_ACCEPT, 0);
             if (idx == ENTRY_BACK) {
-                func_0207c118(self);
+                func_0207c118(self_va);
             } else {
-                func_0207c054(self);
+                func_0207c054(self_va);
             }
         } else {
             func_020b8f70(VOICE_MOVE, 0);
-            func_0207c1b0(self, idx);
+            func_0207c1b0(self_va, idx);
             self->timer = HOLD_TICKS;
         }
+        ds_stack_restore(mark);
         return;
     }
 
     self->timer = HOLD_TICKS;
     if (self->sel == ENTRY_BACK) {
         if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_A_B, CUR_RECORD)) {
-            func_0207c118(self);
+            func_0207c118(self_va);
         } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_UP, CUR_RECORD)) {
             s32 slot;
             func_020b8f70(VOICE_MOVE, 0);
             for (slot = 0; self->mode == 0 && !func_02086534(DS_ADDR(data_02104d90), slot + SLOT_BIT_BASE); slot++) {
             }
-            func_0207c1b0(self, slot);
+            func_0207c1b0(self_va, slot);
         }
     } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_A, CUR_RECORD)) {
-        func_0207c054(self);
+        func_0207c054(self_va);
     } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_B, CUR_RECORD)) {
-        func_0207c118(self);
+        func_0207c118(self_va);
     } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_LEFT, CUR_RECORD)) {
         s32 slot;
         func_020b8f70(VOICE_MOVE, 0);
@@ -188,7 +201,7 @@ void func_0207bb54(ds_ptr self_va) {
                 slot = LAST_SLOT;
             }
         } while (self->mode == 0 && !func_02086534(DS_ADDR(data_02104d90), slot + SLOT_BIT_BASE));
-        func_0207c1b0(self, slot);
+        func_0207c1b0(self_va, slot);
     } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_RIGHT, CUR_RECORD)) {
         s32 slot;
         func_020b8f70(VOICE_MOVE, 0);
@@ -198,9 +211,10 @@ void func_0207bb54(ds_ptr self_va) {
                 slot = 0;
             }
         } while (self->mode == 0 && !func_02086534(DS_ADDR(data_02104d90), slot + SLOT_BIT_BASE));
-        func_0207c1b0(self, slot);
+        func_0207c1b0(self_va, slot);
     } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_DOWN, CUR_RECORD)) {
         func_020b8f70(VOICE_MOVE, 0);
-        func_0207c1b0(self, ENTRY_BACK);
+        func_0207c1b0(self_va, ENTRY_BACK);
     }
+    ds_stack_restore(mark);
 }

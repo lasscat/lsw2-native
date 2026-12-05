@@ -120,55 +120,67 @@ static inline void cam_set_ry(Obj *c, Angle a) {
 
 void func_020a41f4(ds_ptr c_va) {
     Obj *c = (c_va != 0u) ? DS_PTR(Obj, c_va) : NULL;
-    Vec3 fwd;
-    Vec3 side;
-    Mtx44 m;
+    ds_ptr mark;
+    ds_ptr m_va;
+    ds_ptr fwd_va;
+    ds_ptr side_va;
+    ds_ptr rad_va;
+    Vec3 *fwd;
+    Vec3 *side;
+    s32 *rad;
     Vec3 up;
 
-    fwd.x  = 0;
-    fwd.y  = 0;
-    fwd.z  = MOVE_STEP;
-    side.x = MOVE_STEP;
-    side.y = 0;
-    side.z = 0;
-    MTX_Identity44_(&m);
-    func_01ffa9e8(&m, &c->rx);
-    func_01ffac98(&m, &fwd, &fwd);
-    func_01ffac98(&m, &side, &side);
+    mark    = ds_stack_mark();
+    m_va    = ds_stack_alloc((u32) sizeof(Mtx44));
+    fwd_va  = ds_stack_alloc((u32) sizeof(Vec3));
+    side_va = ds_stack_alloc((u32) sizeof(Vec3));
+    rad_va  = ds_stack_alloc((u32) sizeof(s32));
+    fwd     = DS_PTR(Vec3, fwd_va);
+    side    = DS_PTR(Vec3, side_va);
+    rad     = DS_PTR(s32, rad_va);
+
+    fwd->x  = 0;
+    fwd->y  = 0;
+    fwd->z  = MOVE_STEP;
+    side->x = MOVE_STEP;
+    side->y = 0;
+    side->z = 0;
+    MTX_Identity44_(m_va);
+    func_01ffa9e8(m_va, c_va + 0x40u);
+    func_01ffac98(m_va, fwd_va, fwd_va);
+    func_01ffac98(m_va, side_va, side_va);
 
     if (func_0205d060(DS_ADDR(data_021027f8), PAD_L, PAD_CURRENT)) {
         Vec3 p;
-        vec_sub(&p, &c->pos, &fwd);
+        vec_sub(&p, &c->pos, fwd);
         cam_set_pos(c, &p);
     } else if (func_0205d060(DS_ADDR(data_021027f8), PAD_R, PAD_CURRENT)) {
         Vec3 p;
-        vec_add(&p, &c->pos, &fwd);
+        vec_add(&p, &c->pos, fwd);
         cam_set_pos(c, &p);
     }
 
     if (func_0205d060(DS_ADDR(data_021027f8), PAD_LEFT, PAD_CURRENT)) {
         if (func_0205d060(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
             Vec3 p;
-            vec_sub(&p, &c->pos, &side);
+            vec_sub(&p, &c->pos, side);
             cam_set_pos(c, &p);
         } else {
-            s32 rad;
             Angle sum;
             Angle delta;
-            func_02007f24(&rad, 0.04); /* turn step in radians */
-            cam_set_ry(c, angle_add(&c->ry, rad_to_angle(rad, &delta), &sum));
+            func_02007f24(rad_va, 0.04); /* turn step in radians */
+            cam_set_ry(c, angle_add(&c->ry, rad_to_angle(*rad, &delta), &sum));
         }
     } else if (func_0205d060(DS_ADDR(data_021027f8), PAD_RIGHT, PAD_CURRENT)) {
         if (func_0205d060(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
             Vec3 p;
-            vec_add(&p, &c->pos, &side);
+            vec_add(&p, &c->pos, side);
             cam_set_pos(c, &p);
         } else {
-            s32 rad;
             Angle sum;
             Angle delta;
-            func_02007f24(&rad, 0.04); /* turn step in radians */
-            cam_set_ry(c, angle_sub(&c->ry, rad_to_angle(rad, &delta), &sum));
+            func_02007f24(rad_va, 0.04); /* turn step in radians */
+            cam_set_ry(c, angle_sub(&c->ry, rad_to_angle(*rad, &delta), &sum));
         }
     }
 
@@ -181,11 +193,10 @@ void func_020a41f4(ds_ptr c_va) {
             vec_sub(&p, &c->pos, &up);
             cam_set_pos(c, &p);
         } else {
-            s32 rad;
             Angle sum;
             Angle delta;
-            func_02007f24(&rad, 0.03); /* pitch step in radians */
-            cam_set_rx(c, angle_sub(&c->rx, rad_to_angle(rad, &delta), &sum));
+            func_02007f24(rad_va, 0.03); /* pitch step in radians */
+            cam_set_rx(c, angle_sub(&c->rx, rad_to_angle(*rad, &delta), &sum));
         }
     } else if (func_0205d060(DS_ADDR(data_021027f8), PAD_UP, PAD_CURRENT)) {
         if (func_0205d060(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
@@ -193,11 +204,11 @@ void func_020a41f4(ds_ptr c_va) {
             vec_add(&p, &c->pos, &up);
             cam_set_pos(c, &p);
         } else {
-            s32 rad;
             Angle sum;
             Angle delta;
-            func_02007f24(&rad, 0.03); /* pitch step in radians */
-            cam_set_rx(c, angle_add(&c->rx, rad_to_angle(rad, &delta), &sum));
+            func_02007f24(rad_va, 0.03); /* pitch step in radians */
+            cam_set_rx(c, angle_add(&c->rx, rad_to_angle(*rad, &delta), &sum));
         }
     }
+    ds_stack_restore(mark);
 }

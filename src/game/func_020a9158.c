@@ -15,29 +15,35 @@
  */
 
 typedef struct {
-    u16 v;} Angle;
+    u16 v;
+} Angle;
 
 typedef struct {
-    u16 v;} Value16;
+    u16 v;
+} Value16;
 
 enum {
     AMPLITUDE_700_FX = 0x2BC000, /* 700.0 in fx32 */
-    HALF_DIVISOR_FX  = 0x2000,    /* 2.0 in fx32 */
+    HALF_DIVISOR_FX  = 0x2000    /* 2.0 in fx32 */
 };
 
 static inline s32 fx_mul(s32 a, s32 b) {
     return (s32) (((s64) a * b + 0x800) >> 12);
 }
 
+/* The s16 sine table at data_020f88c4 uses element stride 2.
+ * ARM: `asr r3,r0,#4 ; lsl r3,r3,#2 ; ldrsh ip,[r1,r3]`
+ *   = byte offset (a.v>>4)*4 = element (a.v>>4)*2.
+ * Cos: `lsl #1 ; add #1 ; lsl #1` = byte (a.v>>4)*4+2 = element (a.v>>4)*2+1. */
 static inline s32 sin_of(Angle a) {
-    return DS_ADDR(data_020f88c4)[(a.v >> 4) * 2];
+    return DS_PTR(const s16, DS_ADDR(data_020f88c4))[(u32) (a.v >> 4) * 2u];
 }
 
 static inline s32 cos_of(Angle a) {
-    return DS_ADDR(data_020f88c4)[(a.v >> 4) * 2 + 1];
+    return DS_PTR(const s16, DS_ADDR(data_020f88c4))[(u32) (a.v >> 4) * 2u + 1u];
 }
 
-static inline void set_value_31c(void *self, Value16 h) {
+static inline void set_value_31c(ds_ptr self, Value16 h) {
     DS_FIELD_W(u16, self, 0x31C, h.v);
 }
 

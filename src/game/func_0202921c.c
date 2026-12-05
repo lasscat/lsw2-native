@@ -7,9 +7,9 @@
  */
 
 void func_0202921c(ds_ptr arg0, u16 arg1) {
-    if (arg0 == NULL) {
+    if (arg0 == 0) {
         return;
     }
-    func_0204a5f8(arg0 + 0x5ce, &arg1);
+    func_0204a5f8(arg0 + 0x5ce, ds_host_to_va(&arg1));
     func_020291d4(arg0, 0x40);
 }

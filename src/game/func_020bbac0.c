@@ -4,11 +4,11 @@
 
 void func_020bbac0(void) {
     s32 var_r2;
-    void *var_r1;
+    ds_ptr var_r1;
 
     var_r2 = 0;
     var_r1 = DS_FIELD_R(ds_ptr, DS_ADDR(data_021111ec), 0x5AC);
-    if (var_r1 == NULL) {
+    if (var_r1 == 0u) {
         return;
     }
     do {
@@ -16,5 +16,5 @@ void func_020bbac0(void) {
         DS_FIELD_W(s32, var_r1, 0x48, 0);
         var_r1                         = DS_FIELD_R(ds_ptr, var_r1, 0x90);
         var_r2 += 1;
-    } while (var_r1 != NULL);
+    } while (var_r1 != 0u);
 }

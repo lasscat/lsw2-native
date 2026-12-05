@@ -51,23 +51,23 @@ void NNSi_G3dSendJointSRTMaya(ds_ptr result_va) {
 
     if ((result->flag & JNTANM_FLAG_MAYA_SSC_APPLY) && !(result->flag & JNTANM_FLAG_SCALEEX0_ONE)) {
         if (transPending) {
-            NNS_G3dGeBufferOP_N(GE_OP_MTX_TRANS, result->trans, GE_LEN_VEC);
+            NNS_G3dGeBufferOP_N(GE_OP_MTX_TRANS, (ds_ptr) ((u32) result_va + 0x4cu), GE_LEN_VEC);
             transPending = 0;
         }
-        NNS_G3dGeBufferOP_N(GE_OP_MTX_SCALE, result->scaleEx0, GE_LEN_VEC);
+        NNS_G3dGeBufferOP_N(GE_OP_MTX_SCALE, (ds_ptr) ((u32) result_va + 0x10u), GE_LEN_VEC);
     }
 
     if (!(result->flag & JNTANM_FLAG_ROT_ZERO)) {
         if (transPending) {
-            NNS_G3dGeBufferOP_N(GE_OP_MTX_MULT_4x3, result->rot, GE_LEN_MTX43);
+            NNS_G3dGeBufferOP_N(GE_OP_MTX_MULT_4x3, (ds_ptr) ((u32) result_va + 0x28u), GE_LEN_MTX43);
         } else {
-            NNS_G3dGeBufferOP_N(GE_OP_MTX_MULT_3x3, result->rot, GE_LEN_MTX33);
+            NNS_G3dGeBufferOP_N(GE_OP_MTX_MULT_3x3, (ds_ptr) ((u32) result_va + 0x28u), GE_LEN_MTX33);
         }
     } else if (transPending) {
-        NNS_G3dGeBufferOP_N(GE_OP_MTX_TRANS, result->trans, GE_LEN_VEC);
+        NNS_G3dGeBufferOP_N(GE_OP_MTX_TRANS, (ds_ptr) ((u32) result_va + 0x4cu), GE_LEN_VEC);
     }
 
     if (!(result->flag & JNTANM_FLAG_SCALE_ONE)) {
-        NNS_G3dGeBufferOP_N(GE_OP_MTX_SCALE, result->scale, GE_LEN_VEC);
+        NNS_G3dGeBufferOP_N(GE_OP_MTX_SCALE, (ds_ptr) ((u32) result_va + 0x4u), GE_LEN_VEC);
     }
 }

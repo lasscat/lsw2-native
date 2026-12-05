@@ -10,31 +10,20 @@
  * creates a new light from the configuration at +0x20 and hands it to
  * func_0202c698 together with the object and a flag of 1.
  *
- * The new light is stored into +0x18 and the very same value is passed on to
- * func_0202c698; mwccarm forwards the stored value into r1 instead of
- * reloading the field, which is what the original code does.
+ * The new light is stored into +0x18; the very same value is forwarded to
+ * func_0202c698 (ARM `str r0,[r5,#0x18]; mov r1,r0`).
  */
 
-typedef void (*VFunc)(void *);
-
-typedef struct VTable {
-    ds_ptr unk0;
-    VFunc vfunc1;} VTable;
-
-typedef struct Light {
-    ds_ptr vtable;} Light;
-
 void func_0202c440(ds_ptr arg0, s32 arg1) {
-    Light *var_r0;
+    ds_ptr light_va = DS_FIELD_R(ds_ptr, arg0, 0x18);
 
-    var_r0 = (Light *) DS_FIELD_R(s32, arg0, 0x18);
-    if (var_r0 != NULL) {
-        var_r0->vtable->vfunc1(var_r0);
+    if (light_va != 0) {
+        DS_VCALL(light_va, 0x4, void (*)(ds_ptr), light_va);
     }
-    DS_FIELD_W(s32, arg0, 0x18, NULL);
+    DS_FIELD_W(s32, arg0, 0x18, 0);
     if (arg1 == 5) {
         return;
     }
-    DS_FIELD_W(s32, arg0, 0x18, (s32 *) func_0202f790(DS_FIELD_R(s32, arg0, 0x20), arg1));
-    func_0202c698(arg0, DS_FIELD_R(s32, arg0, 0x18), 1);
+    DS_FIELD_W(s32, arg0, 0x18, func_0202f790(DS_FIELD_R(s32, arg0, 0x20), arg1));
+    func_0202c698(arg0, (ds_ptr) DS_FIELD_R(s32, arg0, 0x18), 1);
 }

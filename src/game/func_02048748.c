@@ -2,88 +2,63 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Vec3 {
-    s32 x;
-    s32 y;
-    s32 z;} Vec3;
+/* Lowered decl-only C++ vtable classes to C11. All objects live in DS memory;
+ * vectors are compared/copied through ds_ptr addresses at the exact ARM offsets. */
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-typedef struct Parent {
-    ds_ptr vtable;
-    u8 pad4[4];
-    u32 flags;
-    u8 padc[0x38];
-    Vec3 posA;
-    u8 pad50[0x60];
-    Vec3 posB;} Parent;
+typedef void (*FnSlot24)(ds_ptr, s32, s32, s32, s32);
 
-typedef struct Child {
-    u8 pad0[0x24];
-    Vec3 pos;
-    u8 pad30[0x15];
-    u8 dirty;
-    u8 pad46[0x356];
-    u8 flag;} Child;
-
-typedef struct Self {
-    u8 pad0[4];
-    ds_ptr parent;
-    u8 pad8[8];
-    Vec3 pos;
-    u8 mode;
-    u8 pad1d[3];
-    ds_ptr child;
-    ds_ptr handle;} Self;
-
-static inline s32 vec_ne(Vec3 *a, Vec3 *b) {
-    if (a->x != b->x || a->y != b->y || a->z != b->z) {
+static inline s32 vec_ne(ds_ptr a, ds_ptr b) {
+    if (DS_FIELD_R(s32, a, 0) != DS_FIELD_R(s32, b, 0) ||
+        DS_FIELD_R(s32, a, 4) != DS_FIELD_R(s32, b, 4) ||
+        DS_FIELD_R(s32, a, 8) != DS_FIELD_R(s32, b, 8)) {
         return 1;
     }
     return 0;
 }
 
-static inline void vec_set(Vec3 *dst, Vec3 *src) {
+static inline void vec_set(ds_ptr dst, ds_ptr src) {
     if (dst != src) {
-        dst->x = src->x;
-        dst->y = src->y;
-        dst->z = src->z;
+        DS_FIELD_W(s32, dst, 0, DS_FIELD_R(s32, src, 0));
+        DS_FIELD_W(s32, dst, 4, DS_FIELD_R(s32, src, 4));
+        DS_FIELD_W(s32, dst, 8, DS_FIELD_R(s32, src, 8));
     }
 }
 
-static inline void child_setpos(Child *c, Vec3 *p) {
-    if (vec_ne(&c->pos, p)) {
-        vec_set(&c->pos, p);
-        c->dirty = 1;
+static inline void child_setpos(ds_ptr c, ds_ptr p) {
+    if (vec_ne(c + 0x24, p)) {
+        vec_set(c + 0x24, p);
+        DS_FIELD_W(u8, c, 0x45, 1);
     }
 }
 
 void func_02048748(ds_ptr self) {
     ds_ptr parent;
-    Child *child;
+    ds_ptr child;
 
-    vec_set(&self->pos, &self->parent->posA);
-    self->mode = 8;
-    parent     = self->parent;
-    parent->flags &= ~0x200;
-    DS_VCALL(self->parent, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self->parent, 7, 1, 1, 0);
+    vec_set(self + 0x10, DS_FIELD_R(ds_ptr, self, 0x4) + 0x44);
+    DS_FIELD_W(u8, self, 0x1C, 8);
+    parent = DS_FIELD_R(ds_ptr, self, 0x4);
+    DS_FIELD_R(u32, parent, 0x8) &= ~0x200u;
+    DS_VCALL(parent, 0x24u, FnSlot24, parent, 7, 1, 1, 0);
 
-    if (func_020917b4(DS_ADDR(data_0210930c)) == 46 || func_020917b4(DS_ADDR(data_0210930c)) == 47 || func_020917b4(DS_ADDR(data_0210930c)) == 48 ||
+    if (func_020917b4(DS_ADDR(data_0210930c)) == 46 ||
+        func_020917b4(DS_ADDR(data_0210930c)) == 47 ||
+        func_020917b4(DS_ADDR(data_0210930c)) == 48 ||
         func_020917b4(DS_ADDR(data_0210930c)) == 49) {
-        self->handle = func_020b95bc(155, self->parent);
+        DS_FIELD_W(ds_ptr, self, 0x24, func_020b95bc(155, parent));
         return;
     }
-    self->handle = func_020b95bc(154, self->parent);
+    DS_FIELD_W(ds_ptr, self, 0x24, func_020b95bc(154, parent));
 
-    if (self->child == NULL) {
-        child = (Child *) func_0205e80c(928, 3, 4);
-        if (child != NULL) {
-            child = (Child *) func_020bbfe8(child);
+    if (DS_FIELD_R(ds_ptr, self, 0x20) == 0) {
+        child = func_0205e80c(0x3A0, 3, 4);
+        if (child != 0) {
+            child = func_020bbfe8(child);
         }
-        self->child = child;
-        func_020bbeb0(self->child, func_0205ab44(0x1124));
-        func_020bbf78(self->child, 0x7A3, func_0205ab58(0x7A3), 0);
-        child_setpos(self->child, &self->parent->posB);
-        self->child->flag = 1;
+        DS_FIELD_W(ds_ptr, self, 0x20, child);
+        func_020bbeb0(child, func_0205ab44(0x1124));
+        func_020bbf78(child, 0x7A3, func_0205ab58(0x7A3), 0);
+        child_setpos(child, parent + 0xB0);
+        DS_FIELD_W(u8, child, 0x39C, 1);
     }
 }

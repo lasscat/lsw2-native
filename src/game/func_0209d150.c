@@ -95,11 +95,12 @@ void func_0209d150(ds_ptr obj_va, s32 n) {
             obj->best[0x08] = i;
         }
         {
+            ds_ptr mgr = DS_GLOBAL(ds_ptr, data_02107860);
             s16 bv = 0;
-            s16 v = DS_GLOBAL(ds_ptr, data_02107860)->unk24[i];
+            s16 v = DS_FIELD_R(s16, mgr, 0x24 + (u32) i * 2);
             s8 b = obj->best[0x09];
             if (b != -1) {
-                bv = DS_GLOBAL(ds_ptr, data_02107860)->unk24[(u8) b];
+                bv = DS_FIELD_R(s16, mgr, 0x24 + (u32) (u8) b * 2);
             }
             if (v >= t5 && (b == -1 || v > bv)) {
                 obj->best[0x09] = i;
@@ -144,7 +145,9 @@ void func_0209d150(ds_ptr obj_va, s32 n) {
         obj->best[0x0f] = obj->unkf0;
     }
     idx = func_0209bad8(DS_GLOBAL(ds_ptr, data_02107860));
-    switch (DS_ADDR(data_02109358)[idx]->unk6bb) {
+    {
+        ds_ptr ent = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) idx * 4);
+        switch (DS_FIELD_R(u8, ent, 0x6bb)) {
     case 0x14: obj->best[0x14] = idx; break;
     case 0x00: obj->best[0x15] = idx; break;
     case 0x07: obj->best[0x16] = idx; break;
@@ -155,5 +158,6 @@ void func_0209d150(ds_ptr obj_va, s32 n) {
     case 0x24: obj->best[0x1b] = idx; break;
     case 0x47: obj->best[0x1c] = idx; break;
     case 0x1d: obj->best[0x1d] = idx; break;
+        }
     }
 }

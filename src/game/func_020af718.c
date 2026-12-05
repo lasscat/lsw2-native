@@ -17,11 +17,12 @@ ds_ptr func_020af718(ds_ptr self, s32 n) {
     s16 i;
     s32 found = 0;
     if (n == 0) {
-        return (u8 *) ((n * 0x70) + (self + 0x240));
+        return (u32) n * 0x70u + self + 0x240u;
     }
     if (n < 0) {
-        s32 idx = (s16) DS_GLOBAL(ds_ptr, data_0210b348)->unknown2c();
-        return (u8 *) ((idx * 0x70) + (self + 0x240));
+        ds_ptr g = DS_GLOBAL(ds_ptr, data_0210b348);
+        s32 idx = (s16) DS_VCALL(g, 0x2cu, s32 (*)(ds_ptr), g);
+        return (u32) idx * 0x70u + self + 0x240u;
     }
     for (i = 0; i < 4; i++) {
         u16 bits = DS_FIELD_R(u16, DS_VCALL(self, 0x00u, ds_ptr (*)(ds_ptr, s32), self, 0), 0x66);
@@ -33,6 +34,7 @@ ds_ptr func_020af718(ds_ptr self, s32 n) {
             break;
         }
     }
-    u8 *result = (i == 4) ? (self + 0x440) : ((u8 *) ((found * 0x70) + (self + 0x240)));
+    ds_ptr result = (i == 4) ? (self + 0x440u)
+                             : ((u32) found * 0x70u + self + 0x240u);
     return result;
 }

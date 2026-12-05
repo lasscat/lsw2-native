@@ -6,7 +6,7 @@
  *
  * Sound channel volume and pan update (sibling of func_020b810c, which sets
  * the timer).  arg0 selects one of the 16 channel records at +0x4bc of the
- * sound object (DS_GLOBAL(ds_ptr, data_0210daf0), 0x20 bytes each); record byte +0xa is the
+ * sound object (DS_PTR(Snd, DS_ADDR(data_0210daf0)), 0x20 bytes each); record byte +0xa is the
  * voice slot index (0xff = none, return).  If record flag 0x80 is set and the
  * slot type is 9, the channel is simply silenced.
  *
@@ -16,7 +16,7 @@
  * envelope point (the hardware divider computes the slope); flag 0x10 does
  * the same for the pan, which starts from the record pan byte plus the
  * entry's (byte +4 - centre) * scale / 8 and is clamped to 0..64.  The
- * volume is stored (halved for flag 0x02) in DS_ADDR(data_0210dc34)[arg0], split into
+ * volume is stored (halved for flag 0x02) in DS_PTR(u8, DS_ADDR(data_0210dc34))[arg0], split into
  * a volume and SND_SetChannelVolume shift (3..0), and both values are sent
  * to the channel.  Finally bit 1 of the 2-bit field at +0x11 is cleared.
  */
@@ -26,10 +26,6 @@ typedef struct {
 
 enum {
     NO_VOICE_SLOT  = 0xff,
-    REG_DIVCNT     = 0x4000280,
-    REG_DIV_NUMER  = 0x4000290,
-    REG_DIV_DENOM  = 0x4000298,
-    REG_DIV_RESULT = 0x40002a0,
     DIVCNT_BUSY    = 0x8000,
 };
 
@@ -91,16 +87,21 @@ typedef struct {
     Slot slots[32];
     Rec recs[16];} Snd;
 
+/* ARM (0x0b4): W16 0x04000280=0; W32 0x04000290=num; then two W32 stores
+ * at 0x04000298 (den low word) and 0x0400029c (den high word, zero). */
 static inline void div_start(s32 num, s32 den) {
-    *(vu16 *) REG_DIVCNT    = 0;
-    *(vs32 *) REG_DIV_NUMER = num;
-    *(vu64 *) REG_DIV_DENOM = (u32) den;
+    DS_MMIO_W16(DS_REG_DIVCNT, 0);
+    DS_MMIO_W32(DS_REG_DIV_NUMER, (u32) num);
+    DS_MMIO_W32(DS_REG_DIV_DENOM, (u32) den);
+    DS_MMIO_W32(0x0400029cu, 0);
 }
 
+/* ARM busy-wait polls DIVCNT with ldrh; the DS_MMIO read clears the busy bit
+ * immediately so the loop exits.  Result is read with ldr at 0x040002a0. */
 static inline s32 div_result(void) {
-    while (*(vu16 *) REG_DIVCNT & DIVCNT_BUSY) {
+    while (DS_MMIO_R16(DS_REG_DIVCNT) & DIVCNT_BUSY) {
     }
-    return *(vs32 *) REG_DIV_RESULT;
+    return (s32) DS_MMIO_R32(DS_REG_DIV_RESULT);
 }
 
 void func_020b82e8(u8 arg0) {
@@ -120,7 +121,7 @@ void func_020b82e8(u8 arg0) {
 
     curve    = 0;
     pt       = 0;
-    obj      = DS_GLOBAL(ds_ptr, data_0210daf0);
+    obj      = DS_PTR(Snd, DS_ADDR(data_0210daf0));
     rec      = &obj->recs[arg0];
     slot_idx = rec->slot;
     slot     = &obj->slots[slot_idx];
@@ -137,22 +138,22 @@ void func_020b82e8(u8 arg0) {
         u16 *xs;
         s8 *ys;
         s32 x0;
-        curve = obj->ents[rec->ent].vol_curve;
+        curve = DS_PTR(Curve, DS_PTR(Ent, obj->ents)[rec->ent].vol_curve);
         pt    = rec->vol_i;
-        xs    = curve->xs;
-        ys    = curve->ys;
+        xs    = DS_PTR(u16, curve->xs);
+        ys    = DS_PTR(s8, curve->ys);
         x0    = xs[pt];
         div_start(((rec->vol_x - x0) * (ys[pt + 1] - ys[pt])) << 8, xs[pt + 1] - x0);
     }
 
-    obj     = DS_GLOBAL(ds_ptr, data_0210daf0);
+    obj     = DS_PTR(Snd, DS_ADDR(data_0210daf0));
     ent_idx = rec->ent;
-    ents    = obj->ents;
-    vol     = ((DS_ADDR(data_0210dc20)[0x24] * obj->vol_a) * ents[ent_idx].volume * obj->grps[rec->grp].volume) >> 19;
+    ents    = DS_PTR(Ent, obj->ents);
+    vol     = ((DS_PTR(u8, DS_ADDR(data_0210dc20))[0x24] * obj->vol_a) * ents[ent_idx].volume * DS_PTR(Grp, obj->grps)[rec->grp].volume) >> 19;
     vol     = (vol * (rec->volume * (obj->vol_b * slot->volume))) >> 23;
     flags   = rec->flags;
     if (flags & 8) {
-        vol *= div_result() + (curve->ys[pt] << 8);
+        vol *= div_result() + (DS_PTR(s8, curve->ys)[pt] << 8);
         vol = (vol * rec->vol_scale) >> 4;
     } else {
         vol = vol * (rec->vol_scale << 10);
@@ -162,20 +163,20 @@ void func_020b82e8(u8 arg0) {
         u16 *xs;
         s8 *ys;
         s32 x0;
-        curve = ents[ent_idx].pan_curve;
+        curve = DS_PTR(Curve, ents[ent_idx].pan_curve);
         pt    = rec->pan_i;
-        xs    = curve->xs;
-        ys    = curve->ys;
+        xs    = DS_PTR(u16, curve->xs);
+        ys    = DS_PTR(s8, curve->ys);
         x0    = xs[pt];
         div_start((rec->pan_x - x0) * (ys[pt + 1] - ys[pt]), xs[pt + 1] - x0);
     }
 
     pan = rec->pan_base +
-          (((rec->pan_in - DS_GLOBAL(ds_ptr, data_0210daf0)->ents[rec->ent].pan_center) * DS_GLOBAL(ds_ptr, data_0210daf0)->ents[rec->ent].pan_scale) >> 3);
+          (((rec->pan_in - ents[rec->ent].pan_center) * ents[rec->ent].pan_scale) >> 3);
     if (rec->flags & 0x10) {
         s32 env;
         env = div_result();
-        env += curve->ys[pt];
+        env += DS_PTR(s8, curve->ys)[pt];
         if (rec->pan_base < 0x20) {
             env = env * rec->pan_base;
         } else {
@@ -190,9 +191,9 @@ void func_020b82e8(u8 arg0) {
     }
 
     vol                 = (vol >> 13) - (vol >> 20);
-    DS_ADDR(data_0210dc34)[arg0] = vol >> 4;
+    DS_PTR(u8, DS_ADDR(data_0210dc34))[arg0] = vol >> 4;
     if (rec->flags & 2) {
-        DS_ADDR(data_0210dc34)[arg0] = DS_ADDR(data_0210dc34)[arg0] >> 1;
+        DS_PTR(u8, DS_ADDR(data_0210dc34))[arg0] = DS_PTR(u8, DS_ADDR(data_0210dc34))[arg0] >> 1;
     }
     if (vol < 0x80) {
         shift = 3;

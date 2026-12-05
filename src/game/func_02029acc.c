@@ -44,7 +44,7 @@ static inline void vec_sub(VecFx *d, const Vec3 *a, const Vec3 *b) {
 }
 
 static inline u16 fx_atan2(Fx x, Fx z) {
-    return func_020985d8(x.v, z.v);
+    return (u16)func_020985d8(x.v, z.v);
 }
 
 /* func_020985d8 is a 16-bit atan2: its octant returns put 0x2000 at 45 degrees and 0x4000 at
@@ -83,30 +83,34 @@ static inline s32 turned_away(VecFx *d1, VecFx *d2) {
     return ang_dist(ang_get(&e), fx_atan2(qx1, qz1)) >= ANG_QUARTER_TURN;
 }
 
-static inline void *link_owner(u8 *s) {
-    u8 *p = *(u8 **) (s + 0x14);
-    if (p != NULL) {
-        p -= 4;
+static inline ds_ptr link_owner(ds_ptr s) {
+    ds_ptr p = DS_FIELD_R(ds_ptr, s, 0x14);
+    if (p != 0u) {
+        p = (u32)p - 4u;
     }
     return p;
 }
 
-static inline s32 sub_linked(u8 *s) {
+static inline s32 sub_linked(ds_ptr s) {
     s32 r = 0;
 
-    if (s[0] != 0 && s[1] != 0 && link_owner(s) != NULL) {
+    if (DS_FIELD_R(u8, s, 0) != 0 && DS_FIELD_R(u8, s, 1) != 0 && link_owner(s) != 0u) {
         r = 1;
     }
     return r;
 }
 
-static inline Vec3 *node_pos(void *self) {
-    u8 idx   = DS_FIELD_R(u8, self + DS_FIELD_R(u8, self, 0x56) * 8, 4);
-    u8 *node = (**(u8 ****) self)[idx];
-    return (Vec3 *) (node + 0x14);
+static inline Vec3 *node_pos(ds_ptr self) {
+    u8 idx = DS_FIELD_R(u8, (u32)self + (u32)DS_FIELD_R(u8, self, 0x56) * 8u, 4);
+    ds_ptr table = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, self, 0), 0);
+    ds_ptr node = DS_FIELD_R(ds_ptr, table, (u32)idx * 4u);
+    return DS_PTR(Vec3, (u32)node + 0x14u);
 }
 
-static inline void face_point(void *ctx, const Vec3 *pos, const Vec3 *target) {
+static inline void face_point(ds_ptr ctx, const Vec3 *pos, const Vec3 *target) {
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr yawVa = ds_stack_alloc((u32)sizeof(u16));
+    u16 *yawp = DS_PTR(u16, yawVa);
     VecFx d;
     Fx qx;
     Fx qz;
@@ -122,7 +126,9 @@ static inline void face_point(void *ctx, const Vec3 *pos, const Vec3 *target) {
     qx  = d.x;
     yaw = fx_atan2(qx, qz);
     /* func_0204a5f8 stores the yaw at ctx+0x5dc and sets the byte at ctx+0x5db to 1. */
-    func_0204a5f8(ctx + 0x5ce, &yaw);
+    *yawp = yaw;
+    func_0204a5f8((u32)ctx + 0x5ceu, yawVa);
+    ds_stack_restore(mark);
 }
 
 /* Steps ctx (position at +0xb0) along the 8-byte entry list in self (index +0x56, count +0x55).
@@ -139,15 +145,19 @@ void func_02029acc(ds_ptr self, ds_ptr ctx) {
     WordArg range;
     u8 bits;
     u32 mask;
+    ds_ptr entryVa;
 
-    pos = (Vec3 *) (ctx + 0xb0);
-    if (DS_FIELD_R(u8, ctx, 0x40) != 0 && !sub_linked(ctx + 0x40) && func_0204fa30(ctx + 0x40) != 5) {
-        vec_copy((Vec3 *) (ctx + 0x6a0), pos);
+    pos = DS_PTR(Vec3, (u32)ctx + 0xb0u);
+    if (DS_FIELD_R(u8, ctx, 0x40) != 0 &&
+        !sub_linked((u32)ctx + 0x40u) &&
+        func_0204fa30((u32)ctx + 0x40u) != 5u) {
+        vec_copy(DS_PTR(Vec3, (u32)ctx + 0x6a0u), pos);
     }
     range.v = 0x8000;
-    near    = func_0200aef8(pos, self + 0x70, range);
+    near    = func_0200aef8((u32)ctx + 0xb0u, (u32)self + 0x70u, (s32)range.v);
     if (DS_FIELD_R(u8, self, 0x8f) != 0 || DS_FIELD_R(u8, self, 0x54) == 0) {
-        func_0202aca4(self, pos, self + 0x70, DS_FIELD_R(s32, ctx, 0x1b8));
+        func_0202aca4(self, (s32)((u32)ctx + 0xb0u), (u32)self + 0x70u,
+                      DS_FIELD_R(s32, ctx, 0x1b8));
         DS_FIELD_W(u8, self, 0x8f, 0);
     }
     if (func_02029894(self, ctx) != 0) {
@@ -156,22 +166,23 @@ void func_02029acc(ds_ptr self, ds_ptr ctx) {
     if (DS_FIELD_R(u8, self, 0x54) != 0) {
         ok = 1;
         go = DS_FIELD_R(u8, self, 0x90);
+        entryVa = (u32)self + (u32)DS_FIELD_R(u8, self, 0x56) * 8u;
         if (go != 0 ||
             // FAKE: re-reads +0x90 (already in go); this redundant second test forces the target's dead bne
             (DS_FIELD_R(u8, self, 0x90) == 0 && DS_FIELD_R(u8, self, 0x56) >= DS_FIELD_R(u8, self, 0x55) - 1U &&
-             *DS_FIELD_R(ds_ptr, self + DS_FIELD_R(u8, self, 0x56) * 8, 8) == 1)) {
+             DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, entryVa, 8), 0) == 1)) {
             VecFx d1;
             VecFx d2;
 
             vec_sub(&d1, node_pos(self), pos);
-            vec_sub(&d2, (Vec3 *) (self + 0x70), pos);
+            vec_sub(&d2, DS_PTR(Vec3, (u32)self + 0x70u), pos);
             if (go == 0) {
                 go = turned_away(&d1, &d2);
             }
             if (go != 0) {
-                vec_copy((Vec3 *) (self + 0x64), (Vec3 *) (self + 0x70));
+                vec_copy(DS_PTR(Vec3, (u32)self + 0x64u), DS_PTR(Vec3, (u32)self + 0x70u));
                 if (near == 0) {
-                    face_point(ctx, pos, (Vec3 *) (self + 0x64));
+                    face_point(ctx, pos, DS_PTR(Vec3, (u32)self + 0x64u));
                     return;
                 }
                 DS_FIELD_W(u8, self, 0x90, 1);
@@ -180,15 +191,16 @@ void func_02029acc(ds_ptr self, ds_ptr ctx) {
             }
         }
         if (DS_FIELD_R(u8, self, 0x90) == 0) {
-            if (func_0202adf8(self, pos) == 0) {
+            if (func_0202adf8(self, (s32)((u32)ctx + 0xb0u)) == 0) {
                 DS_FIELD_W(u8, self, 0x90, 1);
             }
             if (DS_FIELD_R(u8, self, 0x91) == 0) {
-                bits = *DS_FIELD_R(ds_ptr, self + DS_FIELD_R(u8, self, 0x56) * 8, 8);
+                entryVa = (u32)self + (u32)DS_FIELD_R(u8, self, 0x56) * 8u;
+                bits = DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, entryVa, 8), 0);
                 mask = bits & DS_FIELD_R(s32, ctx, 0x1b8);
                 if (bits & 0x40) {
                     ok = 0;
-                } else if (mask & ~1) {
+                } else if (mask & ~1u) {
                     if (func_020296a4(self, ctx, mask) != 0) {
                         DS_FIELD_W(u8, self, 0x91, 1);
                     } else {
@@ -203,7 +215,7 @@ void func_02029acc(ds_ptr self, ds_ptr ctx) {
             return;
         }
         if (ok != 0) {
-            vec_copy((Vec3 *) (self + 0x64), node_pos(self));
+            vec_copy(DS_PTR(Vec3, (u32)self + 0x64u), node_pos(self));
         }
         if (ok == 0) {
             return;
@@ -212,7 +224,7 @@ void func_02029acc(ds_ptr self, ds_ptr ctx) {
             DS_FIELD_W(u8, self, 0x90, 1);
             DS_FIELD_W(u8, self, 0x8c, 0);
         }
-        face_point(ctx, pos, (Vec3 *) (self + 0x64));
+        face_point(ctx, pos, DS_PTR(Vec3, (u32)self + 0x64u));
     } else {
         DS_FIELD_W(u8, self, 0x8c, 0);
     }

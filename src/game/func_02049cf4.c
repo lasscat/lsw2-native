@@ -41,22 +41,23 @@ typedef enum Visibility {
 } Visibility;
 
 static inline s32 fx_sin(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> 4) * 2];
+    return DS_PTR(const s16, DS_ADDR(data_020f88c4))[(a >> 4) * 2];
 }
 
 static inline s32 fx_cos(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> 4) * 2 + 1];
+    return DS_PTR(const s16, DS_ADDR(data_020f88c4))[(a >> 4) * 2 + 1];
 }
 
 static inline s32 fx_mul(s32 a, s32 b) {
     return ((s64) a * b + 0x800) >> 12;
 }
 
-static inline s32 chain_update(void *obj, Vec3 *box, int dx, int t) {
-    Self *self = obj;
-    Link *link;
+static inline s32 chain_update(Self *self, ds_ptr box_va, int dx, int t) {
+    Chain *chain = DS_PTR(Chain, self->chain);
+    Vec3 *box = DS_PTR(Vec3, box_va);
     Segment *last;
     Segment *seg;
+    ds_ptr link_va;
     s32 lim;
     s32 rem;
     s32 add;
@@ -64,9 +65,7 @@ static inline s32 chain_update(void *obj, Vec3 *box, int dx, int t) {
     s32 sz;
 
     // FAKE: obj is reused for the chain so its register is chosen after the rotated z (register order only)
-    obj = self->chain;
-
-    last = &((Chain *) obj)->segs[((Chain *) obj)->count - 1];
+    last = &chain->segs[chain->count - 1];
     add  = 4;
     rem  = 4;
 
@@ -131,23 +130,25 @@ static inline s32 chain_update(void *obj, Vec3 *box, int dx, int t) {
             break;
     }
 
-    if (add != 4 && (((Chain *) obj)->count < 2 || add != ((Chain *) obj)->segs[((Chain *) obj)->count - 2].corner)) {
-        if (((Chain *) obj)->count >= 8) {
+    if (add != 4 && (chain->count < 2 || add != chain->segs[chain->count - 2].corner)) {
+        if (chain->count >= 8) {
             return 1;
         }
-        seg         = &((Chain *) obj)->segs[((Chain *) obj)->count];
+        seg         = &chain->segs[chain->count];
         seg->corner = add;
-        link        = func_0205e80c(0x1d4, 0, 4);
-        if (link != NULL) {
-            link = func_02001a78(link, 0x2d, (self->actor->flags & 0x80000000) ? VIS_HIDDEN : VIS_SHOWN);
+        link_va     = func_0205e80c(0x1d4, 0, 4);
+        if (link_va != 0u) {
+            link_va = func_02001a78(link_va, 0x2d,
+                                     (DS_FIELD_R(u32, self->actor, 8) & 0x80000000u) ? VIS_HIDDEN : VIS_SHOWN);
         }
-        seg->link   = link;
-        seg->height = (self->chain->count / 2 + 1) * 0x1000;
-        self->chain->count++;
-    } else if (rem != 4 && ((Chain *) obj)->count >= 2 && rem == ((Chain *) obj)->segs[((Chain *) obj)->count - 1].corner) {
-        self->chain->count--;
-        self->chain->segs[self->chain->count].link->flags |= 2;
-        self->chain->segs[self->chain->count].link = NULL;
+        seg->link   = link_va;
+        seg->height = (chain->count / 2 + 1) * 0x1000;
+        chain->count++;
+    } else if (rem != 4 && chain->count >= 2 && rem == chain->segs[chain->count - 1].corner) {
+        chain->count--;
+        DS_FIELD_W(u32, chain->segs[chain->count].link, 8,
+                   DS_FIELD_R(u32, chain->segs[chain->count].link, 8) | 2u);
+        chain->segs[chain->count].link = 0u;
     }
     return 0;
 }
@@ -163,8 +164,8 @@ s32 func_02049cf4(ds_ptr self_va, ds_ptr box) {
     Actor *owner;
     Actor *actor;
 
-    actor = self->actor;
-    owner = self->chain->owner;
+    actor = DS_PTR(Actor, self->actor);
+    owner = DS_PTR(Actor, DS_FIELD_R(ds_ptr, self->chain, 0));
     sn    = fx_sin(-owner->rotation[1]);
     cs    = fx_cos(-owner->rotation[1]);
     dz    = actor->position.z;

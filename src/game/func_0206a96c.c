@@ -44,23 +44,31 @@ typedef struct Config {
     u8 f44;
     u8 f45;} Config;
 
-void func_0206a96c(ds_ptr self_va) {
-    Owner *self = (self_va != 0u) ? DS_PTR(Owner, self_va) : NULL;
-    Entity *obj;
+typedef void (*fn_unknown04)(ds_ptr self);
+typedef void (*fn_action)(ds_ptr self, s32 a, s32 b, s32 c, s32 d);
 
-    if (self->child != 0) {
-        self->child->vt->unknown04(self->child);
+void func_0206a96c(ds_ptr self_va) {
+    ds_ptr child_va;
+    ds_ptr parent_va;
+    ds_ptr obj_va;
+    u16 step;
+
+    child_va = DS_FIELD_R(ds_ptr, self_va, 0x2c);
+    if (child_va != 0) {
+        DS_VCALL(child_va, 4, fn_unknown04, child_va);
     }
-    self->child = 0;
-    if (self->step == 0) {
-        func_0209f5d0(self->parent->f0d4);
-        self->parent->vt->action(self->parent, 139, 0, 1, 0);
-        self->parent->vt->action(self->parent, 1, 0, 1, 0);
+    DS_FIELD_W(ds_ptr, self_va, 0x2c, 0);
+    step = DS_FIELD_R(u16, self_va, 0x86);
+    if (step == 0) {
+        parent_va = DS_FIELD_R(ds_ptr, self_va, 0x28);
+        func_0209f5d0(parent_va + 0xd4u);
+        DS_VCALL(parent_va, 0x24, fn_action, parent_va, 139, 0, 1, 0);
+        DS_VCALL(parent_va, 0x24, fn_action, parent_va, 1, 0, 1, 0);
     }
-    if (self->step < 3) {
-        obj = func_0205e80c(444, 0, 4);
-        if (obj != 0) {
-            Config cfg;
+    if (step < 3) {
+        Config cfg;
+        obj_va = func_0205e80c(444, 0, 4);
+        if (obj_va != 0) {
             cfg.f24 = 0;
             cfg.f28 = 0;
             cfg.f2c = 0;
@@ -72,13 +80,14 @@ void func_0206a96c(ds_ptr self_va) {
             cfg.f40 = 0;
             cfg.f44 = 1;
             cfg.f45 = 1;
-            obj = func_0200ff50(obj, 4, self->step + 614, 0, &cfg);
+            obj_va = func_0200ff50(obj_va, 4, (s32) step + 614, 0, ds_host_to_va(&cfg));
         }
-        self->child = obj;
-        self->child->vt->action(self->child, 0, 0, 1, 0);
-        if (self->step == 2) {
-            self->child->vt->action(self->child, 138, 1, 1, 0);
+        DS_FIELD_W(ds_ptr, self_va, 0x2c, obj_va);
+        child_va = DS_FIELD_R(ds_ptr, self_va, 0x2c);
+        DS_VCALL(child_va, 0x24, fn_action, child_va, 0, 0, 1, 0);
+        if (step == 2) {
+            DS_VCALL(child_va, 0x24, fn_action, child_va, 138, 1, 1, 0);
         }
-        self->step++;
+        DS_FIELD_W(u16, self_va, 0x86, (u16) (step + 1));
     }
 }

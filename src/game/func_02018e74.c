@@ -2,30 +2,32 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-struct Obj;
+/* Lowered decl-only C++ vtable class Entity18E74 to DS_VCALL at slot 0x2c.
+ * Objects referenced by data_02109358 are declared as EntityE4EC in
+ * src/auto/func_0200e4ec.cpp; a shared header needs coordinator design. */
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-//
-// The objects in DS_ADDR(data_02109358) are also declared as "EntityE4EC" in
-// src/auto/func_0200e4ec.cpp; a shared header needs coordinator design.
-/* Lowered decl-only C++ vtable class Entity18E74 to DS_VCALL */
+typedef void (*FnSlot2C)(ds_ptr, ds_ptr, u8, u8);
 
 void func_02018e74(ds_ptr obj, ds_ptr arg) {
-    switch (DS_FIELD_R(u16, arg, 0xc)) {
+    u32 idx;
+
+    switch (DS_FIELD_R(u16, arg, 0xC)) {
         case 1:
-            if (arg == DS_ADDR(data_02109358)[DS_FIELD_R(u32, obj, 0x1bc)]) {
+            idx = DS_FIELD_R(u32, obj, 0x1BC);
+            if (arg == DS_FIELD_R(u32, DS_ADDR(data_02109358), idx * 4u)) {
                 return;
             }
             /* fall through */
         case 2:
-            if (DS_FIELD_R(u8, arg, 0x6bb) == 0xb) {
-                if (func_0202ca70(&DS_FIELD_R(u8, arg, 0x5e0), 7, obj, 2) == 0) {
-                    func_020190b4(obj, arg, 0x28);
+            if (DS_FIELD_R(u8, arg, 0x6BB) == 0xB) {
+                if (func_0202ca70(arg + 0x5E0, 7, obj, 2) == 0) {
+                    func_020190b4(obj, arg, 0x28u);
                     return;
                 }
             }
-            DS_VCALL(arg, 0x2cu, void (*)(ds_ptr, ds_ptr, u8, u8), arg, obj, DS_FIELD_R(u8, obj, 0x1c4), DS_FIELD_R(u8, DS_ADDR(data_020f4d13), DS_FIELD_R(u8, obj, 0x1c3) * 12));
+            DS_VCALL(arg, 0x2Cu, FnSlot2C, arg, obj, DS_FIELD_R(u8, obj, 0x1C4),
+                     DS_FIELD_R(u8, DS_ADDR(data_020f4d13),
+                                (u32)DS_FIELD_R(u8, obj, 0x1C3) * 12u));
             func_02019554(obj);
             return;
         case 4:
@@ -33,6 +35,8 @@ void func_02018e74(ds_ptr obj, ds_ptr arg) {
         default:
             return;
     }
-    DS_VCALL(arg, 0x2cu, void (*)(ds_ptr, ds_ptr, u8, u8), arg, obj, DS_FIELD_R(u8, obj, 0x1c4), DS_FIELD_R(u8, DS_ADDR(data_020f4d13), DS_FIELD_R(u8, obj, 0x1c3) * 12));
+    DS_VCALL(arg, 0x2Cu, FnSlot2C, arg, obj, DS_FIELD_R(u8, obj, 0x1C4),
+             DS_FIELD_R(u8, DS_ADDR(data_020f4d13),
+                        (u32)DS_FIELD_R(u8, obj, 0x1C3) * 12u));
     func_02019554(obj);
 }

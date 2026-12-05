@@ -22,8 +22,18 @@ typedef struct {
     H f82;} Unk_0206a928;
 
 void func_0206a928(ds_ptr p_va) {
-    Unk_0206a928 *p = (p_va != 0u) ? DS_PTR(Unk_0206a928, p_va) : NULL;
-    s32 out;
-    func_020ad13c(&out, (s32 *) ((u8 *) func_020aaeb4() + 0x4c), p->f34);
-    func_020a9890(func_020aaeb4(), p->f82);
+    Unk_0206a928 *p = DS_PTR(Unk_0206a928, p_va);
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr out  = ds_stack_alloc(4);
+
+    /* bl func_020aaeb4; r1 = r0 + 0x4c; r2 = [obj,#0x34]; r0 = sp; bl func_020ad13c */
+    func_020ad13c(out, func_020aaeb4() + 0x4cu, p->f34.v);
+
+    /* bl func_020aaeb4; ldrh [obj,#0x82] -> strh [sp-4] -> ldr; bl func_020a9890 */
+    {
+        ds_ptr mgr2 = func_020aaeb4();
+        u16 v82 = p->f82.v;
+        func_020a9890(mgr2, v82);
+    }
+    ds_stack_restore(mark);
 }

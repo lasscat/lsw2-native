@@ -78,51 +78,67 @@ static inline s32 rom_id_mismatch(void) {
    the two following tables. Halts if allocation fails/overflows and the card
    ROM ID changed. No-op when entry == NO_ENTRY. */
 void func_020b47c4(s32 entry, s32 heap) {
-    Hdr hdr;
-    u8 chanA[MAX_CHANNELS];
-    u8 chanB[MAX_CHANNELS];
-    s32 headerOffset;
+    ds_ptr cur;
+    ds_ptr mark;
+    ds_ptr frame_va;
+    s32 *headerOffset;
+    Hdr *hdr;
+    u8 *chanA;
+    u8 *chanB;
     s32 i;
 
     if (entry == NO_ENTRY) {
         return;
     }
-    DS_GLOBAL(Pool, data_0210daf0).cur->f1c = entry;
-    func_020ba778(DS_GLOBAL(s32, data_0210dbd0) + entry * 4, 0);
-    func_020ba798((s32) &headerOffset, 4);
-    func_020ba778(headerOffset, 0);
-    func_020ba798((s32) &hdr, HEADER_SIZE);
-    DS_GLOBAL(Pool, data_0210daf0).cur->f2a             = hdr.b[0];
-    DS_GLOBAL(Pool, data_0210daf0).cur->f2b             = hdr.b[1];
-    DS_GLOBAL(Pool, data_0210daf0).cur->f2c             = hdr.b[2];
-    DS_GLOBAL(Pool, data_0210daf0).cur->f2d             = hdr.b[3];
-    DS_GLOBAL(Pool, data_0210daf0).cur->seqLength       = hdr.b[4];
-    DS_GLOBAL(Pool, data_0210daf0).cur->instrumentCount = hdr.b[5];
-    DS_GLOBAL(Pool, data_0210daf0).cur->f30             = hdr.b[6];
-    DS_GLOBAL(Pool, data_0210daf0).cur->f31             = hdr.b[7];
-    DS_GLOBAL(Pool, data_0210daf0).cur->f22             = hdr.h;
-    DS_GLOBAL(Pool, data_0210daf0).cur->channelCount    = hdr.channelCount;
-    DS_GLOBAL(Pool, data_0210daf0).cur->f36             = 0x80;
-    DS_GLOBAL(Pool, data_0210daf0).cur->f38             = 0;
-    DS_GLOBAL(Pool, data_0210daf0).cur->f37             = 0;
-    if (DS_GLOBAL(Pool, data_0210daf0).cur->instrumentCount > MAX_INSTRUMENTS) {
-        DS_GLOBAL(Pool, data_0210daf0).cur->instrumentCount = MAX_INSTRUMENTS;
+    cur = DS_GLOBAL(Pool, data_0210daf0).cur;
+    DS_FIELD_W(u16, cur, 0x1c, (u16) entry);
+    func_020ba778((s32) ((u32) DS_GLOBAL(s32, data_0210dbd0) + (u32) entry * 4u), 0);
+
+    /* One DS scratch frame mirrors ARM sp+0/+4/+0x44/+0x84 (144-byte frame). */
+    mark     = ds_stack_mark();
+    frame_va = ds_stack_alloc(144);
+    headerOffset = DS_PTR(s32, frame_va);
+    chanB        = DS_PTR(u8, (u32) frame_va + 4u);
+    chanA        = DS_PTR(u8, (u32) frame_va + 0x44u);
+    hdr          = DS_PTR(Hdr, (u32) frame_va + 0x84u);
+
+    func_020ba798((s32) frame_va, 4);
+    func_020ba778(*headerOffset, 0);
+    func_020ba798((s32) ((u32) frame_va + 0x84u), HEADER_SIZE);
+
+    DS_FIELD_W(u8, cur, 0x2a, hdr->b[0]);
+    DS_FIELD_W(u8, cur, 0x2b, hdr->b[1]);
+    DS_FIELD_W(u8, cur, 0x2c, hdr->b[2]);
+    DS_FIELD_W(u8, cur, 0x2d, hdr->b[3]);
+    DS_FIELD_W(u8, cur, 0x2e, hdr->b[4]);
+    DS_FIELD_W(u8, cur, 0x2f, hdr->b[5]);
+    DS_FIELD_W(u8, cur, 0x30, hdr->b[6]);
+    DS_FIELD_W(u8, cur, 0x31, hdr->b[7]);
+    DS_FIELD_W(u16, cur, 0x22, hdr->h);
+    DS_FIELD_W(u8, cur, 0x24, hdr->channelCount);
+    DS_FIELD_W(u8, cur, 0x36, 0x80);
+    DS_FIELD_W(u8, cur, 0x38, 0);
+    DS_FIELD_W(u8, cur, 0x37, 0);
+    if (DS_FIELD_R(u8, cur, 0x2f) > MAX_INSTRUMENTS) {
+        DS_FIELD_W(u8, cur, 0x2f, MAX_INSTRUMENTS);
     }
-    if (DS_GLOBAL(Pool, data_0210daf0).cur->f30 > FIELD30_MAX) {
-        DS_GLOBAL(Pool, data_0210daf0).cur->f30 = FIELD30_MAX;
+    if (DS_FIELD_R(u8, cur, 0x30) > FIELD30_MAX) {
+        DS_FIELD_W(u8, cur, 0x30, FIELD30_MAX);
     }
-    if (DS_GLOBAL(Pool, data_0210daf0).cur->channelCount > MAX_CHANNELS) {
-        DS_GLOBAL(Pool, data_0210daf0).cur->channelCount = MAX_CHANNELS;
+    if (DS_FIELD_R(u8, cur, 0x24) > MAX_CHANNELS) {
+        DS_FIELD_W(u8, cur, 0x24, MAX_CHANNELS);
     }
-    func_020ba798((s32) chanA, data_0210daf0.cur->channelCount);
-    func_020ba798((s32) chanB, data_0210daf0.cur->channelCount);
-    for (i = 0; i < DS_GLOBAL(Pool, data_0210daf0).cur->channelCount; i++) {
-        DS_GLOBAL(Pool, data_0210daf0).cur->ent[i].a = chanA[i];
-        DS_GLOBAL(Pool, data_0210daf0).cur->ent[i].b = chanB[i];
+    func_020ba798((s32) ((u32) frame_va + 0x44u), DS_FIELD_R(u8, cur, 0x24));
+    func_020ba798((s32) ((u32) frame_va + 4u), DS_FIELD_R(u8, cur, 0x24));
+    for (i = 0; i < DS_FIELD_R(u8, cur, 0x24); i++) {
+        ds_ptr ent_i = (ds_ptr) ((u32) cur + (u32) i * 0x24u);
+        DS_FIELD_W(u8, ent_i, 0x42, chanA[i]);
+        DS_FIELD_W(u8, ent_i, 0x43, chanB[i]);
     }
+
     if (heap != 0) {
-        DS_GLOBAL(Pool, data_0210daf0).cur->seq = (u8 *) func_0205e540(DS_GLOBAL(Pool, data_0210daf0).cur->seqLength, 3, 4);
-        if (DS_GLOBAL(Pool, data_0210daf0).cur->seq == NULL) {
+        DS_FIELD_W(ds_ptr, cur, 8, func_0205e540(DS_FIELD_R(u8, cur, 0x2e), 3, 4));
+        if (DS_FIELD_R(ds_ptr, cur, 8) == 0u) {
             if (rom_id_mismatch()) {
                 func_02054e78(0);
                 while (1) {
@@ -130,9 +146,12 @@ void func_020b47c4(s32 entry, s32 heap) {
             }
         }
     } else {
-        DS_GLOBAL(Pool, data_0210daf0).cur->seq = DS_GLOBAL(Pool, data_0210daf0).base + DS_GLOBAL(Pool, data_0210daf0).used;
-        DS_GLOBAL(Pool, data_0210daf0).used     = DS_GLOBAL(Pool, data_0210daf0).used + ((DS_GLOBAL(Pool, data_0210daf0).cur->seqLength + 3) & ~3);
-        if (DS_GLOBAL(Pool, data_0210daf0).used >= DS_GLOBAL(Pool, data_0210daf0).limit) {
+        u32 base = (u32) DS_GLOBAL(Pool, data_0210daf0).base;
+        u32 used = DS_GLOBAL(Pool, data_0210daf0).used;
+        DS_FIELD_W(ds_ptr, cur, 8, (ds_ptr) (base + used));
+        used += ((u32) DS_FIELD_R(u8, cur, 0x2e) + 3u) & ~3u;
+        DS_GLOBAL(Pool, data_0210daf0).used = used;
+        if (used >= DS_GLOBAL(Pool, data_0210daf0).limit) {
             if (rom_id_mismatch()) {
                 func_02054e78(0);
                 while (1) {
@@ -140,7 +159,11 @@ void func_020b47c4(s32 entry, s32 heap) {
             }
         }
     }
-    DS_GLOBAL(Pool, data_0210daf0).cur->seq = (u8 *) func_020ba798((s32) DS_GLOBAL(Pool, data_0210daf0).cur->seq, data_0210daf0.cur->seqLength);
+    DS_FIELD_W(ds_ptr, cur, 8, (ds_ptr) func_020ba798(
+                                    (s32) DS_FIELD_R(ds_ptr, cur, 8),
+                                    DS_FIELD_R(u8, cur, 0x2e)));
+    ds_stack_restore(mark);
+
     func_020b4b30(heap);
     func_020b54c8(heap);
     func_020b58a8(heap);

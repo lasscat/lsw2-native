@@ -59,6 +59,9 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 
 void func_020b2f80(ds_ptr self, ds_ptr req_va) {
     Req *req = (req_va != 0u) ? DS_PTR(Req, req_va) : NULL;
+    ds_ptr mark;
+    ds_ptr mgr;
+    ds_ptr info_va;
     Info *info;
     u8 *objE;
     u16 angY;
@@ -69,62 +72,82 @@ void func_020b2f80(ds_ptr self, ds_ptr req_va) {
     u8 *obj;
     u8 *resE;
 
-    if ((DS_GLOBAL(ds_ptr, data_02102900) != 0 ? DS_GLOBAL(ds_ptr, data_02102900)->state : 0) != 4) {
+    mark = ds_stack_mark();
+    mgr = DS_GLOBAL(ds_ptr, data_02102900);
+    if ((mgr != 0u ? DS_PTR(Mgr, mgr)->state : 0) != 4) {
+        ds_stack_restore(mark);
         return;
     }
-    info = func_0208d36c(self + 4, req->key);
-    if (info == 0) {
+    info_va = func_0208d36c(self + 4, req->key);
+    if (info_va == 0u) {
+        ds_stack_restore(mark);
         return;
     }
+    info = DS_PTR(Info, info_va);
     vec_make(&pos, req->pos.x, req->pos.y, req->pos.z);
     angY = req->angY;
     angX = req->angX;
     if (info->type == 0xd) {
-        u16 ang[3];
-        s32 scale[3];
-        u8 mtx[0x48];
-        s32 b, a;
+        ds_ptr ang_va;
+        ds_ptr scale_va;
+        ds_ptr mtx_va;
+        ds_ptr a_va;
+        ds_ptr b_va;
+        u16 *ang;
+        s32 *scale;
+        s32 *a;
+        s32 *b;
         Vec3 v;
         s32 si, co;
         s32 x, z;
         s32 nx, nz;
 
+        ang_va = ds_stack_alloc(sizeof(u16) * 3);
+        scale_va = ds_stack_alloc(sizeof(s32) * 3);
+        mtx_va = ds_stack_alloc(0x48);
+        a_va = ds_stack_alloc(sizeof(s32));
+        b_va = ds_stack_alloc(sizeof(s32));
+        ang = DS_PTR(u16, ang_va);
+        scale = DS_PTR(s32, scale_va);
+        a = DS_PTR(s32, a_va);
+        b = DS_PTR(s32, b_va);
+
         ang[0] = angY;
         ang[1] = angX;
         ang[2] = 0;
-        obj    = func_0205e80c(0x1e0, 3, 4);
-        if (obj != 0) {
+        obj    = DS_PTR(u8, func_0205e80c(0x1e0, 3, 4));
+        if (obj != NULL) {
             scale[0] = FX32_ONE;
             scale[1] = FX32_ONE;
             scale[2] = FX32_ONE;
-            func_020accac(mtx, &pos, ang, scale);
-            obj = (u8 *) func_0200cb48(obj, 0x226, 0, mtx);
+            func_020accac(mtx_va, ds_host_to_va(&pos), ang_va, scale_va);
+            obj = DS_PTR(u8, func_0200cb48(ds_host_to_va(obj), 0x226, 0, (s32)mtx_va));
         }
-        ent       = (Ent *) obj;
+        ent       = DS_PTR(Ent, ds_host_to_va(obj));
         ent->f1c2 = 1;
-        res       = 0;
+        res       = NULL;
         if (info->f23 == 0) {
-            u32 key   = info->f18;
-            ent->f1bc = key;
+            u32 key   = (u32) info->f18;
+            ent->f1bc = (s32) key;
             {
-                void *e = func_0200fdd8(key);
-                if (e != 0) {
-                    res = e;
+                ds_ptr e = func_0200fdd8(key);
+                if (e != 0u) {
+                    res = DS_PTR(u8, e);
                 }
             }
         } else {
             u32 idx;
             ent->f1c0 = 1;
-            idx       = info->f22;
-            ent->f1bc = idx;
-            res       = (u8 *) DS_ADDR(data_02109358)[idx];
+            idx       = (u32) info->f22;
+            ent->f1bc = (s32) idx;
+            res       = DS_PTR(u8, DS_PTR(ds_ptr, DS_ADDR(data_02109358))[idx]);
         }
-        func_02007f24(&a, 2.8);
-        func_02007f24(&b, 1.0);
-        vec_set(&ent->vec, vec_make(&v, 0, b, a));
+        func_02007f24(a_va, 2.8);
+        func_02007f24(b_va, 1.0);
+        vec_set(&ent->vec, vec_make(&v, 0, *b, *a));
         /* rotate ent->vec about Y by angX: table holds s16 (sin, cos) pairs per (angle >> 4) */
-        si = DS_ADDR(data_020f88c4)[(angX >> 4) * 2];
-        co = DS_ADDR(data_020f88c4)[(angX >> 4) * 2 + 1];
+        si = DS_PTR(s16, DS_ADDR(data_020f88c4))[(u32)(angX >> 4) * 2u];
+        co = DS_PTR(s16, DS_ADDR(data_020f88c4))[(u32)(angX >> 4) * 2u + 1u];
         x  = ent->vec.x;
         z  = ent->vec.z;
         nz = (s32) (((s64) z * si + FX32_HALF) >> FX32_SHIFT);
@@ -134,41 +157,47 @@ void func_020b2f80(ds_ptr self, ds_ptr req_va) {
         nz         = (s32) (((s64) z * co + FX32_HALF) >> FX32_SHIFT) - nz;
         ent->vec.x = nx;
         ent->vec.z = nz;
-        if (res != 0) {
-            func_0200d4c8(ent, res + 0xb0);
+        if (res != NULL) {
+            func_0200d4c8(ds_host_to_va(ent), ds_host_to_va(res) + 0xb0);
         }
-        func_0208d39c(self + 4, info);
+        func_0208d39c(self + 4, (s32) info_va);
     } else {
-        u16 ang[3];
-        u8 mtx[0x48];
+        ds_ptr ang2_va;
+        ds_ptr mtx2_va;
+        u16 *ang;
 
-        objE = func_0205e80c(0x1d4, 3, 4);
-        if (objE != 0) {
+        ang2_va = ds_stack_alloc(sizeof(u16) * 3);
+        mtx2_va = ds_stack_alloc(0x48);
+        ang = DS_PTR(u16, ang2_va);
+
+        objE = DS_PTR(u8, func_0205e80c(0x1d4, 3, 4));
+        if (objE != NULL) {
             ang[0] = angY;
             ang[1] = angX;
             ang[2] = 0;
-            func_020accac(mtx, &pos, ang, info->mtx);
-            objE = func_020187d0(objE, info->type, info->f21, info->f23, 0, mtx, 0);
+            func_020accac(mtx2_va, ds_host_to_va(&pos), ang2_va, info_va + 0xcu);
+            objE = DS_PTR(u8, func_020187d0(ds_host_to_va(objE), info->type, info->f21, info->f23, 0, (s32)mtx2_va, 0));
         }
-        func_02018ad8(objE, 1);
-        resE = 0;
+        func_02018ad8(ds_host_to_va(objE), 1);
+        resE = NULL;
         if (info->f22 == 4) {
-            u32 key              = info->f18;
-            ((Ent *) objE)->f1bc = key;
+            u32 key              = (u32) info->f18;
+            ((Ent *) objE)->f1bc = (s32) key;
             {
-                void *e = func_0200fdd8(key);
-                if (e != 0) {
-                    resE = e;
+                ds_ptr e = func_0200fdd8(key);
+                if (e != 0u) {
+                    resE = DS_PTR(u8, e);
                 }
             }
         } else {
-            u32 idx              = info->f22;
-            ((Ent *) objE)->f1bc = idx;
-            resE                 = (u8 *) DS_ADDR(data_02109358)[idx];
+            u32 idx              = (u32) info->f22;
+            ((Ent *) objE)->f1bc = (s32) idx;
+            resE                 = DS_PTR(u8, DS_PTR(ds_ptr, DS_ADDR(data_02109358))[idx]);
         }
-        if (resE != 0) {
-            func_020192d8(objE, resE + 0xb0);
+        if (resE != NULL) {
+            func_020192d8(ds_host_to_va(objE), ds_host_to_va(resE) + 0xb0);
         }
-        func_0208d39c(self + 4, info);
+        func_0208d39c(self + 4, (s32) info_va);
     }
+    ds_stack_restore(mark);
 }

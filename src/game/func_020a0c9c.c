@@ -63,8 +63,8 @@ static inline void vec_rot_y(Vec3 *out, Vec3 *in, u16 angle) {
     out->x = in->x;
     out->y = in->y;
     out->z = in->z;
-    s = DS_ADDR(data_020f88c4)[(angle >> 4) * 2];
-    c = DS_ADDR(data_020f88c4)[(angle >> 4) * 2 + 1];
+    s = DS_PTR(s16, DS_ADDR(data_020f88c4))[(angle >> 4) * 2];
+    c = DS_PTR(s16, DS_ADDR(data_020f88c4))[(angle >> 4) * 2 + 1];
     x = out->x;
     z = out->z;
     t  = (s32) (((s64) x * s + 0x800) >> 12);
@@ -76,22 +76,26 @@ static inline void vec_rot_y(Vec3 *out, Vec3 *in, u16 angle) {
 
 void func_020a0c9c(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Vec3 v;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr v_va = ds_stack_alloc((u32) sizeof(Vec3));
+    Vec3 *v = DS_PTR(Vec3, v_va);
+    ds_ptr w_va = ds_stack_alloc((u32) sizeof(Vec3));
+    Vec3 *w = DS_PTR(Vec3, w_va);
     Vec3 pos;
-    Vec3 w;
     s64 t;
 
-    if (self->tgt == NULL) {
+    if (self->tgt == 0u) {
+        ds_stack_restore(mark);
         return;
     }
-    v.x = 0;
-    v.y = 0;
-    v.z = 0;
-    func_020aa794(self, &v);
+    v->x = 0;
+    v->y = 0;
+    v->z = 0;
+    func_020aa794(self_va, v_va);
     pos.x = self->pos.x;
     pos.y = self->pos.y;
     pos.z = self->pos.z;
-    t = dist2_xz(pos.x, pos.z, v.x, v.z);
+    t = dist2_xz(pos.x, pos.z, v->x, v->z);
     t <<= 2;
     DS_MMIO_W16(0x040002B0u, 1);
     DS_MMIO_W64(0x040002B8u, t);
@@ -102,18 +106,19 @@ void func_020a0c9c(ds_ptr self_va) {
         Ang h;
 
         h = ang_make(0x8000);
-        vec_rot_y(&pos, &pos, ang_addv(*(u16 *) (self->tgt + 0xca), h));
+        vec_rot_y(&pos, &pos, ang_addv(DS_FIELD_R(u16, self->tgt, 0xcau), h));
     }
-    pos.x += v.x;
-    pos.y += v.y;
-    pos.z += v.z;
+    pos.x += v->x;
+    pos.y += v->y;
+    pos.z += v->z;
     if (vec_ne(&self->pos, &pos)) {
         vec_set(&self->pos, &pos);
         self->f49 = 1;
     }
-    w.x = v.x;
-    w.y = v.y;
-    w.z = v.z;
-    w.y += self->f324;
-    func_020a019c(self, &w);
+    w->x = v->x;
+    w->y = v->y;
+    w->z = v->z;
+    w->y += self->f324;
+    func_020a019c(self_va, w_va);
+    ds_stack_restore(mark);
 }

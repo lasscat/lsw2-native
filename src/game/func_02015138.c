@@ -2,34 +2,17 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* Object factory: dispatches resource type IDs to the corresponding allocation and initializer. */
-typedef struct Vec3 {
-    s32 x, y, z;} Vec3;
-
-static inline void SetVec(Vec3 *out, s32 x, s32 y, s32 z) {
-    out->x = x;
-    out->y = y;
-    out->z = z;
-}
-
-typedef struct Position {
-    u8 pad0[0x28];
-    Vec3 value;} Position;
-
-typedef struct Object {
-    u8 pad0[8];
-    u32 flags;
-    u8 pad0c[0x18];
-    ds_ptr position;
-    u8 pad28[0x180];
-    u16 flags1a8;} Object;
+/* DS object layout: flags @0x08, position ds_ptr @0x24, halfword flags @0x1a8.
+ * Position vec3 fields: x @0x28, y @0x2c, z @0x30.
+ * All object/position references are 32-bit DS virtual addresses (ds_ptr).
+ */
 
 ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
-    Object *obj;
+    ds_ptr obj;
 
     switch (kind) {
         case 10:
-            obj = (Object *) func_0205e80c(0x21c, 0, 4);
+            obj = func_0205e80c(0x21c, 0, 4);
             if (obj != 0) {
                 obj = func_02020f04(obj, flags, transform);
             }
@@ -46,7 +29,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 393:
         case 394:
         case 395:
-            obj = (Object *) func_0205e80c(0x220, 0, 4);
+            obj = func_0205e80c(0x220, 0, 4);
             if (obj != 0) {
                 obj = func_0201ef28(obj, kind, flags, transform);
             }
@@ -61,7 +44,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 221:
         case 289:
         case 291:
-            obj = (Object *) func_0205e80c(0x218, 0, 4);
+            obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
                 obj = func_0201f5d0(obj, kind, flags, transform);
             }
@@ -100,19 +83,19 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 280:
         case 290:
         case 390:
-            obj = (Object *) func_0205e80c(0x220, 0, 4);
+            obj = func_0205e80c(0x220, 0, 4);
             if (obj != 0) {
                 obj = func_0201e754(obj, kind, flags, transform, 0);
             }
             break;
         case 274:
-            obj = (Object *) func_0205e80c(0x220, 0, 4);
+            obj = func_0205e80c(0x220, 0, 4);
             if (obj != 0) {
                 obj = func_0201e754(obj, kind, flags, transform, 1);
             }
             break;
         case 177:
-            obj = (Object *) func_0205e80c(0x220, 0, 4);
+            obj = func_0205e80c(0x220, 0, 4);
             if (obj != 0) {
                 obj = func_0201fb68(obj, kind, flags, transform);
             }
@@ -121,7 +104,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 379:
         case 386:
         case 389:
-            obj = (Object *) func_0205e80c(0x228, 0, 4);
+            obj = func_0205e80c(0x228, 0, 4);
             if (obj != 0) {
                 obj = func_0202020c(obj, kind, flags, transform);
             }
@@ -129,7 +112,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 241:
         case 253:
         case 319:
-            obj = (Object *) func_0205e80c(0x224, 0, 4);
+            obj = func_0205e80c(0x224, 0, 4);
             if (obj != 0) {
                 obj = func_02020ba8(obj, kind, flags, transform);
             }
@@ -138,15 +121,15 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 218:
         case 333:
         case 353:
-            obj = (Object *) func_0205e80c(0x220, 0, 4);
+            obj = func_0205e80c(0x220, 0, 4);
             if (obj != 0) {
                 obj = func_0202526c(obj, kind, flags, transform);
             }
-            obj->flags |= 0x4000000;
+            DS_FIELD_W(u32, obj, 0x08, DS_FIELD_R(u32, obj, 0x08) | 0x4000000u);
             break;
         case 244:
         case 246:
-            obj = (Object *) func_0205e80c(0x230, 0, 4);
+            obj = func_0205e80c(0x230, 0, 4);
             if (obj != 0) {
                 obj = func_02023c80(obj, kind, flags, transform);
             }
@@ -185,13 +168,13 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 366:
         case 367:
         case 368:
-            obj = (Object *) func_0205e80c(0x218, 0, 4);
+            obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
-                obj = func_020215a0(obj, kind, flags, transform);
+                obj = func_020215a0(obj, kind);
             }
             break;
         case 1:
-            obj = (Object *) func_0205e80c(0x228, 0, 4);
+            obj = func_0205e80c(0x228, 0, 4);
             if (obj != 0) {
                 obj = func_0201dbdc(obj, kind, flags, transform);
             }
@@ -210,9 +193,9 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 323:
         case 352:
         case 374:
-            obj = (Object *) func_0205e80c(0x218, 0, 4);
+            obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
-                obj = func_020207fc(obj, kind, flags, transform);
+                obj = func_020207fc(obj);
             }
             break;
         case 24:
@@ -223,7 +206,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 197:
         case 277:
         case 391:
-            obj = (Object *) func_0205e80c(0x23c, 0, 4);
+            obj = func_0205e80c(0x23c, 0, 4);
             if (obj != 0) {
                 obj = func_020243dc(obj, kind, flags, transform);
             }
@@ -239,7 +222,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 237:
         case 354:
         case 387:
-            obj = (Object *) func_0205e80c(0x21c, 0, 4);
+            obj = func_0205e80c(0x21c, 0, 4);
             if (obj != 0) {
                 obj = func_0202600c(obj, kind, flags, transform);
             }
@@ -251,7 +234,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 234:
         case 235:
         case 327:
-            obj = (Object *) func_0205e80c(0x22c, 0, 4);
+            obj = func_0205e80c(0x22c, 0, 4);
             if (obj != 0) {
                 obj = func_02026464(obj, kind, flags, transform);
             }
@@ -265,7 +248,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 305:
         case 306:
         case 349:
-            obj = (Object *) func_0205e80c(0x24c, 0, 4);
+            obj = func_0205e80c(0x24c, 0, 4);
             if (obj != 0) {
                 obj = func_02022754(obj, kind, flags, transform);
             }
@@ -273,25 +256,25 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 134:
         case 154:
         case 326:
-            obj = (Object *) func_0205e80c(0x218, 0, 4);
+            obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
-                obj = func_0201e2ec(obj, kind, flags, transform);
+                obj = func_0201e2ec(obj, kind);
             }
             break;
         case 129:
         case 130:
         case 131:
-            obj = (Object *) func_0205e80c(0x218, 0, 4);
+            obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
                 obj = func_02021c00(obj, kind, flags, transform);
             }
             if (kind == 129) {
-                obj->flags |= 0x4000000;
+                DS_FIELD_W(u32, obj, 0x08, DS_FIELD_R(u32, obj, 0x08) | 0x4000000u);
             }
             break;
         case 228:
         case 229:
-            obj = (Object *) func_0205e80c(0x22c, 0, 4);
+            obj = func_0205e80c(0x22c, 0, 4);
             if (obj != 0) {
                 obj = func_020257cc(obj, kind, flags, transform);
             }
@@ -301,55 +284,63 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 294:
         case 382:
         case 383:
-            obj = (Object *) func_0205e80c(0x224, 0, 4);
+            obj = func_0205e80c(0x224, 0, 4);
             if (obj != 0) {
-                obj = func_02023870(obj, kind, flags, transform);
+                obj = func_02023870(obj, kind);
             }
             break;
         case 384:
         case 392:
-            obj = (Object *) func_0205e80c(0x228, 0, 4);
+            obj = func_0205e80c(0x228, 0, 4);
             if (obj != 0) {
                 obj = func_020240b0(obj, kind, flags, transform);
             }
             break;
         case 331:
         case 332:
-            obj = (Object *) func_0205e80c(0x238, 0, 4);
+            obj = func_0205e80c(0x238, 0, 4);
             if (obj != 0) {
-                obj = func_02022138(obj, kind, flags, transform);
+                obj = func_02022138(obj);
             }
             break;
         case 259:
         case 260:
         case 262:
-            obj = (Object *) func_0205e80c(0x218, 0, 4);
+            obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
                 obj = func_0201d98c(obj, kind, flags, transform);
             }
             break;
         case 436:
-            obj = (Object *) func_0205e80c(0x218, 0, 4);
+            obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
                 obj = func_02011974(obj, kind, flags, transform);
             }
-            obj->flags |= 0x4000000;
+            DS_FIELD_W(u32, obj, 0x08, DS_FIELD_R(u32, obj, 0x08) | 0x4000000u);
             break;
         case 27:
-            obj = (Object *) func_0205e80c(0x218, 0, 4);
+            obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
                 obj = func_02011974(obj, kind, flags, transform);
             }
             if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != 0) {
-                Position *position = obj->position;
-                Vec3 pos;
-                SetVec(&pos, position->value.x, position->value.y + 0x28000, position->value.z);
-                func_0204c594(position, &pos);
+                ds_ptr position = DS_FIELD_R(ds_ptr, obj, 0x24);
+                s32 py = DS_FIELD_R(s32, position, 0x2c);
+                s32 pz = DS_FIELD_R(s32, position, 0x30);
+                s32 px = DS_FIELD_R(s32, position, 0x28);
+                ds_ptr mark = ds_stack_mark();
+                ds_ptr buf = ds_stack_alloc(12);
+                DS_FIELD_W(s32, buf, 0, px);
+                DS_FIELD_W(s32, buf, 4, py + 0x28000);
+                DS_FIELD_W(s32, buf, 8, pz);
+                func_0204c594(position, buf);
+                ds_stack_restore(mark);
             }
-            obj->flags1a8 |= 0x1000;
+            DS_FIELD_W(u16, obj, 0x1a8,
+                       (u16)(DS_FIELD_R(u16, obj, 0x1a8) | 0x1000u));
             break;
         default:
-            obj = (Object *) func_0205e80c(0x218, 0, 4);
+            obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
                 obj = func_02011974(obj, kind, flags, transform);
             }

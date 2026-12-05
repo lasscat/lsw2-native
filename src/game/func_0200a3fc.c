@@ -41,7 +41,7 @@ static inline void shape_init(Shape *sh) {
     sh->a.y   = 0;
     sh->a.z   = 0;
     sh->sum   = 0;
-    func_0200af88(sh->flags, -1);
+    func_0200af88(ds_host_to_va(sh->flags), -1);
     sh->flags[2] = 0;
 }
 
@@ -100,7 +100,7 @@ void func_0200a3fc(ds_ptr out, ds_ptr a1_va, ds_ptr a2_va, ds_ptr a3) {
     Vec3 vel;
     BoxShape o;
     Vec3 sum;
-    Vec3 hit;
+    Vec3 hit = {0, 0, 0};
     s32 idx;
     s32 s;
     s32 c;
@@ -110,13 +110,13 @@ void func_0200a3fc(ds_ptr out, ds_ptr a1_va, ds_ptr a2_va, ds_ptr a3) {
     c   = *(s16 *) ((s8 *) DS_ADDR(data_020f88c4) + (idx + 1) * 2);
     rot_fwd(&pos, a2->base.pos.x - a1->shape.base.pos.x, a2->base.pos.z - a1->shape.base.pos.z, s, c,
             a2->base.pos.y - a1->shape.base.pos.y);
-    rot_vel(&vel, a3, s, c);
+    rot_vel(&vel, DS_PTR(const Vec3, a3), s, c);
 
     box_shape_init(&o);
-    vec_assign(&o.base.pos, DS_ADDR(data_020ff9b4));
+    vec_assign(&o.base.pos, DS_PTR(const Vec3, DS_ADDR(data_020ff9b4)));
     vec_add3(&sum, &a1->shape.b, a2->b.y, a2->b.x, a2->b.y);
-    func_0204c594(&o, &sum);
-    func_02009770(&hit, &pos, &vel, &o);
+    func_0204c594(ds_host_to_va(&o), ds_host_to_va(&sum));
+    func_02009770(ds_host_to_va(&hit), ds_host_to_va(&pos), ds_host_to_va(&vel), ds_host_to_va(&o));
 
-    rot_inv(out, &hit, s, c);
+    rot_inv(DS_PTR(Vec3, out), &hit, s, c);
 }

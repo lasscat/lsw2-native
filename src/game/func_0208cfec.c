@@ -2,72 +2,56 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-typedef struct Entity {
-    ds_ptr vtable;
-    u32 unk4;
-    u32 flags;
-    u8 pad0C[0x34];
-    u8 unk40;
-    u8 pad41[0x167];
-    u16 unk1A8;
-    u8 pad1AA[0x42C];
-    u8 unk5D6;} Entity;
-
-typedef struct Game {
-    u8 pad[0x4C];
-    ds_ptr entities[4];} Game;
-
-typedef struct Owner {
-    u8 pad0[0x2C];
-    u8 sub[0x78];
-    u32 unkA4;} Owner;
+/* Lowered decl-only C++ vtable class Entity to DS_VCALL (slot byte offset 0x24). */
 
 s32 func_0208cfec(ds_ptr arg0_va, s32 arg1, ds_ptr arg2_va) {
-    Owner *arg0 = (arg0_va != 0u) ? DS_PTR(Owner, arg0_va) : NULL;
-    s32 *arg2 = (arg2_va != 0u) ? DS_PTR(s32, arg2_va) : NULL;
+    ds_ptr sub = arg0_va + (u32) 0x2cu;
+    ds_ptr base = DS_ADDR(data_0210930c);
     u32 i;
     ds_ptr e;
 
     switch (arg1) {
         case 7:
-            for (i = 0; i < 4; i++) {
-                e = DS_GLOBAL(Game, data_0210930c).entities[i];
-                if (e != NULL) {
-                    e->unk5D6 = 1;
-                    e->unk1A8 |= 0x10;
-                    e->flags |= 0x200;
-                    if (e->unk40 != 0) {
+            for (i = 0; i < 4u; i++) {
+                e = DS_FIELD_R(ds_ptr, base + (u32) i * 4u, 0x4cu);
+                if (e != 0u) {
+                    DS_FIELD_W(u8, e, 0x5d6u, 1);
+                    DS_FIELD_W(u16, e, 0x1a8u, (u16) (DS_FIELD_R(u16, e, 0x1a8u) | 0x10u));
+                    DS_FIELD_W(u32, e, 0x8u, DS_FIELD_R(u32, e, 0x8u) | 0x200u);
+                    if (DS_FIELD_R(u8, e, 0x40u) != 0u) {
+                        /* vcall: r0=e, r1=0, r2=1, r3=0, [sp]=0 */
                         DS_VCALL(e, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), e, 0, 1, 0, 0);
                     }
                 }
             }
-            func_0208bf58(arg0->sub);
+            func_0208bf58((s32) sub);
             return 1;
         case 17:
-            arg0->unkA4 |= 2;
+            DS_FIELD_W(u32, arg0_va, 0xa4u, DS_FIELD_R(u32, arg0_va, 0xa4u) | 0x2u);
             return 1;
         case 25:
-            func_0208b374(arg0->sub, arg2[0]);
+            func_0208b374(sub, (u32) DS_FIELD_R(s32, arg2_va, 0u));
             return 1;
         case 26:
-            func_0208b3f0(arg0->sub, arg2[0]);
+            func_0208b3f0(sub, DS_FIELD_R(s32, arg2_va, 0u));
             return 1;
         case 18:
-            func_0208bf74(arg0->sub);
+            func_0208bf74(sub);
             return 1;
         case 19:
-            func_0208bfec(arg0->sub);
+            func_0208bfec(sub);
             func_02001688(0);
-            func_0208aaf0(arg0->sub);
+            func_0208aaf0(sub);
             func_020016c0();
             return 1;
         case 20:
-            func_0208b54c(arg0->sub, arg2[0]);
+            func_0208b54c(sub, DS_FIELD_R(ds_ptr, arg2_va, 0u));
             return 1;
         case 21:
-            func_0208c024(arg0->sub, arg2[0], arg2[1], arg2[2]);
+            /* ldm r0,{r1,r2,r3}: three word loads from arg2_va */
+            func_0208c024(sub, DS_FIELD_R(s32, arg2_va, 0u),
+                          (s8) DS_FIELD_R(s32, arg2_va, 4u),
+                          (s8) DS_FIELD_R(s32, arg2_va, 8u));
             return 1;
         case 0:
         case 1:

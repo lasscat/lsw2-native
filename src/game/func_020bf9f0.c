@@ -33,11 +33,11 @@ static inline s32 FX_MUL(s32 a, s32 b) {
 }
 
 static inline s16 SinIdx(int idx) {
-    return DS_ADDR(data_020f88c4)[(idx >> 4) << 1];
+    return DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) (idx >> 4) * 4u);
 }
 
 static inline s16 CosIdx(int idx) {
-    return DS_ADDR(data_020f88c4)[((idx >> 4) << 1) + 1];
+    return DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) (idx >> 4) * 4u + 2u);
 }
 
 static inline Ang ang_add(u16 a, Ang b) {
@@ -64,7 +64,7 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 void func_020bf9f0(ds_ptr ctl_va, ds_ptr obj_va) {
     Ctl *ctl = (ctl_va != 0u) ? DS_PTR(Ctl, ctl_va) : NULL;
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    Orbit *o = DS_ADDR(data_0210ecf4)[obj->idx];
+    Orbit *o = DS_PTR(Orbit, DS_ADDR(data_0210ecf4) + (u32) obj->idx * 0x10u);
     Vec3 v;
     s32 x, y, z, t, s, c;
     u16 a = o->a;

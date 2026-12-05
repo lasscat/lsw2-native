@@ -63,12 +63,17 @@ void NNSi_G3dGetJointScaleMaya(ds_ptr pResult_va, ds_ptr p_va, ds_ptr cmd_va, u3
     JntAnmResult *pResult = (pResult_va != 0u) ? DS_PTR(JntAnmResult, pResult_va) : NULL;
     s32 *p = (p_va != 0u) ? DS_PTR(s32, p_va) : NULL;
     u8 *cmd = (cmd_va != 0u) ? DS_PTR(u8, cmd_va) : NULL;
+    ds_ptr rs_va = DS_GLOBAL(ds_ptr, NNS_G3dRS);
+    ScaleCacheInv *inv_tab = DS_PTR(ScaleCacheInv, DS_ADDR(data_02113468));
+    ScaleCacheWord *ex1_tab = DS_PTR(ScaleCacheWord, DS_ADDR(data_0211346c));
+    ScaleCacheWord *ex2_tab = DS_PTR(ScaleCacheWord, DS_ADDR(data_02113470));
+    u32 *one_bits = DS_FIELD_PTR(u32, rs_va, 0xc4);
     u32 nodeFlag = cmd[3];
 
     if (srtflag & SRTFLAG_SCALE_ONE) {
         pResult->flag |= RESULTFLAG_SCALE_ONE;
         if (nodeFlag & NODEDESC_MAYASSC_PARENT) {
-            BitVecSet(DS_GLOBAL(ds_ptr, NNS_G3dRS)->isScaleCacheOne, cmd[1]);
+            BitVecSet(one_bits, cmd[1]);
         }
     } else {
         pResult->scale.x = p[0];
@@ -76,20 +81,20 @@ void NNSi_G3dGetJointScaleMaya(ds_ptr pResult_va, ds_ptr p_va, ds_ptr cmd_va, u3
         pResult->scale.z = p[2];
         if (nodeFlag & NODEDESC_MAYASSC_PARENT) {
             u32 nodeID = cmd[1];
-            BitVecReset(DS_GLOBAL(ds_ptr, NNS_G3dRS)->isScaleCacheOne, nodeID);
-            DS_ADDR(data_02113468)[nodeID].inv.x = p[3];
-            DS_ADDR(data_0211346c)[nodeID].v     = p[4];
-            DS_ADDR(data_02113470)[nodeID].v     = p[5];
+            BitVecReset(one_bits, nodeID);
+            inv_tab[nodeID].inv.x = p[3];
+            ex1_tab[nodeID].v = p[4];
+            ex2_tab[nodeID].v = p[5];
         }
     }
 
     if (nodeFlag & NODEDESC_MAYASSC_APPLY) {
         u32 parentID = cmd[2];
         pResult->flag |= RESULTFLAG_MAYA_SSC;
-        if (BitVecCheck(DS_GLOBAL(ds_ptr, NNS_G3dRS)->isScaleCacheOne, parentID)) {
+        if (BitVecCheck(one_bits, parentID)) {
             pResult->flag |= RESULTFLAG_SCALEEX0_ONE;
         } else {
-            pResult->scaleEx0 = DS_ADDR(data_02113468)[parentID].inv;
+            pResult->scaleEx0 = inv_tab[parentID].inv;
         }
     }
     pResult->flag |= RESULTFLAG_SCALEEX1_ONE;

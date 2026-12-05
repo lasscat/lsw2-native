@@ -55,9 +55,9 @@ s32 func_0204d3bc(ds_ptr sphere_va, ds_ptr cyl_va) {
     s32 d2;
     s32 sz, cx, sx, cz;
     s32 dx, dz;
-    Point p;
-    Point q;
+    ds_ptr stack_mark;
 
+    stack_mark = ds_stack_mark();
     sz     = sphere->z;
     cz     = cyl->z;
     sx     = sphere->x;
@@ -78,34 +78,47 @@ s32 func_0204d3bc(ds_ptr sphere_va, ds_ptr cyl_va) {
     if (y > top) {
         s32 r = cyl->radius;
         if (d2 <= SqShift(r)) {
+            ds_stack_restore(stack_mark);
             return y - top <= sphere->radius;
         }
         {
             s32 ex = cx - sx;
             s32 ez = cz - sz;
             s32 s  = FX_Sqrt(FX_Div(FxMul(r, r), FxMul(ex, ex) + FxMul(ez, ez)));
-            p.x    = cx + FxMul(s, ex);
-            p.y    = top;
-            p.z    = cz + FxMul(s, ez);
-            return func_0204d328(sphere, &p);
+            s32 ret;
+            ds_ptr p_va = ds_stack_alloc((u32)sizeof(Point));
+            Point *p = DS_PTR(Point, p_va);
+            p->x = cx + FxMul(s, ex);
+            p->y = top;
+            p->z = cz + FxMul(s, ez);
+            ret = func_0204d328(sphere_va, p_va);
+            ds_stack_restore(stack_mark);
+            return ret;
         }
     }
     if (y < bottom) {
         s32 r = cyl->radius;
         if (d2 <= SqShift(r)) {
+            ds_stack_restore(stack_mark);
             return bottom - cy <= sphere->radius;
         }
         {
             s32 ex = cx - sx;
             s32 ez = cz - sz;
             s32 s  = FX_Sqrt(FX_Div(FxMul(r, r), FxMul(ex, ex) + FxMul(ez, ez)));
-            q.x    = cx + FxMul(s, ex);
-            q.y    = bottom;
-            q.z    = cz + FxMul(s, ez);
-            return func_0204d328(sphere, &q);
+            s32 ret;
+            ds_ptr q_va = ds_stack_alloc((u32)sizeof(Point));
+            Point *q = DS_PTR(Point, q_va);
+            q->x = cx + FxMul(s, ex);
+            q->y = bottom;
+            q->z = cz + FxMul(s, ez);
+            ret = func_0204d328(sphere_va, q_va);
+            ds_stack_restore(stack_mark);
+            return ret;
         }
     }
     {
+        ds_stack_restore(stack_mark);
         return d2 <= SqShift(sphere->radius + cyl->radius);
     }
 }

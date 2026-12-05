@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_020bb74c(void) {
-    s32 *var_r3;
+    ds_ptr var_r3;
     s32 var_r2;
 
     var_r3 = DS_ADDR(data_0210dd7c);
@@ -12,7 +12,7 @@ void func_020bb74c(void) {
         if (DS_FIELD_R(u8, var_r3, 1) == 4) {
             DS_FIELD_W(u8, var_r3, 1, 1U);
         }
-        var_r3 = (s32 *) ((s8 *) var_r3 - 0x1C);
+        var_r3 -= 0x1cu;
         var_r2 -= 1;
     } while (var_r2 >= 0);
 }

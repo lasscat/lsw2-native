@@ -30,28 +30,31 @@ typedef struct {
     u8 pad4[0x84];} Manager;
 
 static inline s32 GetManagerState(void) {
-    // FAKE: the null test reads the pointer through a cast of DS_ADDR(data_02102900); mwcc then keeps it apart
-    // from the direct ->state loads (no CSE), matching the reloads in the original
-    return ((Manager *) DS_ADDR(data_02102900))->state ? DS_GLOBAL(Manager, data_02102900).state->state : 0;
+    ds_ptr st = *DS_PTR(ds_ptr, DS_ADDR(data_02102900));
+    return st ? *DS_PTR(s32, st + 4u) : 0;
 }
 
 void func_0209320c(ds_ptr arg0) {
     s32 idx;
     u32 i;
+    ds_ptr table;
 
     DS_FIELD_W(s32, arg0, 0x958, 0x1000);
     DS_FIELD_W(s32, arg0, 0x95C, 0x1000);
     DS_FIELD_W(s32, arg0, 0x960, 0);
-    idx                           = func_020917b4(arg0);
+    idx = func_020917b4(arg0);
     if (idx >= 0x4A) {
         if (GetManagerState() == 0x11 || GetManagerState() == 0x33 || GetManagerState() == 9) {
             idx = 0x47;
         }
     }
-    arg0->table = DS_ADDR(data_020ff54c)[idx];
-    if (arg0->table != NULL) {
-        for (i = 0; i < arg0->table->count; i++) {
-            arg0->values[i] = arg0->table->entries[i].value;
+    table = *DS_PTR(ds_ptr, DS_ADDR(data_020ff54c) + ((u32) idx << 2));
+    DS_FIELD_W(ds_ptr, arg0, 0x5C, table);
+    if (table != 0u) {
+        u8 count = *DS_PTR(u8, table);
+        for (i = 0; i < count; i++) {
+            u16 value = *DS_PTR(u16, table + ((u32) i << 4) + 4u);
+            DS_FIELD_W(u16, arg0, 0x60 + ((u32) i << 1), value);
         }
     }
 }

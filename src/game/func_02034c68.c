@@ -51,15 +51,15 @@ static inline Ang ang_add(u16 base, const Ang *d) {
     return a;
 }
 
-static inline u16 ang_to(Target *t, void *pos) {
-    Ang a;
-    func_0201807c(&a, t, pos, 0);
-    return ang_val(&a);
+static inline u16 ang_to(ds_ptr target_va, ds_ptr pos_va, ds_ptr out_va) {
+    func_0201807c((s32) out_va, (s32) target_va, pos_va, 0);
+    return DS_FIELD_R(u16, out_va, 0);
 }
 
-static inline u16 ang_jitter(Obj *this) {
+static inline u16 ang_jitter(ds_ptr f4_va) {
     Ang a;
-    a.v = this->f4->fca + (u16) func_02062a7c(-JITTER_10_DEG, JITTER_10_DEG);
+    a.v = DS_FIELD_R(u16, f4_va, 0xca) +
+          (u16) func_02062a7c(-JITTER_10_DEG, JITTER_10_DEG);
     return ang_val(&a);
 }
 
@@ -75,43 +75,64 @@ static inline u16 ang_jitter(Obj *this) {
  * f2 byte and f4->fca plus its angle.
  */
 void func_02034c68(ds_ptr this_va) {
-    Obj *this = (this_va != 0u) ? DS_PTR(Obj, this_va) : NULL;
-    Key k3a;
-    Key k34;
-    Key k2e;
-    Key k28;
-    Key k22;
-    Key k1c;
-    u8 w[2];
-    Ang h;
+    ds_ptr mark;
+    ds_ptr k3a_va;
+    ds_ptr k34_va;
+    ds_ptr k2e_va;
+    ds_ptr k28_va;
+    ds_ptr k22_va;
+    ds_ptr k1c_va;
+    ds_ptr w_va;
+    ds_ptr out_va;
+    ds_ptr f4_va;
+    u16 h;
     s32 r;
 
-    r = func_0203180c(this, 3, 0x96, 0, ang_make(0), ang_make(ANG_60_DEG));
+    r = func_0203180c(this_va, 3, 0x96, 0,
+                      ang_get(ang_make(0)), ang_get(ang_make(ANG_60_DEG)));
     if (r != 0) {
-        func_02035720(this, r);
-        func_020357c8(this);
+        func_02035720(this_va, r);
+        func_020357c8(this_va);
         return;
     }
-    func_02034978(this);
-    if (this->f1e & F1E_BIT1) {
-        func_02030038(this);
+    func_02034978(this_va);
+    if ((DS_FIELD_R(u8, this_va, 0x1e) & F1E_BIT1) != 0) {
+        func_02030038(this_va);
         return;
     }
-    w[1] = DS_ADDR(data_020ed284)[7];
-    w[0] = DS_ADDR(data_020ed284)[6];
-    func_0202732c(&k34);
-    func_0202732c(&k3a);
-    func_0202732c(&k2e);
-    if (this->f4->f6b0 != 0 && func_020835fc(this->f4->f6b0, this->f4->fb0) == 0) {
-        h.v = ang_to(this->f4, this->f4->f6b0 + 4);
-    } else {
-        h.v = ang_jitter(this);
+    mark   = ds_stack_mark();
+    k34_va = ds_stack_alloc((u32) sizeof(Key));
+    k3a_va = ds_stack_alloc((u32) sizeof(Key));
+    k2e_va = ds_stack_alloc((u32) sizeof(Key));
+    k28_va = ds_stack_alloc((u32) sizeof(Key));
+    k22_va = ds_stack_alloc((u32) sizeof(Key));
+    k1c_va = ds_stack_alloc((u32) sizeof(Key));
+    w_va   = ds_stack_alloc(2u);
+    out_va = ds_stack_alloc(2u);
+
+    DS_FIELD_W(u8, w_va, 1, DS_FIELD_R(u8, DS_ADDR(data_020ed284), 7));
+    DS_FIELD_W(u8, w_va, 0, DS_FIELD_R(u8, DS_ADDR(data_020ed284), 6));
+    func_0202732c(k34_va);
+    func_0202732c(k3a_va);
+    func_0202732c(k2e_va);
+    f4_va = DS_FIELD_R(ds_ptr, this_va, 4);
+    {
+        ds_ptr f6b0 = DS_FIELD_R(ds_ptr, f4_va, 0x6b0);
+
+        if (f6b0 != 0 && func_020835fc(f6b0, f4_va + 0xb0u) == 0) {
+            h = ang_to(f4_va, f6b0 + 4u, out_va);
+        } else {
+            h = ang_jitter(f4_va);
+        }
     }
-    func_02027470(&k28, this->f4, h);
-    func_02027348(&k34, &k28);
-    func_020278ac(&k22, this->f4);
-    func_02027348(&k3a, &k22);
-    func_02027388(&k1c, &k34, w, 2);
-    func_02027348(&k2e, &k1c);
-    func_02030540(this, k2e.f2, ang_add(this->f4->fca, &k2e.v));
+    func_02027470(k28_va, f4_va, h);
+    func_02027348(k34_va, k28_va);
+    func_020278ac(k22_va, f4_va);
+    func_02027348(k3a_va, k22_va);
+    func_02027388(k1c_va, k34_va, w_va, 2u);
+    func_02027348(k2e_va, k1c_va);
+    func_02030540(this_va, (u32) DS_FIELD_R(u8, k2e_va, 2),
+                  ang_get(ang_add(DS_FIELD_R(u16, f4_va, 0xca),
+                                  DS_PTR(Ang, k2e_va))));
+    ds_stack_restore(mark);
 }

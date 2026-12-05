@@ -45,7 +45,7 @@ static inline void ang_add_to(Ang *r, u16 a, Ang b) {
     r->v = a + b.v;
 }
 
-static inline void set_ang(void *o, Ang a) {
+static inline void set_ang(ds_ptr o, Ang a) {
     if (DS_FIELD_R(u16, o, 0xca) != a.v) {
         DS_FIELD_W(u16, o, 0xca, a.v);
         DS_FIELD_W(u8, o, 0xd0, 1);
@@ -53,9 +53,18 @@ static inline void set_ang(void *o, Ang a) {
 }
 
 static inline s32 get_scale(double d) {
-    s32 t;
-    func_02007f24(&t, d);
-    return t;
+    ds_ptr mark;
+    ds_ptr t_va;
+    s32 *t;
+    s32 v;
+
+    mark = ds_stack_mark();
+    t_va = ds_stack_alloc(sizeof(s32));
+    t = DS_PTR(s32, t_va);
+    func_02007f24(t_va, d);
+    v = *t;
+    ds_stack_restore(mark);
+    return v;
 }
 
 static inline s32 fx_mul(s32 a, s32 b) {
@@ -80,11 +89,11 @@ void func_02030670(ds_ptr arg0, u32 arg1, s32 arg2) {
     s32 lim;
     Ang cur;
     u8 flip;
-    void *o;
+    ds_ptr o;
     u16 d;
 
-    DS_FIELD_R(s32, DS_FIELD_R(s32, arg0, 4), 8) &= ~0x200;
-    lim = (s32) ((((s64) DS_FIELD_R(s32, arg0, 0x14) * (s64) DS_ADDR(data_02101b70)[0]) + 0x800) >> 12);
+    DS_FIELD_R(s32, DS_FIELD_R(s32, arg0, 4), 8) &= ~0x200u;
+    lim = (s32) ((((s64) DS_FIELD_R(s32, arg0, 0x14) * (s64) DS_PTR(s32, DS_ADDR(data_02101b70))[0]) + 0x800) >> 12);
 
     if (arg1 != 0) {
         s32 v;
@@ -100,8 +109,8 @@ void func_02030670(ds_ptr arg0, u32 arg1, s32 arg2) {
         }
     }
 
-    o = (void *) DS_FIELD_R(s32, arg0, 4);
-    ang_copy(&cur, &DS_FIELD_R(Ang, arg0, 0x18));
+    o = (ds_ptr) DS_FIELD_R(s32, arg0, 4);
+    ang_copy(&cur, DS_PTR(Ang, arg0 + 0x18));
     d = ang_diff(&DS_FIELD_R(Ang, o, 0xca), cur);
     flip = DS_FIELD_R(u8, arg0, 0x1c);
     if (flip == 0) {

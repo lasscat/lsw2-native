@@ -2,6 +2,13 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
+/* Frozen ARM call names for the libc wrappers are sprintf/strcat (addresses
+ * 0x020e0c54 / 0x020e0ee4); the native prototypes are ds_sprintf/ds_strcat
+ * with the same ABI. Alias the frozen names locally so the direct call set is
+ * unchanged without redeclaring a libc builtin. */
+#define sprintf ds_sprintf
+#define strcat  ds_strcat
+
 typedef struct {
     u8 pad00[0x0c];
     ds_ptr f0c;
@@ -14,48 +21,55 @@ typedef struct {
     u8 f30[0xc];} Unk_020852c8;
 
 void func_020852c8(ds_ptr p_va) {
-    Unk_020852c8 *p = (p_va != 0u) ? DS_PTR(Unk_020852c8, p_va) : NULL;
-    char buf[0x40];
-    char *text;
+    ds_ptr mark;
+    ds_ptr text_va;
+    ds_ptr v_va;
+    s16 *v;
+    ds_ptr entry;
     s32 prev;
     s32 y;
-    u8 *entry;
     s32 id;
-    s16 v[4];
 
-    prev = p->f14;
+    /* text (buf) and v are passed by address to DS calls; keep them in the
+     * DS scratch arena so those addresses are valid DS VAs. */
+    mark    = ds_stack_mark();
+    text_va = ds_stack_alloc(0x40);
+    v_va    = ds_stack_alloc(0x8);
+    v = DS_PTR(s16, v_va);
+
+    prev = DS_FIELD_R(s32, p_va, 0x14);
     y    = 0x20;
-    MIi_CpuClearFast(NULL, func_02053b14(p->f10) + 0x100, 0x440);
-    entry = p->f30;
-    text  = buf;
+    MIi_CpuClearFast(0, func_02053b14(DS_FIELD_R(ds_ptr, p_va, 0x10)) + 0x100, 0x440);
+    entry = (ds_ptr) ((u32) p_va + 0x30);
 
-    id = p->f20;
-    while (id < 0x12 && id < p->f20 + 8) {
-        ds_sprintf(text, DS_ADDR(data_020ff400), func_02066708(id + 0x243));
+    id = (s32) DS_FIELD_R(u32, p_va, 0x20);
+    while (id < 0x12 && id < (s32) (DS_FIELD_R(u32, p_va, 0x20) + 8)) {
+        sprintf(text_va, DS_ADDR(data_020ff400), func_02066708(id + 0x243));
         if (func_0208671c(DS_ADDR(data_02104d90), id) != 0) {
-            ds_strcat(text, func_02066708(func_020867ec(DS_ADDR(data_02104d90), id) + 0x53));
+            strcat(text_va, func_02066708(func_020867ec(DS_ADDR(data_02104d90), id) + 0x53));
         } else {
-            ds_strcat(text, func_02066708(0x240));
+            strcat(text_va, func_02066708(0x240));
         }
-        ds_strcat(text, DS_ADDR(data_020ff408));
-        if (p->f1c == id) {
-            func_0206574c(p->f0c, 3, -2);
+        strcat(text_va, DS_ADDR(data_020ff408));
+        if (DS_FIELD_R(s32, p_va, 0x1c) == id) {
+            func_0206574c(DS_FIELD_R(ds_ptr, p_va, 0xc), 3, -2);
         } else {
             if (!func_02086740(DS_ADDR(data_02104d90), id)) {
-                func_0206574c(p->f0c, 9, -2);
+                func_0206574c(DS_FIELD_R(ds_ptr, p_va, 0xc), 9, -2);
             } else {
-                func_0206574c(p->f0c, 0, -2);
+                func_0206574c(DS_FIELD_R(ds_ptr, p_va, 0xc), 0, -2);
             }
         }
-        prev = func_02065be8(p->f0c, prev, 0x80, y, text, 1);
-        v[2] = func_02065840(p->f0c, text);
+        prev = func_02065be8(DS_FIELD_R(ds_ptr, p_va, 0xc), prev, 0x80, y, text_va, 1);
+        v[2] = func_02065840(DS_FIELD_R(ds_ptr, p_va, 0xc), text_va);
         v[3] = 0xe;
         v[0] = 0x80;
         v[0] -= (v[2] + 1) / 2;
-        v[1] = y;
-        func_02064b10(entry, &v[0], &v[2]);
+        v[1] = (s16) y;
+        func_02064b10(entry, v_va, v_va + 4);
         y += 0x10;
         id++;
-        entry += 0xc;
+        entry = (ds_ptr) ((u32) entry + 0xc);
     }
+    ds_stack_restore(mark);
 }

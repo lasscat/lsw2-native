@@ -2,14 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-class Fx {
-public:
-    s32 v;
-    Fx(s32 x) {
-        v = x;
-    }
-};
-
 typedef struct Item {
     u8 pad0[0x70];
     s32 pos;
@@ -33,7 +25,7 @@ enum {
 
 /* 20.12 fixed-point multiply, rounded */
 static inline s32 fx_mul(s32 a, s32 b) {
-    return (s32) ((s64) a * b + FX_HALF >> 12);
+    return (s32)(((s64)a * b + FX_HALF) >> 12);
 }
 
 typedef struct Filter {
@@ -41,56 +33,70 @@ typedef struct Filter {
     s32 f4;
     s32 min;
     s32 max;
-    s32 mode;
-    void update(Owner *owner, Fx arg);} Filter;
+    s32 mode;} Filter;
 
 /* Mode 0: report items whose key lies in [min, max).
  * Mode 1: compare pos against min/max, offset by scale when the bound is not positive. */
-void func_020bdfcc(ds_ptr self, ds_ptr owner_va, s32 arg) {
-    Owner *owner = (owner_va != 0u) ? DS_PTR(Owner, owner_va) : NULL;
-    Node *n;
-    s32 lower;
-    s64 scale;
+void func_020bdfcc(ds_ptr self_va, ds_ptr owner_va, s32 arg) {
+    Filter *self = DS_PTR(Filter, self_va);
+    Owner *owner = DS_PTR(Owner, owner_va);
+    ds_ptr n_va;
 
     switch (self->mode) {
         case 0:
-            if (arg.v == FX_ONE) {
-                for (n = owner->useHead ? owner->head : owner->end; n != owner->end; n = n->next) {
-                    if (n->item->key >= self->min && n->item->key < self->max) {
-                        DS_VCALL(self, 0x04u, void (*)(ds_ptr, ds_ptr), self, n->item);
+            if (arg == FX_ONE) {
+                for (n_va = owner->useHead ? owner->head : owner->end;
+                     n_va != owner->end;
+                     n_va = DS_FIELD_R(ds_ptr, n_va, 4)) {
+                    ds_ptr item_va = DS_FIELD_R(ds_ptr, n_va, 0);
+                    s32 key = DS_FIELD_R(s32, item_va, 0x78);
+                    if (key >= self->min && key < self->max) {
+                        DS_VCALL(self_va, 0x4u, void (*)(ds_ptr, ds_ptr),
+                                 self_va, item_va);
                     }
                 }
             } else {
-                for (n = owner->useHead ? owner->head : owner->end; n != owner->end; n = n->next) {
-                    if (n->item->key >= self->min && n->item->key < self->max) {
-                        DS_VCALL(self, 0x08u, void (*)(ds_ptr, ds_ptr, s32), self, n->item, arg);
+                for (n_va = owner->useHead ? owner->head : owner->end;
+                     n_va != owner->end;
+                     n_va = DS_FIELD_R(ds_ptr, n_va, 4)) {
+                    ds_ptr item_va = DS_FIELD_R(ds_ptr, n_va, 0);
+                    s32 key = DS_FIELD_R(s32, item_va, 0x78);
+                    if (key >= self->min && key < self->max) {
+                        DS_VCALL(self_va, 0x8u, void (*)(ds_ptr, ds_ptr, s32),
+                                 self_va, item_va, arg);
                     }
                 }
             }
             break;
         case 1:
-            if (arg.v == FX_ONE) {
-                Fx lo = (self->min < 0) ? Fx(FX_ONE) : Fx(0);
-                Fx hi = (self->max <= 0) ? Fx(FX_ONE) : Fx(0);
-                for (n = owner->useHead ? owner->head : owner->end; n != owner->end; n = n->next) {
-                    Item *item = n->item;
-                    scale      = item->scale;
-                    lower      = self->min;
-                    lower += fx_mul(scale, lo.v);
-                    if (item->pos >= lower && item->pos < self->max + fx_mul(item->scale, hi.v)) {
-                        DS_VCALL(self, 0x04u, void (*)(ds_ptr, ds_ptr), self, item);
+            if (arg == FX_ONE) {
+                s32 lo = (self->min < 0) ? FX_ONE : 0;
+                s32 hi = (self->max <= 0) ? FX_ONE : 0;
+                for (n_va = owner->useHead ? owner->head : owner->end;
+                     n_va != owner->end;
+                     n_va = DS_FIELD_R(ds_ptr, n_va, 4)) {
+                    ds_ptr item_va = DS_FIELD_R(ds_ptr, n_va, 0);
+                    s32 scale = DS_FIELD_R(s32, item_va, 0x74);
+                    s32 pos = DS_FIELD_R(s32, item_va, 0x70);
+                    s32 lower = self->min + fx_mul(scale, lo);
+                    if (pos >= lower && pos < self->max + fx_mul(scale, hi)) {
+                        DS_VCALL(self_va, 0x4u, void (*)(ds_ptr, ds_ptr),
+                                 self_va, item_va);
                     }
                 }
             } else {
-                Fx lo = (self->min < 0) ? Fx(FX_ONE) : Fx(0);
-                Fx hi = (self->max <= 0) ? Fx(FX_ONE) : Fx(0);
-                for (n = owner->useHead ? owner->head : owner->end; n != owner->end; n = n->next) {
-                    Item *item = n->item;
-                    scale      = item->scale;
-                    lower      = self->min;
-                    lower += fx_mul(scale, lo.v);
-                    if (item->pos >= lower && item->pos < self->max + fx_mul(item->scale, hi.v)) {
-                        DS_VCALL(self, 0x08u, void (*)(ds_ptr, ds_ptr, s32), self, item, arg);
+                s32 lo = (self->min < 0) ? FX_ONE : 0;
+                s32 hi = (self->max <= 0) ? FX_ONE : 0;
+                for (n_va = owner->useHead ? owner->head : owner->end;
+                     n_va != owner->end;
+                     n_va = DS_FIELD_R(ds_ptr, n_va, 4)) {
+                    ds_ptr item_va = DS_FIELD_R(ds_ptr, n_va, 0);
+                    s32 scale = DS_FIELD_R(s32, item_va, 0x74);
+                    s32 pos = DS_FIELD_R(s32, item_va, 0x70);
+                    s32 lower = self->min + fx_mul(scale, lo);
+                    if (pos >= lower && pos < self->max + fx_mul(scale, hi)) {
+                        DS_VCALL(self_va, 0x8u, void (*)(ds_ptr, ds_ptr, s32),
+                                 self_va, item_va, arg);
                     }
                 }
             }

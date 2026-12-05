@@ -5,5 +5,5 @@
 typedef struct Obj Obj;
 
 void func_02069da8(u32 p, s32 a1, s32 a2) {
-    func_02069514((Obj *)(p + 0xFFFFFFF4u), a1, a2);
+    func_02069514((ds_ptr)(p + 0xFFFFFFF4u), a1, a2);
 }

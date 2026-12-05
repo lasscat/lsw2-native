@@ -88,7 +88,7 @@ static inline void win_copy_row(Window *w, s32 row) {
     s32 col;
     u16 *src;
 
-    src = &w->buf[row * MAP_COLS + 1];
+    src = DS_PTR(u16, w->buf) + row * MAP_COLS + 1;
     for (col = 1; col < win_right_col(w); col++) {
         w->map[row][col] = *src++;
     }
@@ -129,33 +129,33 @@ void func_0206bc7c(ds_ptr w_va, ds_ptr ctx) {
     entry  = win_tile(w, TILE_TEXT_BG);
     MIi_CpuClearFast(entry | (entry << 16), w->buf, MAP_BYTES);
     /* func_02053a28: 1 for 256-colour (8bpp) BG tiles */
-    bpp8 = func_02053a28(w->screen) == 1;
-    func_02065728(ctx, w->buf, func_02053b50(w->screen), 0x20, bpp8);
+    bpp8 = func_02053a28((s32)(w_va + 0x54u)) == 1; /* &screen: r7+0x54 */
+    func_02065728(ctx, w->buf, func_02053b50(w_va + 0x54u), 0x20, bpp8);
     glyph_tile = (u16) (w->tile_base + GLYPH_TILE_FIRST);
     w->row     = 1;
     if (w->title_msg != MSG_NONE) {
         /* centred title; text y is row * 8 + 3 pixels */
-        func_02065798(ctx, func_02066708(w->title_msg), w->text);
-        glyph_tile = func_02065be8(ctx, glyph_tile, w->width >> 1, w->row * 8 + 3, w->text, ALIGN_CENTER);
+        func_02065798(ctx, func_02066708(w->title_msg), w_va + 0x892u); /* &text */
+        glyph_tile = func_02065be8(ctx, glyph_tile, w->width >> 1, w->row * 8 + 3, w_va + 0x892u, ALIGN_CENTER);
         w->row += 4;
     }
     body_lines = 0;
     if (w->body_msg != MSG_NONE) {
         /* wrapped to the width minus 16 pixels; left aligned at x 12 unless it fits on one line */
-        func_02065798(ctx, func_02066708(w->body_msg), w->text);
+        func_02065798(ctx, func_02066708(w->body_msg), w_va + 0x892u); /* &text */
         align      = ALIGN_LEFT;
         x          = 12;
-        body_lines = func_02065980(ctx, w->text, w->width - 16);
+        body_lines = func_02065980(ctx, (s32)(w_va + 0x892u), w->width - 16); /* &text */
         if (body_lines == 1) {
             x     = w->width >> 1;
             align = ALIGN_CENTER;
         }
-        func_02065a78(ctx, glyph_tile, x, w->row * 8 + 3, w->width - 16, w->text, align);
+        func_02065a78(ctx, glyph_tile, x, w->row * 8 + 3, w->width - 16, w_va + 0x892u, align); /* &text */
     }
     entry = win_tile(w, TILE_FILL);
     fill  = entry | (entry << 16);
     row   = 1;
-    MIi_CpuClearFast(fill, w->map, MAP_BYTES);
+    MIi_CpuClearFast(fill, w_va + 0x80u, MAP_BYTES); /* &map[0][0] = r7+0x80 */
     win_fill_row(w, 0, TILE_TOP_LEFT, TILE_TOP, TILE_TOP_RIGHT);
     if (w->title_msg != MSG_NONE) {
         for (title_row = 1; title_row < 3; title_row++) {
@@ -176,14 +176,14 @@ void func_0206bc7c(ds_ptr w_va, ds_ptr ctx) {
             win_fill_row(w, panel_line, TILE_PANEL_LEFT, TILE_PANEL, TILE_PANEL_RIGHT);
         }
         w->panel_row = row + 1;
-        func_0206c49c(w, &w->map[0][0], 3);
+        func_0206c49c(w_va, w_va + 0x80u, 3); /* r0=r7, r1=r7+0x80 */
         win_fill_row(w, row + 4, TILE_PANEL_BOTTOM_LEFT, TILE_PANEL_BOTTOM, TILE_PANEL_BOTTOM_RIGHT);
         row += 5;
     } else {
         win_fill_row(w, row, TILE_BOTTOM_LEFT, TILE_BOTTOM, TILE_BOTTOM_RIGHT);
         row += 1;
     }
-    func_0205e6e0(w->buf, func_02053b14(w->screen), MAP_BYTES);
-    MIi_CpuClearFast(fill, (void *) func_02053b14(w->screen), MAP_BYTES);
+    func_0205e6e0(w->buf, func_02053b14(w_va + 0x54u), MAP_BYTES);
+    MIi_CpuClearFast(fill, (ds_ptr) func_02053b14(w_va + 0x54u), MAP_BYTES);
     w->row = row;
 }

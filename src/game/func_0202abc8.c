@@ -20,7 +20,7 @@ static inline void vec_set(s32 *v, s32 x, s32 y, s32 z) {
 }
 
 static inline u16 fx_atan2(Fx x, Fx z) {
-    return func_020985d8(x.v, z.v);
+    return (u16) func_020985d8(x.v, z.v);
 }
 
 void func_0202abc8(ds_ptr self, ds_ptr ctx) {
@@ -34,7 +34,7 @@ void func_0202abc8(ds_ptr self, ds_ptr ctx) {
     done = 1;
     if (DS_FIELD_R(u8, ctx, 0x40) == 0) {
         md.v = 0x5000;
-        if (func_0201eec4((s32 *) (ctx + 0xb0), (s32 *) (self + 0x64), md) == 0) {
+        if (func_0201eec4(ctx + 0xb0, self + 0x64, md.v) == 0) {
             done = 0;
         }
     }
@@ -48,8 +48,16 @@ void func_0202abc8(ds_ptr self, ds_ptr ctx) {
     qz  = d.z;
     qx  = d.x;
     yaw = fx_atan2(qx, qz);
-    func_0204a5f8(ctx + 0x5ce, &yaw);
-    DS_FIELD_R(u16, ctx, 0x5ce) |= 2;
-    DS_FIELD_W(u16, ctx, 0x5d2, DS_FIELD_R(u16, ctx, 0x5ce) & (DS_FIELD_R(u16, ctx, 0x5ce) ^ DS_FIELD_R(u16, ctx, 0x5d0)));
-    DS_FIELD_W(u16, ctx, 0x5d4, DS_FIELD_R(u16, ctx, 0x5d0) & (DS_FIELD_R(u16, ctx, 0x5ce) ^ DS_FIELD_R(u16, ctx, 0x5d0)));
+    {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr yaw_va = ds_stack_alloc(2u);
+        DS_FIELD_W(u16, yaw_va, 0, (u16)yaw);
+        func_0204a5f8(ctx + 0x5ce, yaw_va);
+        ds_stack_restore(mark);
+    }
+    DS_FIELD_W(u16, ctx, 0x5ce, DS_FIELD_R(u16, ctx, 0x5ce) | 2u);
+    DS_FIELD_W(u16, ctx, 0x5d2,
+               DS_FIELD_R(u16, ctx, 0x5ce) & (DS_FIELD_R(u16, ctx, 0x5ce) ^ DS_FIELD_R(u16, ctx, 0x5d0)));
+    DS_FIELD_W(u16, ctx, 0x5d4,
+               DS_FIELD_R(u16, ctx, 0x5d0) & (DS_FIELD_R(u16, ctx, 0x5ce) ^ DS_FIELD_R(u16, ctx, 0x5d0)));
 }

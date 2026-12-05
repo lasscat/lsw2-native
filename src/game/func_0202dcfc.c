@@ -87,9 +87,10 @@ static inline void dir_u(Vec3 *v, s32 idx) {
     s32 i0 = idx * 2;
     s32 i1 = idx * 2 + 1;
     s64 s, c;
-    s    = DS_ADDR(data_020f88c4)[i0];
+    /* ARM LDRSH [table, r3] / [table, r1] with byte offsets idx*2 / idx*2+1. */
+    s    = (s64)DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)i0);
     s    = (s * FX_ONE + 0x800) >> 12;
-    c    = DS_ADDR(data_020f88c4)[i1];
+    c    = (s64)DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)i1);
     c    = (c * FX_ONE + 0x800) >> 12;
     v->x = (s32) s;
     v->y = 0;
@@ -105,85 +106,123 @@ static inline s32 fxm(s32 a, Fixed b) {
 
 void func_0202dcfc(ds_ptr actor_va) {
     Actor *actor = (actor_va != 0u) ? DS_PTR(Actor, actor_va) : NULL;
+    ds_ptr mark;
+    ds_ptr walker_va;
+    ds_ptr pos_va;
+    ds_ptr factor_va;
+    ds_ptr result_va;
+    ds_ptr bottom_va;
+    ds_ptr top_va;
+    ds_ptr dest_va;
+    Vec3 *pos;
+    Fixed *factor;
+    SearchResult *result;
+    Vec3 *bottom;
+    Vec3 *top;
+    Vec3 *dest;
     s32 last;
-    Node *node;
+    ds_ptr node;
     s32 tries;
-    Node *other;
+    ds_ptr other;
     u16 angle;
-    void *p;
-    Walker walker;
-    Vec3 pos;
-    Vec3 top;
-    Vec3 bottom;
-    Vec3 dest;
+    ds_ptr p;
     Fixed dist;
-    SearchResult result;
     WordArg radius;
-    Fixed factor;
     Fixed limit;
     Vec3 dir;
 
-    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x3c) != 0) {
-        func_02027080(&walker);
-        node = func_02027124(&walker, &actor->position);
-        if (node != 0) {
-            pos.x    = node->pos.x;
-            pos.y    = node->pos.y;
-            pos.z    = node->pos.z;
-            radius.v = node->radius;
-            if (func_0200aef8(&actor->position, &pos, radius) != 0 && node->count != 0) {
-                last = node->count - 1;
+    mark       = ds_stack_mark();
+    walker_va  = ds_stack_alloc((u32)sizeof(Walker));
+    pos_va     = ds_stack_alloc((u32)sizeof(Vec3));
+    factor_va  = ds_stack_alloc((u32)sizeof(Fixed));
+    result_va  = ds_stack_alloc((u32)sizeof(SearchResult));
+    bottom_va  = ds_stack_alloc((u32)sizeof(Vec3));
+    top_va     = ds_stack_alloc((u32)sizeof(Vec3));
+    dest_va    = ds_stack_alloc((u32)sizeof(Vec3));
+    pos     = DS_PTR(Vec3, pos_va);
+    factor  = DS_PTR(Fixed, factor_va);
+    result  = DS_PTR(SearchResult, result_va);
+    bottom  = DS_PTR(Vec3, bottom_va);
+    top     = DS_PTR(Vec3, top_va);
+    dest    = DS_PTR(Vec3, dest_va);
+
+    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x3cu) != 0u) {
+        func_02027080(walker_va);
+        node = func_02027124(walker_va, actor_va + 0xb0u);
+        if (node != 0u) {
+            /* Node.pos is at byte 0x14, Node.radius at 0x20, Node.count at 0x00. */
+            pos->x    = DS_FIELD_R(s32, node, 0x14u + 0u);
+            pos->y    = DS_FIELD_R(s32, node, 0x14u + 4u);
+            pos->z    = DS_FIELD_R(s32, node, 0x14u + 8u);
+            radius.v = DS_FIELD_R(s32, node, 0x20u);
+            if (func_0200aef8(actor_va + 0xb0u,
+                              pos_va, radius.v) != 0 &&
+                DS_FIELD_R(u8, node, 0u) != 0) {
+                last = (s32) DS_FIELD_R(u8, node, 0u) - 1;
                 for (tries = 2; tries != 0; tries--) {
-                    u32 r = func_02062ae4(last);
-                    other = (*DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x3c))[node->links[r][0]];
-                    if (func_02027098(&walker, &node->pos, &other->pos, actor->field1b8) != 0) {
-                        vec_set(&pos, node_pos(other));
+                    u32 r = (u32) func_02062ae4(last);
+                    other = DS_FIELD_R(ds_ptr,
+                                       DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x3cu),
+                                       r * 4u);
+                    if (func_02027098(walker_va,
+                                      (s32)(node + 0x14u),
+                                      (s32)(other + 0x14u),
+                                      actor->field1b8) != 0) {
+                        vec_set(pos, node_pos(DS_PTR(Node, other)));
                         break;
                     }
                 }
             }
             p = func_0205e80c(0x28, 1, 4);
-            if (p == 0) {
+            if (p == 0u) {
+                ds_stack_restore(mark);
                 return;
             }
-            func_02044b58(p, actor, &pos, 1, 0);
+            func_02044b58(p, (s32)actor_va, pos_va, 1, 0);
+            ds_stack_restore(mark);
             return;
         }
     }
     angle      = angle_add(actor->rotation[1], deg_to_angle(func_02062a7c(-60, 60)));
     dist.value = func_02062a7c(1, 1000) << 12;
-    func_02007f24(&factor, 0.01);
-    dist.value = fxm(dist.value, factor);
+    func_02007f24(factor_va, 0.01);
+    dist.value = fxm(dist.value, *factor);
     dir_u(&dir, angle >> 4);
     vec_scale(&dir, &dist);
-    vec_add(&top, &actor->position, &dir);
-    top.y += 0x3000;
-    bottom.x = top.x;
-    bottom.y = top.y - 0xf000;
-    bottom.z = top.z;
-    func_0204f9bc(&result, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x384), &bottom, &top, 1);
-    if (result.dist < 0x2000) {
+    vec_add(top, &actor->position, &dir);
+    top->y += 0x3000;
+    bottom->x = top->x;
+    bottom->y = top->y - 0xf000;
+    bottom->z = top->z;
+    func_0204f9bc(result_va,
+                  DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68u), 0x384u),
+                  bottom_va, top_va, 1);
+    if (result->dist < 0x2000) {
         p = func_0205e80c(0x40, 1, 4);
-        if (p == 0) {
+        if (p == 0u) {
+            ds_stack_restore(mark);
             return;
         }
         {
             Fixed speed;
             limit.value = -FX_ONE;
             speed.value = FX_ONE;
-            vec_add(&dest, &actor->position, &dir);
-            func_02032b44(p, actor, &dest, speed, 1, 0, 1, 0, limit);
+            vec_add(dest, &actor->position, &dir);
+            func_02032b44(p, (s32)actor_va, dest_va, speed.value, 1, 0, 1, 0, limit.value);
         }
+        ds_stack_restore(mark);
         return;
     }
     p = func_0205e80c(0x40, 1, 4);
-    if (p == 0) {
+    if (p == 0u) {
+        ds_stack_restore(mark);
         return;
     }
     {
         Fixed speed;
         limit.value = -FX_ONE;
         speed.value = FX_ONE;
-        func_02032b44(p, actor, &actor->position, speed, 1, 0, 1, 0, limit);
+        func_02032b44(p, (s32)actor_va, pos_va, speed.value, 1, 0, 1, 0, limit.value);
     }
+    ds_stack_restore(mark);
 }

@@ -6,88 +6,73 @@
  *
  * func_0208e874: builds the glyph list of a text menu.
  *
- * The function copies six u16 ids out of the table at DS_ADDR(data_020f4cf8) (entries
- * 4..9), replaces entry 4 by 0x2c when file->flag_e1 is set, and then walks
- * the file->count entries, measuring one string per id with func_02065be8
- * and (while file->flag_e2 is clear) handing every entry to func_02064b3c.
+ * Copies six u16 ids out of the table at DS_ADDR(data_020f4cf8) (entries 4..9,
+ * halfword offsets 0x8..0x12), replaces entry 4 by 0x2c when flag_e1 is set,
+ * then walks file->count entries, measuring one string per id with func_02065be8
+ * and (while flag_e2 is clear) handing every entry to func_02064b3c.
  *
- * The vertical position of an entry is 0x28 + i * 0x19 (the compiler keeps it
- * in a register and bumps it by 0x19 per iteration).
+ * All embedded fields live in DS memory and are addressed with DS_FIELD_* at
+ * their frozen byte offsets: menu +0x30, text +0x3c, entries +0x98 (0x0c each),
+ * flag_e1 +0xe1, flag_e2 +0xe2, handle +0xe4, count +0xe8, count2 +0xec.
  */
 
-typedef struct {
-    u32 unk_00;
-    u32 unk_04;
-    u32 unk_08;} UnkMenu;
-
-typedef struct {
-    u32 unk_00;
-    u32 unk_04;
-    u32 unk_08;} UnkEntry;
-
-typedef struct {
-    u8 unk_00[0x30];
-    ds_ptr menu;
-    u8 unk_34[8];
-    char text[0x5c];
-    UnkEntry entries[6];
-    u8 flag_e0;
-    u8 flag_e1;
-    u8 flag_e2;
-    u8 flag_e3;
-    u32 handle;
-    u32 count;
-    u32 count2;
-    u32 unk_f0;} UnkFile;
-
 void func_0208e874(ds_ptr file_va, s32 flag) {
-    UnkFile *file = (file_va != 0u) ? DS_PTR(UnkFile, file_va) : NULL;
+    ds_ptr text_va = file_va + 0x3cu;
     u16 ids[6];
     u32 handle;
     u32 i;
+    ds_ptr mark;
+    ds_ptr params_va;
+    ds_ptr menu = DS_FIELD_R(ds_ptr, file_va, 0x30u);
 
-    ids[0] = DS_ADDR(data_020f4cf8)[4];
-    ids[1] = DS_ADDR(data_020f4cf8)[5];
-    ids[2] = DS_ADDR(data_020f4cf8)[6];
-    ids[3] = DS_ADDR(data_020f4cf8)[7];
-    ids[4] = DS_ADDR(data_020f4cf8)[8];
-    ids[5] = DS_ADDR(data_020f4cf8)[9];
-    if (file->flag_e1 != 0) {
+    ids[0] = DS_PTR(u16, DS_ADDR(data_020f4cf8))[4];
+    ids[1] = DS_PTR(u16, DS_ADDR(data_020f4cf8))[5];
+    ids[2] = DS_PTR(u16, DS_ADDR(data_020f4cf8))[6];
+    ids[3] = DS_PTR(u16, DS_ADDR(data_020f4cf8))[7];
+    ids[4] = DS_PTR(u16, DS_ADDR(data_020f4cf8))[8];
+    ids[5] = DS_PTR(u16, DS_ADDR(data_020f4cf8))[9];
+    if (DS_FIELD_R(u8, file_va, 0xe1u) != 0) {
         ids[4] = 0x2c;
     }
 
-    if (*(u8 *) (*(u32 *) (DS_ADDR(data_02106d90) + 0xbb8) + 6) != 0) {
+    if (DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xbb8u), 6) != 0) {
         ids[1] = 0x3d;
-        file->menu->unk_08 &= ~1u;
-    } else if (DS_ADDR(data_027e02a8)[0] & 0x40) {
+        DS_FIELD_W(u32, menu, 8, DS_FIELD_R(u32, menu, 8) & ~1u);
+    } else if (DS_GLOBAL(s32, data_027e02a8) & 0x40) {
         ids[1] = 0x3e;
-        file->menu->unk_08 &= ~1u;
+        DS_FIELD_W(u32, menu, 8, DS_FIELD_R(u32, menu, 8) & ~1u);
     } else {
-        file->menu->unk_08 |= 1u;
+        DS_FIELD_W(u32, menu, 8, DS_FIELD_R(u32, menu, 8) | 1u);
     }
 
     if (flag != 0) {
-        func_0206574c(file->text, 6, 6 - 8);
-        file->handle = func_02065be8(file->text, 0x3c, 0x80, 8, func_02066708(0x3f), 1);
+        func_0206574c(text_va, 6, 6 - 8);
+        DS_FIELD_W(u32, file_va, 0xe4u,
+                   func_02065be8(text_va, 0x3c, 0x80, 8, func_02066708(0x3f), 1));
     }
 
-    handle = file->handle;
-    for (i = 0; i < file->count; i++) {
-        u16 params[2];
+    /* params is a u16[2] on the DS stack (ARM passes sp+8 to func_02064b3c). */
+    mark = ds_stack_mark();
+    params_va = ds_stack_alloc(4);
+    handle = DS_FIELD_R(u32, file_va, 0xe4u);
+    for (i = 0; i < DS_FIELD_R(u32, file_va, 0xe8u); i++) {
         s32 y;
 
-        if (i == file->count2) {
-            func_0206574c(file->text, 3, -2);
+        if (i == DS_FIELD_R(u32, file_va, 0xecu)) {
+            func_0206574c(text_va, 3, -2);
         } else {
-            func_0206574c(file->text, 0, -2);
+            func_0206574c(text_va, 0, -2);
         }
-        y      = 0x28 + i * 0x19;
-        handle = func_02065be8(file->text, handle, 0x80, y, func_02066708(ids[i]), 1);
-        if (file->flag_e2 == 0) {
-            params[0] = 0x80;
-            params[1] = (u16) y;
-            func_02064b3c(&file->entries[i], params, file->text, ids[i], 1);
+        y = 0x28 + (s32) i * 0x19;
+        handle = func_02065be8(text_va, (s32) handle, 0x80, y,
+                               func_02066708(ids[i]), 1);
+        if (DS_FIELD_R(u8, file_va, 0xe2u) == 0) {
+            DS_FIELD_W(u16, params_va, 0, 0x80);
+            DS_FIELD_W(u16, params_va, 2, (u16) y);
+            func_02064b3c(file_va + 0x98u + i * 0xcu, params_va, text_va,
+                          (s32) ids[i], 1);
         }
     }
-    file->flag_e2 = 1;
+    ds_stack_restore(mark);
+    DS_FIELD_W(u8, file_va, 0xe2u, 1);
 }

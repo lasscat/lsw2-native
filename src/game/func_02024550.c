@@ -6,20 +6,20 @@
  * Names and types are inferred from the binary.
  */
 ds_ptr func_02024550(ds_ptr arg0) {
-    void **var_r2;
-    void *var_r1;
+    ds_ptr var_r2;
+    ds_ptr var_r1;
 
     var_r2 = DS_FIELD_R(ds_ptr, arg0, 0);
-    if (var_r2 == NULL) {
+    if (var_r2 == 0) {
         return arg0;
     }
-    var_r1 = *var_r2;
+    var_r1 = DS_FIELD_R(ds_ptr, var_r2, 0);
     if (var_r1 != arg0) {
         do {
-            var_r2 = var_r1 + 4;
+            var_r2 = var_r1 + 4u;
             var_r1 = DS_FIELD_R(ds_ptr, var_r1, 4);
         } while (var_r1 != arg0);
     }
-    *var_r2 = DS_FIELD_R(ds_ptr, arg0, 4);
+    DS_FIELD_W(ds_ptr, var_r2, 0, DS_FIELD_R(ds_ptr, arg0, 4));
     return arg0;
 }

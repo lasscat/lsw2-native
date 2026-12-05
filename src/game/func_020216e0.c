@@ -28,7 +28,7 @@ void func_020216e0(ds_ptr obj, s32 arg) {
             } else if (v == 0x73 || v == 0xcc || v == 0xb3) {
                 func_02016664(obj);
             } else {
-                UnkFlags *flags = (UnkFlags *) (obj + 0x14e);
+                UnkFlags *flags = DS_FIELD_PTR(UnkFlags, obj, 0x14E);
                 if (flags->flag_b == 1) {
                     if (v == 0xfc) {
                         DS_FIELD_R(u32, obj, 0x8) |= 2;
@@ -58,7 +58,7 @@ void func_020216e0(ds_ptr obj, s32 arg) {
         case 3:
             break;
         case 4: {
-            UnkFlags *flags = (UnkFlags *) (obj + 0x14e);
+            UnkFlags *flags = DS_FIELD_PTR(UnkFlags, obj, 0x14E);
             if (flags->flag_b == 1) {
                 DS_FIELD_W(u8, obj, 0x1bc, 0);
                 DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0, 1, 1, 0);
@@ -66,7 +66,7 @@ void func_020216e0(ds_ptr obj, s32 arg) {
             break;
         }
         case 5: {
-            UnkFlags *flags = (UnkFlags *) (obj + 0x14e);
+            UnkFlags *flags = DS_FIELD_PTR(UnkFlags, obj, 0x14E);
             if (flags->flag_b == 1) {
                 DS_FIELD_R(u32, obj, 0x8) &= ~0x800;
                 DS_FIELD_W(u8, obj, 0x1bc, 0);

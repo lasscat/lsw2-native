@@ -2,18 +2,20 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct WordArg {
-    s32 v;} WordArg;
-
 typedef struct Bounds {
     s32 pad0;
     s32 cx, cy, cz;
     s32 ex, ey, ez;
-    u8 kind;} Bounds;
+    u8 kind;
+} Bounds;
 
+/* func_02007f24 writes a DS word at a ds_ptr passed in r0 (0.5 in r1:r2). */
 static inline s32 half(void) {
-    s32 h;
-    func_02007f24(&h, 0.5);
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr h_va = ds_stack_alloc((u32) sizeof(s32));
+    func_02007f24(h_va, 0.5);
+    s32 h = DS_FIELD_R(s32, h_va, 0);
+    ds_stack_restore(mark);
     return h;
 }
 
@@ -27,12 +29,13 @@ static inline s32 fx_mul(s32 a, s32 b) {
     return (s32) (((s64) a * b + FX_ROUND) >> FX_SHIFT);
 }
 
-static inline WordArg half_arg(const s32 *ext) {
-    s32 h;
-    WordArg w;
-    func_02007f24(&h, 0.5);
-    w.v = fx_mul(*ext, h);
-    return w;
+static inline s32 half_arg(const s32 *ext) {
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr h_va = ds_stack_alloc((u32) sizeof(s32));
+    func_02007f24(h_va, 0.5);
+    s32 h = DS_FIELD_R(s32, h_va, 0);
+    ds_stack_restore(mark);
+    return fx_mul(*ext, h);
 }
 
 /*
@@ -44,6 +47,8 @@ static inline WordArg half_arg(const s32 *ext) {
 s32 func_020835fc(ds_ptr b_va, ds_ptr p_va) {
     Bounds *b = (b_va != 0u) ? DS_PTR(Bounds, b_va) : NULL;
     s32 *p = (p_va != 0u) ? DS_PTR(s32, p_va) : NULL;
+    /* ARM `add r1, r5, #4`: cx is the word at b_va+4. */
+    ds_ptr cx_va = b_va + 4u;
     int bound;
 
     switch (b->kind) {
@@ -80,7 +85,7 @@ s32 func_020835fc(ds_ptr b_va, ds_ptr p_va) {
             }
             return 1;
         case 1:
-            if (func_0200aef8(p, &b->cx, half_arg(&b->ex)) != 0) {
+            if (func_0200aef8(p_va, cx_va, half_arg(&b->ex)) != 0) {
                 return 1;
             }
             break;
@@ -95,7 +100,7 @@ s32 func_020835fc(ds_ptr b_va, ds_ptr p_va) {
             if (p[1] > bound) {
                 break;
             }
-            if (func_0201eec4(p, &b->cx, *(WordArg *) &b->ex) != 0) {
+            if (func_0201eec4(p_va, cx_va, b->ex) != 0) {
                 return 1;
             }
             break;

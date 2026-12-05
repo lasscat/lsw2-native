@@ -14,12 +14,6 @@ typedef struct {
     s16 f02;} ShortPair;
 
 typedef struct {
-    u8 f00;
-    u8 f01;
-    u8 f02;
-    u8 f03;} Byte4;
-
-typedef struct {
     u8 f00[8];} Byte8;
 
 typedef struct {
@@ -52,11 +46,12 @@ typedef struct {
     u8 pad_e4[4];
     u8 fe8[4];} Obj;
 
-static inline void sprite_set_flag(Sprite *s, s32 on) {
+static inline void sprite_set_flag(ds_ptr s_va, s32 on) {
+    /* ARM: ldr r0,[r1,#8]; orr/bic #1; str r0,[r1,#8] -- flags word at +8. */
     if (on) {
-        s->flags |= 1;
+        DS_FIELD_W(u32, s_va, 8u, DS_FIELD_R(u32, s_va, 8u) | 1u);
     } else {
-        s->flags &= ~1;
+        DS_FIELD_W(u32, s_va, 8u, DS_FIELD_R(u32, s_va, 8u) & ~1u);
     }
 }
 
@@ -76,17 +71,32 @@ static inline void sprite_set_flag(Sprite *s, s32 on) {
  *    stores it (or NULL) at +0xC4, then calls func_02072f30 / func_02072f94. */
 void func_02087390(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Byte8 out;
-    ShortPair pair;
-    Byte4 bytes;
+    /* Literal ARM add-immediates: add r4,#0x28 / #0x30 / #0x38 / #0x68 /
+     * #0x98 / #0xe8 / #0xd0 / #0xd4. Field offsets are from ARM, not C layout. */
+    ds_ptr f28_va = self_va + 0x28u;
+    ds_ptr f30_va = self_va + 0x30u;
+    ds_ptr f38_va = self_va + 0x38u;
+    ds_ptr f68_va = self_va + 0x68u;
+    ds_ptr f98_va = self_va + 0x98u;
+    ds_ptr fe8_va = self_va + 0xe8u;
+    ds_ptr mark;
+    ds_ptr out_va;
+    ds_ptr pair_va;
+    ShortPair *pair;
+    s32 bytes;
     UnkVal x1;
     UnkVal y1;
     UnkVal x2;
     UnkVal y2;
     HalfPair ids;
     u8 kind;
-    void *p;
+    ds_ptr p;
     Sprite *s;
+
+    mark    = ds_stack_mark();
+    out_va  = ds_stack_alloc((u32)sizeof(Byte8));
+    pair_va = ds_stack_alloc((u32)sizeof(ShortPair));
+    pair    = DS_PTR(ShortPair, pair_va);
 
     ids.b = DS_GLOBAL(HalfPair, data_020f0248).b;
     ids.a = DS_GLOBAL(HalfPair, data_020f0248).a;
@@ -99,68 +109,67 @@ void func_02087390(ds_ptr self_va) {
     if (kind >= 9 && kind <= 14) {
         self->fca = 1;
     }
-    func_020534f4(self->f30, 1, 0, ids.b);
-    func_02053c98(self->f30, 0, 0);
-    func_0208830c(self->fe8, self->f30, 0x5a);
-    bytes.f00 = 0;
-    bytes.f01 = 0;
-    bytes.f02 = 0;
-    bytes.f03 = 0;
-    pair.f00  = 0;
-    pair.f02  = 0;
-    func_02054c80(&out, self->f30, 0xb05, 0, 1, 0, 0, 0x30, &pair, bytes);
-    self->fd8 = func_02053b14(self->f30);
-    func_0206d6cc(self->f98);
-    func_0206d7fc(self->f98, 1);
-    func_020534f4(self->f28, 1, 3, ids.a);
-    func_0205365c(self->f28, 0);
-    func_020536a8(self->f28, 0);
-    func_02065600(self->f38, 2);
-    func_02065658(self->f38, self->f28);
-    func_0206574c(self->f38, 0, 0);
-    func_02065600(self->f68, 4);
-    func_02065658(self->f68, self->f28);
-    func_0206574c(self->f68, 0, 0);
-    func_02088198(self);
+    func_020534f4(f30_va, 1, 0, ids.b.v);
+    func_02053c98((s32) f30_va, 0, 0);
+    func_0208830c(fe8_va, f30_va, 0x5a);
+    /* ARM stm/str at sp+0..sp+0x20: fourth byte slot is zero. */
+    bytes = 0;
+    pair->f00  = 0;
+    pair->f02  = 0;
+    func_02054c80(out_va, f30_va, 0xb05u, 0u, 1u, 0u, 0u, 0x30u, pair_va, bytes);
+    self->fd8 = func_02053b14(f30_va);
+    func_0206d6cc(f98_va);
+    func_0206d7fc(f98_va, 1);
+    func_020534f4(f28_va, 1, 3, ids.a.v);
+    func_0205365c(f28_va, 0);
+    func_020536a8(f28_va, 0);
+    func_02065600(f38_va, 2);
+    func_02065658(f38_va, f28_va);
+    func_0206574c(f38_va, 0, 0);
+    func_02065600(f68_va, 4);
+    func_02065658(f68_va, f28_va);
+    func_0206574c(f68_va, 0, 0);
+    func_02088198(self_va);
     func_02055a18(0x8f9, 4, 3, 3, 6, 0xf);
     self->fe0 = func_02094038(DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x47a));
     self->fdc = func_0208559c(DS_ADDR(data_02104d94));
 
     y1.v = 0;
     x1.v = 0x8000;
-    func_0201ad50(&self->fd0, 0, DS_ADDR(data_020f024c), x1, y1, 0, 1);
-    s      = self->fd0;
+    func_0201ad50(self_va + 0xd0u, 0u, DS_ADDR(data_020f024c), x1.v, y1.v, 0, 1u);
+    s      = DS_PTR(Sprite, self->fd0);
     s->b18 = 3;
     s->b19 = 3;
-    self->fd0->flags |= 8;
-    s = self->fd0;
+    DS_PTR(Sprite, self->fd0)->flags |= 8u;
+    s = DS_PTR(Sprite, self->fd0);
     if (self->fca == 0) {
-        s->flags |= 1;
+        s->flags |= 1u;
     } else {
-        s->flags &= ~1;
+        s->flags &= ~1u;
     }
 
     y2.v = 0x8000;
     x2.v = 0xa0000;
-    func_0201ad50(&self->fd4, 1, DS_ADDR(data_020f024c) + 6, x2, y2, 0, 1);
-    self->fd4->flags |= 8;
-    s      = self->fd4;
+    func_0201ad50(self_va + 0xd4u, 1u, DS_ADDR(data_020f024c) + 6u, x2.v, y2.v, 0, 1u);
+    DS_PTR(Sprite, self->fd4)->flags |= 8u;
+    s      = DS_PTR(Sprite, self->fd4);
     s->b18 = 3;
     s->b19 = 3;
     if (self->fca == 0) {
         s32 on = func_0208c77c(DS_ADDR(data_02104dc4), DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x47a));
         sprite_set_flag(self->fd4, on);
-        func_02087ce4(self, 5, 1);
-        func_02087e14(self);
+        func_02087ce4(self_va, 5, 1);
+        func_02087e14(self_va);
     } else {
         sprite_set_flag(self->fd4, 0);
     }
-    func_0208837c(self->fe8, 1, self->fc8);
-    p = func_0205e80c(0x38, 3, 4);
-    if (p != 0) {
-        p = func_020682c4(p, self, self->f28, self->f68, -1, -1, self->fc8);
+    func_0208837c(fe8_va, 1, self->fc8);
+    p = func_0205e80c(0x38u, 3u, 4);
+    if (p != 0u) {
+        p = func_020682c4(p, (s32) self_va, (s32) f28_va, (s32) f68_va, -1, -1, self->fc8);
     }
     self->fc4 = p;
-    func_02072f30(1, 0x80, 6, 2);
+    func_02072f30(1u, 0x80, 6, 2u);
     func_02072f94();
+    ds_stack_restore(mark);
 }

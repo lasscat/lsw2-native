@@ -3,7 +3,9 @@
 #include "game_protos.h"
 
 s32 func_02043148(ds_ptr arg0) {
-    if ((arg0 != NULL) && (*((u8 *) (DS_ADDR(data_020f6bab) + (DS_FIELD_R(u8, arg0, 0x6C3) * 0x24))) == 0)) {
+    if ((arg0 != 0u) &&
+        (DS_FIELD_R(u8, (u32) DS_ADDR(data_020f6bab) +
+                         (u32) DS_FIELD_R(u8, arg0, 0x6c3) * 0x24u, 0) == 0)) {
         return 1;
     }
     return 0;

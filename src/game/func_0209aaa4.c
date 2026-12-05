@@ -17,7 +17,7 @@
  *   saved target by 3.0 (fx32, converted by func_02007f24) and snap to the
  *   target, clearing the flag, once the distance is below one step.
  *
- * Every read of the manager (*DS_ADDR(data_02107860)) is gated by bit 0x40 of
+ * Every read of the manager (DS_ADDR(data_02107860)) is gated by bit 0x40 of
  * DS_GLOBAL(s32, data_027e02a8); when it is clear the numbers and values read as 0.
  */
 typedef struct Slot {
@@ -73,27 +73,51 @@ static inline void fx_set(FxW *p, s32 v) {
     p->v = v;
 }
 
+/* Slot::value is at byte offset 0x50; no new macro or offsetof call. */
+
 void func_0209aaa4(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
+    ds_ptr mark;
+    ds_ptr step1_va;
+    ds_ptr step2_va;
+    ds_ptr step3_va;
+    ds_ptr step4_va;
+    ds_ptr step5_va;
+    s32 *step1;
+    s32 *step2;
+    s32 *step3;
+    s32 *step4;
+    s32 *step5;
     u8 i;
+    mark = ds_stack_mark();
+    step1_va = ds_stack_alloc((u32)sizeof(s32));
+    step2_va = ds_stack_alloc((u32)sizeof(s32));
+    step3_va = ds_stack_alloc((u32)sizeof(s32));
+    step4_va = ds_stack_alloc((u32)sizeof(s32));
+    step5_va = ds_stack_alloc((u32)sizeof(s32));
+    step1 = DS_PTR(s32, step1_va);
+    step2 = DS_PTR(s32, step2_va);
+    step3 = DS_PTR(s32, step3_va);
+    step4 = DS_PTR(s32, step4_va);
+    step5 = DS_PTR(s32, step5_va);
     for (i = 0; i < SLOT_COUNT; i++) {
-        void *entry;
+        ds_ptr entry;
         u16 a, b, c;
         u8 rank;
-        Pad **mgr = DS_ADDR(data_02107860);
+        ds_ptr mgr = DS_FIELD_R(ds_ptr, DS_ADDR(data_02107860), 0u);
         func_02001688(0);
         entry = DS_GLOBAL(Tab, data_0210930c).entries[i];
         func_020016c0();
-        if (entry == 0) {
+        if (entry == 0u) {
             continue;
         }
         b = 0;
         c = 0;
         a = 0;
         if (DS_GLOBAL(s32, data_027e02a8) & MANAGER_READ_FLAG) {
-            b = (*mgr)->b[i];
-            c = (*mgr)->c[i];
-            a = (*mgr)->a[i];
+            b = DS_FIELD_R(u16, mgr, 0x1cu + (u32)i * 2u);
+            c = DS_FIELD_R(u16, mgr, 0x24u + (u32)i * 2u);
+            a = DS_FIELD_R(u16, mgr, 0x14u + (u32)i * 2u);
         }
         if (obj->flags[i] == 0) {
             s32 score;
@@ -103,25 +127,27 @@ void func_0209aaa4(ds_ptr obj_va) {
                 }
             }
             if (obj->mode == 0) {
-                func_0209ae80(obj, a, NUMBER_COLUMN, rank * RANK_ROW_PITCH + SINGLE_ROW);
+                func_0209ae80(obj_va, a, NUMBER_COLUMN, (s32)rank * RANK_ROW_PITCH + SINGLE_ROW);
             } else {
-                func_0209ae80(obj, b, NUMBER_COLUMN, rank * RANK_ROW_PITCH + FIRST_ROW);
-                func_0209ae80(obj, c, NUMBER_COLUMN, rank * RANK_ROW_PITCH + SECOND_ROW);
+                func_0209ae80(obj_va, b, NUMBER_COLUMN, (s32)rank * RANK_ROW_PITCH + FIRST_ROW);
+                func_0209ae80(obj_va, c, NUMBER_COLUMN, (s32)rank * RANK_ROW_PITCH + SECOND_ROW);
             }
             score = 0;
             if (DS_GLOBAL(s32, data_027e02a8) & MANAGER_READ_FLAG) {
-                score = func_0209bc04(*mgr, i);
+                score = func_0209bc04(mgr, i);
             }
             /* order[rank] is the slot ranked just above this one. */
             if (rank != 0 && obj->flags[obj->order[rank]] == 0) {
                 s32 aboveScore = 0;
                 if (DS_GLOBAL(s32, data_027e02a8) & MANAGER_READ_FLAG) {
-                    aboveScore = func_0209bc04(*mgr, obj->order[rank]);
+                    aboveScore = func_0209bc04(mgr, obj->order[rank]);
                 }
                 if (aboveScore < score) {
                     u8 t;
-                    obj->saved[i]                = obj->slotsB[obj->order[rank]]->value;
-                    obj->saved[obj->order[rank]] = obj->slotsB[i]->value;
+                    DS_FIELD_W(s32, obj->slotsB[obj->order[rank]], 0x50u,
+                               obj->saved[i]);
+                    DS_FIELD_W(s32, obj->slotsB[i], 0x50u,
+                               obj->saved[obj->order[rank]]);
                     obj->flags[i]                = 1;
                     obj->flags[obj->order[rank]] = 1;
                     t                            = obj->order[rank + 1];
@@ -130,30 +156,34 @@ void func_0209aaa4(ds_ptr obj_va) {
                 }
             }
         } else {
-            s32 delta    = obj->slotsB[i]->value - obj->saved[i];
+            s32 delta = DS_FIELD_R(s32, obj->slotsB[i], 0x50u) - obj->saved[i];
             s32 distance = delta;
             FxW m;
-            s32 step1, step2, step3, step4, step5;
             if (delta < 0) {
                 fx_set(&m, -FX_ONE);
                 distance = FxMulW(delta, m);
             }
-            func_02007f24(&step1, 3.0);
-            if (distance < step1) {
-                obj->slotsB[i]->value = obj->saved[i];
-                obj->slotsA[i]->value = obj->saved[i];
+            func_02007f24(step1_va, 3.0);
+            if (distance < *step1) {
+                DS_FIELD_W(s32, obj->slotsB[i], 0x50u, obj->saved[i]);
+                DS_FIELD_W(s32, obj->slotsA[i], 0x50u, obj->saved[i]);
                 obj->flags[i]         = 0;
             } else if (delta != distance) {
-                func_02007f24(&step2, 3.0);
-                obj->slotsB[i]->value += step2;
-                func_02007f24(&step3, 3.0);
-                obj->slotsA[i]->value += step3;
+                func_02007f24(step2_va, 3.0);
+                DS_FIELD_W(s32, obj->slotsB[i], 0x50u,
+                           DS_FIELD_R(s32, obj->slotsB[i], 0x50u) + *step2);
+                func_02007f24(step3_va, 3.0);
+                DS_FIELD_W(s32, obj->slotsA[i], 0x50u,
+                           DS_FIELD_R(s32, obj->slotsA[i], 0x50u) + *step3);
             } else {
-                func_02007f24(&step4, 3.0);
-                obj->slotsB[i]->value -= step4;
-                func_02007f24(&step5, 3.0);
-                obj->slotsA[i]->value -= step5;
+                func_02007f24(step4_va, 3.0);
+                DS_FIELD_W(s32, obj->slotsB[i], 0x50u,
+                           DS_FIELD_R(s32, obj->slotsB[i], 0x50u) - *step4);
+                func_02007f24(step5_va, 3.0);
+                DS_FIELD_W(s32, obj->slotsA[i], 0x50u,
+                           DS_FIELD_R(s32, obj->slotsA[i], 0x50u) - *step5);
             }
         }
     }
+    ds_stack_restore(mark);
 }

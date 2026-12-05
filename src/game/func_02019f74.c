@@ -14,97 +14,115 @@ enum {
     GE_OP_DIF_AMB      = 0x30,
     GE_OP_SPE_EMI      = 0x31,
     GE_OP_BEGIN_VTXS   = 0x40,
-    GE_OP_END_VTXS     = 0x41,
+    GE_OP_END_VTXS     = 0x41
 };
 
 enum {
     MTX_MODE_POSITION_VECTOR = 2,
     MTX_MODE_TEXTURE         = 3,
     BEGIN_QUADS              = 1,
-    TEXFMT_PLTT4             = 2,      /* 4-colour palette: palette base uses 8-byte units */
+    TEXFMT_PLTT4             = 2,
     DIF_AMB_WHITE            = 0x7fffffff,
     SPE_EMI_WHITE            = 0xffff,
-    POLY_ATTR_BASE           = 0x80c0, /* both faces shown, fog bit; alpha goes in bits 16..20 */
-    /* Packed fx16 vertex pairs (x low, y high): -0.5 = 0xf800, +0.5 = 0x0800. */
+    POLY_ATTR_BASE           = 0x80c0,
     VTX_XY_MINUS_MINUS = 0xf800f800,
     VTX_XY_PLUS_MINUS  = 0xf8000800,
     VTX_XY_PLUS_PLUS   = 0x08000800,
-    VTX_XY_MINUS_PLUS  = 0x0800f800,
+    VTX_XY_MINUS_PLUS  = 0x0800f800
 };
 
 typedef struct {
     u8 pad0[0xc];
-    s32 fmt; /* 0x0C: texture format */} TexInfo;
+    s32 fmt;
+} TexInfo;
 
 typedef struct {
     u8 pad0[0x8];
-    u32 key; /* 0x08: palette key, low 16 bits = address / 8 */} PlttInfo;
+    u32 key;
+} PlttInfo;
 
 typedef struct {
     u8 pad0[0xd4];
-    ds_ptr tex; /* 0xD4: texture sent with func_0205a148 */
-    ds_ptr pltt; /* 0xD8: optional palette */
-    s32 s0;         /* 0xDC: texcoords, fx32 */
-    s32 t0;         /* 0xE0 */
-    s32 s1;         /* 0xE4 */
-    s32 t1;         /* 0xE8 */
+    ds_ptr tex;
+    ds_ptr pltt;
+    s32 s0;
+    s32 t0;
+    s32 s1;
+    s32 t1;
     u8 padEC[0xf4 - 0xec];
-    u8 alpha;       /* 0xF4: polygon alpha */
-    u8 flip;        /* 0xF5: nonzero = t0 at the -0.5 y edge, else t1 */} TexQuad;
+    u8 alpha;
+    u8 flip;
+} TexQuad;
 
-static inline void GeCmd1(s32 op, u32 v) {
-    u32 x = v;
-    NNS_G3dGeBufferOP_N(op, &x, 1);
+/* ARM writes each command parameter into a stack slot and passes that slot's
+ * DS address to the geometry engine. Each helper keeps its own NNS call site. */
+static inline void GeCmd1(ds_ptr param_va, s32 op, u32 v) {
+    DS_FIELD_W(u32, param_va, 0u, v);
+    NNS_G3dGeBufferOP_N(op, param_va, 1u);
 }
 
 /* fx32 texcoords to the packed fx16 (s low, t high) TEXCOORD parameter. */
-static inline void GeTexCoord(s32 s, s32 t) {
-    u32 x = (u16) (s16) (s >> 8) | ((u32) (u16) (s16) (t >> 8) << 16);
-    NNS_G3dGeBufferOP_N(GE_OP_TEXCOORD, &x, 1);
+static inline void GeTexCoord(ds_ptr param_va, s32 s, s32 t) {
+    u32 x = (u32)(u16)(s16)(s >> 8) | ((u32)(u16)(s16)(t >> 8) << 16);
+    DS_FIELD_W(u32, param_va, 0u, x);
+    NNS_G3dGeBufferOP_N(GE_OP_TEXCOORD, param_va, 1u);
 }
 
-static inline void GeVtx(u32 xy, u32 z) {
-    u32 d[2];
-    d[0] = xy;
-    d[1] = z;
-    NNS_G3dGeBufferOP_N(GE_OP_VTX_16, d, 2);
+static inline void GeVtx(ds_ptr pair_va, u32 xy, u32 z) {
+    DS_FIELD_W(u32, pair_va, 0u, xy);
+    DS_FIELD_W(u32, pair_va, 4u, z);
+    NNS_G3dGeBufferOP_N(GE_OP_VTX_16, pair_va, 2u);
 }
 
-/* Draws a textured unit quad (x, y in -0.5..+0.5, z 0) with an identity texture matrix,
- * white material, the quad's alpha and its four texcoords; flip chooses the t order. */
+/* Draws a textured unit quad with identity texture matrix and four texcoords. */
 void func_02019f74(ds_ptr quad_va) {
-    TexQuad *quad = (quad_va != 0u) ? DS_PTR(TexQuad, quad_va) : NULL;
-    if (quad->tex != NULL) {
-        func_0205a148(quad->tex);
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr param_va = ds_stack_alloc(4u);
+    ds_ptr pair_va = ds_stack_alloc(8u);
+    ds_ptr tex = DS_FIELD_R(ds_ptr, quad_va, 0xd4u);
+    ds_ptr pltt = DS_FIELD_R(ds_ptr, quad_va, 0xd8u);
+    s32 s0 = DS_FIELD_R(s32, quad_va, 0xdcu);
+    s32 t0 = DS_FIELD_R(s32, quad_va, 0xe0u);
+    s32 s1 = DS_FIELD_R(s32, quad_va, 0xe4u);
+    s32 t1 = DS_FIELD_R(s32, quad_va, 0xe8u);
+    u32 alpha = DS_FIELD_R(u8, quad_va, 0xf4u);
+    u8 flip = DS_FIELD_R(u8, quad_va, 0xf5u);
+
+    if (tex != 0u) {
+        func_0205a148(tex);
     }
-    if (quad->pltt != NULL) {
-        GeCmd1(GE_OP_PLTT_BASE, ((quad->pltt->key & 0xffff) << 3) >> (4 - (quad->tex->fmt == TEXFMT_PLTT4 ? 1 : 0)));
+    if (pltt != 0u) {
+        u32 key = DS_FIELD_R(u32, pltt, 0x08u);
+        u32 shift = 4u - ((DS_FIELD_R(s32, tex, 0x0cu) == TEXFMT_PLTT4) ? 1u : 0u);
+        GeCmd1(param_va, GE_OP_PLTT_BASE, ((key & 0xffffu) << 3) >> shift);
     }
-    GeCmd1(GE_OP_MTX_MODE, MTX_MODE_TEXTURE);
-    NNS_G3dGeBufferOP_N(GE_OP_MTX_IDENTITY, NULL, 0);
-    GeCmd1(GE_OP_MTX_MODE, MTX_MODE_POSITION_VECTOR);
-    GeCmd1(GE_OP_DIF_AMB, DIF_AMB_WHITE);
-    GeCmd1(GE_OP_SPE_EMI, SPE_EMI_WHITE);
-    GeCmd1(GE_OP_POLYGON_ATTR, POLY_ATTR_BASE | ((u32) quad->alpha << 16));
-    GeCmd1(GE_OP_BEGIN_VTXS, BEGIN_QUADS);
-    if (quad->flip) {
-        GeTexCoord(quad->s0, quad->t0);
-        GeVtx(VTX_XY_MINUS_MINUS, 0);
-        GeTexCoord(quad->s1, quad->t0);
-        GeCmd1(GE_OP_VTX_XY, VTX_XY_PLUS_MINUS);
-        GeTexCoord(quad->s1, quad->t1);
-        GeCmd1(GE_OP_VTX_XY, VTX_XY_PLUS_PLUS);
-        GeTexCoord(quad->s0, quad->t1);
-        GeCmd1(GE_OP_VTX_XY, VTX_XY_MINUS_PLUS);
+    GeCmd1(param_va, GE_OP_MTX_MODE, (u32)MTX_MODE_TEXTURE);
+    NNS_G3dGeBufferOP_N(GE_OP_MTX_IDENTITY, 0u, 0u);
+    GeCmd1(param_va, GE_OP_MTX_MODE, (u32)MTX_MODE_POSITION_VECTOR);
+    GeCmd1(param_va, GE_OP_DIF_AMB, (u32)DIF_AMB_WHITE);
+    GeCmd1(param_va, GE_OP_SPE_EMI, (u32)SPE_EMI_WHITE);
+    GeCmd1(param_va, GE_OP_POLYGON_ATTR, (u32)POLY_ATTR_BASE | (alpha << 16));
+    GeCmd1(param_va, GE_OP_BEGIN_VTXS, (u32)BEGIN_QUADS);
+
+    if (flip != 0u) {
+        GeTexCoord(param_va, s0, t0);
+        GeVtx(pair_va, (u32)VTX_XY_MINUS_MINUS, 0u);
+        GeTexCoord(param_va, s1, t0);
+        GeCmd1(param_va, GE_OP_VTX_XY, (u32)VTX_XY_PLUS_MINUS);
+        GeTexCoord(param_va, s1, t1);
+        GeCmd1(param_va, GE_OP_VTX_XY, (u32)VTX_XY_PLUS_PLUS);
+        GeTexCoord(param_va, s0, t1);
+        GeCmd1(param_va, GE_OP_VTX_XY, (u32)VTX_XY_MINUS_PLUS);
     } else {
-        GeTexCoord(quad->s0, quad->t1);
-        GeVtx(VTX_XY_MINUS_MINUS, 0);
-        GeTexCoord(quad->s1, quad->t1);
-        GeCmd1(GE_OP_VTX_XY, VTX_XY_PLUS_MINUS);
-        GeTexCoord(quad->s1, quad->t0);
-        GeCmd1(GE_OP_VTX_XY, VTX_XY_PLUS_PLUS);
-        GeTexCoord(quad->s0, quad->t0);
-        GeCmd1(GE_OP_VTX_XY, VTX_XY_MINUS_PLUS);
+        GeTexCoord(param_va, s0, t1);
+        GeVtx(pair_va, (u32)VTX_XY_MINUS_MINUS, 0u);
+        GeTexCoord(param_va, s1, t1);
+        GeCmd1(param_va, GE_OP_VTX_XY, (u32)VTX_XY_PLUS_MINUS);
+        GeTexCoord(param_va, s1, t0);
+        GeCmd1(param_va, GE_OP_VTX_XY, (u32)VTX_XY_PLUS_PLUS);
+        GeTexCoord(param_va, s0, t0);
+        GeCmd1(param_va, GE_OP_VTX_XY, (u32)VTX_XY_MINUS_PLUS);
     }
-    NNS_G3dGeBufferOP_N(GE_OP_END_VTXS, NULL, 0);
+    NNS_G3dGeBufferOP_N(GE_OP_END_VTXS, 0u, 0u);
+    ds_stack_restore(mark);
 }

@@ -36,30 +36,34 @@ typedef struct {
     /* 0x24 */ s32 magW;
     /* 0x28 */ s32 magH;} MatData;
 
+typedef s32 (*BlendFn)(MatResult *, ds_ptr, u32);
+typedef void (*TexMtxFn)(MatResult *);
+typedef void (*CbVecFn)(ds_ptr);
+
 typedef struct {
     /* 0x00 */ u8 pad00[8];
-    /* 0x08 */ void *anmMat;
-    /* 0x0C */ s32 (*funcBlendMat)(MatResult *, void *, u32);
+    /* 0x08 */ ds_ptr anmMat;
+    /* 0x0C */ ds_ptr funcBlendMat;
     /* 0x10 */ u8 pad10[0x38 - 0x10];
-    /* 0x38 */ MatResult *recMatAnm;
+    /* 0x38 */ ds_ptr recMatAnm;
     /* 0x3C */ u32 anmMatBits[1];} RenderObj;
 
 typedef struct Rs Rs;
 typedef struct Rs {
     /* 0x00 */ u8 pad00[4];
-    /* 0x04 */ RenderObj *pRenderObj;
+    /* 0x04 */ ds_ptr pRenderObj;
     /* 0x08 */ u32 flag;
-    /* 0x0C */ void (*cbVecFunc[32])(Rs *);
+    /* 0x0C */ ds_ptr cbVecFunc[32];
     /* 0x8C */ u8 cbVecTiming[32];
     /* 0xAC */ u8 pad_ac;
     /* 0xAD */ u8 currentMat;
     /* 0xAE */ u8 padAE[2];
-    /* 0xB0 */ MatResult *pMatAnmResult;
+    /* 0xB0 */ ds_ptr pMatAnmResult;
     /* 0xB4 */ u8 padB4[8];
     /* 0xBC */ u32 isMatCached[7];
-    /* 0xD8 */ u8 *pResMat;
+    /* 0xD8 */ ds_ptr pResMat;
     /* 0xDC */ u8 padDC[0xF0 - 0xDC];
-    /* 0xF0 */ void (*funcTexMtx)(MatResult *);
+    /* 0xF0 */ ds_ptr funcTexMtx;
     /* 0xF4 */ MatResult tmpMatAnmResult;} Rs;
 
 typedef struct {
@@ -120,32 +124,32 @@ static inline void bitvec_set(u32 *vec, u32 idx) {
 
 /* Callback helpers: run slot `cmd`'s callback at its timing, refresh the
  * timing (the callback may change it) and report whether it asked to skip. */
-static inline u32 cb_check_a(Rs *rs, u32 cmd, s32 *pTiming) {
+static inline u32 cb_check_a(Rs *rs, ds_ptr rs_va, u32 cmd, s32 *pTiming) {
     s32 timing = rs->cbVecFunc[cmd] ? rs->cbVecTiming[cmd] : 0;
     *pTiming   = timing;
     if (timing == TIMING_A) {
         rs->flag &= ~RSFLAG_SKIP;
-        rs->cbVecFunc[cmd](rs);
+        DS_ICALL(rs->cbVecFunc[cmd], CbVecFn, rs_va);
         *pTiming = rs->cbVecFunc[cmd] ? rs->cbVecTiming[cmd] : 0;
         return rs->flag & RSFLAG_SKIP;
     }
     return 0;
 }
 
-static inline u32 cb_check_b(Rs *rs, u32 cmd, s32 *pTiming) {
+static inline u32 cb_check_b(Rs *rs, ds_ptr rs_va, u32 cmd, s32 *pTiming) {
     if (*pTiming == TIMING_B) {
         rs->flag &= ~RSFLAG_SKIP;
-        rs->cbVecFunc[cmd](rs);
+        DS_ICALL(rs->cbVecFunc[cmd], CbVecFn, rs_va);
         *pTiming = rs->cbVecFunc[cmd] ? rs->cbVecTiming[cmd] : 0;
         return rs->flag & RSFLAG_SKIP;
     }
     return 0;
 }
 
-static inline void cb_check_c(Rs *rs, u32 cmd, s32 timing) {
+static inline void cb_check_c(Rs *rs, ds_ptr rs_va, u32 cmd, s32 timing) {
     if (timing == TIMING_C) {
         rs->flag &= ~RSFLAG_SKIP;
-        rs->cbVecFunc[cmd](rs);
+        DS_ICALL(rs->cbVecFunc[cmd], CbVecFn, rs_va);
     }
 }
 
@@ -159,41 +163,42 @@ static inline void cb_check_c(Rs *rs, u32 cmd, s32 timing) {
  * the material hidden when its alpha is 0. Callbacks run at timings A/B/C.
  */
 void func_01ffb8f0(ds_ptr rs_va, u32 opt, ds_ptr mat_va, u32 idxMat) {
+    ds_ptr mark = ds_stack_mark();
     Rs *rs = (rs_va != 0u) ? DS_PTR(Rs, rs_va) : NULL;
     MatData *mat = (mat_va != 0u) ? DS_PTR(MatData, mat_va) : NULL;
     s32 timing;
 
-    rs->currentMat = idxMat;
+    rs->currentMat = (u8)idxMat;
     rs->flag |= RSFLAG_MAT_VALID;
-    rs->pMatAnmResult = &rs->tmpMatAnmResult;
+    rs->pMatAnmResult = rs_va + 0xf4u;
 
-    if (!cb_check_a(rs, SBC_MAT, &timing)) {
+    if (!cb_check_a(rs, rs_va, SBC_MAT, &timing)) {
         MatResult *res;
         s32 matFlag;
-        MatResult *rec = rs->pRenderObj->recMatAnm;
+        ds_ptr rec = DS_PTR(RenderObj, rs->pRenderObj)->recMatAnm;
 
-        if (rec != NULL && !(rs->flag & RSFLAG_RECORD)) {
-            res = &rec[idxMat];
+        if (rec != 0u && !(rs->flag & RSFLAG_RECORD)) {
+            res = DS_PTR(MatResult, rec + (u32)idxMat * 0x38u);
         } else if ((opt == OPT_REUSE || opt == OPT_REUSE_STORE) && bitvec_check(rs->isMatCached, idxMat)) {
-            if (rec != NULL) {
-                res = &rec[idxMat];
+            if (rec != 0u) {
+                res = DS_PTR(MatResult, rec + (u32)idxMat * 0x38u);
             } else {
-                res = DS_ADDR(NNS_G3dRSOnGlb).matCache[idxMat];
+                res = &DS_PTR(RSOnGlb, DS_ADDR(NNS_G3dRSOnGlb))->matCache[idxMat];
             }
         } else {
-            if (rec != NULL) {
+            if (rec != 0u) {
                 bitvec_set(rs->isMatCached, idxMat);
-                res = &rs->pRenderObj->recMatAnm[idxMat];
+                res = DS_PTR(MatResult, rec + (u32)idxMat * 0x38u);
             } else if (opt == OPT_REUSE_STORE) {
                 bitvec_set(rs->isMatCached, idxMat);
-                res = DS_ADDR(NNS_G3dRSOnGlb).matCache[idxMat];
+                res = &DS_PTR(RSOnGlb, DS_ADDR(NNS_G3dRSOnGlb))->matCache[idxMat];
             } else {
                 res = &rs->tmpMatAnmResult;
             }
 
             res->flag = 0;
             {
-                u8 *data   = rs->pResMat;
+                u8 *data   = DS_PTR(u8, rs->pResMat);
                 u8 *list   = data + 4;
                 u8 *tbl    = list + *(u16 *) (data + 0xA);
                 MatData *m = (MatData *) (data + *(u32 *) (tbl + *(u16 *) tbl * idxMat + 4));
@@ -203,11 +208,12 @@ void func_01ffb8f0(ds_ptr rs_va, u32 opt, ds_ptr mat_va, u32 idxMat) {
             }
             matFlag = mat->flag;
             {
-                Glb *glb = DS_ADDR(NNS_G3dGlb);
+                Glb *glb = DS_PTR(Glb, DS_ADDR(NNS_G3dGlb));
+                u32 *masks = DS_PTR(u32, DS_ADDR(data_020f8880));
                 u32 mask;
-                mask                = DS_ADDR(data_020f8880)[(matFlag >> COLOR_MASK_SHIFT0) & COLOR_MASK_SEL];
+                mask                = masks[(matFlag >> COLOR_MASK_SHIFT0) & COLOR_MASK_SEL];
                 res->prmMatColor0   = (glb->prmMatColor0 & ~mask) | (mat->diffAmb & mask);
-                mask                = DS_ADDR(data_020f8880)[(matFlag >> COLOR_MASK_SHIFT1) & COLOR_MASK_SEL];
+                mask                = masks[(matFlag >> COLOR_MASK_SHIFT1) & COLOR_MASK_SEL];
                 res->prmMatColor1   = (glb->prmMatColor1 & ~mask) | (mat->specEmi & mask);
                 res->prmPolygonAttr = (glb->prmPolygonAttr & ~mat->polyAttrMask) | (mat->polyAttr & mat->polyAttrMask);
             }
@@ -240,9 +246,9 @@ void func_01ffb8f0(ds_ptr rs_va, u32 opt, ds_ptr mat_va, u32 idxMat) {
             }
 
             {
-                RenderObj *obj = rs->pRenderObj;
-                if (obj->anmMat != NULL && bitvec_check(obj->anmMatBits, idxMat)) {
-                    obj->funcBlendMat(res, obj->anmMat, idxMat);
+                RenderObj *obj = DS_PTR(RenderObj, rs->pRenderObj);
+                if (obj->anmMat != 0u && bitvec_check(obj->anmMatBits, idxMat)) {
+                    DS_ICALL(obj->funcBlendMat, BlendFn, res, obj->anmMat, (u32)idxMat);
                 }
             }
 
@@ -253,18 +259,19 @@ void func_01ffb8f0(ds_ptr rs_va, u32 opt, ds_ptr mat_va, u32 idxMat) {
                 res->magH       = mat->magH;
             }
         }
-        rs->pMatAnmResult = res;
+        rs->pMatAnmResult = ds_host_to_va(res);
     }
 
-    if (!cb_check_b(rs, SBC_MAT, &timing)) {
-        MatResult *res = rs->pMatAnmResult;
+    if (!cb_check_b(rs, rs_va, SBC_MAT, &timing)) {
+        MatResult *res = DS_PTR(MatResult, rs->pMatAnmResult);
         if (res->prmPolygonAttr & POLYATTR_ALPHA_MASK) {
             if (res->flag & RESFLAG_WIREFRAME) {
                 res->prmPolygonAttr &= ~POLYATTR_ALPHA_MASK;
             }
             rs->flag &= ~RSFLAG_MAT_HIDDEN;
             if (!(rs->flag & RSFLAG_NO_GE)) {
-                u32 cmd[7];
+                ds_ptr cmd_va = ds_stack_alloc(sizeof(u32) * 7);
+                u32 *cmd = DS_PTR(u32, cmd_va);
                 cmd[0] = GE_OPS_COLOR_POLY;
                 cmd[1] = res->prmMatColor0;
                 cmd[2] = res->prmMatColor1;
@@ -272,9 +279,9 @@ void func_01ffb8f0(ds_ptr rs_va, u32 opt, ds_ptr mat_va, u32 idxMat) {
                 cmd[4] = GE_OPS_TEX;
                 cmd[5] = res->prmTexImage;
                 cmd[6] = res->prmTexPltt;
-                NNS_G3dGeBufferOP_N(cmd[0], &cmd[1], GE_PARAM_COUNT);
+                NNS_G3dGeBufferOP_N(cmd[0], cmd_va, GE_PARAM_COUNT);
                 if (res->flag & RESFLAG_TEXMTX_ANY) {
-                    rs->funcTexMtx(res);
+                    DS_ICALL(rs->funcTexMtx, TexMtxFn, res);
                 }
             }
         } else {
@@ -282,5 +289,6 @@ void func_01ffb8f0(ds_ptr rs_va, u32 opt, ds_ptr mat_va, u32 idxMat) {
         }
     }
 
-    cb_check_c(rs, SBC_MAT, timing);
+    cb_check_c(rs, rs_va, SBC_MAT, timing);
+    ds_stack_restore(mark);
 }

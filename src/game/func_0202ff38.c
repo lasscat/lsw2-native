@@ -5,7 +5,7 @@
 typedef struct {
     u16 v;} Ang;
 
-/* FAKE: one stack aggregate of halfword wrappers keeps the original per-step
+/* One stack aggregate of halfword wrappers keeps the original per-step
    copies in the frame (technique of func_020a019c). */
 typedef struct {
     Ang s3;
@@ -21,28 +21,23 @@ typedef struct {
     Ang d1;
     Ang s1;} Loc;
 
-typedef struct Ent Ent;
-typedef void (*ActFn)(Ent *, s32, s32, s32, s32);
-typedef struct {
-    ds_ptr slot[9];
-    ActFn action;} VTable;
-typedef struct Ent {
-    ds_ptr vt;} Ent;
+typedef void (*ActFn)(ds_ptr, s32, s32, s32, s32);
 
 /*INL*/
 void func_0202ff38(ds_ptr arg0) {
-    void *ent;
+    ds_ptr ent;
     Loc l;
 
     if (func_0202fb90(arg0, 1) != 0) {
         /*A*/
-        Ent *e = *(Ent *volatile *) (arg0 + 4); // FAKE: volatile read blocks hoisting this load above the branch
-        e->vt->action(e, 0x31, 0, 1, 0);
+        ds_ptr e = DS_FIELD_R(ds_ptr, arg0, 4);
+        ds_ptr vt = DS_FIELD_R(ds_ptr, e, 0);
+        DS_ICALL(DS_FIELD_R(ds_ptr, vt, 0x24), ActFn, e, 0x31, 0, 1, 0);
         /*A*/
     } else {
         /*S*/
         l.d1.v = 0x8000;
-        l.b1.v = 0x8000; // FAKE: constant stored to the argument copy, not copied from d1
+        l.b1.v = 0x8000; /* independent constant, not copied from d1 */
         l.s1.v = DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, arg0, 4), 0xCA) + 0x8000;
         l.r1 = l.s1;
         DS_FIELD_W(u16, arg0, 0x1A, l.r1.v);

@@ -74,22 +74,21 @@ static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
     return 0;
 }
 
-static inline void *get_partner(ds_ptr self) {
-    void *p = DS_FIELD_R(ds_ptr, self, 0x224);
+/* ARM: cmp r3,#0 / subne r3,r3,#4 - NULL stays NULL. */
+static inline ds_ptr get_partner(ds_ptr self) {
+    ds_ptr p = DS_FIELD_R(ds_ptr, self, 0x224);
     if (p != 0) {
-        p = (u8 *) p - 4;
+        p -= 4u;
     }
     return p;
 }
 
-static inline Vec3 *partner_vel(ds_ptr self) {
-    void *p = get_partner(self);
-    return (Vec3 *) ((u8 *) p + 0x60);
+static inline ds_ptr partner_vel(ds_ptr self) {
+    return get_partner(self) + 0x60u;
 }
 
-static inline Vec3 *partner_acc(ds_ptr self) {
-    void *p = get_partner(self);
-    return (Vec3 *) ((u8 *) p + 0x78);
+static inline ds_ptr partner_acc(ds_ptr self) {
+    return get_partner(self) + 0x78u;
 }
 
 // Two-state timer on self, then a sync with the partner object.
@@ -103,11 +102,27 @@ static inline Vec3 *partner_acc(ds_ptr self) {
 // b = *(partner + 0x20). If b's flag +0x26 is set, partner +0x60 =
 // a's Vec3 at +4 - partner +0xb0. Else, if a's flag is set, a's Vec3 is copied to
 // partner +0xb0 (setting partner +0xd1 = 1 when it differed) and to b +4, and
-// partner +0x60 / +0x78 are set to DS_GLOBAL(Vec3, data_020ff9b4). b's flag then takes a's flag,
-// and func_02012744(self, arg1) runs last.
+// partner +0x60 / +0x78 are set to the DS address data_020ff9b4. b's flag then
+// takes a's flag, and func_02012744(self, arg1) runs last.
 void func_02025bb0(ds_ptr self, s32 arg1, ...) {
-    void *a;
-    void *b;
+    ds_ptr a;
+    ds_ptr b;
+    ds_ptr mark;
+    ds_ptr s_va;
+    ds_ptr v_va;
+    ds_ptr d_va;
+    Fx *s;
+    Vec3 *v;
+    Vec3 *d;
+
+    /* Locals whose addresses become ds_ptr arguments live in the DS arena. */
+    mark = ds_stack_mark();
+    s_va = ds_stack_alloc(sizeof(Fx));
+    v_va = ds_stack_alloc(sizeof(Vec3));
+    d_va = ds_stack_alloc(sizeof(Vec3));
+    s = DS_PTR(Fx, s_va);
+    v = DS_PTR(Vec3, v_va);
+    d = DS_PTR(Vec3, d_va);
 
     switch (DS_FIELD_R(u8, self, 0x1bc)) {
         case 0:
@@ -122,14 +137,13 @@ void func_02025bb0(ds_ptr self, s32 arg1, ...) {
                 break;
             }
             if (DS_FIELD_R(u16, self, 0x212) == 0xe5) {
-                Vec3 v;
-                Fx s;
-                v.x = 0;
-                v.y = FX_ONE;
-                v.z = 0;
-                func_02007f24(&s, 0.5);
-                vec_set_z(fx_mul(v.z, s), vec_set_y(fx_mul(v.y, s), vec_set_x(fx_mul(v.x, s), &v)));
-                vec_set((Vec3 *) (self + 0x60), &v);
+                v->x = 0;
+                v->y = FX_ONE;
+                v->z = 0;
+                func_02007f24(s_va, 0.5);
+                vec_set_z(fx_mul(v->z, *s), vec_set_y(fx_mul(v->y, *s),
+                          vec_set_x(fx_mul(v->x, *s), v)));
+                vec_set(DS_PTR(Vec3, self + 0x60u), v);
                 DS_FIELD_W(u8, self, 0x1bc, 2);
                 DS_FIELD_W(s16, self, 0x1be, DS_FIELD_R(u8, self, 0x1da));
             } else {
@@ -143,14 +157,13 @@ void func_02025bb0(ds_ptr self, s32 arg1, ...) {
                 break;
             }
             if (DS_FIELD_R(u16, self, 0x212) == 0xe5) {
-                Vec3 v;
-                Fx s;
-                v.x = 0;
-                v.y = -FX_ONE;
-                v.z = 0;
-                func_02007f24(&s, 0.5);
-                vec_set_z(fx_mul(v.z, s), vec_set_y(fx_mul(v.y, s), vec_set_x(fx_mul(v.x, s), &v)));
-                vec_set((Vec3 *) (self + 0x60), &v);
+                v->x = 0;
+                v->y = -FX_ONE;
+                v->z = 0;
+                func_02007f24(s_va, 0.5);
+                vec_set_z(fx_mul(v->z, *s), vec_set_y(fx_mul(v->y, *s),
+                          vec_set_x(fx_mul(v->x, *s), v)));
+                vec_set(DS_PTR(Vec3, self + 0x60u), v);
                 DS_FIELD_W(u8, self, 0x1bc, 1);
                 DS_FIELD_W(s16, self, 0x1be, DS_FIELD_R(u8, self, 0x1da));
             } else {
@@ -164,21 +177,21 @@ void func_02025bb0(ds_ptr self, s32 arg1, ...) {
     a = DS_FIELD_R(ds_ptr, self, 0x20);
     b = DS_FIELD_R(ds_ptr, get_partner(self), 0x20);
     if (DS_FIELD_R(u8, b, 0x26) != 0) {
-        void *p = get_partner(self);
-        Vec3 d;
-        vec_sub(&d, (Vec3 *) ((u8 *) a + 4), (Vec3 *) ((u8 *) p + 0xb0));
-        vec_set(partner_vel(self), &d);
+        ds_ptr p = get_partner(self);
+        vec_sub(d, DS_PTR(Vec3, a + 4u), DS_PTR(Vec3, p + 0xb0u));
+        vec_set(DS_PTR(Vec3, partner_vel(self)), d);
     } else if (DS_FIELD_R(u8, a, 0x26) != 0) {
-        void *p = get_partner(self);
-        if (vec_ne((Vec3 *) ((u8 *) p + 0xb0), (Vec3 *) ((u8 *) a + 4))) {
-            vec_set((Vec3 *) ((u8 *) p + 0xb0), (Vec3 *) ((u8 *) a + 4));
+        ds_ptr p = get_partner(self);
+        if (vec_ne(DS_PTR(Vec3, p + 0xb0u), DS_PTR(Vec3, a + 4u))) {
+            vec_set(DS_PTR(Vec3, p + 0xb0u), DS_PTR(Vec3, a + 4u));
             DS_FIELD_W(u8, p, 0xd1, 1);
         }
-        vec_set((Vec3 *) ((u8 *) b + 4), (Vec3 *) ((u8 *) a + 4));
-        vec_set(partner_vel(self), DS_ADDR(data_020ff9b4));
-        vec_set(partner_acc(self), DS_ADDR(data_020ff9b4));
+        vec_set(DS_PTR(Vec3, b + 4u), DS_PTR(Vec3, a + 4u));
+        vec_set(DS_PTR(Vec3, partner_vel(self)), DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
+        vec_set(DS_PTR(Vec3, partner_acc(self)), DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
     }
     DS_FIELD_W(u8, b, 0x26, DS_FIELD_R(u8, a, 0x26));
 
     func_02012744(self, arg1);
+    ds_stack_restore(mark);
 }

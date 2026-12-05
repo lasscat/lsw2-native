@@ -2,45 +2,58 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class Element to DS_VCALL */
-
-typedef struct Obj74034 {
-    u8 pad00[0x38];
-    ds_ptr field38;
-    ds_ptr field3c;
-    u8 pad40[0x58];
-    ds_ptr element[2]; // 0x98.} Obj74034;
+/* Lowered decl-only C++ vtable class Element to DS_VCALL (vtable slot 0x04). */
 
 void func_02074034(ds_ptr self_va) {
-    Obj74034 *self = (self_va != 0u) ? DS_PTR(Obj74034, self_va) : NULL;
-    func_0205eb98();
-    func_020aaeb4();
-    func_020aa048();
+    /* mov r6,r0 ; bl func_0205eb98 (r0 still self)
+     * bl func_020aaeb4 (ds_ptr return in r0) ; bl func_020aa048 (r0 = that return) */
+    func_0205eb98(self_va);
+    /* Frozen bl order: func_0205eb98, func_020aaeb4, func_020aa048. Hoist the
+     * nested call so source order matches the ARM relocation order. */
+    {
+        ds_ptr a = func_020aaeb4();
+        func_020aa048(a);
+    }
+
+    /* ldr r0,.L_0207410c / .L_02074110 -> func_02053f80 ; mov r0,#1 -> func_02055c48 */
     func_02053f80(DS_ADDR(data_02101b78));
     func_02053f80(DS_ADDR(data_02101b98));
     func_02055c48(1);
-    for (u32 i = 0; i < 2; i++) {
-        ds_ptr e = self->element[i];
-        if (e != 0) {
-            if (e != 0) {
+
+    /* r5=0, r4=0; add r0,r6,r5,lsl#2 ; ldr r0,[r0,#0x98] -> element[i] */
+    for (u32 i = 0; i < 2u; i++) {
+        ds_ptr elem_off = 0x98u + (u32)i * 4u;
+        ds_ptr e = DS_FIELD_R(ds_ptr, self_va, elem_off);
+        if (e != 0u) {
+            /* Frozen baseline keeps both null tests; the second beq in ARM is
+             * redundant but the control-flow shape must stay unchanged. */
+            if (e != 0u) {
+                /* ldr r1,[e,#0] / ldr r1,[r1,#4] / blx r1 -> slot 0x04, receiver = e */
                 DS_VCALL(e, 0x04u, void (*)(ds_ptr), e);
             }
-            self->element[i] = 0;
+            /* add r0,r6,r5,lsl#2 / str r4,[r0,#0x98] -> element[i] = 0 */
+            DS_FIELD_W(ds_ptr, self_va, elem_off, 0u);
         }
     }
+
+    /* ldr r0,.L_02074114 / mov r1,#4 / mov r2,#0 -> func_020ac278 */
     func_020ac278(DS_ADDR(data_027e0874), 4, 0);
+
+    /* mov r0,#0 / ldr r2,.L_02074118 (0x7fff) / str r0,[sp,#0] / mov r1,#0x1f /
+     * mov r3,#0x3f -> G3X_SetClearColor(0, 0x1f, 0x7fff, 0x3f, 0) */
     G3X_SetClearColor(0, 0x1f, 0x7fff, 0x3f, 0);
-    void *p = self->field38;
-    if (p != 0) {
-        func_0206d5a8((s32) p);
-        func_0205e84c(p);
+
+    /* ldr r4,[r6,#0x38] ; if != 0 -> func_0206d5a8(p), func_0205e84c(p) */
+    ds_ptr p = DS_FIELD_R(ds_ptr, self_va, 0x38);
+    if (p != 0u) {
+        func_0206d5a8(p);
+        func_0205e84c((s32)p);
     }
-    p = self->field3c;
-    if (p == 0) {
+    /* ldr r4,[r6,#0x3c] ; if == 0 return ; else same two calls */
+    p = DS_FIELD_R(ds_ptr, self_va, 0x3c);
+    if (p == 0u) {
         return;
     }
-    func_0206d5a8((s32) p);
-    func_0205e84c(p);
+    func_0206d5a8(p);
+    func_0205e84c((s32)p);
 }

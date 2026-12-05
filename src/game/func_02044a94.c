@@ -8,27 +8,35 @@
 
 // Settings block referenced from the state record; bit 1 of the byte at 0x0c
 // enables the transition handled here.
-typedef struct StateConfig {
+typedef struct {
     u8 pad00[0xc];
-    u8 flags; // 0x0c.} StateConfig;
+    u8 flags;
+} StateConfig;
 
-typedef struct StateData {
-    s32 state;           // 0x00.
-    u8 pad04[8];         // 0x04..0x0b.
-    ds_ptr config; // 0x0c.
-    ds_ptr entity;      // 0x10.
-    u8 pad14[0xc];       // 0x14..0x1f.
-    s32 next_state;      // 0x20.} StateData;
+typedef struct {
+    s32 state;
+    u8 pad04[8];
+    ds_ptr config;
+    ds_ptr entity;
+    u8 pad14[0xc];
+    s32 next_state;
+} StateData;
 
-typedef struct StateOwner {
+typedef struct {
     u8 pad00[0x10];
-    ds_ptr data; // 0x10.} StateOwner;
+    ds_ptr data;
+} StateOwner;
 
-static inline bool can_enter(StateData *s) {
-    if (!(s->config->flags & 2) || (DS_FIELD_R(u8, s->entity, 0x6c4) & 2)) {
+/* Baseline can_enter, lowered to pure C11 with ds_ptr addresses: the two
+ * bit tests and the 0/3/6 state switch (and all three result statements)
+ * are kept in the helper, not inlined into the caller. */
+static inline bool can_enter(ds_ptr s_va) {
+    ds_ptr cfg_va = DS_FIELD_R(ds_ptr, s_va, 0xc);
+    if (!(DS_FIELD_R(u8, cfg_va, 0xc) & 2u) ||
+        (DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, s_va, 0x10), 0x6c4) & 2u)) {
         return false;
     }
-    switch (s->state) {
+    switch (DS_FIELD_R(s32, s_va, 0x0)) {
         case 0:
         case 3:
         case 6:
@@ -38,17 +46,22 @@ static inline bool can_enter(StateData *s) {
 }
 
 s32 func_02044a94(ds_ptr owner_va, s32 event, s32 arg) {
-    StateOwner *owner = (owner_va != 0u) ? DS_PTR(StateOwner, owner_va) : NULL;
+    ds_ptr s_va;
+    ds_ptr entity;
+
     if (event != 7) {
         return 1;
     }
-    StateData *s = owner->data;
-    if (!can_enter(s)) {
+    s_va = DS_FIELD_R(ds_ptr, owner_va, 0x10);
+    if (!can_enter(s_va)) {
         return 1;
     }
-    func_02029198(s->entity, arg + 0xb0);
-    func_02004b00(s->entity);
-    DS_VCALL(s->entity, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), s->entity, 0x3c, 1, 1, 0);
-    s->state = s->next_state = 6;
+    entity = DS_FIELD_R(ds_ptr, s_va, 0x10);
+    func_02029198((s32) entity, arg + 0xb0);
+    func_02004b00(entity);
+    DS_VCALL(entity, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32),
+             entity, 0x3c, 1, 1, 0);
+    DS_FIELD_W(u32, s_va, 0x20, 6u);
+    DS_FIELD_W(u32, s_va, 0x0, 6u);
     return 0;
 }

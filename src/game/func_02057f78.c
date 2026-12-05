@@ -2,41 +2,46 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: the 0x40-byte object is allocated raw and its vtable
-// pointer is stored by hand, so only the dispatched slot is named here.
-// Declarations only: the original vtable (DS_GLOBAL(u32, data_020ff2a0)) stays in the ROM.
-/* Lowered decl-only C++ vtable class Entity57F78 to DS_VCALL */
-
+/* Decl-only C++ vtable class Entity57F78 lowered to DS_VCALL slot 0x4.
+ * The original vtable (data_020ff2a0) stays in ROM data. */
 void func_02057f78(ds_ptr arg0, ds_ptr a_va) {
-    u8 *a = (a_va != 0u) ? DS_PTR(u8, a_va) : NULL;
-    ds_ptr ent = func_02067080(arg0, a[0], a[1]);
-    if (ent == 0) {
+    u8 *a = DS_PTR(u8, a_va);                    /* r6 = r1; ldrb [r6,#n] */
+
+    s32 ent = func_02067080((s32)arg0, a[0], a[1]);
+    if (ent == 0) {                              /* movs r4,r0; addeq/popeq */
         return;
     }
 
-    // The object is allocated raw; the vtable pointer is stored by hand.
-    ds_ptr obj = (ds_ptr)func_0205e80c(64, 3, 4);
-    if (obj != 0) {
-        *(u32 *) obj                = DS_ADDR(data_020ff2a0);
-        DS_FIELD_W(u32, obj, 0x10, 0);
-        DS_FIELD_W(u32, obj, 0x28, 0);
-        DS_FIELD_W(u32, obj, 0x2c, 0);
-        DS_FIELD_W(u32, obj, 0x30, 0);
-        DS_FIELD_W(u32, obj, 0x34, 0);
-        DS_FIELD_W(u32, obj, 0x38, 0);
-        DS_FIELD_W(u32, obj, 0x3c, 0);
+    ds_ptr obj = func_0205e80c(0x40u, 3u, 4);    /* r0=0x40, r1=3, r2=4 */
+    if (obj != 0) {                              /* movs r5,r0; beq .L_02057fdc */
+        DS_FIELD_W(ds_ptr, obj, 0x0u, DS_ADDR(data_020ff2a0)); /* str r1,[r5,#0] */
+        DS_FIELD_W(u32, obj, 0x10u, 0);
+        DS_FIELD_W(u32, obj, 0x28u, 0);
+        DS_FIELD_W(u32, obj, 0x2cu, 0);
+        DS_FIELD_W(u32, obj, 0x30u, 0);
+        DS_FIELD_W(u32, obj, 0x34u, 0);
+        DS_FIELD_W(u32, obj, 0x38u, 0);
+        DS_FIELD_W(u32, obj, 0x3cu, 0);
     }
-    DS_VCALL(obj, 0x04u, void (*)(ds_ptr), obj);
 
-    // A volatile local keeps the size in memory: the ROM stores it with a
-    // predicated store and reloads it for the call below.
-    volatile s32 size;
-    if (a[7] == 0) {
-        size = 4096;
+    /* .L_02057fdc: mov r0,r5; ldr r1,[r0,#0]; ldr r1,[r1,#4]; blx r1 */
+    DS_VCALL(obj, 0x4u, void (*)(ds_ptr), obj);
+
+    /* sp+0x18: ldrb r0,[r6,#7]; cmp r0,#0; moveq/streq 0x1000;
+     * beq .L_02058010 skips the FX_Div call, whose result is stored at
+     * sp+0x18 on the non-zero path. Keep the explicit branch. */
+    s32 size;
+
+    if (a[7] == 0u) {
+        size = 0x1000;
     } else {
-        size = FX_Div(a[7] << 12, 40960);
+        size = FX_Div((s32) a[7] << 12, 0xa000);
     }
 
-    func_0207f6b8(obj, (s32) ent, a[4], a[6], a[5], size, a[8] != 0, 1, a[2], a[3]);
-    func_0207f56c(DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad8), obj);
+    /* sp+0 = a[5]; sp+4 = size; sp+8 = (a[8]!=0); sp+0xc = 1; sp+0x10 = a[2]; sp+0x14 = a[3] */
+    func_0207f6b8(obj, ent, a[4], a[6], a[5], size,
+                  (u8)(a[8] != 0u), (u8)1, a[2], a[3]);
+
+    /* r0 = [data_02106d90 + 0xad8]; r1 = obj */
+    func_0207f56c(DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad8u), obj);
 }

@@ -2,79 +2,70 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Slot table of the spawned node class.  It stays in the ROM data area at
-// 0x020ff2a0; only its address is taken here.
-// original code performs before it copies the triple into the node.
-class Vec35807C {
-public:
-    s32 x;
-    s32 y;
-    s32 z;
-    Vec35807C &operator=(const Vec35807C &other) {
-        if (this != &other) {
-            x = other.x;
-            y = other.y;
-            z = other.z;
-        }
-        return *this;
-    }
-};
-
-// Partial interface of the spawned node: the methods live in the slot table
-// above.  Declarations only, so no vtable is emitted here.  The padding
-// reproduces the observed layout of the 0x40 byte object.
-typedef struct SpawnNode {
-    ds_ptr vtable;
-    u8 pad04[0x0c];
-    u32 field10;
-    u8 pad14[0x14];
-    Vec35807C position;
-    u32 field34;
-    u32 field38;
-    u32 field3c;} SpawnNode;
-
-// Partial interface of the scene object; slot 0x24 is the only one used here.
-/* Lowered decl-only C++ vtable class SceneObject to DS_VCALL */
-
+/* Reconstructed from USA ARM9 at 0x0205807c (384 bytes).
+ * r0=obj, r1=arg.  A 0x2c-byte stack frame holds a 12.12 vector at sp+0x20.
+ * scene==0 returns early; scene flags [scene+0xc]&3 select the alternative
+ * func_0202d934 path.  Otherwise a 0x40-byte node is allocated and populated.
+ */
 void func_0205807c(ds_ptr obj, ds_ptr arg) {
-    Vec35807C v;
-    ds_ptr scene = func_02067080(obj, DS_FIELD_R(u8, arg, 6), DS_FIELD_R(u8, arg, 7));
-    s32 vz             = DS_FIELD_R(s16, arg, 4) << 12;
-    s32 vy             = DS_FIELD_R(s16, arg, 2) << 12;
-    s32 vx             = DS_FIELD_R(s16, arg, 0) << 12;
-    v.x                = vx;
-    v.y                = vy;
-    v.z                = vz;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr frame = ds_stack_alloc(0x2cu);
+    ds_ptr v = frame + 0x20u;
+    ds_ptr scene = (ds_ptr) func_02067080((s32) obj,
+                                          (u32) DS_FIELD_R(u8, arg, 0x06),
+                                          (u32) DS_FIELD_R(u8, arg, 0x07));
+
+    DS_FIELD_W(u32, v, 0x00, (u32) ((u32) DS_FIELD_R(s16, arg, 0x00) << 12u));
+    DS_FIELD_W(u32, v, 0x04, (u32) ((u32) DS_FIELD_R(s16, arg, 0x02) << 12u));
+    DS_FIELD_W(u32, v, 0x08, (u32) ((u32) DS_FIELD_R(s16, arg, 0x04) << 12u));
+
     if (scene == 0) {
+        ds_stack_restore(mark);
         return;
     }
-    if (DS_FIELD_R(u16, scene, 0xc) & 3) {
-        // The original code writes -4096 into a stack slot that it never
-        // reads back; volatile keeps the store alive.
-        volatile s32 unused = -4096;
-        func_0202d934(scene, &v, DS_FIELD_R(u8, arg, 8), DS_FIELD_R(u8, arg, 9), -4096);
+
+    if ((DS_FIELD_R(u16, scene, 0x0c) & 3u) != 0) {
+        DS_FIELD_W(s32, frame, 0x1c, -4096);
+        func_0202d934((s32) scene, (s32) v,
+                      (s32) DS_FIELD_R(u8, arg, 0x08),
+                      (s32) DS_FIELD_R(u8, arg, 0x09), -4096);
+        ds_stack_restore(mark);
         return;
     }
-    ds_ptr node = (ds_ptr)func_0205e80c(64, 3, 4);
-    if (node) {
-        // The node is built in place: the slot table pointer is stored into
-        // the object instead of being emitted by a constructor.
-        *(void **) node  = (void *) DS_ADDR(data_020ff2a0);
-        node->field10    = 0;
-        node->position.x = 0;
-        node->position.y = 0;
-        node->position.z = 0;
-        node->field34    = 0;
-        node->field38    = 0;
-        node->field3c    = 0;
+
+    ds_ptr node = func_0205e80c(0x40u, 3u, 4);
+    if (node != 0) {
+        DS_FIELD_W(ds_ptr, node, 0x00, DS_ADDR(data_020ff2a0));
+        DS_FIELD_W(u32, node, 0x10, 0);
+        DS_FIELD_W(u32, node, 0x28, 0);
+        DS_FIELD_W(u32, node, 0x2c, 0);
+        DS_FIELD_W(u32, node, 0x30, 0);
+        DS_FIELD_W(u32, node, 0x34, 0);
+        DS_FIELD_W(u32, node, 0x38, 0);
+        DS_FIELD_W(u32, node, 0x3c, 0);
     }
+
     DS_VCALL(node, 0x04u, void (*)(ds_ptr), node);
-    // Same as above: 4096 is written into a stack slot that is not read.
-    volatile s32 unused2 = 4096;
-    func_0207f6b8(node, scene, -1, 1, -1, 4096, 0, 0, 0, DS_FIELD_R(u8, arg, 9));
-    node->position = v;
-    func_0207f56c(*(void **) (DS_ADDR(data_02106d90) + 0xad8), node);
-    if (DS_FIELD_R(u32, scene, 8) & 0x100000) {
-        DS_VCALL(scene, 0x24u, void (*)(ds_ptr, u8, s32, s32, s32), scene, DS_FIELD_R(u8, arg, 8), 1, 1, 0);
+
+    DS_FIELD_W(s32, frame, 0x18, 0x1000);
+    func_0207f6b8(node, (s32) scene, -1, 1, -1, 0x1000, 0, 0, 0,
+                  (s32) DS_FIELD_R(u8, arg, 0x09));
+
+    if ((node + 0x28u) != v) {
+        DS_FIELD_W(u32, node, 0x28, DS_FIELD_R(u32, v, 0x00));
+        DS_FIELD_W(u32, node, 0x2c, DS_FIELD_R(u32, v, 0x04));
+        DS_FIELD_W(u32, node, 0x30, DS_FIELD_R(u32, v, 0x08));
     }
+
+    func_0207f56c(DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad8), node);
+
+    /* ARM: tst r0,#0x100000 / addeq sp / popeq -> guard-clause early return. */
+    if ((DS_FIELD_R(u32, scene, 0x08) & 0x100000u) == 0) {
+        ds_stack_restore(mark);
+        return;
+    }
+
+    DS_VCALL(scene, 0x24u, void (*)(ds_ptr, u8, s32, s32, s32),
+             scene, DS_FIELD_R(u8, arg, 0x08), 1, 1, 0);
+    ds_stack_restore(mark);
 }

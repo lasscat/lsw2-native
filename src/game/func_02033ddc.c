@@ -15,8 +15,9 @@
  *    it (func_0201811c, then func_02018210 with step 0x38e) and take its
  *    position as the new goal with radius 0xf000. Unless the entity's link (+0x2c)
  *    has its byte +0x26 set, push the entity along its heading (+0xca, read
- *    through the sine/cosine table) scaled by the speed at +0x28. Finally the
- *    timer at +0x30 counts down and switches to state 4 when it expires.
+ *    through the sine/cosine table with the frozen lsl #1 twice scale-2 offset)
+ *    scaled by the speed at +0x28. Finally the timer at +0x30 counts down and
+ *    switches to state 4 when it expires.
  *  - state 4: copy DS_GLOBAL(Vec3, data_020ff9b4) into the entity vector at +0x60, set bit
  *    0x200 of its flags, set flag bit 0 and call func_02004b68.
  */
@@ -89,54 +90,70 @@ static inline s32 FX_MUL(s32 a, s32 b) {
 }
 
 void func_02033ddc(ds_ptr o_va) {
-    Obj *o = (o_va != 0u) ? DS_PTR(Obj, o_va) : NULL;
+    Obj *o = DS_PTR(Obj, o_va);
     switch (o->state) {
         case STATE_MOVE: {
-            Entity *other;
+            ds_ptr ent_va = o->ent;
+            ds_ptr mark = ds_stack_mark();
+            ds_ptr other_va;
             s32 hit;
-            Entity *ent;
             s32 blocked;
 
-            if (func_0204fa30(o->ent->anim) == ANIM_RESULT_STOP) {
+            if (func_0204fa30((u32) ent_va + 0x40u) == ANIM_RESULT_STOP) {
                 o->flag_c |= FLAG_C_BIT0;
-                func_02004b78(o->ent, 0x12);
+                func_02004b78(ent_va, 0x12);
+                ds_stack_restore(mark);
                 return;
             }
-            if (func_0200aef8(&o->ent->pos, &o->goal, o->radius) == 0) {
-                other = func_0202cb44(o->ent->sub5e0);
-                hit   = 0;
-                if (other != NULL) {
-                    WordArg r;
-                    r.v = NEAR_RADIUS;
-                    if (func_0200aef8(&o->ent->pos, &o->point1c, r) == 0) {
+            if (func_0200aef8((u32) ent_va + 0xb0u, (u32) o_va + 0x10u,
+                             o->radius.v) == 0) {
+                other_va = (ds_ptr) func_0202cb44((u32) ent_va + 0x5e0u);
+                hit = 0;
+                if (other_va != 0u) {
+                    if (func_0200aef8((u32) ent_va + 0xb0u, (u32) o_va + 0x1cu,
+                                     NEAR_RADIUS) == 0) {
                         hit = 1;
                     }
                 }
                 if (hit) {
-                    HalfVal yaw;
-                    HalfVal turn;
-                    func_0201811c(&yaw.v, o->ent, other, 0);
-                    turn.v = TURN_STEP;
-                    func_02018210(o->ent, yaw, turn);
-                    {
-                        Vec3 *s = &other->pos;
-                        vec_set(&o->goal, s);
-                    }
+                    ds_ptr yaw_va = ds_stack_alloc((u32) sizeof(u16));
+                    u16 yaw;
+                    u16 turn = (u16) TURN_STEP;
+
+                    /* ARM passes sp+2 (a local halfword) as a DS address. */
+                    func_0201811c(yaw_va, ent_va, other_va, 0);
+                    yaw = DS_FIELD_R(u16, yaw_va, 0);
+                    func_02018210(ent_va, yaw, turn);
+                    vec_set(&o->goal, DS_PTR(Vec3, (u32) other_va + 0xb0u));
                     o->radius.v = GOAL_RADIUS;
                 }
-                ent     = o->ent;
                 blocked = 0;
-                if (ent->link != NULL && ent->link->b26 != 0) {
-                    blocked = 1;
+                {
+                    ds_ptr link_va = DS_FIELD_R(ds_ptr, ent_va, 0x2c);
+                    if (link_va != 0u && DS_FIELD_R(u8, link_va, 0x26) != 0u) {
+                        blocked = 1;
+                    }
                 }
                 if (!blocked) {
-                    Vec3 v;
-                    v.x = FX_MUL(o->speed, DS_ADDR(data_020f88c4)[(ent->ang >> 4) * 2]);
-                    v.y = 0;
-                    v.z = FX_MUL(o->speed, DS_ADDR(data_020f88c4)[(ent->ang >> 4) * 2 + 1]);
-                    func_02017ee4(o->ent, &v, MOVE_BLEND);
+                    /* ARM builds v at sp+8 and passes its DS address. Table
+                     * entries are halfwords: sin = (ang>>4) lsl #2 bytes;
+                     * cos = ((ang>>4) lsl #1, +1) lsl #1 bytes. Both scale-2
+                     * lsl #1 steps are preserved exactly (no 2->1 change). */
+                    ds_ptr v_va = ds_stack_alloc(12u);
+                    u32 ang = (u32) DS_FIELD_R(u16, ent_va, 0xca);
+                    u32 ang4 = ang >> 4;
+                    u32 sin_off = ang4 << 2;
+                    u32 cos_off = (((ang4 << 1) + 1u) << 1);
+                    s32 sin_v = (s32) DS_FIELD_R(s16, DS_ADDR(data_020f88c4), sin_off);
+                    s32 cos_v = (s32) DS_FIELD_R(s16, DS_ADDR(data_020f88c4), cos_off);
+
+                    DS_FIELD_W(s32, v_va, 4, 0);
+                    DS_FIELD_W(s32, v_va, 0, FX_MUL(o->speed, sin_v));
+                    DS_FIELD_W(s32, v_va, 8, FX_MUL(o->speed, cos_v));
+                    func_02017ee4(ent_va, v_va, MOVE_BLEND);
                 }
                 if (o->timer == 0) {
+                    ds_stack_restore(mark);
                     return;
                 }
                 o->timer--;
@@ -146,11 +163,14 @@ void func_02033ddc(ds_ptr o_va) {
             } else {
                 o->state = STATE_DONE;
             }
+            ds_stack_restore(mark);
             break;
         }
         case STATE_DONE:
-            vec_set(&o->ent->vel, DS_ADDR(data_020ff9b4));
-            o->ent->flags |= ENT_FLAG_200;
+            vec_set(DS_PTR(Vec3, (u32) o->ent + 0x60u),
+                    DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
+            DS_FIELD_W(u32, o->ent, 0x08,
+                       DS_FIELD_R(u32, o->ent, 0x08) | ENT_FLAG_200);
             o->flag_c |= FLAG_C_BIT0;
             func_02004b68(o->ent, 1, o->ent, 2);
             break;

@@ -2,60 +2,51 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// One slot of the two slot arrays: 0x340 bytes of payload and a count byte at 0x340 (0x344 bytes in all).
-typedef struct Slot {
-    u8 data[0x340];
-    u8 count;
-    u8 pad[3];} Slot;
+/* Plain-name constructor lowered to pure C11. All object state lives in the DS
+ * arena and is addressed as 32-bit offsets from `self`; no host pointers. */
+ds_ptr func_020b02e0(ds_ptr self) {
+    /* r1 = .L_020b03d8 (data_02100984); str r1,[r4,#0]; bl func_0208d1f8(self+4) */
+    DS_FIELD_W(ds_ptr, self, 0x0u, DS_ADDR(data_02100984));
+    func_0208d1f8(self + 0x4u);
 
-// Member subobject constructed by func_0208d1f8 (0x3c bytes, starts at this+4).
-typedef struct Member {
-    u8 data[0x3c];} Member;
+    /* r1 = .L_020b03dc (data_02100968); str r1,[r4,#0] */
+    DS_FIELD_W(ds_ptr, self, 0x0u, DS_ADDR(data_02100968));
 
-typedef struct Obj {
-    ds_ptr vptr;
-    Member member;
-    u8 tbl[4][10]; // 0x40: four rows of ten bytes, cleared after construction
-    u8 f68;
-    u8 pad69;
-    u16 f6a;
-    u8 pad6c[4];
-    Slot a[3]; // 0x70
-    Slot b[4]; // 0xa3c
-    u8 d[3];   // 0x174c} Obj;
+    /* strb r0(=0),[r4,#0x68]; strh r0,[r4,#0x6a] */
+    DS_FIELD_W(u8,  self, 0x68u, 0);
+    DS_FIELD_W(u16, self, 0x6au, 0);
 
-// The original binary stores these two vtable addresses in turn; only the addresses are needed here.
-
-// Plain-name constructor of an object with two vptr stores (base vtable, then the final one).
-// The slot and table rows are addressed as `this + constant + i * stride` byte arithmetic: the
-// original keeps `this` as a separate base register and a stride-scaled offset register per row.
-ds_ptr func_020b02e0(ds_ptr self_va) {
-    Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    self->vptr = DS_ADDR(data_02100984);
-    func_0208d1f8(&self->member);
-    self->vptr = DS_ADDR(data_02100968);
-    self->f68  = 0;
-    self->f6a  = 0;
-    Slot *p    = &self->a[0];
+    /* .L_020b0318: r5 = self+0x70 .. < self+0xa3c, step 0x344 */
+    ds_ptr p = self + 0x70u;
+    ds_ptr p_end = self + 0xa3cu;
     do {
         func_020b02a8(p);
-        p++;
-    } while (p < &self->b[0]);
-    Slot *q = &self->b[0];
+        p = p + 0x344u;
+    } while (p < p_end);
+
+    /* .L_020b0334: r6 = self+0xa3c .. < self+0x174c, step 0x344 */
+    ds_ptr q = self + 0xa3cu;
+    ds_ptr q_end = self + 0x174cu;
     do {
         func_020b02a8(q);
-        q++;
-    } while (q < &self->b[4]);
-    for (int i = 0; i < 4; i++) {
-        func_020b02c8((Slot *) ((u8 *) self + 0xa3c +
-                                i * 0x344)); // FAKE: byte addressing preserves the separate base and scaled offset.
-        for (u8 j = 0; j < 10; j++) {
-            *((u8 *) self + 0x40 + i * 10 + j) = 0; // FAKE: byte addressing preserves the table row offset.
+        q = q + 0x344u;
+    } while (q < q_end);
+
+    /* .L_020b0364 / .L_020b0374: four rows, ten byte clears per row.
+     * Baseline uses nested for loops; keep that control-flow shape. */
+    for (u32 i = 0u; i < 4u; ++i) {
+        func_020b02c8(self + 0xa3cu + (u32)i * 0x344u); /* add r0,r6,r9 */
+        for (u32 j = 0u; j < 10u; ++j) {
+            DS_FIELD_W(u8, self, 0x40u + (u32)i * 0xau + j, 0); /* strb r8,[r1,#0x40] */
         }
     }
-    for (u8 i = 0; i < 3; i++) {
-        func_020b02c8(&self->a[i]);
-        self->d[i] = 0;
+
+    /* .L_020b03ac: mla r0,r8,r7(0x344),r6(self+0x70); r8=0 carried in.
+     * Baseline uses a for loop here as well. */
+    for (u32 i = 0u; i < 3u; ++i) {
+        func_020b02c8(self + 0x70u + (u32)i * 0x344u);
+        DS_FIELD_W(u8, self, 0x174cu + i, 0); /* strb r5,[self+k+0x1000,#0x74c] */
     }
-    return self;
+
+    return self;                                 /* mov r0,r4 */
 }

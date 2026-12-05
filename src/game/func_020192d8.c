@@ -58,51 +58,68 @@ static inline void vec_sub(Vec3 *out, const Vec3 *a, const Vec3 *b) {
 enum {
     OBJ_KIND_BOX = 5,
     MIN_OVERLAP  = 0x2000,
-    ACTION_RESET = 2,
+    ACTION_RESET = 2
 };
 
-/* Builds a bounding box around the owner's (src) position offset by arg1, queries the
-   collision/world check with it, and fires action 2 on the object when the result is below 0x2000. */
+/* Builds a bounding box around the owner's (src) position offset by arg1,
+ * queries the collision/world check with it, and fires action 2 when below
+ * 0x2000. Scratch DS addresses replace host stack addresses; all seven game
+ * calls and the baseline control flow are kept. */
 void func_020192d8(ds_ptr arg0, ds_ptr arg1) {
-    Src *s;
-    Vec3 tmp;
-    Vec3 d;
-    Vec3 c;
-    Obj o;
-    Box box;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr tmp_va = ds_stack_alloc(12u);
+    ds_ptr d_va = ds_stack_alloc(12u);
+    ds_ptr o_va = ds_stack_alloc(0x34u);
+    ds_ptr box_va = ds_stack_alloc(24u);
+    ds_ptr r_va = ds_stack_alloc(8u);
+    ds_ptr s;
+    ds_ptr in;
+    Vec3 *tmp;
+    Vec3 *d;
+    Vec3 *c;
+    Vec3 *spos;
     s32 *p;
-    Res r;
+    s32 *box_words;
 
     func_02010af0(arg0);
-    s = DS_FIELD_R(ds_ptr, arg0, 0x20);
-    func_0200d6d0(&tmp, arg1, s->y);
-    vec_sub(&d, (const Vec3 *) &s->x, &tmp);
-    vec_sub(&c, (const Vec3 *) &s->x, &d);
+    s = DS_FIELD_R(ds_ptr, arg0, 0x20u);
 
-    o.vptr = DS_ADDR(data_020fcd18);
-    o.p0   = c.x;
-    o.p1   = c.y;
-    o.p2   = c.z;
-    o.f10  = 0;
-    o.a0   = 0;
-    o.a1   = 0;
-    o.a2   = 0;
-    o.sum  = 0;
-    func_0200af88((s8 *) &o.f24[0], -1);
-    o.vptr   = DS_ADDR(data_020fe438);
-    o.f24[2] = 0;
-    o.b0     = 0;
-    o.b1     = 0;
-    o.b2     = 0;
-    o.f24[1] = OBJ_KIND_BOX;
-    func_0204c594(&o, &s->f10 + 1);
-    p = (s32 *) &box;
+    tmp = DS_PTR(Vec3, tmp_va);
+    d = DS_PTR(Vec3, d_va);
+    spos = DS_PTR(Vec3, s + 0x4u);
+    func_0200d6d0((s32)tmp_va, (s32)arg1, DS_FIELD_R(s32, s, 0x08u));
+    vec_sub(d, spos, tmp);
+
+    DS_FIELD_W(ds_ptr, o_va, 0x00u, DS_ADDR(data_020fcd18));
+    c = DS_PTR(Vec3, o_va + 0x4u);
+    vec_sub(c, spos, d);
+
+    DS_FIELD_W(s32, o_va, 0x10u, 0);
+    DS_FIELD_W(s32, o_va, 0x14u, 0);
+    DS_FIELD_W(s32, o_va, 0x18u, 0);
+    DS_FIELD_W(s32, o_va, 0x1cu, 0);
+    DS_FIELD_W(s32, o_va, 0x20u, 0);
+    func_0200af88(o_va + 0x24u, -1);
+
+    DS_FIELD_W(ds_ptr, o_va, 0x00u, DS_ADDR(data_020fe438));
+    DS_FIELD_W(u8, o_va, 0x26u, 0u);
+    DS_FIELD_W(s32, o_va, 0x28u, 0);
+    DS_FIELD_W(s32, o_va, 0x2cu, 0);
+    DS_FIELD_W(s32, o_va, 0x30u, 0);
+    DS_FIELD_W(u8, o_va, 0x25u, (u8)OBJ_KIND_BOX);
+    func_0204c594(o_va, s + 0x14u);
+
+    box_words = DS_PTR(s32, box_va);
+    p = box_words;
     do {
         *p++ = 0;
-    } while (p < (s32 *) (&box + 1));
-    func_0204c6e8(&box, &o);
-    r = func_01ff9188(DS_GLOBAL(Glob, data_0210930c).in->v, &box, &d);
-    if (r.b < MIN_OVERLAP) {
+    } while (p < box_words + 6);
+    func_0204c6e8(box_va, o_va);
+
+    in = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68u);
+    func_01ff9188(r_va, DS_FIELD_R(ds_ptr, in, 0x384u), box_va, d_va);
+    if (DS_FIELD_R(s32, r_va, 0x04u) < MIN_OVERLAP) {
         func_02018f68(arg0, ACTION_RESET);
     }
+    ds_stack_restore(mark);
 }

@@ -35,6 +35,7 @@ static inline s16 diff_angle(Vec3 *out, const Vec3 *a, const Vec3 *b) {
     out->z = z;
     return angle(out);
 }
+
 /*
  * Four-step state machine on the u8 at 0x1bc, then forwards to func_02012744.
  * 0: when 0x21c != 0x220 and 0x21c == 5, run vcall action(0x56), set byte 0x5d6
@@ -66,35 +67,39 @@ void func_02024130(ds_ptr self, s32 arg1, ...) {
             }
             break;
         case 1:
-            if (((Flags *) (self + 0x14e))->b == 1) {
+            if (DS_PTR(Flags, (u32)self + 0x14Eu)->b == 1) {
                 DS_FIELD_W(u8, self, 0x1bc, 2);
                 DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x57, 0, 1, 0);
             }
             break;
         case 2:
-            if (((Flags *) (self + 0x14e))->b == 1) {
+            if (DS_PTR(Flags, (u32)self + 0x14Eu)->b == 1) {
+                ds_ptr linked = DS_FIELD_R(ds_ptr, self, 0x218);
                 DS_FIELD_W(u8, self, 0x1bc, 3);
                 DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x58, 0, 1, 0);
-                func_02001990(DS_FIELD_R(ds_ptr, self, 0x218), 1);
+                func_02001990(linked, 1);
                 if (!(DS_GLOBAL(s32, data_027e02a8) & 0x40)) {
-                    void *p = func_0205e80c(0x10, 1, 4);
+                    ds_ptr p = func_0205e80c(0x10, 1, 4);
                     if (p) {
-                        p = func_020363f4(p, DS_FIELD_R(ds_ptr, self, 0x218), DS_FIELD_R(s8, self, 0x225));
+                        func_020363f4(p, linked, DS_FIELD_R(s8, self, 0x225));
                     }
-                    func_0202c1a8((u8 *) DS_FIELD_R(ds_ptr, self, 0x218) + 0x5e0, p);
+                    func_0202c1a8((s32)(linked + 0x5e0u), (s32)p);
                 } else {
-                    Record r;
+                    ds_ptr mark = ds_stack_mark();
+                    ds_ptr r_va = ds_stack_alloc(sizeof(Record));
+                    Record *r = DS_PTR(Record, r_va);
                     Vec3 d;
-                    r.id    = DS_FIELD_R(ds_ptr, self, 0x218)->unknown08();
-                    r.angle = diff_angle(&d, (Vec3 *) (self + 0xb0),
-                                         (Vec3 *) ((u8 *) DS_FIELD_R(ds_ptr, self, 0x218) + 0xb0));
-                    r.index = DS_FIELD_R(s8, self, 0x225);
-                    func_020b04f0(DS_ADDR(data_0210794c), 0x11, &r, 0xff);
+                    r->id    = DS_VCALL(linked, 0x8u, s32 (*)(ds_ptr), linked);
+                    r->angle = diff_angle(&d, DS_PTR(Vec3, (u32)self + 0xb0u),
+                                              DS_PTR(Vec3, (u32)linked + 0xb0u));
+                    r->index = DS_FIELD_R(s8, self, 0x225);
+                    func_020b04f0(DS_ADDR(data_0210794c), 0x11, r_va, 0xff);
+                    ds_stack_restore(mark);
                 }
             }
             break;
         case 3:
-            if (((Flags *) (self + 0x14e))->b == 1) {
+            if (DS_PTR(Flags, (u32)self + 0x14Eu)->b == 1) {
                 DS_FIELD_W(u8, self, 0x1bc, 0);
                 DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0, 0, 1, 0);
                 DS_FIELD_W(u8, DS_FIELD_R(ds_ptr, self, 0x218), 0x5d6, 0);

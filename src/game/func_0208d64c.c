@@ -24,24 +24,30 @@ typedef struct {
 
 void func_0208d64c(ds_ptr arg0_va, u8 arg1) {
     S *arg0 = (arg0_va != 0u) ? DS_PTR(S, arg0_va) : NULL;
-    Out out;
-    ShortPair pair;
-    Byte4 bytes;
+    ds_ptr mark;
+    ds_ptr out_va;
+    ds_ptr pair_va;
+    u32 idx;
     u8 v0;
     u8 d;
     u8 q;
+    s32 bytes;
 
     if (arg0->fA == 0xffff) {
         return;
     }
-    bytes.f0 = 0;
-    v0       = DS_ADDR(data_020ff495)[arg0->f8 * 0x14];
-    d        = DS_ADDR(data_020ff4a0)[arg0->f8 * 0x14];
-    q        = (u8) (arg1 * v0) / d;
-    bytes.f1 = q;
-    bytes.f2 = 0x20;
-    bytes.f3 = v0;
-    pair.a   = 0;
-    pair.b   = 0;
-    func_02054c80(&out, arg0, arg0->fA, 0x10d, 1, 0xd0, 0, 0, &pair, bytes);
+    mark    = ds_stack_mark();
+    pair_va = ds_stack_alloc(4u);
+    out_va  = ds_stack_alloc((u32) sizeof(Out));
+
+    idx = (u32) arg0->f8 * 0x14u;
+    v0  = DS_FIELD_R(u8, DS_ADDR(data_020ff495), idx);
+    d   = DS_FIELD_R(u8, DS_ADDR(data_020ff4a0), idx);
+    q   = (u8) (arg1 * v0) / d;
+    bytes = ((s32) v0 << 24) | (0x20 << 16) | ((s32) q << 8);
+    DS_FIELD_W(u16, pair_va, 0, 0);
+    DS_FIELD_W(u16, pair_va, 2, 0);
+    func_02054c80(out_va, arg0_va, (u32) arg0->fA, 0x10d, 1, 0xd0,
+                  0, 0, pair_va, bytes);
+    ds_stack_restore(mark);
 }

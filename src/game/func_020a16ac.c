@@ -109,9 +109,9 @@ void func_020a16ac(ds_ptr obj_va) {
     u16 old;
     s32 s, c;
 
-    v.x.v = obj->tgt->pos.x;
-    v.z.v = obj->tgt->pos.z;
-    v.y.v = obj->tgt->pos.y + 0x5000;
+    v.x.v = DS_PTR(const Target, obj->tgt)->pos.x;
+    v.z.v = DS_PTR(const Target, obj->tgt)->pos.z;
+    v.y.v = DS_PTR(const Target, obj->tgt)->pos.y + 0x5000;
     t = (s64) v.z.v * v.z.v;
     t += (s64) v.x.v * v.x.v + (s64) v.y.v * v.y.v;
     t <<= 2;
@@ -175,8 +175,8 @@ void func_020a16ac(ds_ptr obj_va) {
     off.x = fxmul(off.x, sx.v);
     off.y = fxmul(off.y, sy.v);
     off.z = fxmul(off.z, sz.v);
-    s = DS_ADDR(data_020f88c4)[(obj->cur.v >> 4) * 2];
-    c = DS_ADDR(data_020f88c4)[(obj->cur.v >> 4) * 2 + 1];
+    s = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), ((u32)(obj->cur.v >> 4) << 1) << 1);
+    c = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (((u32)(obj->cur.v >> 4) << 1) + 1u) << 1);
     off.y = 0xf000;
     {
         s32 nx;

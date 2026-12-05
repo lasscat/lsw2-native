@@ -2,39 +2,40 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u16 lo;
-    u16 kind;
-    u16 unk;} Range;
-
-typedef struct {
-    s32 v;} Fx;
+/* obj->+0x148 is a DS address of a fixed-point word; obj->+0x174 is a DS address
+ * of a 6-byte range record {lo:u16, kind:u16, unk:u16}. The scan advances the
+ * record pointer by 6 bytes and compares v (value >> 12) against each lo. */
 
 s32 func_02037054(ds_ptr arg0) {
+    ds_ptr obj_va;
+    ds_ptr src_va;
+    ds_ptr r_va;
     s32 v;
-    Range *r;
-    void *obj;
-    Fx *src;
-    Fx *p;
-    Fx tmp;
+    s32 tmp;
+    u16 kind;
 
-    obj = DS_FIELD_R(ds_ptr, arg0, 4);
-    src = DS_FIELD_R(ds_ptr, obj, 0x148);
-    r   = DS_FIELD_R(ds_ptr, obj, 0x174);
-    if (src != 0) {
-        tmp = *src;
-        p   = &tmp;
+    obj_va = DS_FIELD_R(ds_ptr, arg0, 4);
+    src_va = DS_FIELD_R(ds_ptr, obj_va, 0x148);
+    r_va   = DS_FIELD_R(ds_ptr, obj_va, 0x174);
+
+    /* ldrne r0,[r0,#0]/strne [sp]; moveq r0,#0/streq [sp]. */
+    if (src_va != 0) {
+        tmp = DS_FIELD_R(s32, src_va, 0);
     } else {
-        tmp.v = 0;
-        p     = &tmp;
+        tmp = 0;
     }
-    v = p->v >> 12;
-    if (r != 0) {
-        while (v >= r->lo) {
-            if (r->kind == 6 || r->kind == 2) {
+    v = tmp >> 12;
+
+    /* cmp r2,#0; beq return 0; cmp v,r->lo; blt return 0; then the scan:
+     * kind check (return 1 for 6/2), ldrh [r2,#6]! advancing r, and
+     * bge back to the kind check while v >= the new lo. */
+    if (r_va != 0) {
+        while (v >= (s32) DS_FIELD_R(u16, r_va, 0)) {
+            kind = DS_FIELD_R(u16, r_va, 2);
+            if (kind == 6 || kind == 2) {
                 return 1;
             }
-            r++;
+            r_va = (ds_ptr) ((u32) r_va + 6u);
         }
     }
     return 0;

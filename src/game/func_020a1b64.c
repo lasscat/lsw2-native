@@ -121,8 +121,8 @@ static inline void vec_roty_add(Vec3 *out, const Vec3 *base, s32 ox, s32 oy, s32
     s32 s, c, zs, xc, by, bx, bz;
     s64 t;
     by = base->y;
-    s  = DS_ADDR(data_020f88c4)[(ang->v >> ANG_TABLE_SHIFT) * 2];
-    c  = DS_ADDR(data_020f88c4)[(ang->v >> ANG_TABLE_SHIFT) * 2 + 1];
+    s  = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) ((ang->v >> ANG_TABLE_SHIFT) * 2) * 2);
+    c  = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) ((ang->v >> ANG_TABLE_SHIFT) * 2 + 1) * 2);
     t  = ((s64) oz * s + FX_HALF) >> FX_SHIFT;
     zs = (s32) t;
     xc = (s32) (((s64) ox * c + FX_HALF) >> FX_SHIFT);
@@ -247,10 +247,10 @@ void func_020a1b64(ds_ptr obj_va, ds_ptr base) {
             }
         }
     }
-    vec_roty_add(&np, base, ox, oy, oz, &obj->cur);
+    vec_roty_add(&np, DS_PTR(Vec3, base), ox, oy, oz, &obj->cur);
     if (vec_ne(&obj->pos, &np)) {
         vec_set(&obj->pos, &np);
         obj->pos_dirty = 1;
     }
-    func_020a9634(obj, &obj->pos);
+    func_020a9634(obj_va, (ds_ptr) ((u32) obj_va + 0x28));
 }

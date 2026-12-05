@@ -54,9 +54,13 @@ typedef struct Registry {
 
 /* Copy *pv into the first list entry whose (key_a, key_b) equals the slot keys at row. */
 static inline void apply_to_entry(u8 *row, s32 *pv) {
-    Node *node;
-    for (node = DS_GLOBAL(Registry, data_0210930c).head; node != NULL; node = node->next) {
-        Entry *e = node->entry;
+    ds_ptr node_va;
+    /* Frozen ARM: ldr r6,[reg+4] (head); ldr r1,[node+0] (entry); ldr r6,[node+4] (next). */
+    for (node_va = DS_FIELD_R(ds_ptr, (ds_ptr)DS_ADDR(data_0210930c), 0x4u);
+         node_va != 0u;
+         node_va = DS_FIELD_R(ds_ptr, node_va, 0x4u)) {
+        ds_ptr e_va = DS_FIELD_R(ds_ptr, node_va, 0x0u);
+        Entry *e = DS_PTR(Entry, e_va);
         if (e->key_a == row[SLOT_KEY_A_OFS] && e->key_b == row[SLOT_KEY_B_OFS]) {
             e->value = *pv;
             break;
@@ -77,18 +81,22 @@ static inline void apply_to_entry(u8 *row, s32 *pv) {
  */
 void func_0208a114(ds_ptr ctx_va, s32 idx) {
     Ctx *ctx = (ctx_va != 0u) ? DS_PTR(Ctx, ctx_va) : NULL;
-    u8 seen[SLOT_COUNT];
-    Node *node;
-    Entry *e;
-    u16 i;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr seen_va = ds_stack_alloc((u32)sizeof(u8) * (u32)SLOT_COUNT);
+    u8 *seen = DS_PTR(u8, seen_va);
+    ds_ptr node_va;
     s32 found;
     s32 j;
     u8 *base = (u8 *) ctx; // FAKE: byte view of ctx; keeps ctx + j * 8 in one register across func_02067624
 
-    func_0205e624(seen, 0, sizeof(seen));
+    func_0205e624(seen_va, 0, (u32)sizeof(u8) * (u32)SLOT_COUNT);
     if (idx != -1) {
-        for (node = DS_GLOBAL(Registry, data_0210930c).head; node != NULL; node = node->next) {
-            e     = node->entry;
+        for (node_va = DS_FIELD_R(ds_ptr, (ds_ptr)DS_ADDR(data_0210930c), 0x4u);
+             node_va != 0u;
+             node_va = DS_FIELD_R(ds_ptr, node_va, 0x4u)) {
+            ds_ptr e_va = DS_FIELD_R(ds_ptr, node_va, 0x0u);
+            Entry *e = DS_PTR(Entry, e_va);
+            u16 i;
             found = 0;
             for (i = *(u16 *) (base + idx * ZONE_SIZE + RANGE_FIRST_OFS);
                  i < *(s16 *) (base + idx * ZONE_SIZE + RANGE_END_OFS); i++) {
@@ -104,7 +112,7 @@ void func_0208a114(ds_ptr ctx_va, s32 idx) {
                 }
             }
             if (!found) {
-                func_0209678c(DS_ADDR(data_0210930c), e);
+                func_0209678c((s32)DS_ADDR(data_0210930c), e_va);
             }
         }
     }
@@ -115,10 +123,15 @@ void func_0208a114(ds_ptr ctx_va, s32 idx) {
             break;
         }
         if (seen[j] == 0 && ctx->slots[j].key_a != 0xff && ctx->slots[j].key_b != 0) {
-            func_02067624(DS_GLOBAL(Registry, data_0210930c).ctx->sub->buf + 0x28, ctx->slots[j].key_a, ctx->slots[j].key_b);
+            /* Frozen ARM: [reg+0x68] -> ctx, [ctx+0x38c] -> sub, [sub+4] -> buf. */
+            ds_ptr reg_ctx_va = DS_FIELD_R(ds_ptr, (ds_ptr)DS_ADDR(data_0210930c), 0x68u);
+            ds_ptr sub_va = DS_FIELD_R(ds_ptr, reg_ctx_va, 0x38cu);
+            ds_ptr buf_va = DS_FIELD_R(ds_ptr, sub_va, 0x4u);
+            func_02067624((ds_ptr)((u32)buf_va + 0x28u), ctx->slots[j].key_a, ctx->slots[j].key_b);
             // FAKE: slot row and value passed as byte offsets (keys above use the struct); fixes the r5/r6 swap
             apply_to_entry(base + j * SLOT_SIZE, (s32 *) (base + j * SLOT_SIZE + SLOT_VALUE_OFS));
         }
     }
     DS_GLOBAL(s32, data_02109c70) = ctx->sel;
+    ds_stack_restore(mark);
 }

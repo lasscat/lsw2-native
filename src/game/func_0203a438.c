@@ -3,17 +3,17 @@
 #include "game_protos.h"
 
 void func_0203a438(ds_ptr arg0) {
-    void *temp_r2;
-    void *var_r0;
+    ds_ptr temp_r2;
+    ds_ptr var_r0;
 
-    if (func_0205d060(DS_ADDR(data_021027f8), 1, DS_FIELD_R(s32, arg0, 0x18)) != 0) {
+    if (func_0205d060((s32) DS_ADDR(data_021027f8), 1, DS_FIELD_R(s32, arg0, 0x18)) != 0) {
         var_r0 = DS_FIELD_R(ds_ptr, arg0, 0x10);
-        if (var_r0 != NULL) {
-            var_r0 -= 4;
+        if (var_r0 != 0) {
+            var_r0 = (ds_ptr)((u32) var_r0 - 4u);
         }
         if ((DS_FIELD_R(s32, var_r0, 0x194) == 0) ||
             (temp_r2 = DS_FIELD_R(ds_ptr, arg0, 4), (DS_FIELD_R(u16, arg0, 0x1C) != DS_FIELD_R(s16, temp_r2, 0x6B6))) ||
-            (DS_FIELD_R(s32, temp_r2, 8) & 0x802)) {
+            (DS_FIELD_R(u32, temp_r2, 8) & 0x802u)) {
             goto block_6;
         }
     } else {

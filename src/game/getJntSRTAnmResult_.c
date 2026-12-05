@@ -42,11 +42,6 @@ typedef struct NNSG3dResJntAnm {
 
 typedef void (*NNSG3dGetJointScale)(NNSG3dJntAnmResult *pResult, const fx32 *p, const u8 *cmd, u32 srtflag);
 
-typedef struct RenderState {
-    ds_ptr c;
-    u8 pad[0xe4];
-    NNSG3dGetJointScale funcJntScale;} RenderState;
-
 enum {
     FX32_SHIFT               = 12,
     FX32_DEC_MASK            = 0xfff,
@@ -72,6 +67,8 @@ enum {
     RESULTFLAG_TRANS_ZERO = 0x4,
 
     SRTFLAG_SCALE_ONE = 0x4,
+
+    RS_FUNC_JNT_SCALE = 0xE8
 };
 
 static inline void vecCross_(const VecFx32 *a, const VecFx32 *b, VecFx32 *axb) {
@@ -107,11 +104,21 @@ static inline void vecCross_(const VecFx32 *a, const VecFx32 *b, VecFx32 *axb) {
 void getJntSRTAnmResult_(ds_ptr pJntAnm_va, u32 dataIdx, s32 Frame, ds_ptr pResult_va) {
     NNSG3dResJntAnm *pJntAnm = (pJntAnm_va != 0u) ? DS_PTR(NNSG3dResJntAnm, pJntAnm_va) : NULL;
     NNSG3dJntAnmResult *pResult = (pResult_va != 0u) ? DS_PTR(NNSG3dJntAnmResult, pResult_va) : NULL;
-    fx32 scale[6]; /* scale x, y, z, then inverse scale x, y, z */
+    ds_ptr mark;
+    ds_ptr scale_va;
+    ds_ptr tmp_va;
+    fx32 *scale; /* scale x, y, z, then inverse scale x, y, z */
+    fx32 *tmp;
     u32 tag;
     BOOL interp;
     const u32 *pData;
     const u32 *pTag;
+
+    mark    = ds_stack_mark();
+    scale_va = ds_stack_alloc(sizeof(fx32) * 6u);
+    tmp_va  = ds_stack_alloc(sizeof(fx32) * 2u);
+    scale   = DS_PTR(fx32, scale_va);
+    tmp     = DS_PTR(fx32, tmp_va);
 
     pTag = (const u32 *) ((const u8 *) pJntAnm + pJntAnm->ofsTag[dataIdx]);
     tag  = *pTag;
@@ -130,9 +137,9 @@ void getJntSRTAnmResult_(ds_ptr pJntAnm_va, u32 dataIdx, s32 Frame, ds_ptr pResu
     if (!(tag & (SRTINFO_TRANS_ZERO | SRTINFO_TRANS_MDL))) {
         if (!(tag & SRTINFO_TX_CONST)) {
             if (interp) {
-                getTransDataEx_(&pResult->trans.x, Frame, pData, pJntAnm);
+                getTransDataEx_(ds_host_to_va(&pResult->trans.x), Frame, ds_host_to_va(pData), pJntAnm_va);
             } else {
-                getTransData_(&pResult->trans.x, Frame, pData, pJntAnm);
+                getTransData_(ds_host_to_va(&pResult->trans.x), Frame, ds_host_to_va(pData), pJntAnm_va);
             }
             pData += 2;
         } else {
@@ -141,9 +148,9 @@ void getJntSRTAnmResult_(ds_ptr pJntAnm_va, u32 dataIdx, s32 Frame, ds_ptr pResu
 
         if (!(tag & SRTINFO_TY_CONST)) {
             if (interp) {
-                getTransDataEx_(&pResult->trans.y, Frame, pData, pJntAnm);
+                getTransDataEx_(ds_host_to_va(&pResult->trans.y), Frame, ds_host_to_va(pData), pJntAnm_va);
             } else {
-                getTransData_(&pResult->trans.y, Frame, pData, pJntAnm);
+                getTransData_(ds_host_to_va(&pResult->trans.y), Frame, ds_host_to_va(pData), pJntAnm_va);
             }
             pData += 2;
         } else {
@@ -152,9 +159,9 @@ void getJntSRTAnmResult_(ds_ptr pJntAnm_va, u32 dataIdx, s32 Frame, ds_ptr pResu
 
         if (!(tag & SRTINFO_TZ_CONST)) {
             if (interp) {
-                getTransDataEx_(&pResult->trans.z, Frame, pData, pJntAnm);
+                getTransDataEx_(ds_host_to_va(&pResult->trans.z), Frame, ds_host_to_va(pData), pJntAnm_va);
             } else {
-                getTransData_(&pResult->trans.z, Frame, pData, pJntAnm);
+                getTransData_(ds_host_to_va(&pResult->trans.z), Frame, ds_host_to_va(pData), pJntAnm_va);
             }
             pData += 2;
         } else {
@@ -164,21 +171,22 @@ void getJntSRTAnmResult_(ds_ptr pJntAnm_va, u32 dataIdx, s32 Frame, ds_ptr pResu
         if (tag & SRTINFO_TRANS_ZERO) {
             pResult->flag |= RESULTFLAG_TRANS_ZERO;
         } else {
-            getMdlTrans_(pResult);
+            getMdlTrans_(pResult_va);
         }
     }
 
     if (!(tag & (SRTINFO_ROT_ZERO | SRTINFO_ROT_MDL))) {
         if (!(tag & SRTINFO_ROT_CONST)) {
             if (interp) {
-                getRotDataEx_(&pResult->rot, Frame, pData, pJntAnm);
+                getRotDataEx_(ds_host_to_va(&pResult->rot), Frame, ds_host_to_va(pData), pJntAnm_va);
             } else {
-                getRotData_(&pResult->rot, Frame, pData, pJntAnm);
+                getRotData_(ds_host_to_va(&pResult->rot), Frame, ds_host_to_va(pData), pJntAnm_va);
             }
             pData += 2;
         } else {
-            if (getRotDataByIdx_(&pResult->rot, (const u8 *) pJntAnm + pJntAnm->ofsRot3,
-                                 (const u8 *) pJntAnm + pJntAnm->ofsRot5, *pData)) {
+            ds_ptr rot3_va = (ds_ptr)((u32)pJntAnm_va + (u32)pJntAnm->ofsRot3);
+            ds_ptr rot5_va = (ds_ptr)((u32)pJntAnm_va + (u32)pJntAnm->ofsRot5);
+            if (getRotDataByIdx_(ds_host_to_va(&pResult->rot), rot3_va, rot5_va, (u16)*pData)) {
                 vecCross_((const VecFx32 *) &pResult->rot._00, (const VecFx32 *) &pResult->rot._10,
                           (VecFx32 *) &pResult->rot._20);
             }
@@ -188,61 +196,67 @@ void getJntSRTAnmResult_(ds_ptr pJntAnm_va, u32 dataIdx, s32 Frame, ds_ptr pResu
         if (tag & SRTINFO_ROT_ZERO) {
             pResult->flag |= RESULTFLAG_ROT_ZERO;
         } else {
-            getMdlRot_(pResult);
+            getMdlRot_(pResult_va);
         }
     }
 
     if (!(tag & (SRTINFO_SCALE_ONE | SRTINFO_SCALE_MDL))) {
         if (!(tag & SRTINFO_SX_CONST)) {
-            fx32 tmp[2];
             if (interp) {
-                getScaleDataEx_(tmp, Frame, pData, pJntAnm);
+                getScaleDataEx_(tmp_va, Frame, ds_host_to_va(pData), pJntAnm_va);
             } else {
-                getScaleData_(tmp, Frame, pData, pJntAnm);
+                getScaleData_(tmp_va, Frame, ds_host_to_va(pData), pJntAnm_va);
             }
             scale[0] = tmp[0];
             scale[3] = tmp[1];
         } else {
-            scale[0] = (fx32) pData[0];
-            scale[3] = (fx32) pData[1];
+            scale[0] = pData[0];
+            scale[3] = pData[1];
         }
 
         if (!(tag & SRTINFO_SY_CONST)) {
-            fx32 tmp[2];
             if (interp) {
-                getScaleDataEx_(tmp, Frame, pData + 2, pJntAnm);
+                getScaleDataEx_(tmp_va, Frame, ds_host_to_va(pData + 2), pJntAnm_va);
             } else {
-                getScaleData_(tmp, Frame, pData + 2, pJntAnm);
+                getScaleData_(tmp_va, Frame, ds_host_to_va(pData + 2), pJntAnm_va);
             }
             scale[1] = tmp[0];
             scale[4] = tmp[1];
         } else {
-            scale[1] = (fx32) pData[2];
-            scale[4] = (fx32) pData[3];
+            scale[1] = pData[2];
+            scale[4] = pData[3];
         }
 
         if (!(tag & SRTINFO_SZ_CONST)) {
-            fx32 tmp[2];
             if (interp) {
-                getScaleDataEx_(tmp, Frame, pData + 4, pJntAnm);
+                getScaleDataEx_(tmp_va, Frame, ds_host_to_va(pData + 4), pJntAnm_va);
             } else {
-                getScaleData_(tmp, Frame, pData + 4, pJntAnm);
+                getScaleData_(tmp_va, Frame, ds_host_to_va(pData + 4), pJntAnm_va);
             }
             scale[2] = tmp[0];
             scale[5] = tmp[1];
         } else {
-            scale[2] = (fx32) pData[4];
-            scale[5] = (fx32) pData[5];
+            scale[2] = pData[4];
+            scale[5] = pData[5];
         }
     } else {
         if (tag & SRTINFO_SCALE_ONE) {
             pResult->flag |= RESULTFLAG_SCALE_ONE;
         } else {
-            getMdlScale_(pResult);
+            getMdlScale_(pResult_va);
+            ds_stack_restore(mark);
             return;
         }
     }
 
 POST_PROCESS:
-    (*DS_GLOBAL(ds_ptr, NNS_G3dRS)->funcJntScale)(pResult, scale, NNS_G3dRS->c, (pResult->flag & RESULTFLAG_SCALE_ONE) ? SRTFLAG_SCALE_ONE : 0);
+    {
+        ds_ptr rs_va = DS_GLOBAL(ds_ptr, NNS_G3dRS);
+        ds_ptr hook_va = DS_FIELD_R(ds_ptr, rs_va, RS_FUNC_JNT_SCALE);
+        ds_ptr cmd_va = DS_FIELD_R(ds_ptr, rs_va, 0);
+        u32 srtflag = (pResult->flag & RESULTFLAG_SCALE_ONE) ? SRTFLAG_SCALE_ONE : 0u;
+        DS_ICALL(hook_va, void (*)(ds_ptr, ds_ptr, ds_ptr, u32),
+                 pResult_va, scale_va, cmd_va, srtflag);
+    }
+    ds_stack_restore(mark);
 }

@@ -2,23 +2,20 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* A 12-byte entry: three 32-bit words. */
-typedef struct {
-    s32 a;
-    s32 b;
-    s32 c;} Tri;
-
 /*
- * Copies the element held in DS_ADDR(data_020ff9b4) into slot a1[0x13] of the
- * table in DS_ADDR(data_0210e9f4).  If that slot already is DS_ADDR(data_020ff9b4) there is
- * nothing to do.
+ * Copies the three-word entry held at DS_ADDR(data_020ff9b4) into slot
+ * a1[0x13] (12 bytes each) of the table at DS_ADDR(data_0210e9f4).  No copy
+ * when that slot is already the source address.
  */
 void func_020bedec(ds_ptr a0, ds_ptr a1_va) {
-    s32 *a1 = (a1_va != 0u) ? DS_PTR(s32, a1_va) : NULL;
-    Tri *dst = DS_ADDR(data_0210e9f4)[a1[0x13]];
-    if (dst != DS_ADDR(data_020ff9b4)[0]) {
-        dst->a = DS_ADDR(data_020ff9b4)[0].a;
-        dst->b = DS_ADDR(data_020ff9b4)[0].b;
-        dst->c = DS_ADDR(data_020ff9b4)[0].c;
+    u32    idx   = DS_FIELD_R(u32, a1_va, 0x4c);
+    ds_ptr table = DS_ADDR(data_0210e9f4);
+    ds_ptr src   = DS_ADDR(data_020ff9b4);
+    ds_ptr dst   = (ds_ptr)((u32)table + idx * 0xc);
+
+    if (dst != src) {
+        DS_FIELD_W(s32, dst, 0x0, DS_FIELD_R(s32, src, 0x0));
+        DS_FIELD_W(s32, dst, 0x4, DS_FIELD_R(s32, src, 0x4));
+        DS_FIELD_W(s32, dst, 0x8, DS_FIELD_R(s32, src, 0x8));
     }
 }

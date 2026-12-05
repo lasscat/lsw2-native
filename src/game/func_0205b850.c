@@ -14,24 +14,24 @@ typedef struct RbNode {
 typedef struct RbTree {
     ds_ptr root;} RbTree;
 
-static inline RbNode *parent_of(const RbNode *n) {
-    return (RbNode *) (n->parent_color & ~RB_RED);
+static inline ds_ptr parent_of(ds_ptr n) {
+    return (ds_ptr) (DS_FIELD_R(u32, n, 8) & ~(u32) RB_RED);
 }
 
-static inline s32 is_red(const RbNode *n) {
-    return (n->parent_color & RB_RED) ? 1 : 0;
+static inline s32 is_red(ds_ptr n) {
+    return (DS_FIELD_R(u32, n, 8) & (u32) RB_RED) ? 1 : 0;
 }
 
-static inline void set_parent(RbNode *n, const RbNode *p) {
-    n->parent_color = (u32) p | (n->parent_color & RB_RED);
+static inline void set_parent(ds_ptr n, ds_ptr p) {
+    DS_FIELD_W(u32, n, 8, (u32) p | (DS_FIELD_R(u32, n, 8) & (u32) RB_RED));
 }
 
-static inline void set_black(RbNode *n) {
-    n->parent_color = (u32) parent_of(n);
+static inline void set_black(ds_ptr n) {
+    DS_FIELD_W(u32, n, 8, (u32) parent_of(n));
 }
 
-static inline void set_red(RbNode *n) {
-    n->parent_color |= RB_RED;
+static inline void set_red(ds_ptr n) {
+    DS_FIELD_W(u32, n, 8, DS_FIELD_R(u32, n, 8) | (u32) RB_RED);
 }
 
 /* Red-black tree erase: unlinks z (splicing out y = z or its in-order
@@ -40,57 +40,67 @@ static inline void set_red(RbNode *n) {
  * tree.root through its address. Returns z's in-order successor, found by
  * func_0205b5d8 before any link changes. */
 ds_ptr func_0205b850(ds_ptr z_va, ds_ptr tree) {
-    RbNode *z = (z_va != 0u) ? DS_PTR(RbNode, z_va) : NULL;
-    RbNode *next = z;
-    RbNode *y;
-    RbNode *x;
-    RbNode *xp;
-    RbNode *p;
-    RbNode *w;
-    RbNode *c;
+    ds_ptr mark;
+    ds_ptr next_slot;
+    ds_ptr root_slot;
+    ds_ptr z = z_va;
+    ds_ptr next;
+    ds_ptr y;
+    ds_ptr x;
+    ds_ptr xp;
+    ds_ptr p;
+    ds_ptr w;
+    ds_ptr c;
     s32 xleft;
     s32 fix;
 
-    func_0205b5d8((s32 *) &next);
+    mark = ds_stack_mark();
+    next_slot = ds_stack_alloc(sizeof(ds_ptr));
+    root_slot = ds_stack_alloc(sizeof(ds_ptr));
+    DS_FIELD_W(ds_ptr, next_slot, 0, z_va);
+    DS_FIELD_W(ds_ptr, root_slot, 0, tree);
+
+    func_0205b5d8(next_slot);
+    next = DS_FIELD_R(ds_ptr, next_slot, 0);
     y = z;
-    if (z->left != 0 && z->right != 0) {
+    if (DS_FIELD_R(ds_ptr, z, 0) != 0u && DS_FIELD_R(ds_ptr, z, 4) != 0u) {
         y = next;
     }
-    x = y->left;
-    if (x == 0) {
-        x = y->right;
+    x = DS_FIELD_R(ds_ptr, y, 0);
+    if (x == 0u) {
+        x = DS_FIELD_R(ds_ptr, y, 4);
     }
     xp = parent_of(y);
-    if (x != 0) {
+    if (x != 0u) {
         set_parent(x, xp);
     }
     p = parent_of(y);
-    if (y == p->left) {
-        p->left = x;
-        xleft   = 1;
+    if (y == DS_FIELD_R(ds_ptr, p, 0)) {
+        DS_FIELD_W(ds_ptr, p, 0, x);
+        xleft = 1;
     } else {
-        p->right = x;
+        DS_FIELD_W(ds_ptr, p, 4, x);
         xleft    = 0;
     }
     fix = is_red(y) == 0 ? 1 : 0;
     if (y != z) {
         set_parent(y, parent_of(z));
         p = parent_of(y);
-        if (z == p->left) {
-            p->left = y;
+        if (z == DS_FIELD_R(ds_ptr, p, 0)) {
+            DS_FIELD_W(ds_ptr, p, 0, y);
         } else {
-            p->right = y;
+            DS_FIELD_W(ds_ptr, p, 4, y);
         }
-        c       = z->left;
-        y->left = c;
-        if (c == 0) {
+        c = DS_FIELD_R(ds_ptr, z, 0);
+        DS_FIELD_W(ds_ptr, y, 0, c);
+        if (c == 0u) {
             xp = y;
         } else {
             set_parent(c, y);
         }
-        c        = z->right;
-        y->right = c;
-        if (c == 0) {
+        c = DS_FIELD_R(ds_ptr, z, 4);
+        DS_FIELD_W(ds_ptr, y, 4, c);
+        if (c == 0u) {
             xp = y;
         } else {
             set_parent(c, y);
@@ -100,33 +110,34 @@ ds_ptr func_0205b850(ds_ptr z_va, ds_ptr tree) {
         } else {
             set_black(y);
         }
-        if (tree.root == z) {
-            tree.root = y;
+        if (DS_FIELD_R(ds_ptr, root_slot, 0) == z) {
+            DS_FIELD_W(ds_ptr, root_slot, 0, y);
         }
-    } else if (x == 0 && z == tree.root) {
+    } else if (x == 0u && z == DS_FIELD_R(ds_ptr, root_slot, 0)) {
         fix = 0;
     }
     if (fix) {
-        while (x != tree.root && (x == 0 || is_red(x) == 0)) {
+        while (x != DS_FIELD_R(ds_ptr, root_slot, 0) && (x == 0u || is_red(x) == 0)) {
             if (xleft) {
-                w = xp->right;
+                w = DS_FIELD_R(ds_ptr, xp, 4);
                 if (is_red(w) == 1) {
                     set_black(w);
                     set_red(xp);
-                    func_0205bcbc(xp, (void **) &tree.root);
-                    w = xp->right;
+                    func_0205bcbc(xp, root_slot);
+                    w = DS_FIELD_R(ds_ptr, xp, 4);
                 }
-                if ((w->left == 0 || is_red(w->left) == 0) && (w->right == 0 || is_red(w->right) == 0)) {
+                if ((DS_FIELD_R(ds_ptr, w, 0) == 0u || is_red(DS_FIELD_R(ds_ptr, w, 0)) == 0) &&
+                    (DS_FIELD_R(ds_ptr, w, 4) == 0u || is_red(DS_FIELD_R(ds_ptr, w, 4)) == 0)) {
                     set_red(w);
                     x     = xp;
                     xp    = parent_of(xp);
-                    xleft = x == xp->left;
+                    xleft = x == DS_FIELD_R(ds_ptr, xp, 0);
                 } else {
-                    if (w->right == 0 || is_red(w->right) == 0) {
-                        set_black(w->left);
+                    if (DS_FIELD_R(ds_ptr, w, 4) == 0u || is_red(DS_FIELD_R(ds_ptr, w, 4)) == 0) {
+                        set_black(DS_FIELD_R(ds_ptr, w, 0));
                         set_red(w);
-                        func_0205bd38(w, (void **) &tree.root);
-                        w = xp->right;
+                        func_0205bd38(w, root_slot);
+                        w = DS_FIELD_R(ds_ptr, xp, 4);
                     }
                     if (is_red(xp)) {
                         set_red(w);
@@ -134,29 +145,30 @@ ds_ptr func_0205b850(ds_ptr z_va, ds_ptr tree) {
                         set_black(w);
                     }
                     set_black(xp);
-                    set_black(w->right);
-                    func_0205bcbc(xp, (void **) &tree.root);
-                    x = tree.root;
+                    set_black(DS_FIELD_R(ds_ptr, w, 4));
+                    func_0205bcbc(xp, root_slot);
+                    x = DS_FIELD_R(ds_ptr, root_slot, 0);
                 }
             } else {
-                w = xp->left;
+                w = DS_FIELD_R(ds_ptr, xp, 0);
                 if (is_red(w) == 1) {
                     set_black(w);
                     set_red(xp);
-                    func_0205bd38(xp, (void **) &tree.root);
-                    w = xp->left;
+                    func_0205bd38(xp, root_slot);
+                    w = DS_FIELD_R(ds_ptr, xp, 0);
                 }
-                if ((w->left == 0 || is_red(w->left) == 0) && (w->right == 0 || is_red(w->right) == 0)) {
+                if ((DS_FIELD_R(ds_ptr, w, 0) == 0u || is_red(DS_FIELD_R(ds_ptr, w, 0)) == 0) &&
+                    (DS_FIELD_R(ds_ptr, w, 4) == 0u || is_red(DS_FIELD_R(ds_ptr, w, 4)) == 0)) {
                     set_red(w);
                     x     = xp;
                     xp    = parent_of(xp);
-                    xleft = x == xp->left;
+                    xleft = x == DS_FIELD_R(ds_ptr, xp, 0);
                 } else {
-                    if (w->left == 0 || is_red(w->left) == 0) {
-                        set_black(w->right);
+                    if (DS_FIELD_R(ds_ptr, w, 0) == 0u || is_red(DS_FIELD_R(ds_ptr, w, 0)) == 0) {
+                        set_black(DS_FIELD_R(ds_ptr, w, 4));
                         set_red(w);
-                        func_0205bcbc(w, (void **) &tree.root);
-                        w = xp->left;
+                        func_0205bcbc(w, root_slot);
+                        w = DS_FIELD_R(ds_ptr, xp, 0);
                     }
                     if (is_red(xp)) {
                         set_red(w);
@@ -164,15 +176,16 @@ ds_ptr func_0205b850(ds_ptr z_va, ds_ptr tree) {
                         set_black(w);
                     }
                     set_black(xp);
-                    set_black(w->left);
-                    func_0205bd38(xp, (void **) &tree.root);
-                    x = tree.root;
+                    set_black(DS_FIELD_R(ds_ptr, w, 0));
+                    func_0205bd38(xp, root_slot);
+                    x = DS_FIELD_R(ds_ptr, root_slot, 0);
                 }
             }
         }
-        if (x != 0) {
+        if (x != 0u) {
             set_black(x);
         }
     }
+    ds_stack_restore(mark);
     return next;
 }

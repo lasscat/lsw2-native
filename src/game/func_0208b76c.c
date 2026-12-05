@@ -72,11 +72,11 @@ static inline void node_set_sy_fx(Node *n, Fx v) {
     }
 }
 static inline void obj_set_sx(Obj *o, s32 i, s32 v) {
-    node_set_sx_fx(o->nodes[i], (Fx) {v});
+    node_set_sx_fx(DS_PTR(Node, o->nodes[i]), (Fx) {v});
 }
 
 static inline void obj_set_sy(Obj *o, s32 i, s32 v) {
-    node_set_sy_fx(o->nodes[i], (Fx) {v});
+    node_set_sy_fx(DS_PTR(Node, o->nodes[i]), (Fx) {v});
 }
 
 /*
@@ -91,72 +91,75 @@ static inline void obj_set_sy(Obj *o, s32 i, s32 v) {
 void func_0208b76c(ds_ptr self_va, u8 idx, u32 flag) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
     s32 slot;
-    void *res;
-    void *mesh;
-    void *mat;
-    Node *n;
+    ds_ptr res;
+    ds_ptr mesh;
+    ds_ptr mat;
+    ds_ptr n;
     Vec3 pos;
 
     slot = 0;
     if (flag) {
         slot = 2;
     }
-    res = func_0205ab58(0x26c);
+    res = func_0205ab58(0x26cu);
 
-    mesh = func_0205e80c(0x2c, 3, 4);
-    if (mesh) {
+    mesh = func_0205e80c(0x2cu, 3, 4);
+    if (mesh != 0u) {
         mesh = func_02059fb4(mesh, 0x40, 0x40, 3);
     }
-    func_0205a63c(mesh, (u8 *) res + 0x20);
+    func_0205a63c(mesh, (s32) (res + 0x20u));
     func_0205a060(mesh);
-    mat = func_0205e80c(0xc, 3, 4);
-    if (mat) {
+    mat = func_0205e80c(0xcu, 3, 4);
+    if (mat != 0u) {
         mat = func_0205a96c(mat, 0x10);
     }
-    func_0205aa74(mat, res);
+    func_0205aa74(mat, (s32) res);
     func_0205a9ec(mat);
-    n = func_0205e80c(0xf8, 3, 4);
-    if (n) {
+    n = func_0205e80c(0xf8u, 3, 4);
+    if (n != 0u) {
         n = func_020199d0(n, 0, 0, 0);
     }
     self->nodes[slot]      = n;
-    n->mesh                = mesh;
-    self->nodes[slot]->mat = mat;
+    DS_PTR(Node, n)->mesh                = mesh;
+    DS_PTR(Node, self->nodes[slot])->mat = mat;
     obj_set_sx(self, slot, 0x26000);
     obj_set_sy(self, slot, 0x26000);
-    n                     = self->nodes[slot];
-    n->dc                 = 0;
-    n->e0                 = 0x800;
-    n->e4                 = 0x26000;
-    n->e8                 = 0x26000;
-    self->nodes[slot]->f5 = 1;
+    n = self->nodes[slot];
+    DS_PTR(Node, n)->dc   = 0;
+    DS_PTR(Node, n)->e0   = 0x800;
+    DS_PTR(Node, n)->e4   = 0x26000;
+    DS_PTR(Node, n)->e8   = 0x26000;
+    DS_PTR(Node, self->nodes[slot])->f5 = 1;
 
-    mesh = func_0205e80c(0x2c, 3, 4);
-    if (mesh) {
-        mesh = func_0205a018(mesh, DS_ADDR(data_020ef57c)[idx].name, 0);
+    mesh = func_0205e80c(0x2cu, 3, 4);
+    if (mesh != 0u) {
+        mesh = func_0205a018(mesh,
+                             (s32) (DS_ADDR(data_020ef57c) + (u32) idx * 24u + 8u),
+                             0);
     }
     func_0205a060(mesh);
-    mat = func_0205e80c(0xc, 3, 4);
-    if (mat) {
+    mat = func_0205e80c(0xcu, 3, 4);
+    if (mat != 0u) {
         mat = func_0205a96c(mat, 0x10);
     }
-    func_0205aa74(mat, func_0205ab44(DS_ADDR(data_020ef588)[idx].id));
+    func_0205aa74(mat, (s32) func_0205ab44(
+        DS_PTR(Entry, DS_ADDR(data_020ef588) + (u32) idx * 24u)->id));
     func_0205a9ec(mat);
-    n = func_0205e80c(0xf8, 3, 4);
-    if (n) {
+    n = func_0205e80c(0xf8u, 3, 4);
+    if (n != 0u) {
         n = func_020199d0(n, 0, 0, 0);
     }
     self->nodes[slot + 1]      = n;
-    n->mesh                    = mesh;
-    self->nodes[slot + 1]->mat = mat;
+    DS_PTR(Node, n)->mesh                    = mesh;
+    DS_PTR(Node, self->nodes[slot + 1])->mat = mat;
     obj_set_sx(self, slot + 1, 0x20000);
     obj_set_sy(self, slot + 1, 0x20000);
-    n                         = self->nodes[slot + 1];
-    n->dc                     = 0;
-    n->e0                     = 0;
-    n->e4                     = 0x20000;
-    n->e8                     = 0x20000;
-    self->nodes[slot + 1]->f5 = 1;
+    n = self->nodes[slot + 1];
+    DS_PTR(Node, n)->dc   = 0;
+    DS_PTR(Node, n)->e0   = 0;
+    DS_PTR(Node, n)->e4   = 0x20000;
+    DS_PTR(Node, n)->e8   = 0x20000;
+    DS_PTR(Node, self->nodes[slot + 1])->f5 = 1;
 
     pos.x = 0x1a000;
     pos.y = 0x18000;
@@ -173,6 +176,6 @@ void func_0208b76c(ds_ptr self_va, u8 idx, u32 flag) {
             pos.x = 0x1a000;
         }
     }
-    node_set_pos(self->nodes[slot], &pos);
-    node_set_pos(self->nodes[slot + 1], &pos);
+    node_set_pos(DS_PTR(Node, self->nodes[slot]), &pos);
+    node_set_pos(DS_PTR(Node, self->nodes[slot + 1]), &pos);
 }

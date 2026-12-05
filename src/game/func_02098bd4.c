@@ -180,14 +180,14 @@ static inline void slot_set(Slot *d, const Slot *s, const Slot *v, const Vec3 *b
  * depth 1, slot 2 at depth 2, slot 1 at depth 3 and slot 0 at depth 4. One helper holding three or
  * more slot copies is not inlined. */
 static inline void slots_set1(Cfg *d) {
-    slot_set(&d->slot[0], DS_ADDR(data_02106fb4), DS_ADDR(data_02106d90).slot[0], DS_ADDR(data_02106fc0), (const Slot *) (DS_ADDR(data_02106f90) + 0x24),
-             DS_ADDR(data_02106fe4));
+    slot_set(&d->slot[0], DS_PTR(const Slot, DS_ADDR(data_02106fb4)), &DS_GLOBAL(CfgTail, data_02106d90).slot[0], DS_PTR(const Vec3, DS_ADDR(data_02106fc0)), DS_PTR(const Slot, DS_ADDR(data_02106f90) + 0x24),
+             DS_PTR(const Pair, DS_ADDR(data_02106fe4)));
 }
 
 static inline void slots_set2(Cfg *d) {
     slots_set1(d);
-    slot_set(&d->slot[1], DS_ADDR(data_02106ff4), DS_ADDR(data_02106d90).slot[1], DS_ADDR(data_02107000), (const Slot *) (DS_ADDR(data_02106f90) + 0x64),
-             DS_ADDR(data_02107024));
+    slot_set(&d->slot[1], DS_PTR(const Slot, DS_ADDR(data_02106ff4)), &DS_GLOBAL(CfgTail, data_02106d90).slot[1], DS_PTR(const Vec3, DS_ADDR(data_02107000)), DS_PTR(const Slot, DS_ADDR(data_02106f90) + 0x64),
+             DS_PTR(const Pair, DS_ADDR(data_02107024)));
 }
 
 // FAKE: slots_set1/2/2w/3 nest only sets inline depth; slots_set2w is a pure pass-through
@@ -196,8 +196,8 @@ static inline void slots_set2w(Cfg *d) {
 }
 
 static inline void slots_set3(Cfg *d) {
-    slot_set(&d->slot[2], DS_ADDR(data_02107034), DS_ADDR(data_02106d90).slot[2], DS_ADDR(data_02107040), (const Slot *) (DS_ADDR(data_02106f90) + 0xa4),
-             DS_ADDR(data_02107064));
+    slot_set(&d->slot[2], DS_PTR(const Slot, DS_ADDR(data_02107034)), &DS_GLOBAL(CfgTail, data_02106d90).slot[2], DS_PTR(const Vec3, DS_ADDR(data_02107040)), DS_PTR(const Slot, DS_ADDR(data_02106f90) + 0xa4),
+             DS_PTR(const Pair, DS_ADDR(data_02107064)));
 }
 
 void func_02098bd4(ds_ptr self_va) {
@@ -213,14 +213,14 @@ void func_02098bd4(ds_ptr self_va) {
     self->b01 = 0;
     self->afc = 0;
     self->afe = 0;
-    func_0208896c((Cfg *) DS_ADDR(data_02104df4));
+    func_0208896c(DS_ADDR(data_02104df4));
     DS_GLOBAL(CfgTail, data_02106d90).flags.b[0] = FLAG0_INIT;
     for (i = 0; i < DS_GLOBAL(Info, data_021027f8).slotCount; i++) {
         DS_GLOBAL(Global, data_02104d90).cfg.slot[i].d = SLOT_D_INIT;
         DS_GLOBAL(Global, data_02104d90).cfg.slot[i].y = SLOT_Y_INIT;
     }
 
-    se = DS_ADDR(data_02104df4);
+    se = DS_PTR(const Entry, DS_ADDR(data_02104df4));
     de = self->cfg.ent;
     do {
         entry_set(de, se);
@@ -230,11 +230,11 @@ void func_02098bd4(ds_ptr self_va) {
 
     slots_set2w(&self->cfg);
     slots_set3(&self->cfg);
-    slot_set(&self->cfg.slot[3], DS_ADDR(data_02107074), DS_ADDR(data_02106d90).slot[3], DS_ADDR(data_02107080), (const Slot *) (DS_ADDR(data_02107090) - 0x1c),
-             DS_ADDR(data_021070a4));
+    slot_set(&self->cfg.slot[3], DS_PTR(const Slot, DS_ADDR(data_02107074)), &DS_GLOBAL(CfgTail, data_02106d90).slot[3], DS_PTR(const Vec3, DS_ADDR(data_02107080)), DS_PTR(const Slot, DS_ADDR(data_02107090) - 0x1c),
+             DS_PTR(const Pair, DS_ADDR(data_021070a4)));
 
     di = self->cfg.item;
-    si = DS_ADDR(data_021070b4);
+    si = DS_PTR(const Item, DS_ADDR(data_021070b4));
     do {
         di->a = si->a;
         di->b = si->b;

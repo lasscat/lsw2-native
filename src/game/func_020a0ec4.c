@@ -178,11 +178,11 @@ static inline u16 deg_to_ang(s32 d) {
 
 // DS_ADDR(data_020f88c4) holds (sin, cos) pairs, one pair per 16 angle units.
 static inline s32 sin_of(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> 4) * 2];
+    return DS_FIELD_R(s32, DS_ADDR(data_020f88c4), (u32)(a >> 4) * 8u);
 }
 
 static inline s32 cos_of(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> 4) * 2 + 1];
+    return DS_FIELD_R(s32, DS_ADDR(data_020f88c4), (u32)(a >> 4) * 8u + 4u);
 }
 
 static inline void ang_dec(Ang *d, Ang b) {
@@ -252,22 +252,32 @@ static inline void vec_roty(Vec3 *v, u16 a) {
 // scaled offset. With orbit set, rotates pos about the pivot from func_020aa76c by the input angles.
 // Clears input at the end.
 void func_020a0ec4(ds_ptr self_va) {
+    ds_ptr mark;
+    ds_ptr accel_va;
+    ds_ptr pivot_va;
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
+    Fx32 *accel;
+    Vec3 *pivot;
     s32 dx;
     s32 dy;
     s32 len;
     Ang yaw;
     Ang pitch;
 
+    mark = ds_stack_mark();
+    accel_va = ds_stack_alloc(sizeof(Fx32));
+    pivot_va = ds_stack_alloc(sizeof(Vec3));
+    accel = DS_PTR(Fx32, accel_va);
+    pivot = DS_PTR(Vec3, pivot_va);
+
     rot_set(&self->new_rot, &self->rot);
 
     pair_set(&dx, &dy, self->input.x - self->cur.x, self->input.y - self->cur.y);
     len = pair_len_local(dx, &dy);
     if (len != 0) {
-        Fx32 accel;
         s32 speed;
-        func_02007f24(&accel, 0.5);
-        speed         = self->speed.v + accel.v;
+        func_02007f24(accel_va, 0.5);
+        speed         = self->speed.v + accel->v;
         self->speed.v = speed;
         if (speed >= self->max_speed) {
             self->speed.v = self->max_speed;
@@ -295,28 +305,28 @@ void func_020a0ec4(ds_ptr self_va) {
     if (self->orbit == 0) {
         obj_commit_rot(self);
     } else {
-        Vec3 pivot;
         Vec3 np;
         Vec3 r;
-        pivot.x = 0;
-        pivot.y = 0;
-        pivot.z = 0;
-        func_020aa76c(self, &pivot);
+        pivot->x = 0;
+        pivot->y = 0;
+        pivot->z = 0;
+        func_020aa76c(self_va, pivot_va);
         r.z = self->pos.z;
-        r.z -= pivot.z;
-        r.y = self->pos.y - pivot.y;
-        r.x = self->pos.x - pivot.x;
+        r.z -= pivot->z;
+        r.y = self->pos.y - pivot->y;
+        r.x = self->pos.x - pivot->x;
         vec_rotz(&r, deg_to_ang(fx_mul(self->input.y, self->orbit_scale)));
         vec_roty(&r, deg_to_ang(fx_mul_own(self->input.x, self->orbit_scale)));
-        np.x = pivot.x + r.x;
-        np.y = pivot.y + r.y;
-        np.z = pivot.z + r.z;
+        np.x = pivot->x + r.x;
+        np.y = pivot->y + r.y;
+        np.z = pivot->z + r.z;
         if (vec_ne(&self->pos, &np)) {
             vec_set(&self->pos, &np);
             self->pos_dirty = 1;
         }
-        func_020a9634(self, &self->pos);
+        func_020a9634(self_va, (ds_ptr)(self_va + (u32)0x28));
     }
     self->input.x = 0;
     self->input.y = 0;
+    ds_stack_restore(mark);
 }

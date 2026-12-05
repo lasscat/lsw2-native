@@ -44,28 +44,27 @@ typedef struct Obj {
 typedef struct Ent {
     u8 pad[8];
     u32 flags;} Ent;
-extern struct {
-    u8 pad[0x4C];
-    Ent *ents[4];
-} data_0210930c;
+
 void func_02098898(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
     u8 i;
     UnkVal uv, sz, uv2, sz2;
+    ds_ptr ent_va;
+    Ent *e;
 
-    func_020aaeb4()[0x25C] = 1;
+    *DS_PTR(u8, func_020aaeb4() + 0x25cu) = 1;
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
-    func_0206d6cc(self->aa0);
-    func_0206d7fc(self->aa0, 1);
-    func_020534f4(self->a98, 1, 0, DS_ADDR(data_020f76bc)[0]);
-    func_0205365c(self->a98, 0);
-    func_02065600(self->acc, 4);
-    func_02065658(self->acc, self->a98);
-    func_0206574c(self->acc, 3, -1);
+    func_0206d6cc(self_va + 0x2aa0u);
+    func_0206d7fc(self_va + 0x2aa0u, 1);
+    func_020534f4(self_va + 0x2a98u, 1, 0, *DS_PTR(u16, DS_ADDR(data_020f76bc)));
+    func_0205365c(self_va + 0x2a98u, 0);
+    func_02065600(self_va + 0x2accu, 4);
+    func_02065658(self_va + 0x2accu, self_va + 0x2a98u);
+    func_0206574c(self_va + 0x2accu, 3, -1);
     func_0206653c(1, 6, 1, 4, 3, 5, 0);
-    func_0206574c(self->acc, 0, -2);
-    func_02098bd4(self);
+    func_0206574c(self_va + 0x2accu, 0, -2);
+    func_02098bd4(self_va);
     func_02072f30(DS_GLOBAL(s32, data_027e02a4), 0xEE, 4, 0);
     self->f28 = 0;
     self->b07 = 0;
@@ -75,7 +74,7 @@ void func_02098898(ds_ptr self_va) {
         DS_GLOBAL(s32, data_027e02a4) = 0;
     }
     func_020a99bc(func_020aaeb4(), 6);
-    self->b1c = func_02093154(&data_0210930c, self->b07 + 0x32);
+    self->b1c = func_02093154((s32) DS_ADDR(data_0210930c), self->b07 + 0x32);
     if (self->b1c != 0) {
         func_020a0370(func_020aaeb4(), self->b1c);
     }
@@ -88,21 +87,28 @@ void func_02098898(ds_ptr self_va) {
         self->b14[i] = 0;
         self->b10[i] = 0;
     }
-    func_02099914(self);
+    func_02099914(self_va);
     sz.v = TEXT_SIZE_VAL;
     uv.v = TEXT_A_POS_VAL;
-    func_0201ad50(self->b08, 1, DS_ADDR(data_020f76c4), uv, sz, 0, data_027e02a4);
+    func_0201ad50(self_va + 0x2b08u, 1, DS_ADDR(data_020f76c4), uv.v, sz.v, 0,
+                  (ds_ptr) DS_GLOBAL(s32, data_027e02a4));
     sz2.v = TEXT_SIZE_VAL;
     uv2.v = TEXT_B_POS_VAL;
-    func_0201ad50(self->b0c, 1, DS_ADDR(data_020f76bc)[1], uv2, sz2, 0, data_027e02a4);
+    /* Literal at ARM +0x2bc is data_020f76bc + 2 (u16 index 1, lsl #1). */
+    func_0201ad50(self_va + 0x2b0cu, 1, DS_ADDR(data_020f76bc) + 2u, uv2.v, sz2.v, 0,
+                  (ds_ptr) DS_GLOBAL(s32, data_027e02a4));
     self->b06 = 0;
     self->b02 = 0;
-    self->b18 = *(void **) (DS_ADDR(data_02108d90) + 0x4C8);
+    self->b18 = *DS_PTR(ds_ptr, DS_ADDR(data_02108d90) + 0x4c8u);
     for (i = 0; i < 4; i++) {
-        Ent *e = data_0210930c.ents[i];
-        if (e != 0) {
+        /* ARM: add r2, r3, r4, lsl #2 -> ents[] base + i*4 (ds_ptr stride). */
+        ent_va = *DS_PTR(ds_ptr, DS_ADDR(data_0210930c) + 0x4cu + (u32) i * 4u);
+        if (ent_va != 0u) {
+            e = DS_PTR(Ent, ent_va);
             e->flags |= ENT_FLAG_SET;
-            e = data_0210930c.ents[i];
+            /* ARM reloads the same ents[i] slot (lsl #2) before the AND. */
+            ent_va = *DS_PTR(ds_ptr, DS_ADDR(data_0210930c) + 0x4cu + (u32) i * 4u);
+            e = DS_PTR(Ent, ent_va);
             e->flags &= ~ENT_FLAG_CLEAR;
         }
     }

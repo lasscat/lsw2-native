@@ -40,8 +40,8 @@ typedef struct {
  */
 void func_0208ea58(ds_ptr file_va) {
     UnkFile *file = (file_va != 0u) ? DS_PTR(UnkFile, file_va) : NULL;
-    Slot *slot;
-    void *obj;
+    ds_ptr slot_va;
+    ds_ptr obj;
     u8 i;
     s32 value;
 
@@ -55,12 +55,12 @@ void func_0208ea58(ds_ptr file_va) {
             func_020b04f0(DS_ADDR(data_0210794c), 0x2c, 0, 0xff);
             return;
         case 1:
-            slot = *(Slot **) (DS_ADDR(data_02106d90) + 0xbb8);
-            if (slot->enabled) {
+            slot_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xbb8);
+            if (DS_FIELD_R(u8, slot_va, 6)) {
                 if (DS_GLOBAL(u32, data_027e02a8) & 0x40) {
                     func_020b04f0(DS_ADDR(data_0210794c), 0x15, 0, 0xff);
                 } else {
-                    func_020b111c(slot, 1);
+                    func_020b111c(slot_va, 1);
                     func_02093c6c(DS_ADDR(data_0210930c), 0);
                     func_0205ecc4(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
                 }
@@ -68,9 +68,9 @@ void func_0208ea58(ds_ptr file_va) {
                 if (DS_GLOBAL(u32, data_027e02a8) & 0x40) {
                     func_020b04f0(DS_ADDR(data_0210794c), 0x2d, 0, 0xff);
                 } else {
-                    func_020b10a8(slot);
+                    func_020b10a8(slot_va);
                     func_02093c6c(DS_ADDR(data_0210930c), 0);
-                    DS_ADDR(data_02106d90)[0xbb2] = func_020917b4(DS_ADDR(data_0210930c));
+                    DS_FIELD_W(u8, DS_ADDR(data_02106d90), 0xbb2, func_020917b4(DS_ADDR(data_0210930c)));
                     if (func_02085cb0(DS_ADDR(data_02104d90), 0)) {
                         func_0205ecc4(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
                     } else {
@@ -80,34 +80,34 @@ void func_0208ea58(ds_ptr file_va) {
                     }
                 }
             }
-            func_0205365c(file->unk_34, 0);
+            func_0205365c(file_va + 0x34, 0);
             func_020b8f70(0xb4, 0);
-            func_0208e874(file, 1);
+            func_0208e874(file_va, 1);
             return;
         case 2:
             file->flag_e0 = 1;
-            func_0205365c(file->unk_34, 0);
-            file->menu->flags &= ~1;
+            func_0205365c(file_va + 0x34, 0);
+            DS_FIELD_W(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8, DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8) & ~1u);
             obj = func_0205e80c(0x50, 3, 4);
             if (obj != 0) {
-                obj = func_0206afa8(obj, file, file->unk_3c, file->unk_34);
+                obj = func_0206afa8(obj, (s32) file_va, (s32) (file_va + 0x3c), (s32) (file_va + 0x34));
             }
-            func_0205eb6c(file, obj, 0);
+            func_0205eb6c(file_va, (s32) obj, 0);
             return;
         case 3:
             file->flag_e0 = 1;
-            func_0205365c(file->unk_34, 0);
-            file->menu->flags &= ~1;
+            func_0205365c(file_va + 0x34, 0);
+            DS_FIELD_W(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8, DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8) & ~1u);
             obj = func_0205e80c(0x90, 3, 4);
             if (obj != 0) {
-                obj = func_02084c04(obj, file, file->unk_3c, file->unk_34);
+                obj = func_02084c04(obj, file_va, file_va + 0x3c, file_va + 0x34);
             }
-            func_0205eb6c(file, obj, 0);
+            func_0205eb6c(file_va, (s32) obj, 0);
             return;
         case 4:
             if (file->flag_e1 == 0) {
                 if (file->flag_e3 == 0) {
-                    file->menu->flags &= ~1;
+                    DS_FIELD_W(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8, DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8) & ~1u);
                     func_020601ac(DS_ADDR(data_02102900), 1, 0x45, 0x45 - 0x46, 2, 0);
                     return;
                 }
@@ -116,13 +116,14 @@ void func_0208ea58(ds_ptr file_va) {
                     func_02093c6c(DS_ADDR(data_0210930c), 0);
                     func_0208896c(DS_ADDR(data_02104df4));
                     for (i = 0; i < 2; i++) {
-                        if ((((Ctx *) DS_ADDR(data_0210930c))->slots[i]) != 0 &&
-                            func_02086534(DS_ADDR(data_02104d90), (((Ctx *) DS_ADDR(data_0210930c))->slots[i])->val)) {
-                            u8 v = (((Ctx *) DS_ADDR(data_0210930c))->slots[i])->val;
+                        ds_ptr sva = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c) + (u32) i * 4u, 0x4c);
+                        if (sva != 0u &&
+                            func_02086534((s32) DS_ADDR(data_02104d90), (s32) DS_FIELD_R(u8, sva, 0x6bb)) != 0) {
+                            u8 v = DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c) + (u32) i * 4u, 0x4c), 0x6bb);
                             if (v < 0x54) {
-                                *(u16 *) (DS_ADDR(data_02104d90) + i * 0x40 + 0x2248) = v;
-                                DS_ADDR(data_02104d90)[i * 0x40 + 0x2262]             = 4;
-                                DS_ADDR(data_02104d90)[i * 0x40 + 0x2263]             = 1;
+                                DS_FIELD_W(u16, DS_ADDR(data_02104d90) + (u32) i * 0x40u + 0x2200u, 0x48, v);
+                                DS_FIELD_W(u8, DS_ADDR(data_02104d90) + (u32) i * 0x40u + 0x2000u, 0x262, 4);
+                                DS_FIELD_W(u8, DS_ADDR(data_02104d90) + (u32) i * 0x40u + 0x2000u, 0x263, 1);
                             }
                         }
                     }
@@ -142,17 +143,17 @@ void func_0208ea58(ds_ptr file_va) {
                 return;
             }
             file->flag_e0 = 1;
-            file->menu->flags &= ~1;
-            func_0205365c(file->unk_34, 0);
+            DS_FIELD_W(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8, DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8) & ~1u);
+            func_0205365c(file_va + 0x34, 0);
             obj = func_0205e80c(0x2c, 3, 4);
             if (obj != 0) {
-                obj = func_02069350(obj, file, file->unk_3c, file->unk_34, 1);
+                obj = func_02069350(obj, (s32) file_va, file_va + 0x3c, (s32) (file_va + 0x34), 1);
             }
-            func_0205eb6c(file, obj, 0);
+            func_0205eb6c(file_va, (s32) obj, 0);
             return;
         case 5:
             if (file->flag_e3 == 0) {
-                file->menu->flags &= ~1;
+                DS_FIELD_W(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8, DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8) & ~1u);
                 func_020601ac(DS_ADDR(data_02102900), 1, 0x45, 0x45 - 0x46, 2, 0);
                 return;
             }
@@ -165,9 +166,9 @@ void func_0208ea58(ds_ptr file_va) {
             }
             file->flag_e3 = 0;
             func_02093c6c(DS_ADDR(data_0210930c), 0);
-            slot = *(Slot **) (DS_ADDR(data_02106d90) + 0xbb8);
-            if (slot->enabled) {
-                func_020b111c(slot, 1);
+            slot_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xbb8);
+            if (DS_FIELD_R(u8, slot_va, 6)) {
+                func_020b111c(slot_va, 1);
             }
             func_0205ecc4(DS_ADDR(data_02102900), 0x11, 0, 0, 0, 0);
             func_0205ecc4(DS_ADDR(data_02102900), 0xf, 1, 0, 0, 0);

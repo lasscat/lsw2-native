@@ -136,9 +136,13 @@ static inline Voice *GetVoice(Player *player, Track *track) {
 
 void func_020b73e0(void) {
     s32 index;
-    for (index = DS_GLOBAL(ds_ptr, data_0210daf0)->trackCount - 1; index >= 0; index--) {
-        Track *t = DS_ADDR(data_0210daf0)->tracks[index];
-        Voice *v = GetVoice(DS_GLOBAL(ds_ptr, data_0210daf0), t);
+    ds_ptr player_va = DS_GLOBAL(ds_ptr, data_0210daf0);
+    Player *player = DS_PTR(Player, player_va);
+    Sample *samples = DS_PTR(Sample, player->samples);
+    u32 *pitchTable = DS_PTR(u32, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210098c), 8));
+    for (index = player->trackCount - 1; index >= 0; index--) {
+        Track *t = &player->tracks[index];
+        Voice *v = GetVoice(player, t);
         if (t->flags.value & 0x10) {
             if (v != 0) {
                 switch (t->command) {
@@ -169,18 +173,18 @@ void func_020b73e0(void) {
                         switch (v->counter) {
                             case 0:
                                 v->counter = 1;
-                                v->pitch   = (DS_GLOBAL(ds_ptr, data_0210daf0)->samples[v->sample].pitch / 64) *
-                                           (DS_ADDR(data_0210098c)[2][v->key + (t->param & 15)] / 64) / 16;
+                                v->pitch   = (samples[v->sample].pitch / 64) *
+                                           (pitchTable[v->key + (t->param & 15)] / 64) / 16;
                                 break;
                             case 1:
                                 v->counter = 2;
-                                v->pitch   = (DS_GLOBAL(ds_ptr, data_0210daf0)->samples[v->sample].pitch / 64) *
-                                           (DS_ADDR(data_0210098c)[2][v->key + (t->param >> 4)] / 64) / 16;
+                                v->pitch   = (samples[v->sample].pitch / 64) *
+                                           (pitchTable[v->key + (t->param >> 4)] / 64) / 16;
                                 break;
                             case 2:
                                 v->counter = 0;
                                 v->pitch =
-                                    (DS_GLOBAL(ds_ptr, data_0210daf0)->samples[v->sample].pitch / 64) * (DS_ADDR(data_0210098c)[2][v->key] / 64) / 16;
+                                    (samples[v->sample].pitch / 64) * (pitchTable[v->key] / 64) / 16;
                                 break;
                         }
                         v->flags.dirty |= 1;
@@ -225,7 +229,7 @@ void func_020b73e0(void) {
                         v->flags.dirty |= 2;
                         break;
                     case 19:
-                        if ((t->param >> 4) == 12 &DS_ADDR(data_0210daf0)->initialSpeed != DS_GLOBAL(ds_ptr, data_0210daf0)->speed) {
+                        if ((t->param >> 4) == 12 &player->initialSpeed != player->speed) {
                             if (--v->counter == 0) {
                                 t->flags.value &= ~0x10;
                                 func_020b7f90(t->voice, 0);
@@ -234,13 +238,13 @@ void func_020b73e0(void) {
                         break;
                     case 20:
                         if (t->param < 0x10) {
-                            func_020b4520(DS_GLOBAL(ds_ptr, data_0210daf0)->playerId, (u16) (DS_GLOBAL(ds_ptr, data_0210daf0)->tempo + t->param));
+                            func_020b4520(player->playerId, (u16) (player->tempo + t->param));
                         } else {
-                            func_020b4520(DS_GLOBAL(ds_ptr, data_0210daf0)->playerId, (u16) (DS_GLOBAL(ds_ptr, data_0210daf0)->tempo - (t->param - 0x10)));
+                            func_020b4520(player->playerId, (u16) (player->tempo - (t->param - 0x10)));
                         }
                         break;
                     case 23:
-                        func_020b87f8(DS_ADDR(data_0210daf0)->globalVolume, t->param, 0x80);
+                        func_020b87f8(ds_host_to_va(&player->globalVolume), t->param, 0x80);
                         func_020b861c(2);
                         break;
                     case 25:
@@ -260,27 +264,27 @@ void func_020b73e0(void) {
                 case 4:
                 case 11:
                 case 12:
-                    func_020b87f8(&t->volume, t->volumeSlide, 64);
+                    func_020b87f8(ds_host_to_va(&t->volume), t->volumeSlide, 64);
                     if (v != 0) {
                         v->volume = t->volume;
                         v->flags.dirty |= 2;
                     }
                     break;
                 case 14:
-                    func_020b87f8(&t->channelVolume, t->param, 64);
+                    func_020b87f8(ds_host_to_va(&t->channelVolume), t->param, 64);
                     if (v != 0) {
                         v->flags.dirty |= 2;
                     }
                     break;
                 case 16:
-                    func_020b87f8(&t->pan, t->param, 64);
+                    func_020b87f8(ds_host_to_va(&t->pan), t->param, 64);
                     if (v != 0) {
                         v->pan = t->pan;
                         v->flags.dirty |= 2;
                     }
                     break;
                 case 19:
-                    if ((t->param >> 4) == 13 &DS_ADDR(data_0210daf0)->initialSpeed != DS_GLOBAL(ds_ptr, data_0210daf0)->speed) {
+                    if ((t->param >> 4) == 13 &player->initialSpeed != player->speed) {
                         if ((--t->param & 15) == 0) {
                             u8 release;
                             t->flags.value &= ~0x10;
