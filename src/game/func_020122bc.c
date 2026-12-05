@@ -21,29 +21,29 @@ typedef struct Owner {
 // from its current list, then puts it at the head of `owner`'s list, or clears
 // the link when `owner` is null. The `void *` intermediate keeps the front end
 // from propagating the null head into the second test (it is tested at run time).
-static inline void link_set(Link *l, Owner *owner) {
-    Link *cur;
-    Link **new_head;
-    Link **p;
-    p        = l->head;
-    new_head = (Link **) (owner ? (void *) &owner->head : (void *) 0);
+static inline void link_set(ds_ptr l, ds_ptr owner) {
+    ds_ptr cur;
+    ds_ptr new_head;
+    ds_ptr p;
+    p        = DS_FIELD_R(ds_ptr, l, 0);
+    new_head = owner != 0 ? (ds_ptr) ((u32) owner + 4) : 0;
     if (p != 0) {
-        cur = *p;
+        cur = DS_FIELD_R(ds_ptr, p, 0);
         if (cur != l) {
             do {
-                p   = &cur->next;
-                cur = cur->next;
+                p   = (ds_ptr) ((u32) cur + 4);
+                cur = DS_FIELD_R(ds_ptr, cur, 4);
             } while (cur != l);
         }
-        *p = l->next;
+        DS_FIELD_W(ds_ptr, p, 0, DS_FIELD_R(ds_ptr, l, 4));
     }
     if (new_head != 0) {
-        l->head   = new_head;
-        l->next   = *new_head;
-        *new_head = l;
+        DS_FIELD_W(ds_ptr, l, 0, new_head);
+        DS_FIELD_W(ds_ptr, l, 4, DS_FIELD_R(ds_ptr, new_head, 0));
+        DS_FIELD_W(ds_ptr, new_head, 0, l);
     } else {
-        l->head = 0;
-        l->next = 0;
+        DS_FIELD_W(ds_ptr, l, 0, 0);
+        DS_FIELD_W(ds_ptr, l, 4, 0);
     }
 }
 void func_020122bc(ds_ptr obj) {
@@ -57,14 +57,14 @@ void func_020122bc(ds_ptr obj) {
             }
             DS_FIELD_W(s8, obj, 0x214, 0x10);
             DS_FIELD_W(s8, obj, 0x1ad, 0);
-            link_set((Link *) (obj + 0x1d0), 0); // detach from its list
+            link_set(obj + 0x1d0u, 0); // detach from its list
             break;
         case 0x200:
         case 0x400:
         case 0x600:
             DS_FIELD_W(s8, obj, 0x214, 0xb);
             DS_FIELD_W(s8, obj, 0x1ad, 0);
-            link_set((Link *) (obj + 0x1d0), 0); // detach from its list
+            link_set(obj + 0x1d0u, 0); // detach from its list
             return;
     }
 }

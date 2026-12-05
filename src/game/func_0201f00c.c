@@ -92,7 +92,7 @@ void func_0201f00c(ds_ptr obj, ds_ptr arg1) {
     if (val.v >= (p148 != 0 ? (s32) (DS_FIELD_R(u16, DS_FIELD_R(u32, p148, 8), 4) << 12) : 0)) {
         val.v = (p148 != 0 ? (s32) (DS_FIELD_R(u16, DS_FIELD_R(u32, p148, 8), 4) << 12) : 0) - 4096;
     }
-    func_0209f948(obj + 212, val);
+    func_0209f948(obj + 212, val.v);
     DS_FIELD_W(u16, obj, 0x14e, DS_FIELD_R(u16, obj, 0x14e) & ~1);
     if (DS_FIELD_R(u16, obj, 0x212) == 0x165) {
         func_0201f58c(obj, 0);
@@ -109,8 +109,8 @@ void func_0201f00c(ds_ptr obj, ds_ptr arg1) {
     if (flag == 0) {
         return;
     }
-    void *g = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x38c), 4);
-    func_020675d8((void *) ((u8 *) g + 0x28), flag);
+    ds_ptr g = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x38c), 4);
+    func_020675d8(g + 0x28u, flag);
     DS_FIELD_W(u8, obj, 0x1bc, 6);
     DS_FIELD_W(u32, obj, 0x194, 0);
 }

@@ -48,8 +48,8 @@ typedef enum {
     YES
 } Bool;
 
-static inline Bool sprite_bit31_clear(Sprite *s) {
-    return (s->flags & SPRITE_FLAG_BIT31) ? NO : YES;
+static inline Bool sprite_bit31_clear(ds_ptr s) {
+    return (DS_FIELD_R(u32, s, 0x8) & SPRITE_FLAG_BIT31) ? NO : YES;
 }
 
 /*
@@ -63,26 +63,31 @@ static inline Bool sprite_bit31_clear(Sprite *s) {
  */
 void func_0207b7fc(ds_ptr self_va) {
     Screen *self = (self_va != 0u) ? DS_PTR(Screen, self_va) : NULL;
+    ds_ptr f30_va = self_va + 0x30u;
+    ds_ptr f38_va = self_va + 0x38u;
+    ds_ptr f68_va = self_va + 0x68u;
+    ds_ptr f98_va = self_va + 0x98u;
     s32 x;
     s32 i;
     s32 sel;
-    Sprite *s;
+    ds_ptr s;
 
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
-    func_0206d6cc(self->f98);
-    func_0206d7fc(self->f98, 1);
-    func_020534f4(self->f30, 1, 0, data_020efedc.base);
-    func_0205365c(self->f30, 0x100);
-    func_02065600(self->f38, 4);
-    func_02065658(self->f38, self->f30);
-    func_02065600(self->f68, 2);
-    func_02065658(self->f68, self->f30);
+    func_0206d6cc(f98_va);
+    func_0206d7fc(f98_va, 1);
+    func_020534f4(f30_va, 1, 0, DS_PTR(Defaults, DS_ADDR(data_020efedc))->base.v);
+    func_0205365c(f30_va, 0x100);
+    func_02065600(f38_va, 4);
+    func_02065658(f38_va, f30_va);
+    func_02065600(f68_va, 2);
+    func_02065658(f68_va, f30_va);
     func_0206653c(1, 0, 1, 4, 3, 6, 0);
     func_02055a18(0x8F9, 4, 3, 3, 6, 0xF);
-    func_0206574c(self->f38, 9, 0);
-    func_02065be8(self->f38, 0x101, 0x80, 0x10, func_02066708(DS_GLOBAL(Defaults, data_020efedc).tab[self->mode]), 1);
-    func_0207c37c(self, 0);
+    func_0206574c(f38_va, 9, 0);
+    func_02065be8(f38_va, 0x101, 0x80, 0x10,
+                  func_02066708((s32)DS_PTR(Defaults, DS_ADDR(data_020efedc))->tab[self->mode]), 1);
+    func_0207c37c((s32)self_va, 0);
     func_02055b84(0xF52, 0x10, 0x20, 1);
 
     for (i = 0, x = 0x30; i < 3; i++) {
@@ -98,20 +103,23 @@ void func_0207b7fc(ds_ptr self_va) {
             }
             self->bottom[i] = s;
 
-            func_02060cd0(self->top[i], i + 3, sprite_bit31_clear(self->top[i]));
-            clearDataAndInstructionCache(self->top[i], (u8 *) DS_ADDR(data_020ef57c) + (i + 0x49) * sizeof(Entry) + 8);
-            self->top[i]->attr = (self->top[i]->attr & ~ATTR_BITS_10_11) | ATTR_BITS_10_11_ONE;
-            self->top[i]->x    = x * 0x1000u;
-            self->top[i]->y    = 0x60000;
+            func_02060cd0(self->top[i], (u32)(i + 3), (u32)sprite_bit31_clear(self->top[i]));
+            clearDataAndInstructionCache(self->top[i],
+                DS_ADDR(data_020ef57c) + (u32)(i + 0x49) * (u32)sizeof(Entry) + 8u);
+            DS_PTR(Sprite, self->top[i])->attr =
+                (DS_PTR(Sprite, self->top[i])->attr & ~(u32)ATTR_BITS_10_11) | (u32)ATTR_BITS_10_11_ONE;
+            DS_PTR(Sprite, self->top[i])->x = x * 0x1000u;
+            DS_PTR(Sprite, self->top[i])->y = 0x60000;
 
-            func_02060cd0(self->bottom[i], 1, sprite_bit31_clear(self->bottom[i]));
-            clearDataAndInstructionCache(self->bottom[i], data_020efedc.f06);
-            self->bottom[i]->attr = (self->bottom[i]->attr & ~ATTR_BITS_10_11) | ATTR_BITS_10_11_ONE;
-            self->bottom[i]->x    = x * 0x1000u;
-            self->bottom[i]->y    = 0x60000;
+            func_02060cd0(self->bottom[i], 1u, (u32)sprite_bit31_clear(self->bottom[i]));
+            clearDataAndInstructionCache(self->bottom[i], DS_ADDR(data_020efedc) + 6u);
+            DS_PTR(Sprite, self->bottom[i])->attr =
+                (DS_PTR(Sprite, self->bottom[i])->attr & ~(u32)ATTR_BITS_10_11) | (u32)ATTR_BITS_10_11_ONE;
+            DS_PTR(Sprite, self->bottom[i])->x = x * 0x1000u;
+            DS_PTR(Sprite, self->bottom[i])->y = 0x60000;
         } else {
-            self->top[i]    = NULL;
-            self->bottom[i] = NULL;
+            self->top[i]    = 0;
+            self->bottom[i] = 0;
         }
         x += 0x40;
     }
@@ -124,10 +132,10 @@ void func_0207b7fc(ds_ptr self_va) {
                 break;
             }
         }
-        func_0207c1b0(self, sel);
+        func_0207c1b0(self_va, sel);
     } else if (self->mode == 1) {
-        func_0207c1b0(self, 0);
+        func_0207c1b0(self_va, 0);
     }
 
-    func_020601d8(DS_ADDR(data_02102900), self->f30, 0x281, 2, 0);
+    func_020601d8(DS_ADDR(data_02102900), (s32)f30_va, 0x281, 2, 0);
 }

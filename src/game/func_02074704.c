@@ -97,12 +97,17 @@ static inline void set_pitch(Obj *a, Angle pitch) {
  * With d = q - p it then sets the yaw (+0xca) to func_020985d8(d.x, d.z) and the pitch (+0xc8) to
  * -func_020985d8(d.y, ds_sqrt(d.x^2 + d.z^2)) (hardware square-root unit); dirty byte +0xd0. */
 void func_02074704(ds_ptr arg0_va, s32 arg1) {
+    ds_ptr stack_mark = ds_stack_mark();
     Owner *arg0 = (arg0_va != 0u) ? DS_PTR(Owner, arg0_va) : NULL;
     V3 lo;
     V3 hi;
-    V3 p;
-    V3 q;
     V3 d;
+    /* p and q are passed by DS address to func_02074970/func_020749b0 (ARM r1 = sp+0x2c / sp+0x20),
+     * so allocate them in the DS scratch stack and keep typed host views at the point of access. */
+    ds_ptr q_va = ds_stack_alloc((u32) sizeof(V3));
+    ds_ptr p_va = ds_stack_alloc((u32) sizeof(V3));
+    V3 *p = DS_PTR(V3, p_va);
+    V3 *q = DS_PTR(V3, q_va);
     s64 t;
     Fx dist;
     Obj *o;
@@ -117,37 +122,40 @@ void func_02074704(ds_ptr arg0_va, s32 arg1) {
     hi.x.v = 0x21000;
     hi.y.v = -0x4000;
     hi.z.v = 0x1e000;
-    p.x.v  = 0x21000;
-    p.y.v  = -0x4000;
-    p.z.v  = 0x1e000;
-    q.x.v  = -0x21000;
-    q.y.v  = -0x4000;
-    q.z.v  = 0x1e000;
+    p->x.v  = 0x21000;
+    p->y.v  = -0x4000;
+    p->z.v  = 0x1e000;
+    q->x.v  = -0x21000;
+    q->y.v  = -0x4000;
+    q->z.v  = 0x1e000;
     if (func_02062b3c(0x32) != 0) {
-        vec_copy(&p, &lo);
-        vec_copy(&q, &hi);
+        vec_copy(p, &lo);
+        vec_copy(q, &hi);
     }
-    func_02074970((s32) arg0, &p, 0, 0x14);
-    func_020749b0((s32) arg0, &p, 0, 0x14);
-    func_02074970((s32) arg0, &q, 0, 0x14);
-    func_020749b0((s32) arg0, &q, 0, 0x14);
-    vec_sub(&d, &q, &p);
-    o = arg0->objs[arg1];
-    if (vec_ne(&o->pos, &p)) {
-        vec_copy(&o->pos, &p);
+    func_02074970((s32) arg0_va, p_va, 0, 0x14);
+    func_020749b0((s32) arg0_va, p_va, 0, 0x14);
+    func_02074970((s32) arg0_va, q_va, 0, 0x14);
+    func_020749b0((s32) arg0_va, q_va, 0, 0x14);
+    vec_sub(&d, q, p);
+    o = DS_PTR(Obj, arg0->objs[arg1]);
+    if (vec_ne(&o->pos, p)) {
+        vec_copy(&o->pos, p);
         o->pos_dirty = 1;
     }
     qz = d.z;
     qx = d.x;
     ang_atan2(&yaw, qx, qz);
-    set_yaw(arg0->objs[arg1], yaw);
+    set_yaw(DS_PTR(Obj, arg0->objs[arg1]), yaw);
     t = (s64) d.x.v * d.x.v;
     t += (s64) d.z.v * d.z.v;
-    *(vu16 *) REG_SQRTCNT   = SQRT_MODE_64;
-    *(u64 *) REG_SQRT_PARAM = t << 2;
-    while (*(vu16 *) REG_SQRTCNT & MATH_BUSY) {
+    /* ARM 0x01e8-0x0208: strh [r2] (W16 SQRTCNT), str [r2,#8]/[r2,#12] (aligned W64
+     * SQRT_PARAM), ldrh [r2] busy poll (W=2/R=2 at 0x040002b0), then ldr [r2] result. */
+    DS_MMIO_W16(REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W64(REG_SQRT_PARAM, (u64) (t << 2));
+    while (DS_MMIO_R16(REG_SQRTCNT) & MATH_BUSY) {
     }
-    dist.v = ((s32) * (vu32 *) REG_SQRT_RESULT + 1) >> 1;
+    dist.v = ((s32) DS_MMIO_R32(REG_SQRT_RESULT) + 1) >> 1;
     ang_pitch(&pitch, d.y, dist.v);
-    set_pitch(arg0->objs[arg1], pitch);
+    set_pitch(DS_PTR(Obj, arg0->objs[arg1]), pitch);
+    ds_stack_restore(stack_mark);
 }

@@ -19,13 +19,20 @@ void func_0205ce64(ds_ptr obj) {
     if (DS_FIELD_R(u8, obj, 0x29) >= 2) {
         s32 i;
         for (i = 0; i < 4; i++) {
-            Value21092f4 *item = DS_GLOBAL(ds_ptr, data_021092f4)->unknown00(i);
+            ds_ptr item_obj = DS_GLOBAL(ds_ptr, data_021092f4);
+            ds_ptr item = DS_VCALL(item_obj, 0u, ds_ptr (*)(ds_ptr, s32), item_obj, i);
             func_02059e64(obj + 10 * i, DS_FIELD_R(u16, item, 0x64));
         }
-        u32 value = ((DS_MMIO_R16(0x04000130u) | (*(volatile u16 *) 0x027fffa8)) ^ 0x2fff) & 0x2fff;
-        DS_FIELD_W(u16, data_021092f4->unknown04(0x2fff), 0x64, value);
+        u16 key   = DS_MMIO_R16(0x04000130u);
+        u16 flags = *DS_PTR(u16, 0x027fffa8u);
+        u32 value = ((key | flags) ^ 0x2fffu) & 0x2fffu;
+        ds_ptr item_obj = DS_GLOBAL(ds_ptr, data_021092f4);
+        ds_ptr item = DS_VCALL(item_obj, 4u, ds_ptr (*)(ds_ptr, s32), item_obj, 0x2fff);
+        DS_FIELD_W(u16, item, 0x64, (u16) value);
     } else {
-        u16 value = (u16) (((DS_MMIO_R16(0x04000130u) | (*(volatile u16 *) 0x027fffa8)) ^ 0x2fff) & 0x2fff);
+        u16 key   = DS_MMIO_R16(0x04000130u);
+        u16 flags = *DS_PTR(u16, 0x027fffa8u);
+        u16 value = (u16) (((key | flags) ^ 0x2fffu) & 0x2fffu);
         func_02059e64(obj + 10 * DS_FIELD_R(u8, obj, 0x2a), value);
     }
 }

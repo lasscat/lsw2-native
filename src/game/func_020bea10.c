@@ -30,12 +30,6 @@ static inline s32 vec_ne(const Vec3 *a, const Vec3 *b) {
     return 0;
 }
 
-static inline s32 vec_nz(const Vec3 *a) {
-    if (a->x != 0 || a->y != 0 || a->z != 0) {
-        return 1;
-    }
-    return 0;
-}
 static inline void vec_set(Vec3 *d, const Vec3 *s) {
     if (d != s) {
         d->x = s->x;
@@ -53,27 +47,43 @@ static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
     s64 t;
     s32 sqrt;
     s64 div;
+    u32 t_lo, t_hi;
+    u32 r_lo, r_hi;
     if (s->x == 0 && s->y == 0 && s->z == 0) {
-        vec_set(d, DS_ADDR(data_020ff9b4));
+        vec_set(d, &DS_GLOBAL(Vec3, data_020ff9b4));
     } else {
         t = (s64) s->x * s->x;
         t += (s64) s->y * s->y;
         t += (s64) s->z * s->z;
 
-        (*(vu16 *) REG_DIVCNT)    = DIV_MODE_64_64;
-        (*(vu64 *) REG_DIV_NUMER) = 1LL << 56;
-        (*(vu64 *) REG_DIV_DENOM) = t;
+        t_lo = (u32)(u64)t;
+        t_hi = (u32)((u64)t >> 32);
 
-        (*(vu16 *) REG_SQRTCNT)   = SQRT_MODE_64;
-        (*(u64 *) REG_SQRT_PARAM) = t << 2;
+        /* strh r3,[DIVCNT]=2; str 0/0x1000000 at DIV_NUMER+0/+4;
+         * str t_lo/t_hi at DIV_DENOM+0/+4 (exact ARM order and widths). */
+        DS_MMIO_W16(REG_DIVCNT, DIV_MODE_64_64);
+        DS_MMIO_W32(REG_DIV_NUMER, 0u);
+        DS_MMIO_W32(REG_DIV_NUMER + 4u, 0x01000000u);
+        DS_MMIO_W32(REG_DIV_DENOM, t_lo);
+        DS_MMIO_W32(REG_DIV_DENOM + 4u, t_hi);
 
-        while ((*(vu16 *) REG_SQRTCNT) & CNT_BUSY) {
+        /* strh r3,[SQRTCNT]=1; str (t<<2) low/high at SQRT_PARAM+0/+4:
+         * lo = t_lo<<2, hi = (t_hi<<2)|(t_lo>>30), per lsl/orr r6,r5. */
+        DS_MMIO_W16(REG_SQRTCNT, SQRT_MODE_64);
+        DS_MMIO_W32(REG_SQRT_PARAM, t_lo << 2);
+        DS_MMIO_W32(REG_SQRT_PARAM + 4u, (t_hi << 2) | (t_lo >> 30));
+
+        /* ldrh [SQRTCNT] busy poll (0x040002b0), then ldr [SQRT_RESULT] (0x040002b4). */
+        while (DS_MMIO_R16(REG_SQRTCNT) & CNT_BUSY) {
         }
-        sqrt = (s32) (*(vu32 *) REG_SQRT_RESULT);
+        sqrt = (s32)DS_MMIO_R32(REG_SQRT_RESULT);
 
-        while ((*(vu16 *) REG_DIVCNT) & CNT_BUSY) {
+        /* ldrh [DIVCNT] busy poll (0x04000280), then ldr DIV_RESULT low/high. */
+        while (DS_MMIO_R16(REG_DIVCNT) & CNT_BUSY) {
         }
-        div = (s64) (*(u64 *) REG_DIV_RESULT);
+        r_lo = DS_MMIO_R32(REG_DIV_RESULT);
+        r_hi = DS_MMIO_R32(REG_DIV_RESULT + 4u);
+        div  = (s64)((u64)r_lo | ((u64)r_hi << 32));
 
         div *= sqrt;
 
@@ -86,7 +96,7 @@ static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
 /*
  * Reads the vector at arg1+0x54; unless it equals DS_GLOBAL(Vec3, data_020ff9b4), normalises it
  * and scales it by (arg0+0x14 >> 2) as an fx32 multiply (rounded). The result
- * is stored into DS_ADDR(data_0210e6f4)[arg1+0x4c].
+ * is stored into DS_PTR(Vec3, data_0210e6f4)[arg1+0x4c].
  */
 void func_020bea10(ds_ptr arg0, ds_ptr arg1) {
     Vec3 v;
@@ -99,21 +109,22 @@ void func_020bea10(ds_ptr arg0, ds_ptr arg1) {
     v.y = DS_FIELD_R(Vec3, arg1, 0x54).y;
     v.z = DS_FIELD_R(Vec3, arg1, 0x54).z;
 
-    if (vec_ne(&v, DS_ADDR(data_020ff9b4))) {
+    if (vec_ne(&v, &DS_GLOBAL(Vec3, data_020ff9b4))) {
         vec_normalize(&v, &v);
         scale                   = DS_FIELD_R(s32, arg0, 0x14) >> 2;
-        DS_FIELD_W(s32, q, 12, scale);
-        DS_FIELD_W(s32, q, 0, scale);
+        /* These four are stack slots (str r2,[sp,#0/4/8/12]); q is host-local. */
+        q[3]                    = scale;
+        q[0]                    = scale;
         v.x                     = (s32) (((s64) v.x * scale + 0x800) >> 12);
-        DS_FIELD_W(s32, q, 4, scale);
+        q[1]                    = scale;
         v.y                     = (s32) (((s64) v.y * scale + 0x800) >> 12);
-        DS_FIELD_W(s32, q, 8, scale);
+        q[2]                    = scale;
         v.z                     = (s32) (((s64) v.z * scale + 0x800) >> 12);
     } else {
-        vec_set(&v, DS_ADDR(data_020ff9b4));
+        vec_set(&v, &DS_GLOBAL(Vec3, data_020ff9b4));
     }
 
     k   = DS_FIELD_R(s32, arg1, 0x4c);
-    dst = DS_ADDR(data_0210e6f4)[k];
+    dst = &DS_PTR(Vec3, DS_ADDR(data_0210e6f4))[k];
     vec_set(dst, &v);
 }

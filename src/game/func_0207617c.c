@@ -104,16 +104,21 @@ void func_0207617c(ds_ptr arg0_va) {
     Vec3 *pv;
     Obj *obj;
     Sub *sub;
+    ds_ptr mark;
+    ds_ptr v2_va;
 
     G3X_SetClearColor(0, 0, CLEAR_DEPTH_MAX, CLEAR_POLYGON_ID, 0);
     func_02053f60(DS_ADDR(data_02101b78), 0x1000);
     func_02001688(0);
     func_02055c48(0);
     func_0200fae8();
-    func_02076c50(arg0, 0);
+    func_02076c50((s32) arg0_va, 0);
     func_020016c0();
-    arg0->sub->f8 &= ~0x40000;
-    arg0->sub->f8 |= 1;
+    /* ARM: ldr r3,[r5,#0x28]; bic [r3,#8],#0x40000; ldr r4,[r5,#0x28];
+     * orr [r4,#8],#1. arg0->sub is a ds_ptr slot, so access f8 (+8) with
+     * the DS_FIELD_* helpers at the point of access. */
+    DS_PTR(Sub, arg0->sub)->f8 &= ~0x40000u;
+    DS_PTR(Sub, arg0->sub)->f8 |= 1u;
     func_020909e8(DS_GLOBAL(Tab, data_0210930c).f68, 0, 0);
     func_020a99bc(func_020aaeb4(), 0);
 
@@ -121,7 +126,7 @@ void func_0207617c(ds_ptr arg0_va) {
     new_pos.y = 0;
     new_pos.z = -0x1000;
     pv        = &new_pos;
-    obj       = func_020aaeb4();
+    obj       = DS_PTR(Obj, func_020aaeb4());
     if (vec_ne(&obj->pos, pv)) {
         vec_set(&obj->pos, pv);
         obj->f49 = 1;
@@ -130,12 +135,22 @@ void func_0207617c(ds_ptr arg0_va) {
     v2.x = 0;
     v2.y = 0;
     v2.z = 0x1e000;
-    func_020a019c(func_020aaeb4(), &v2);
+    /* ARM: r1 = sp+0x30 passed to func_020a019c as a DS address. The local
+     * Vec3 lives in the DS scratch stack and is restored before the end. */
+    mark  = ds_stack_mark();
+    v2_va = ds_stack_alloc(12);
+    DS_FIELD_W(s32, v2_va, 0, v2.x);
+    DS_FIELD_W(s32, v2_va, 4, v2.y);
+    DS_FIELD_W(s32, v2_va, 8, v2.z);
+    func_020a019c(func_020aaeb4(), v2_va);
 
     s.v = 0x1000;
-    func_020a0440(func_020aaeb4(), s, data_021027f8.f2a);
+    /* ARM: r2 = ldrb [data_021027f8 + 0x2a]; data_021027f8 is the verified
+     * data literal at .L_230 (0x021027f8), not a host struct. */
+    func_020a0440(func_020aaeb4(), s.v,
+                  DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a));
 
-    sub       = arg0->sub;
+    sub       = DS_PTR(Sub, arg0->sub);
     qy.v      = 0;
     py        = qy;
     qz.v      = 0;
@@ -153,8 +168,9 @@ void func_0207617c(ds_ptr arg0_va) {
 
     half_set(&hq, ANGLE_HALF_TURN);
     half_set(&hp, ANGLE_HALF_TURN);
-    sub_set_angle(arg0->sub, ANGLE_HALF_TURN);
+    sub_set_angle(sub, ANGLE_HALF_TURN);
 
-    func_020768fc(arg0, arg0->sub->f180 - 0x22f);
-    func_02076a7c(arg0);
+    func_020768fc(arg0_va, sub->f180 - 0x22f);
+    func_02076a7c(arg0_va);
+    ds_stack_restore(mark);
 }

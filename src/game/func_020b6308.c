@@ -17,19 +17,22 @@
  */
 
 void func_020b6308(u32 idx) {
-    u32 off    = idx * 0x24;
-    u8 *vbase  = (u8 *) DS_GLOBAL(s32, data_0210daf0) + 0x3c;
-    u8 *voice  = vbase + off;
-    u8 *mid    = (u8 *) DS_GLOBAL(s32, data_0210daf0) + 0xbc;
-    u8 *descs  = *(u8 **) ((u8 *) DS_GLOBAL(s32, data_0210daf0) + 4);
-    u8 sub     = voice[1];
-    u8 *chbase = mid + 0x400;
-    u8 *chrec  = chbase + voice[8] * 0x20;
-    u8 *desc   = descs + sub * 0x20;
-    u8 *t10    = *(u8 **) (desc + 0x10);
-    u8 *rec    = *(u8 **) ((u8 *) DS_GLOBAL(s32, data_0210daf0)) + t10[vbase[off]] * 0x24;
+    ds_ptr sobj   = DS_GLOBAL(s32, data_0210daf0);
+    u32    off    = idx * 0x24;
+    ds_ptr vbase  = sobj + 0x3C;
+    ds_ptr voice  = vbase + off;
+    ds_ptr mid    = sobj + 0xBC;
+    ds_ptr descs  = DS_FIELD_R(u32, sobj, 0x4);
+    ds_ptr chbase = mid + 0x400;
+    u8     sub    = DS_FIELD_R(u8, voice, 0x1);
+    u8     sample = DS_FIELD_R(u8, vbase, off);
+    ds_ptr desc   = descs + (u32)sub * 0x20;
+    ds_ptr t10    = DS_FIELD_R(u32, desc, 0x10);
+    ds_ptr rec    = DS_FIELD_R(u32, sobj, 0x0) + (u32)DS_FIELD_R(u8, t10, sample) * 0x24;
+    ds_ptr chrec  = chbase + (u32)DS_FIELD_R(u8, voice, 0x8) * 0x20;
+    ds_ptr tblc   = DS_FIELD_R(u32, desc, 0xC);
+    ds_ptr tblpcm = DS_FIELD_R(u32, DS_ADDR(data_0210098c), 0x8);
     u8 dw;
-    u8 t;
     u32 v;
     u8 flg;
     u32 a2;
@@ -39,27 +42,27 @@ void func_020b6308(u32 idx) {
     u16 h;
     u32 x;
 
-    chrec[4]   = vbase[off];
-    chrec[5]   = voice[1];
-    chrec[6]   = voice[5];
-    chrec[7]   = voice[7];
-    chrec[8]   = (*(u8 **) (desc + 0xc))[vbase[off]];
-    chrec[9]   = (*(u8 **) (desc + 0x10))[vbase[off]];
-    chrec[0xa] = idx;
+    DS_FIELD_W(u8, chrec, 0x4, sample);
+    DS_FIELD_W(u8, chrec, 0x5, DS_FIELD_R(u8, voice, 0x1));
+    DS_FIELD_W(u8, chrec, 0x6, DS_FIELD_R(u8, voice, 0x5));
+    DS_FIELD_W(u8, chrec, 0x7, DS_FIELD_R(u8, voice, 0x7));
+    DS_FIELD_W(u8, chrec, 0x8, DS_FIELD_R(u8, tblc, sample));
+    DS_FIELD_W(u8, chrec, 0x9, DS_FIELD_R(u8, t10, sample));
+    DS_FIELD_W(u8, chrec, 0xA, (u8)idx);
 
-    dw          = *(u8 *) (descs + sub * 0x20);
-    v           = (chrec[0x11] & ~0xC) | ((dw & 3) << 2);
-    chrec[0x11] = (u8) v;
-    chrec[0x11] = (u8) ((chrec[0x11] & ~3) | 3);
+    dw = DS_FIELD_R(u8, descs, (u32)sub * 0x20);
+    v  = (DS_FIELD_R(u8, chrec, 0x11) & ~0xC) | ((u32)(dw & 3) << 2);
+    DS_FIELD_W(u8, chrec, 0x11, (u8)(((v & 0xFF) & ~3) | 3));
 
-    v              = (DS_FIELD_R(u32, rec, 0x14) >> 1) * (DS_ADDR(data_0210098c)[2][chrec[8]] >> 5) >> 10;
-    *(u32 *) chrec = v;
+    v = (DS_FIELD_R(u32, rec, 0x14) >> 1) *
+        (DS_PTR(u32, tblpcm)[DS_FIELD_R(u8, chrec, 0x8)] >> 5) >> 10;
+    DS_FIELD_W(u32, chrec, 0, v);
 
-    rec = *(u8 **) ((u8 *) DS_GLOBAL(s32, data_0210daf0)) + chrec[9] * 0x24;
+    rec = DS_FIELD_R(u32, sobj, 0x0) + (u32)DS_FIELD_R(u8, chrec, 0x9) * 0x24;
     flg = DS_FIELD_R(u8, rec, 0x5);
     if (flg & 0x10) {
-        a2 = DS_FIELD_R(u32, rec, 0xc);
-        a5 = DS_FIELD_R(u32, rec, 0x10) - DS_FIELD_R(u32, rec, 0xc);
+        a2 = DS_FIELD_R(u32, rec, 0xC);
+        a5 = DS_FIELD_R(u32, rec, 0x10) - DS_FIELD_R(u32, rec, 0xC);
         a3 = 1;
     } else {
         a5 = DS_FIELD_R(u32, rec, 0x8);
@@ -67,11 +70,11 @@ void func_020b6308(u32 idx) {
         a3 = 2;
     }
 
-    if ((voice[0x22] & 8) && voice[3] == 0xf) {
-        voice[0x12] = voice[4];
-        h           = *(u16 *) &voice[0x12];
-        flg         = DS_FIELD_R(u8, rec, 0x5);
-        x           = h << 8;
+    if ((DS_FIELD_R(u8, voice, 0x22) & 8) && DS_FIELD_R(u8, voice, 0x3) == 0xF) {
+        DS_FIELD_W(u8, voice, 0x12, DS_FIELD_R(u8, voice, 0x4));
+        h = DS_FIELD_R(u16, voice, 0x12);
+        flg = DS_FIELD_R(u8, rec, 0x5);
+        x = h << 8;
         if (flg & 8) {
             r6 = 0;
         } else if (!(flg & 2)) {
@@ -102,6 +105,8 @@ void func_020b6308(u32 idx) {
         x = 0;
     }
 
-    SND_SetupChannelPcm(voice[8], x, DS_FIELD_R(u32, rec, 0) + r6 * 4, a3, a2, a5, 0, 0, 0xffff, 0x40);
-    SND_StartTimer(1 << voice[8], 0, 0, 0);
+    SND_SetupChannelPcm((s32)DS_FIELD_R(u8, voice, 0x8), (s32)x,
+                        DS_FIELD_R(u32, rec, 0x0) + r6 * 4, a3, a2, a5,
+                        0, 0, 0xFFFF, 0x40);
+    SND_StartTimer((s32)(1u << DS_FIELD_R(u8, voice, 0x8)), 0, 0, 0);
 }

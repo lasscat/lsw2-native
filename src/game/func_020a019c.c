@@ -62,7 +62,9 @@ static inline u16 atan2_idx(s32 y, s32 x) {
 
 void func_020a019c(ds_ptr obj_va, ds_ptr arg1) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    Vec3 np;
+    ds_ptr np_mark = ds_stack_mark();
+    ds_ptr np_va = ds_stack_alloc((u32) sizeof(Vec3));
+    Vec3 *np = DS_PTR(Vec3, np_va);
     Vec3 v;
     Vec3 diff;
     Loc l;
@@ -70,20 +72,20 @@ void func_020a019c(ds_ptr obj_va, ds_ptr arg1) {
     s32 mag;
     s32 vx, vy, vz;
 
-    np.x = 0;
-    np.y = 0;
-    np.z = 0;
+    np->x = 0;
+    np->y = 0;
+    np->z = 0;
     v.x  = 0;
     v.y  = 0;
     v.z  = 0;
-    func_020a9308(obj, &obj->pos, arg1, &np, &obj->target);
-    if (vec_ne(&obj->pos, &np)) {
-        vec_set(&obj->pos, &np);
+    func_020a9308(obj_va, obj_va + 0x28, arg1, np_va, obj_va + 0x1e4);
+    if (vec_ne(&obj->pos, np)) {
+        vec_set(&obj->pos, np);
         obj->f49 = 1;
     }
-    vz     = np.z - obj->target.z;
-    vy     = np.y - obj->target.y;
-    vx     = np.x - obj->target.x;
+    vz     = np->z - obj->target.z;
+    vy     = np->y - obj->target.y;
+    vx     = np->x - obj->target.x;
     diff.x = vx;
     diff.y = vy;
     diff.z = vz;
@@ -120,4 +122,5 @@ void func_020a019c(ds_ptr obj_va, ds_ptr arg1) {
         obj->rot_z = l.h5.v;
         obj->f48   = 1;
     }
+    ds_stack_restore(np_mark);
 }

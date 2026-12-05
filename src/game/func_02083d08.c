@@ -9,27 +9,6 @@ typedef struct {
     HalfWord a;
     HalfWord b;} HwPair;
 
-/* Sub-object at +0x30 (vtable DS_GLOBAL(s32, data_020fe710), destroyed by func_02062748). */
-typedef struct {
-    ds_ptr vtable;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 unk20;
-    u8 lines[0xc00];
-    u16 scale;
-    u16 unkC26;
-    u16 unkC28;
-    u8 padC2A[2];
-    ds_ptr buffer;
-    ds_ptr hwReg;
-    u8 enabled;
-    u8 padC35[3];} SubObj;
-
 static inline void hw_pair_set(HwPair *p, u16 v) {
     *(u16 *) &p->a = v;
     *(u16 *) &p->b = v;
@@ -51,20 +30,20 @@ ds_ptr func_02083d08(ds_ptr self, s32 a1, s32 a2, s32 a3, s32 a4) {
     DS_FIELD_W(ds_ptr, self, 0x0, DS_ADDR(data_020ff3b0));
     DS_FIELD_W(ds_ptr, self, 0x28, DS_ADDR(data_020ff3d4));
     {
-        SubObj *s = (SubObj *) (self + 0x30);
+        ds_ptr sub = self + 0x30;
         HwPair scale;
 
-        func_02062694(s, 1, 2);
-        s->vtable  = DS_ADDR(data_020fe710);
-        s->unk8    = 0;
-        s->unkC    = 0;
-        s->unk10   = 0;
-        s->unk14   = 0;
-        s->unk18   = 0x60000;
-        s->unk1C   = 0x60000;
-        s->unk20   = 0x60000;
-        s->enabled = 0;
-        s->scale   = 0x2000;
+        func_02062694(sub, 1, 2);
+        DS_FIELD_W(ds_ptr, sub, 0x0, DS_ADDR(data_020fe710));
+        DS_FIELD_W(s32, sub, 0x8, 0);
+        DS_FIELD_W(s32, sub, 0xc, 0);
+        DS_FIELD_W(s32, sub, 0x10, 0);
+        DS_FIELD_W(s32, sub, 0x14, 0);
+        DS_FIELD_W(s32, sub, 0x18, 0x60000);
+        DS_FIELD_W(s32, sub, 0x1c, 0x60000);
+        DS_FIELD_W(s32, sub, 0x20, 0x60000);
+        DS_FIELD_W(u8, sub, 0xc34, 0);
+        DS_FIELD_W(u16, sub, 0xc24, 0x2000);
         hw_pair_set(&scale, 0x2000); // FAKE: dead local pair; keeps the two unread stack halfword stores (sp+4, sp+6)
     }
     func_020534e0(self + 0xc68);
@@ -72,7 +51,7 @@ ds_ptr func_02083d08(ds_ptr self, s32 a1, s32 a2, s32 a3, s32 a4) {
     func_020534e0(self + 0xc78);
     func_0206d4d0(self + 0xc80, 0, 1, 2, 3);
     func_0206d4d0(self + 0xcac, 1, 4, 0, 1);
-    func_0206549c((s32 *) (self + 0xcd8));
+    func_0206549c(self + 0xcd8);
     DS_FIELD_W(s32, self, 0xd08, 0);
     DS_FIELD_W(u16, self, 0xd0c, 0);
     DS_FIELD_W(u16, self, 0xd0e, 0x2e36);

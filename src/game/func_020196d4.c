@@ -50,125 +50,150 @@ typedef struct Obj {
     u8 pad9[8];
     ds_ptr target;} Obj;
 
-enum {
-    REG_SQRTCNT = 0x40002b0
-};     /* NDS hardware square root unit */
-enum {
-    REG_SQRT_RESULT = 0x40002b4
-};
-enum {
-    REG_SQRT_PARAM = 0x40002b8
-};
-enum {
-    SQRT_MODE_64BIT = 1
-};
-enum {
-    SQRT_BUSY = 0x8000
-};
-enum {
-    TARGET_DROP_FLAGS = 0x802
-};   /* target flags that make self drop the target */
-enum {
-    ROT_STEP = 0x38e
-};            /* step argument of func_02098504 */
+/* Byte offsets of the DS Obj record (frozen ARM layout). */
+#define O_FLAGS   0x08u
+#define O_DIR     0x60u
+#define O_MTX     0x8Cu
+#define O_POS     0xB0u
+#define O_ROTX    0xC8u
+#define O_ROTY    0xCAu
+#define O_DIRTY   0xD0u
+#define O_CHANGED 0xD1u
+#define O_BITS    0x14Eu
+#define O_FROZEN  0x1C1u
+#define O_TYPE    0x1C3u
+#define O_TIMER   0x1C6u
+#define O_TARGET  0x1D0u
 
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
+/* Nintendo DS ARM9 math coprocessor registers (hardware MMIO, 0x0400xxxx). */
+#define REG_SQRTCNT    0x040002B0u
+#define REG_SQRT_RESULT 0x040002B4u
+#define REG_SQRT_PARAM 0x040002B8u
+#define SQRT_MODE_64BIT 1u
+#define SQRT_BUSY       0x8000u
+#define TARGET_DROP_FLAGS 0x802u
+#define ROT_STEP        0x38Eu
+
+static inline void vec_set(ds_ptr d, ds_ptr s) {
     if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
+        DS_FIELD_W(s32, d, 0, DS_FIELD_R(s32, s, 0));
+        DS_FIELD_W(s32, d, 4, DS_FIELD_R(s32, s, 4));
+        DS_FIELD_W(s32, d, 8, DS_FIELD_R(s32, s, 8));
     }
 }
 
-static inline void obj_set_rot_y(Obj *o, HalfVal a) {
-    if (o->rotY != a.v) {
-        o->rotY  = a.v;
-        o->dirty = 1;
+static inline void obj_set_rot_y(ds_ptr o, u16 a) {
+    if (DS_FIELD_R(u16, o, O_ROTY) != a) {
+        DS_FIELD_W(u16, o, O_ROTY, a);
+        DS_FIELD_W(u8, o, O_DIRTY, 1);
     }
 }
 
-static inline void obj_set_rot_x(Obj *o, HalfVal a) {
-    if (o->rotX != a.v) {
-        o->rotX  = a.v;
-        o->dirty = 1;
+static inline void obj_set_rot_x(ds_ptr o, u16 a) {
+    if (DS_FIELD_R(u16, o, O_ROTX) != a) {
+        DS_FIELD_W(u16, o, O_ROTX, a);
+        DS_FIELD_W(u8, o, O_DIRTY, 1);
     }
 }
 
 void func_020196d4(ds_ptr self_va, s32 arg1, ...) {
-    Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Obj *target;
+    ds_ptr self = self_va;
+    ds_ptr target;
+    ds_ptr mark;
+    ds_ptr rot;
+    ds_ptr look;
+    ds_ptr tmp;
     s32 scale;
     HalfVal h1, h2, h3, h4;
     D d;
-    Vec3 tmp;
-    Vec3 look;
+    Vec3 look_v;
     Q q;
     s32 v0, v1, v2;
-    HalfVal rot[2];
+    u16 bits;
+    u16 timer;
+    u8 type;
 
     func_02010384(self, arg1);
-    if (self->frozen != 0) {
-        if (self->bits.a == 1 && self->bits.b == 1) {
-            self->flags |= 2;
+    if (DS_FIELD_R(u8, self, O_FROZEN) != 0) {
+        bits = DS_FIELD_R(u16, self, O_BITS);
+        if ((bits & 1u) == 1u && ((bits >> 1) & 1u) == 1u) {
+            DS_FIELD_W(u32, self, O_FLAGS, DS_FIELD_R(u32, self, O_FLAGS) | 2u);
         }
         return;
     }
-    target = self->target;
-    if (target != NULL) {
-        if (target->flags & TARGET_DROP_FLAGS) {
-            self->target = NULL;
+    target = DS_FIELD_R(u32, self, O_TARGET);
+    if (target != 0u) {
+        if ((DS_FIELD_R(u32, target, 8) & TARGET_DROP_FLAGS) != 0) {
+            DS_FIELD_W(u32, self, O_TARGET, 0u);
         } else {
-            scale    = DS_ADDR(data_020f4d10)[self->type * 12] << 8;
-            v2       = target->pos.z - self->pos.z;
-            v1       = target->pos.y - self->pos.y;
-            v0       = target->pos.x - self->pos.x;
-            rot[1].v = self->rotY;
-            d.dx.v   = v0;
-            d.dy.v   = v1;
-            d.dz.v   = v2;
-            rot[0].v = self->rotX;
-            q.qz     = d.dz;
-            q.qx     = d.dx;
-            h2.v     = ROT_STEP;
-            h1.v     = func_020985d8(q.qx.v, q.qz.v);
-            func_02098504(&rot[1], h1, h2);
+            mark = ds_stack_mark();
+            rot  = ds_stack_alloc(4);
+            look = ds_stack_alloc(sizeof(Vec3));
+            tmp  = ds_stack_alloc(sizeof(Vec3));
+
+            type  = DS_FIELD_R(u8, self, O_TYPE);
+            scale = (s32)(DS_FIELD_R(u8, DS_ADDR(data_020f4d10), (u32)type * 12u) << 8);
+            v2 = DS_FIELD_R(s32, target, O_POS + 8) - DS_FIELD_R(s32, self, O_POS + 8);
+            v1 = DS_FIELD_R(s32, target, O_POS + 4) - DS_FIELD_R(s32, self, O_POS + 4);
+            v0 = DS_FIELD_R(s32, target, O_POS + 0) - DS_FIELD_R(s32, self, O_POS + 0);
+            DS_FIELD_W(u16, rot, 2, DS_FIELD_R(u16, self, O_ROTY));
+            d.dx.v = v0;
+            d.dy.v = v1;
+            d.dz.v = v2;
+            DS_FIELD_W(u16, rot, 0, DS_FIELD_R(u16, self, O_ROTX));
+            q.qz = d.dz;
+            q.qx = d.dx;
+            h2.v = ROT_STEP;
+            h1.v = (u16)func_020985d8(q.qx.v, q.qz.v);
+            func_02098504(rot + 2, h1.v, h2.v);
             /* rounded horizontal distance: hardware sqrt of 4 * (dx * dx + dz * dz), then halved */
             {
                 s64 t;
+                u64 prod;
                 t = (s64) d.dx.v * d.dx.v;
                 t += (s64) d.dz.v * d.dz.v;
-                *(vu16 *) REG_SQRTCNT    = SQRT_MODE_64BIT;
-                *(vu64 *) REG_SQRT_PARAM = (u64) (t << 2);
+                prod = (u64)(t << 2);
+                DS_MMIO_W16(REG_SQRTCNT, SQRT_MODE_64BIT);
+                DS_MMIO_W32(REG_SQRT_PARAM, (u32)prod);
+                DS_MMIO_W32(REG_SQRT_PARAM + 4u, (u32)(prod >> 32));
             }
-            while (*(vu16 *) REG_SQRTCNT & SQRT_BUSY) {
+            while (DS_MMIO_R16(REG_SQRTCNT) & SQRT_BUSY) {
             }
             q.qy = d.dy;
-            h3.v = -(u16) func_020985d8(q.qy.v, ((s32) * (vu32 *) REG_SQRT_RESULT + 1) >> 1);
+            h3.v = -(u16)func_020985d8(q.qy.v, ((s32)DS_MMIO_R32(REG_SQRT_RESULT) + 1) >> 1);
             h4.v = ROT_STEP;
-            func_02098504(&rot[0], h3, h4);
-            obj_set_rot_y(self, rot[1]);
-            obj_set_rot_x(self, rot[0]);
-            if (self->dirty != 0) {
-                self->changed = 1;
-                self->dirty   = 0;
-                func_01ffa6f8(self->mtx, &self->rotX);
+            func_02098504(rot, h3.v, h4.v);
+            obj_set_rot_y(self, DS_FIELD_R(u16, rot, 2));
+            obj_set_rot_x(self, DS_FIELD_R(u16, rot, 0));
+            if (DS_FIELD_R(u8, self, O_DIRTY) != 0) {
+                DS_FIELD_W(u8, self, O_CHANGED, 1);
+                DS_FIELD_W(u8, self, O_DIRTY, 0);
+                func_01ffa6f8(self + O_MTX, self + O_ROTX);
             }
-            look.x = 0;
-            look.y = 0;
-            look.z = scale;
-            func_01ffa958(&tmp, self->mtx, &look);
-            vec_set(&self->dir, &tmp);
+            look_v.x = 0;
+            look_v.y = 0;
+            look_v.z = scale;
+            DS_FIELD_W(s32, look, 0, look_v.x);
+            DS_FIELD_W(s32, look, 4, look_v.y);
+            DS_FIELD_W(s32, look, 8, look_v.z);
+            func_01ffa958(tmp, self + O_MTX, look);
+            vec_set(self + O_DIR, tmp);
+            ds_stack_restore(mark);
         }
     }
-    switch (self->type) {
+    switch (DS_FIELD_R(u8, self, O_TYPE)) {
         case 7:
-            if (--self->timer == 0) {
+            timer = DS_FIELD_R(u16, self, O_TIMER) - 1u;
+            DS_FIELD_W(u16, self, O_TIMER, timer);
+            if (timer == 0) {
                 func_02019554(self);
             }
             break;
         default:
-            if (--self->timer == 0) {
-                self->flags |= 2;
+            timer = DS_FIELD_R(u16, self, O_TIMER) - 1u;
+            DS_FIELD_W(u16, self, O_TIMER, timer);
+            if (timer == 0) {
+                DS_FIELD_W(u32, self, O_FLAGS, DS_FIELD_R(u32, self, O_FLAGS) | 2u);
             }
             break;
     }

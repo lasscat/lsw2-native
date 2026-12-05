@@ -3,22 +3,21 @@
 #include "game_protos.h"
 
 void func_0200ad80(ds_ptr arg0, ds_ptr arg1_va) {
-    s32 *arg1 = (arg1_va != 0u) ? DS_PTR(s32, arg1_va) : NULL;
     s64 t;
     s32 sqrt;
     s64 div;
 
-    arg0[0] = arg1[0];
-    arg0[1] = arg1[1];
-    arg0[2] = arg1[2];
+    DS_FIELD_W(s32, arg0, 0, DS_FIELD_R(s32, arg1_va, 0));
+    DS_FIELD_W(s32, arg0, 4, DS_FIELD_R(s32, arg1_va, 4));
+    DS_FIELD_W(s32, arg0, 8, DS_FIELD_R(s32, arg1_va, 8));
 
-    if ((arg0[0] == 0) && (arg0[1] == 0) && (arg0[2] == 0)) {
+    if ((DS_FIELD_R(s32, arg0, 0) == 0) && (DS_FIELD_R(s32, arg0, 4) == 0) && (DS_FIELD_R(s32, arg0, 8) == 0)) {
         if (arg0 == DS_ADDR(data_020ff9b4)) {
             return;
         }
-        arg0[0] = (s32) DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0);
-        arg0[1] = (s32) DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 4);
-        arg0[2] = (s32) DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 8);
+        DS_FIELD_W(s32, arg0, 0, DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0));
+        DS_FIELD_W(s32, arg0, 4, DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 4));
+        DS_FIELD_W(s32, arg0, 8, DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 8));
         return;
     }
 
@@ -43,7 +42,7 @@ void func_0200ad80(ds_ptr arg0, ds_ptr arg1_va) {
 
     div *= sqrt;
 
-    arg0[0] = (s32) ((div * arg0[0] + (1LL << 44)) >> 45);
-    arg0[1] = (s32) ((div * arg0[1] + (1LL << 44)) >> 45);
-    arg0[2] = (s32) ((div * arg0[2] + (1LL << 44)) >> 45);
+    DS_FIELD_W(s32, arg0, 0, (s32) ((div * DS_FIELD_R(s32, arg0, 0) + (1LL << 44)) >> 45));
+    DS_FIELD_W(s32, arg0, 4, (s32) ((div * DS_FIELD_R(s32, arg0, 4) + (1LL << 44)) >> 45));
+    DS_FIELD_W(s32, arg0, 8, (s32) ((div * DS_FIELD_R(s32, arg0, 8) + (1LL << 44)) >> 45));
 }

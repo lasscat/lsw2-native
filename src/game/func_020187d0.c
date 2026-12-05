@@ -34,7 +34,7 @@ enum {
  * else 0. Returns self.
  */
 ds_ptr func_020187d0(ds_ptr self, s32 recordIndex, s32 arg2, s32 flag, s32 a4, s32 initialConfig, s32 a6) {
-    func_0200fe94(self, 0x10, *(const u16 *) DS_ADDR(data_020f4d0c)[recordIndex * RECORD_SIZE], a4, initialConfig);
+    func_0200fe94(self, 0x10, DS_FIELD_R(u16, DS_ADDR(data_020f4d0c), (u32) recordIndex * RECORD_SIZE), a4, initialConfig);
     DS_FIELD_W(ds_ptr, self, 0, DS_ADDR(data_020fd060));
     // The DS_GLOBAL(s32, func_02019498) hook ignores other objects whose byte at +0x5DA equals this value.
     DS_FIELD_W(s32, self, 0x1bc, 4);
@@ -57,10 +57,10 @@ ds_ptr func_020187d0(ds_ptr self, s32 recordIndex, s32 arg2, s32 flag, s32 a4, s
     DS_FIELD_W(ds_ptr, self, 0x18, DS_ADDR(func_02019450));
     DS_FIELD_W(ds_ptr, self, 0x1c, DS_ADDR(func_02019498));
     func_02001990(self, 1);
-    if (DS_ADDR(data_020f4d16)[DS_FIELD_R(u8, self, 0x1c3) * RECORD_SIZE] & 4) {
+    if (DS_FIELD_R(u8, DS_ADDR(data_020f4d16), (u32) DS_FIELD_R(u8, self, 0x1c3) * RECORD_SIZE) & 4) {
         DS_FIELD_R(u32, self, 8) |= 0x100;
     }
-    if (DS_ADDR(data_020f4d16)[recordIndex * RECORD_SIZE] & 2) {
+    if (DS_FIELD_R(u8, DS_ADDR(data_020f4d16), (u32) recordIndex * RECORD_SIZE) & 2) {
         DS_FIELD_R(u32, self, 8) |= 0x20;
     }
     switch (recordIndex) {
@@ -90,7 +90,7 @@ ds_ptr func_020187d0(ds_ptr self, s32 recordIndex, s32 arg2, s32 flag, s32 a4, s
             rot.c.v                         = DS_FIELD_R(u16, self, 0xca) - 0x4000;
             rot.b.v                         = 0x4000;
             rot.a.v                         = 0x4000;
-            func_020186ec(DS_FIELD_R(ds_ptr, self, 0x1c8), self + 0xb0, rot.c);
+            func_020186ec(DS_FIELD_R(ds_ptr, self, 0x1c8), self + 0xb0, rot.c.v);
             break;
         }
     }

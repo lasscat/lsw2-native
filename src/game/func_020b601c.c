@@ -43,15 +43,15 @@ typedef struct {
     u8 f12[0x0e];} Chan;
 
 void func_020b601c(s32 arg0, s32 arg1) {
-    u8 *snd    = DS_GLOBAL(ds_ptr, data_0210daf0);
-    Chan *chan = 0;
-    u8 *voice  = snd + 0x3c + arg0 * 0x24;
+    ds_ptr snd    = DS_GLOBAL(ds_ptr, data_0210daf0);
+    Chan *chan    = 0;
+    u8 *voice     = DS_PTR(u8, snd + 0x3c + (u32)arg0 * 0x24);
     Desc *desc;
     s32 i;
 
-    desc = (Desc *) (*(u8 **) (snd + 4) + voice[1] * 0x20);
+    desc = DS_PTR(Desc, DS_FIELD_R(ds_ptr, snd, 0x4) + (u32)voice[1] * 0x20);
     if (voice[8] != 0xff) {
-        chan = (Chan *) (snd + 0xbc + 0x400 + voice[8] * 0x20);
+        chan = DS_PTR(Chan, snd + 0xbc + 0x400 + (u32)voice[8] * 0x20);
     }
 
     if (voice[0x22] & 1) {
@@ -72,20 +72,20 @@ void func_020b601c(s32 arg0, s32 arg1) {
                 case 0:
                     break;
                 case 1: {
-                    u8 *tbl = desc->tblC;
+                    u8 *tbl = DS_PTR(u8, desc->tblC);
                     u8 want = tbl[voice[0]];
                     for (i = 15; i >= 0; i--) {
-                        if (DS_GLOBAL(ds_ptr, data_0210daf0)[0xbc + 0x400 + i * 0x20 + 0xa] == arg0 &DS_ADDR(data_0210daf0)[0xbc + 0x400 + i * 0x20 + 0x8] == want) {
+                        if (DS_FIELD_R(u8, snd, 0xbc + 0x400 + (u32)i * 0x20 + 0xa) == arg0 &DS_FIELD_R(u8, snd, 0xbc + 0x400 + (u32)i * 0x20 + 0x8) == want) {
                             func_020b7f90(i, desc->op);
                         }
                     }
                     break;
                 }
                 case 2: {
-                    u8 *tbl = desc->tbl10;
+                    u8 *tbl = DS_PTR(u8, desc->tbl10);
                     u8 want = tbl[voice[0]];
                     for (i = 15; i >= 0; i--) {
-                        if (DS_GLOBAL(ds_ptr, data_0210daf0)[0xbc + 0x400 + i * 0x20 + 0xa] == arg0 &DS_ADDR(data_0210daf0)[0xbc + 0x400 + i * 0x20 + 0x9] == want) {
+                        if (DS_FIELD_R(u8, snd, 0xbc + 0x400 + (u32)i * 0x20 + 0xa) == arg0 &DS_FIELD_R(u8, snd, 0xbc + 0x400 + (u32)i * 0x20 + 0x9) == want) {
                             func_020b7f90(i, desc->op);
                         }
                     }
@@ -93,7 +93,7 @@ void func_020b601c(s32 arg0, s32 arg1) {
                 }
                 case 3: {
                     for (i = 15; i >= 0; i--) {
-                        if (DS_GLOBAL(ds_ptr, data_0210daf0)[0xbc + 0x400 + i * 0x20 + 0xa] == arg0 &DS_ADDR(data_0210daf0)[0xbc + 0x400 + i * 0x20 + 0x5] == voice[1]) {
+                        if (DS_FIELD_R(u8, snd, 0xbc + 0x400 + (u32)i * 0x20 + 0xa) == arg0 &DS_FIELD_R(u8, snd, 0xbc + 0x400 + (u32)i * 0x20 + 0x5) == voice[1]) {
                             func_020b7f90(i, desc->op);
                         }
                     }
@@ -102,12 +102,12 @@ void func_020b601c(s32 arg0, s32 arg1) {
             }
             {
                 s32 vol  = ((s16) voice[5] * (s16) voice[6]) >> 6;
-                voice[8] = func_020bb388(DS_GLOBAL(ds_ptr, data_0210daf0)[0x39], vol + 0x40);
+                voice[8] = func_020bb388(DS_FIELD_R(u8, snd, 0x39), vol + 0x40);
                 if (voice[8] != 0xff) {
-                    func_020bb3f8(voice[8], data_0210daf0[0x39]);
+                    func_020bb3f8(voice[8], DS_FIELD_R(u8, snd, 0x39));
                 }
                 if (voice[8] != 0xff) {
-                    chan = (Chan *) (DS_GLOBAL(ds_ptr, data_0210daf0) + 0xbc + 0x400 + voice[8] * 0x20);
+                    chan = DS_PTR(Chan, snd + 0xbc + 0x400 + (u32)voice[8] * 0x20);
                 } else {
                     chan = 0;
                 }
@@ -116,8 +116,8 @@ void func_020b601c(s32 arg0, s32 arg1) {
     }
 
     if ((voice[0x22] & 3) && voice[1] != 0) {
-        s32 idx = desc->tbl10[voice[0]];
-        u8 *rec = *(u8 **) DS_GLOBAL(ds_ptr, data_0210daf0) + idx * 0x24;
+        s32 idx = DS_FIELD_R(u8, desc->tbl10, voice[0]);
+        u8 *rec = DS_PTR(u8, DS_FIELD_R(ds_ptr, snd, 0x0) + (u32)idx * 0x24);
 
         voice[5] = rec[6];
         if (voice[0] < 0x78 && !(desc->f09 & 0x80)) {
@@ -130,7 +130,7 @@ void func_020b601c(s32 arg0, s32 arg1) {
             func_020b8d2c(voice[8]);
             func_020b6308(arg0);
             for (i = 0; i < 3; i++) {
-                u8 *p = (u8 *) desc->ptr[i];
+                u8 *p = DS_PTR(u8, desc->ptr[i]);
                 if (p != 0 && (p[8] & 1)) {
                     chan->flags0b |= 0x8 << i;
                 }

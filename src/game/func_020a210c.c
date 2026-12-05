@@ -92,25 +92,34 @@ static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
     s64 t;
     s32 sqrt;
     s64 div;
+    u32 divLo;
+    u32 divHi;
 
     t = (s64) s->x * s->x;
     t += (s64) s->y * s->y;
     t += (s64) s->z * s->z;
 
-    (*(vu16 *) REG_DIVCNT)    = DIV_MODE_64_64;
-    (*(vu64 *) REG_DIV_NUMER) = 1LL << 56;
-    (*(vu64 *) REG_DIV_DENOM) = t;
+    /* DIV: W16 DIVCNT=64bit mode, then low/high 32-bit numerator/denominator. */
+    DS_MMIO_W16(REG_DIVCNT, DIV_MODE_64_64);
+    DS_MMIO_W32(REG_DIV_NUMER, 0);
+    DS_MMIO_W32(REG_DIV_NUMER + 4, 0x01000000u);
+    DS_MMIO_W32(REG_DIV_DENOM, (u32) t);
+    DS_MMIO_W32(REG_DIV_DENOM + 4, (u32) ((u64) t >> 32));
 
-    (*(vu16 *) REG_SQRTCNT)   = SQRT_MODE_64;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
+    /* SQRT: W16 SQRTCNT=64bit mode, then low/high 32-bit parameter. */
+    DS_MMIO_W16(REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W32(REG_SQRT_PARAM, (u32) ((u64) t << 2));
+    DS_MMIO_W32(REG_SQRT_PARAM + 4, (u32) (((u64) t << 2) >> 32));
 
-    while ((*(vu16 *) REG_SQRTCNT) & MATH_BUSY) {
+    while ((DS_MMIO_R16(REG_SQRTCNT) & MATH_BUSY) != 0) {
     }
-    sqrt = (s32) (*(vu32 *) REG_SQRT_RESULT);
+    sqrt = (s32) DS_MMIO_R32(REG_SQRT_RESULT);
 
-    while ((*(vu16 *) REG_DIVCNT) & MATH_BUSY) {
+    while ((DS_MMIO_R16(REG_DIVCNT) & MATH_BUSY) != 0) {
     }
-    div = (s64) (*(u64 *) REG_DIV_RESULT);
+    divLo = DS_MMIO_R32(REG_DIV_RESULT);
+    divHi = DS_MMIO_R32(REG_DIV_RESULT + 4);
+    div = (s64) (((u64) divHi << 32) | divLo);
 
     div *= sqrt;
 
@@ -121,7 +130,7 @@ static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
 
 static inline void vec_unit_self(Vec3 *v) {
     if (v->x == 0 && v->y == 0 && v->z == 0) {
-        vec_set(v, DS_ADDR(data_020ff9b4));
+        vec_set(v, DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
     } else {
         vec_normalize(v, v);
     }
@@ -133,13 +142,21 @@ static inline s32 fx_mul_p(s32 a, const Fx *b) {
 
 void func_020a210c(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Owner *owner = DS_ADDR(data_02109358)[DS_ADDR(data_021027f8)[SLOT_INDEX]];
+    u8 slot;
+    ds_ptr ownerVa;
+    Owner *owner;
     KindInfo *tab;
-    Vec3 point;
+    Vec3 *point;
     Vec3 pos;
     Vec3 step;
     Fx scale;
     Fx z, y, x;
+    ds_ptr pointMark;
+    ds_ptr pointVa;
+
+    slot = DS_FIELD_R(u8, DS_ADDR(data_021027f8), SLOT_INDEX);
+    ownerVa = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) slot << 2);
+    owner = DS_PTR(Owner, ownerVa);
 
     if (owner->kind < KIND_FIRST || owner->kind > KIND_LAST) {
         return;
@@ -147,16 +164,21 @@ void func_020a210c(ds_ptr self_va) {
     if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != MODE_A && func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != MODE_B) {
         return;
     }
-    tab = DS_ADDR(data_020fec71);
+    tab = DS_PTR(KindInfo, DS_ADDR(data_020fec71));
     if (tab[owner->kind].step_len == 0) {
         return;
     }
-    point.x = 0;
-    point.y = 0;
-    point.z = 0;
-    func_020aa794(self, &point);
+
+    pointMark = ds_stack_mark();
+    pointVa = ds_stack_alloc((u32) sizeof(Vec3));
+    point = DS_PTR(Vec3, pointVa);
+    point->x = 0;
+    point->y = 0;
+    point->z = 0;
+    func_020aa794(self_va, pointVa);
+
     vec_copy(&pos, &self->pos);
-    vec_sub(&step, &point, &pos);
+    vec_sub(&step, point, &pos);
     vec_unit_self(&step);
     scale.v = tab[owner->kind].step_len << FX_SHIFT;
     x       = scale;
@@ -170,4 +192,6 @@ void func_020a210c(ds_ptr self_va) {
         vec_set(&self->pos, &pos);
         self->pos_changed = 1;
     }
+
+    ds_stack_restore(pointMark);
 }

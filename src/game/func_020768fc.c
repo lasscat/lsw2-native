@@ -51,35 +51,51 @@ enum {
  *    it to 5, the value func_0206549c starts with).
  *
  * The first parameter is not used.
+ *
+ * All five local buffers are passed to game functions as DS addresses (ARM
+ * sp+56/sp+48/sp+40/sp+32/sp+28), so they live in the DS scratch stack and
+ * are translated with DS_PTR only at the point of access.
  */
 void func_020768fc(ds_ptr self, s32 entry_index) {
-    s32 text_ctx[12]; /* fonts at +4/+8 measure the string (func_02065840) */
-    s32 entry_slot[2]; /* {row, column} of a data_02101bb8 record (func_020531d8) */
-    s32 text_slot[2];  /* same kind of selector; func_02065658 configures text_ctx from it */
-    Byte8 out;
-    ShortPair pair;
-    Byte4 bytes;
+    ds_ptr text_ctx;   /* 12 s32, ARM sp+56 */
+    ds_ptr entry_slot; /* 2 s32, ARM sp+48 */
+    ds_ptr text_slot;  /* 2 s32, ARM sp+40 */
+    ds_ptr out;        /* Byte8, ARM sp+32 */
+    ds_ptr pair;       /* ShortPair, ARM sp+28 */
+    ds_ptr mark;
+    s32 bytes;         /* Byte4 passed by value as func_02054c80 arg10 */
+
+    DS_UNUSED(self);
+    mark       = ds_stack_mark();
+    text_ctx   = ds_stack_alloc((u32)(12 * (s32)sizeof(s32)));
+    entry_slot = ds_stack_alloc((u32)(2 * (s32)sizeof(s32)));
+    text_slot  = ds_stack_alloc((u32)(2 * (s32)sizeof(s32)));
+    out        = ds_stack_alloc((u32)sizeof(Byte8));
+    pair       = ds_stack_alloc((u32)sizeof(ShortPair));
 
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
     func_020534e0(entry_slot);
-    func_020534f4(entry_slot, 1, 1, *(const HalfWord *) DS_ADDR(data_020ee258)[2]);
-    pair.f00  = 0;
-    pair.f02  = 0;
-    bytes.f00 = 0;
-    bytes.f01 = 0;
-    bytes.f02 = 0;
-    bytes.f03 = 0;
-    func_02054c80(&out, entry_slot, DS_ADDR(data_020ee258)[ENTRY_FIRST_HALFWORD + entry_index * ENTRY_HALFWORDS], 0, 0, 0, 0, 0x100,
-                  &pair, bytes);
+    func_020534f4(entry_slot, 1, 1,
+                  DS_PTR(HalfWord, DS_ADDR(data_020ee258))[2].v);
+    DS_PTR(ShortPair, pair)->f00 = 0;
+    DS_PTR(ShortPair, pair)->f02 = 0;
+    bytes = 0;
+    /* ARM: lsl ip,r4,#2; ldrh r2,[literal 0x178 = data_020ee258+6, ip] */
+    func_02054c80(out, entry_slot,
+                  (u32)DS_PTR(HalfWord, DS_ADDR(data_020ee258))[ENTRY_FIRST_HALFWORD + entry_index * ENTRY_HALFWORDS].v,
+                  0, 0, 0, 0, 0x100, pair, bytes);
     func_020534e0(text_slot);
-    func_020534f4(text_slot, 1, 0, *(const HalfWord *) DS_ADDR(data_020ee258)[1]);
+    func_020534f4(text_slot, 1, 0,
+                  DS_PTR(HalfWord, DS_ADDR(data_020ee258))[1].v);
     func_0205365c(text_slot, 0);
     func_0206549c(text_ctx);
     func_02065600(text_ctx, TEXT_FONT_SET);
     func_02065658(text_ctx, text_slot);
     func_0206574c(text_ctx, 0, 0);
     func_0206653c(1, 6, SKIP_VALUE, SKIP_VALUE, SKIP_VALUE, SKIP_VALUE, 0);
-    func_02065be8(text_ctx, 1, TEXT_X, TEXT_Y, func_02066708(DS_ADDR(data_020ee260)[entry_index * ENTRY_HALFWORDS]),
+    func_02065be8(text_ctx, 1, TEXT_X, TEXT_Y,
+                  func_02066708((s32)DS_PTR(HalfWord, DS_ADDR(data_020ee260))[entry_index * ENTRY_HALFWORDS].v),
                   TEXT_ALIGN_CENTRE_X);
-    func_020654a8(text_ctx);
+    func_020654a8((s32)text_ctx);
+    ds_stack_restore(mark);
 }

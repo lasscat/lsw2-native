@@ -43,7 +43,7 @@ void func_020bbaf8(ds_ptr self, s32 dt) {
     s32 y;
     s32 z;
     s32 dz;
-    void *obj;
+    ds_ptr obj;
     s64 c;
     Node *node;
     s32 t;
@@ -58,36 +58,36 @@ void func_020bbaf8(ds_ptr self, s32 dt) {
     x = 0;
     y = 0;
     z = -FX_ONE;
-    if (self != NULL) {
-        s = DS_ADDR(data_020f88c4)[(DS_FIELD_R(u16, self, 0x3c) >> 4) * 2];
+    if (self != 0) {
+        s = DS_PTR(s16, DS_ADDR(data_020f88c4))[(DS_FIELD_R(u16, self, 0x3c) >> 4) * 2];
         y = -fxmul(z, s);
-        c = DS_ADDR(data_020f88c4)[(DS_FIELD_R(u16, self, 0x3c) >> 4) * 2 + 1];
+        c = DS_PTR(s16, DS_ADDR(data_020f88c4))[(DS_FIELD_R(u16, self, 0x3c) >> 4) * 2 + 1];
         z = fxmul(z, c);
-        s = DS_ADDR(data_020f88c4)[(DS_FIELD_R(u16, self, 0x3e) >> 4) * 2];
-        c = DS_ADDR(data_020f88c4)[(DS_FIELD_R(u16, self, 0x3e) >> 4) * 2 + 1];
+        s = DS_PTR(s16, DS_ADDR(data_020f88c4))[(DS_FIELD_R(u16, self, 0x3e) >> 4) * 2];
+        c = DS_PTR(s16, DS_ADDR(data_020f88c4))[(DS_FIELD_R(u16, self, 0x3e) >> 4) * 2 + 1];
         t = fxmul(z, c) - fxmul(x, s);
         x = fxmul(x, c) + fxmul(z, s);
         z = t;
     }
     do {
         found = 0;
-        node  = DS_GLOBAL(Glob, data_0210e1ec).count != 0 ? DS_GLOBAL(Glob, data_0210e1ec).head : DS_GLOBAL(Glob, data_0210e1ec).sentinel;
-        end   = DS_GLOBAL(Glob, data_0210e1ec).sentinel;
+        node  = DS_GLOBAL(Glob, data_0210e1ec).count != 0 ? DS_PTR(Node, DS_GLOBAL(Glob, data_0210e1ec).head) : DS_PTR(Node, DS_GLOBAL(Glob, data_0210e1ec).sentinel);
+        end   = DS_PTR(Node, DS_GLOBAL(Glob, data_0210e1ec).sentinel);
         while (node != end) {
             obj = node->owner;
             if ((DS_FIELD_R(u32, obj, 0x384) & 0x80000000) && DS_FIELD_R(s32, obj, 0x374) == 0) {
                 found = 1;
-                if (obj != NULL) {
+                if (obj != 0) {
                     func_020bc190(obj);
                     func_0205e84c(obj);
                 }
                 break;
             }
-            node = node->next;
+            node = DS_PTR(Node, node->next);
         }
     } while (found);
-    node = DS_GLOBAL(Glob, data_0210e1ec).count != 0 ? DS_GLOBAL(Glob, data_0210e1ec).head : DS_GLOBAL(Glob, data_0210e1ec).sentinel;
-    if (node == DS_GLOBAL(Glob, data_0210e1ec).sentinel) {
+    node = DS_GLOBAL(Glob, data_0210e1ec).count != 0 ? DS_PTR(Node, DS_GLOBAL(Glob, data_0210e1ec).head) : DS_PTR(Node, DS_GLOBAL(Glob, data_0210e1ec).sentinel);
+    if (node == DS_PTR(Node, DS_GLOBAL(Glob, data_0210e1ec).sentinel)) {
         return;
     }
     Y = y;
@@ -120,6 +120,6 @@ void func_020bbaf8(ds_ptr self, s32 dt) {
             func_020bc3cc(obj, dt);
         }
     next:
-        node = node->next;
-    } while (node != DS_GLOBAL(Glob, data_0210e1ec).sentinel);
+        node = DS_PTR(Node, node->next);
+    } while (node != DS_PTR(Node, DS_GLOBAL(Glob, data_0210e1ec).sentinel));
 }

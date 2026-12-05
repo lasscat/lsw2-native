@@ -97,8 +97,7 @@ enum {
  * the box against the node plane. Returns 1 when near <= 0 at a leaf node, otherwise 0. */
 s32 func_0204c8a8(ds_ptr world_va, ds_ptr box) {
     World *world = (world_va != 0u) ? DS_PTR(World, world_va) : NULL;
-    s32 out[3][2];
-    Vec3 neg;
+    s32 (*out)[2];
     Entry stack[40];
     Entry *e;
     u16 idx;
@@ -108,14 +107,24 @@ s32 func_0204c8a8(ds_ptr world_va, ds_ptr box) {
     Node *nodes;
     s32 *o;
     u16 *x;
+    ds_ptr mark;
+    ds_ptr neg_va;
+    ds_ptr out_va;
+    Vec3 *neg;
+
+    mark   = ds_stack_mark();
+    neg_va = ds_stack_alloc((u32) sizeof(Vec3));
+    out_va = ds_stack_alloc((u32) sizeof(s32[3][2]));
+    neg    = DS_PTR(Vec3, neg_va);
+    out    = (s32 (*)[2]) DS_PTR(s32, out_va);
 
     o = out[0];
     do {
         *o++ = 0;
     } while (o < out[0] + 6);
-    VecNeg(&neg, &world->pos);
-    func_0204c74c(box, &neg, out);
-    nodes = (Node *) ((u8 *) world->tree + world->tree->nodes);
+    VecNeg(neg, &world->pos);
+    func_0204c74c(box, neg_va, out_va);
+    nodes = DS_PTR(Node, world->tree + (u32) DS_PTR(Tree, world->tree)->nodes);
     e     = stack;
     do {
         x = e->extra;
@@ -171,9 +180,11 @@ s32 func_0204c8a8(ds_ptr world_va, ds_ptr box) {
                 sp++;
                 sp->node = idx + 1;
             } else {
+                ds_stack_restore(mark);
                 return 1;
             }
         }
     } while (sp >= stack);
+    ds_stack_restore(mark);
     return 0;
 }

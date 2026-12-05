@@ -21,36 +21,37 @@ enum {
 
 // Per-state setup of an object: plays the state's sound, aims the attached parts, starts the animation.
 void func_02019554(ds_ptr obj) {
-    u8 *o = obj;
-    Rot rot;
+    u8 state = DS_FIELD_R(u8, obj, 0x1c3);
+    u16 stateWord;
 
-    if (DS_ADDR(data_020f4d15)[o[0x1c3] * 12] != 0xc9) {
-        func_020b9584(DS_ADDR(data_020f4d15)[o[0x1c3] * 12], o + 0xb0);
+    if (DS_FIELD_R(u8, DS_ADDR(data_020f4d15), (u32)state * 0xc) != 0xc9) {
+        func_020b9584(DS_FIELD_R(u8, DS_ADDR(data_020f4d15), (u32)state * 0xc), obj + 0xb0);
     }
-    switch (o[0x1c3]) {
+    switch (state) {
         case 0:
         case 1:
         case 2:
         case 3:
         case 10:
         case 12:
-            rot.y.v = ROT_QUARTER_TURN;
-            rot.x.v = ROT_QUARTER_TURN;
-            rot.z.v = *(u16 *) (o + 0xca) + ROT_QUARTER_TURN;
-            func_020186ec(*(void **) (o + 0x1c8), o + 0xb0, rot.z);
+            func_020186ec(
+                DS_FIELD_R(ds_ptr, obj, 0x1c8),
+                obj + 0xb0,
+                (u16)(DS_FIELD_R(u16, obj, 0xca) + ROT_QUARTER_TURN));
             break;
         case 7:
-            func_020186ec(*(void **) (o + 0x1c8), o + 0xb0, *(Angle *) (o + 0xca));
-            func_020186ec(*(void **) (o + 0x1cc), o + 0xb0, *(Angle *) (o + 0xca));
+            func_020186ec(DS_FIELD_R(ds_ptr, obj, 0x1c8), obj + 0xb0, DS_FIELD_R(u16, obj, 0xca));
+            func_020186ec(DS_FIELD_R(ds_ptr, obj, 0x1cc), obj + 0xb0, DS_FIELD_R(u16, obj, 0xca));
             break;
     }
-    if (*(u16 *) (DS_ADDR(data_020f4d0e) + o[0x1c3] * 12) != STATE_NONE) {
-        func_0209f590(o + 0xd4);
-        func_0209f53c(o + 0xd4, *(u16 *) (DS_ADDR(data_020f4d0e) + o[0x1c3] * 12));
+    stateWord = DS_FIELD_R(u16, DS_ADDR(data_020f4d0e), (u32)state * 0xc);
+    if (stateWord != STATE_NONE) {
+        func_0209f590(obj + 0xd4);
+        func_0209f53c((s32)(obj + 0xd4), (u32)stateWord);
         DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0, 0, 1, 0);
-        o[0x1c1] = 1;
-        func_020108f4(o, 1, 1);
+        DS_FIELD_W(u8, obj, 0x1c1, 1);
+        func_020108f4(obj, 1, 1);
     } else {
-        *(u32 *) (o + 8) |= 2;
+        DS_FIELD_W(u32, obj, 0x8, DS_FIELD_R(u32, obj, 0x8) | 2);
     }
 }

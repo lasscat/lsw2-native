@@ -3,12 +3,6 @@
 #include "game_protos.h"
 
 typedef struct {
-    u16 mode;
-    u16 pad;
-    u32 result;
-    u64 input;} CPRegs;
-
-typedef struct {
     s16 x, y, z;} Pt16;
 
 typedef struct {
@@ -44,6 +38,8 @@ enum {
 void func_020a5c68(ds_ptr out_va, ds_ptr self, ds_ptr path) {
     s32 *out = (out_va != 0u) ? DS_PTR(s32, out_va) : NULL;
     u8 i;
+    ds_ptr prev_va;
+    ds_ptr cur_va;
     Pt16 *prev;
     Pt16 *cur;
     s64 d;
@@ -53,8 +49,10 @@ void func_020a5c68(ds_ptr out_va, ds_ptr self, ds_ptr path) {
     s32 len;
     *out = 0;
     for (i = 1; i < func_02067b54(path); i++) {
-        prev = func_02067b48(path, i - 1);
-        cur  = func_02067b48(path, i);
+        prev_va = (ds_ptr) func_02067b48(path, i - 1);
+        cur_va  = (ds_ptr) func_02067b48(path, i);
+        prev = DS_PTR(Pt16, prev_va);
+        cur  = DS_PTR(Pt16, cur_va);
         dy   = prev->y << 12;
         dx   = prev->x << 12;
         dz   = prev->z << 12;
@@ -64,11 +62,11 @@ void func_020a5c68(ds_ptr out_va, ds_ptr self, ds_ptr path) {
         d    = (s64) dx * dx;
         d += (s64) dy * dy;
         d += (s64) dz * dz;
-        ((CPRegs *) SQRTCNT)->mode  = 1;
-        ((CPRegs *) SQRTCNT)->input = d << 2;
-        while (((volatile CPRegs *) SQRTCNT)->mode & SQRTCNT_BUSY) {
+        DS_MMIO_W16(SQRTCNT, 1);
+        DS_MMIO_W64(0x040002B8u, d << 2);
+        while (DS_MMIO_R16(SQRTCNT) & SQRTCNT_BUSY) {
         }
-        len = (*(volatile s32 *) SQRT_RESULT + 1) >> 1;
+        len = (DS_MMIO_R32(SQRT_RESULT) + 1) >> 1;
         if (len < 0) {
             len = fx_mul_fx(len, fx(-FX32_ONE));
         }

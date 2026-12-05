@@ -99,17 +99,24 @@ static inline void vec_normalize(const Vec3 *src, Vec3 *dst) {
     t = (s64) src->x * src->x;
     t += (s64) src->y * src->y;
     t += (s64) src->z * src->z;
-    *(volatile u16 *) REG_DIVCNT    = DIV_MODE_64_64;
-    *(volatile u64 *) REG_DIV_NUMER = 1LL << 56;
-    *(volatile u64 *) REG_DIV_DENOM = t;
-    *(volatile u16 *) REG_SQRTCNT   = SQRT_MODE_64;
-    *(u64 *) REG_SQRT_PARAM         = t << 2;
-    while (*(volatile u16 *) REG_SQRTCNT & HW_BUSY) {
+    DS_MMIO_W16(REG_DIVCNT, DIV_MODE_64_64);
+    DS_MMIO_W32(REG_DIV_NUMER, 0);                        /* low word of 1<<56 */
+    DS_MMIO_W32(REG_DIV_NUMER + 4, 0x01000000);           /* high word of 1<<56 */
+    DS_MMIO_W32(REG_DIV_DENOM, (u32) t);                  /* low word of t */
+    DS_MMIO_W32(REG_DIV_DENOM + 4, (u32) ((u64) t >> 32));/* high word of t */
+    DS_MMIO_W16(REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W32(REG_SQRT_PARAM, (u32) ((u64) t << 2));    /* low word of t<<2 */
+    DS_MMIO_W32(REG_SQRT_PARAM + 4, (u32) (((u64) t << 2) >> 32)); /* high word */
+    while (DS_MMIO_R16(REG_SQRTCNT) & HW_BUSY) {
     }
-    sqrt = *(volatile s32 *) REG_SQRT_RESULT;
-    while (*(volatile u16 *) REG_DIVCNT & HW_BUSY) {
+    sqrt = (s32) DS_MMIO_R32(REG_SQRT_RESULT);
+    while (DS_MMIO_R16(REG_DIVCNT) & HW_BUSY) {
     }
-    div = *(s64 *) REG_DIV_RESULT;
+    {
+        u32 div_lo = DS_MMIO_R32(REG_DIV_RESULT);         /* low word */
+        u32 div_hi = DS_MMIO_R32(REG_DIV_RESULT + 4);     /* high word */
+        div = (s64) ((u64) div_hi << 32 | div_lo);
+    }
     div *= sqrt;
     dst->x = (s32) ((div * src->x + (1LL << 44)) >> 45);
     dst->y = (s32) ((div * src->y + (1LL << 44)) >> 45);
@@ -133,16 +140,17 @@ static inline s32 vec_mag(const Vec3 *v) {
     t = (s64) v->x * v->x;
     t += (s64) v->y * v->y;
     t += (s64) v->z * v->z;
-    *(volatile u16 *) REG_SQRTCNT = SQRT_MODE_64;
-    *(u64 *) REG_SQRT_PARAM       = t << 2;
-    while (*(volatile u16 *) REG_SQRTCNT & HW_BUSY) {
+    DS_MMIO_W16(REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W32(REG_SQRT_PARAM, (u32) ((u64) t << 2));
+    DS_MMIO_W32(REG_SQRT_PARAM + 4, (u32) (((u64) t << 2) >> 32));
+    while (DS_MMIO_R16(REG_SQRTCNT) & HW_BUSY) {
     }
-    return (*(volatile s32 *) REG_SQRT_RESULT + 1) >> 1;
+    return ((s32) DS_MMIO_R32(REG_SQRT_RESULT) + 1) >> 1;
 }
 
 static inline Angle angle_of(Fx x, Fx z) {
     Angle a;
-    a.v = func_020985d8(x, z);
+    a.v = func_020985d8(x.v, z.v);
     return a;
 }
 
@@ -177,17 +185,19 @@ void func_0207f890(ds_ptr s_va) {
     Ent *ent;
 
     if (s->no_path == 0) {
-        Vec3 waypoint;
-        func_020906a8(&waypoint, data_0210930c.game, s->path_id, s->point_idx);
-        vec_set(&s->target, &waypoint);
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr waypoint = ds_stack_alloc(sizeof(Vec3));
+        func_020906a8(waypoint, DS_GLOBAL(Globals, data_0210930c).game, s->path_id, s->point_idx);
+        vec_set(&s->target, DS_PTR(Vec3, waypoint));
+        ds_stack_restore(mark);
     }
-    vec_sub(&delta, &s->target, &s->ent->pos);
-    if (s->flat != 0 && (s->ent->flags & FLAT_GATE_FLAG) == FLAT_GATE_FLAG) {
+    vec_sub(&delta, &s->target, &DS_PTR(Ent, s->ent)->pos);
+    if (s->flat != 0 && (DS_PTR(Ent, s->ent)->flags & FLAT_GATE_FLAG) == FLAT_GATE_FLAG) {
         delta.y = 0;
     }
     vec_set(&s->step, &delta);
     if (s->step.x == 0 && s->step.y == 0 && s->step.z == 0) {
-        vec_set(&s->step, DS_ADDR(data_020ff9b4));
+        vec_set(&s->step, DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
     } else {
         vec_normalize(&s->step, &s->step);
     }
@@ -198,8 +208,8 @@ void func_0207f890(ds_ptr s_va) {
     }
     dz = fx(delta.z);
     dx = fx(delta.x);
-    set_yaw(s->ent, angle_of(dx, dz));
-    ent = s->ent;
+    set_yaw(DS_PTR(Ent, s->ent), angle_of(dx, dz));
+    ent = DS_PTR(Ent, s->ent);
     if ((ent->flags2 & YAW2_COPY_MASK) == 0) {
         return;
     }

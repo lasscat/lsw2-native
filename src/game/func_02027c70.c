@@ -48,16 +48,11 @@ typedef struct {
     s32 b1;
     s32 b2;} Obj;
 
-typedef struct {
-    u16 mode;
-    u16 pad;
-    u32 result;
-    u64 input;} CPRegs;
-
 /* NDS math unit: SQRTCNT 0x040002B0 (bit 0 = 64-bit input, bit 15 = busy), SQRT_RESULT 0x040002B4. */
 enum {
     REG_SQRTCNT_ADDR     = 0x40002B0,
-    REG_SQRT_RESULT_ADDR = 0x40002B4
+    REG_SQRT_RESULT_ADDR = 0x40002B4,
+    REG_SQRT_PARAM_ADDR  = 0x40002B8  /* r3 + 0x08 in the frozen ARM */
 };
 enum {
     SQRT_MODE_64BIT = 1,
@@ -73,6 +68,14 @@ enum {
     FX_15  = 0xf000,
     FX_100 = 0x64000,
     FX_225 = 0xe1000
+};
+
+/* Obj field byte offsets (exact 32-bit ARM9 layout). */
+enum {
+    OBJ_VPTR = 0x00, OBJ_P0 = 0x04, OBJ_P1 = 0x08, OBJ_P2 = 0x0c,
+    OBJ_F10 = 0x10, OBJ_A0 = 0x14, OBJ_A1 = 0x18, OBJ_A2 = 0x1c,
+    OBJ_SUM = 0x20, OBJ_F24 = 0x24, OBJ_B0 = 0x28, OBJ_B1 = 0x2c,
+    OBJ_B2 = 0x30
 };
 
 static inline void vec_set(s32 *v, s32 x, s32 y, s32 z) {
@@ -97,26 +100,32 @@ static inline s32 fx_mul(s32 a, s32 b) {
     return (s32) (((s64) a * b + 0x800) >> 12);
 }
 
-/* |v| in 20.12: hardware sqrt of 4 * |v|^2, halved with rounding. */
+/* |v| in 20.12: hardware sqrt of 4 * |v|^2, halved with rounding.
+ * Exact ARM MMIO sequence at 0x040002b0/b8/bc (poll) and 0x040002b4 (result). */
 static inline s32 vec_mag(const FxVec *v) {
-    volatile CPRegs *cp = (CPRegs *) REG_SQRTCNT_ADDR;
-    s64 d               = (s64) v->x.v * v->x.v;
+    s64 d = (s64) v->x.v * v->x.v;
     d += (s64) v->y.v * v->y.v;
     d += (s64) v->z.v * v->z.v;
-    cp->mode  = SQRT_MODE_64BIT;
-    cp->input = d << 2;
-    while (cp->mode & SQRT_BUSY) {
+    /* strh r2,[r3] @ 0x040002b0, 16-bit; str r2,[r3,#8] @ 0x040002b8;
+     * str r1,[r3,#12] @ 0x040002bc: the two W32 cover one aligned 64-bit
+     * SQRT_PARAM register and equal (u64)(d << 2). */
+    DS_MMIO_W16(REG_SQRTCNT_ADDR, SQRT_MODE_64BIT);
+    DS_MMIO_W64(REG_SQRT_PARAM_ADDR, (u64) (d << 2));
+    /* ldrh r0,[r3] ; tst #0x8000 ; bne: ARM polls SQRTCNT busy bit. */
+    while (DS_MMIO_R16(REG_SQRTCNT_ADDR) & SQRT_BUSY) {
     }
-    return (*((volatile s32 *) REG_SQRT_RESULT_ADDR) + 1) >> 1;
+    /* ldr r0,[0x040002b4] (32-bit), then (result + 1) >> 1. */
+    return ((s32) DS_MMIO_R32(REG_SQRT_RESULT_ADDR) + 1) >> 1;
 }
 
 void func_02027c70(ds_ptr out_va, ds_ptr self_va, s32 mask) {
+    ds_ptr mark;
+    ds_ptr o_va;
+    ds_ptr ext_va;
+    ds_ptr list_va;
     Key *out = (out_va != 0u) ? DS_PTR(Key, out_va) : NULL;
     Target *self = (self_va != 0u) ? DS_PTR(Target, self_va) : NULL;
-    Target *list[16];
-    Obj o;
     FxVec diff;
-    Vec3 ext;
     s32 n;
     s32 i;
     s32 cnt;
@@ -134,34 +143,47 @@ void func_02027c70(ds_ptr out_va, ds_ptr self_va, s32 mask) {
     H head;
     H b1, b2, b3;
 
-    func_0202732c(out);
-    ext.x  = FX_15;
-    o.vptr = DS_ADDR(data_020fcd18);
-    ext.y  = FX_15;
-    ext.z  = FX_15;
-    o.p0   = self->pos.x;
-    o.p1   = self->pos.y;
-    o.p2   = self->pos.z;
-    o.f10  = 0;
-    o.a0   = 0;
-    o.a1   = 0;
-    o.a2   = 0;
-    o.sum  = 0;
-    func_0200af88((s8 *) &o.f24[0], -1);
-    o.f24[2] = 0;
-    o.vptr   = DS_ADDR(data_020fe438);
-    o.b0     = 0;
-    o.b1     = 0;
-    o.b2     = 0;
-    o.f24[1] = 5;
-    func_0204c594(&o, &ext);
+    /* ARM reserves 0xb4 bytes of stack: o at sp+0x40, ext at sp+0x28,
+     * list at sp+0x74. These are passed to DS functions as 32-bit DS
+     * addresses, so allocate them in the DS scratch arena. */
+    mark    = ds_stack_mark();
+    o_va    = ds_stack_alloc(sizeof(Obj));
+    ext_va  = ds_stack_alloc(sizeof(Vec3));
+    list_va = ds_stack_alloc(16u * (u32)sizeof(ds_ptr));
+
+    func_0202732c(out_va);
+    DS_FIELD_W(s32, ext_va, 0, FX_15);
+    DS_FIELD_W(ds_ptr, o_va, OBJ_VPTR, DS_ADDR(data_020fcd18));
+    DS_FIELD_W(s32, ext_va, 4, FX_15);
+    DS_FIELD_W(s32, ext_va, 8, FX_15);
+    DS_FIELD_W(s32, o_va, OBJ_P0, self->pos.x);
+    DS_FIELD_W(s32, o_va, OBJ_P1, self->pos.y);
+    DS_FIELD_W(s32, o_va, OBJ_P2, self->pos.z);
+    DS_FIELD_W(s32, o_va, OBJ_F10, 0);
+    DS_FIELD_W(s32, o_va, OBJ_A0, 0);
+    DS_FIELD_W(s32, o_va, OBJ_A1, 0);
+    DS_FIELD_W(s32, o_va, OBJ_A2, 0);
+    DS_FIELD_W(s32, o_va, OBJ_SUM, 0);
+    /* add r0, sp, #0x64 (= &o.f24[0]); mov r1, #-1; bl func_0200af88 */
+    func_0200af88(o_va + OBJ_F24, -1);
+    DS_FIELD_W(u8, o_va, OBJ_F24 + 2, 0);
+    DS_FIELD_W(ds_ptr, o_va, OBJ_VPTR, DS_ADDR(data_020fe438));
+    DS_FIELD_W(s32, o_va, OBJ_B0, 0);
+    DS_FIELD_W(s32, o_va, OBJ_B1, 0);
+    DS_FIELD_W(s32, o_va, OBJ_B2, 0);
+    DS_FIELD_W(u8, o_va, OBJ_F24 + 1, 5);
+    /* add r0, sp, #0x40 (= &o); add r1, sp, #0x28 (= &ext) */
+    func_0204c594(o_va, ext_va);
     sx  = 0;
     sy  = 0;
     sz  = 0;
     cnt = 0;
-    n   = func_02055474(DS_ADDR(data_021094ac), &o, list, 16);
+    /* ldr r2, [sp, #0x74] (= list base); bl func_02055474 */
+    n = (s32) func_02055474(DS_ADDR(data_021094ac), o_va, list_va, 16);
     for (i = 0; i < n; i++) {
-        Target *t = list[i];
+        /* ldr r3, [ip, lr, lsl #2] : explicit stride-4 index scaling. */
+        ds_ptr t_va = DS_FIELD_R(ds_ptr, list_va, (u32) i << 2);
+        Target *t = (t_va != 0u) ? DS_PTR(Target, t_va) : NULL;
         if ((mask & t->fc) && t != self) {
             sx += t->pos.x;
             sy += t->pos.y;
@@ -170,6 +192,7 @@ void func_02027c70(ds_ptr out_va, ds_ptr self_va, s32 mask) {
         }
     }
     if (cnt <= 0) {
+        ds_stack_restore(mark);
         return;
     }
     div.v = cnt << 12;
@@ -183,7 +206,7 @@ void func_02027c70(ds_ptr out_va, ds_ptr self_va, s32 mask) {
     head = self->fca;
     qz   = diff.z;
     qx   = diff.x;
-    ang  = yaw(qx, qz) - head.v;
+    ang  = (u16)(yaw(qx, qz) - head.v);
     dist = vec_mag(&diff);
     s    = FX_15 - dist;
     if (s < 0) {
@@ -216,4 +239,5 @@ void func_02027c70(ds_ptr out_va, ds_ptr self_va, s32 mask) {
             out->f5 = k;
         }
     }
+    ds_stack_restore(mark);
 }

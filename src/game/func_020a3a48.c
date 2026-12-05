@@ -70,11 +70,11 @@ static inline s32 fx_mul(s32 a, s32 b) {
 }
 
 static inline s16 fx_cos(Half a) {
-    return DS_ADDR(data_020f88c4)[(a.v >> 4) * 2 + 1];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[(a.v >> 4) * 2 + 1];
 }
 
 static inline s16 fx_sin(Half a) {
-    return DS_ADDR(data_020f88c4)[(a.v >> 4) * 2];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[(a.v >> 4) * 2];
 }
 
 /*
@@ -90,7 +90,6 @@ void func_020a3a48(ds_ptr self_va, ds_ptr p_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
     Vec3 *p = (p_va != 0u) ? DS_PTR(Vec3, p_va) : NULL;
     Vec3 np;
-    Vec3 q;
     Loc l;
     s64 t;
     int changed;
@@ -108,9 +107,9 @@ void func_020a3a48(ds_ptr self_va, ds_ptr p_va) {
     t    = (s64) (np.x - tp.x) * (np.x - tp.x);
     t += (s64) (np.z - tp.z) * (np.z - tp.z);
     t <<= 2;
-    *(volatile u16 *) REG_SQRTCNT = SQRTCNT_MODE_64BIT;
-    *(u64 *) REG_SQRT_PARAM       = t;
-    while (*(volatile u16 *) REG_SQRTCNT & SQRTCNT_BUSY) {
+    DS_MMIO_W16(REG_SQRTCNT, SQRTCNT_MODE_64BIT);
+    DS_MMIO_W64(REG_SQRT_PARAM, (u64) t);
+    while (DS_MMIO_R16(REG_SQRTCNT) & SQRTCNT_BUSY) {
     }
     if (func_0205d060(DS_ADDR(data_021027f8), 0x200, 4)) {
         l.s1.v      = self->step;
@@ -137,9 +136,14 @@ void func_020a3a48(ds_ptr self_va, ds_ptr p_va) {
         vec_set(&self->pos, &np);
         self->f49 = 1;
     }
-    q.x = p->x;
-    q.y = p->y;
-    q.z = p->z;
-    q.y = q.y + self->dy_out;
-    func_020a019c(self, &q);
+    {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr q_va = ds_stack_alloc((u32) sizeof(Vec3));
+        Vec3 *q = DS_PTR(Vec3, q_va);
+        q->x = p->x;
+        q->y = p->y + self->dy_out;
+        q->z = p->z;
+        func_020a019c(self_va, q_va);
+        ds_stack_restore(mark);
+    }
 }

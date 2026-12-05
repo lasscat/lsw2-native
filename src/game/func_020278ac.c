@@ -125,77 +125,93 @@ void func_020278ac(ds_ptr arg0_va, ds_ptr arg1_va) {
     s32 scale;
     s32 radius;
     int x, y, z;
-    Obj o;
-    Box box;
-    Vec3 sum;
-    Iter it;
     s32 count;
-    Link *n;
     Scalar div;
-    Ang ang;
     s32 reach;
     s32 dist;
     s64 dist_sq;
+    ds_ptr mark;
+    ds_ptr scale_va;
+    ds_ptr o_va;
+    ds_ptr box_va;
+    ds_ptr it_va;
+    ds_ptr sum_va;
+    ds_ptr ang_va;
+    ds_ptr n;
+    ds_ptr e;
+    ds_ptr shape;
     s32 *zp;
 
+    /* Locals whose addresses are passed as ds_ptr/s32 to game functions live
+     * in the DS scratch stack; restore before every return. */
+    mark    = ds_stack_mark();
+    scale_va = ds_stack_alloc((u32)sizeof(s32));
+    o_va    = ds_stack_alloc((u32)sizeof(Obj));
+    box_va  = ds_stack_alloc((u32)sizeof(Box));
+    it_va   = ds_stack_alloc((u32)sizeof(Iter));
+    sum_va  = ds_stack_alloc((u32)sizeof(Vec3));
+    ang_va  = ds_stack_alloc((u32)sizeof(Ang));
+
     range.v = RANGE;
-    func_0202732c(arg0);
-    func_02007f24(&scale, 0.3);
+    func_0202732c(arg0_va);
+    func_02007f24(scale_va, 0.3);
+    scale   = *DS_PTR(s32, scale_va);
     radius  = fx_mul(scale, range.v);
-    x       = fx_mul(radius, DS_ADDR(data_020f88c4)[(arg1->yaw.v >> ANGLE_INDEX_SHIFT) * 2]);
-    z       = fx_mul(radius, DS_ADDR(data_020f88c4)[(arg1->yaw.v >> ANGLE_INDEX_SHIFT) * 2 + 1]);
+    x       = fx_mul(radius, DS_PTR(s16, DS_ADDR(data_020f88c4))[(arg1->yaw.v >> ANGLE_INDEX_SHIFT) * 2]);
+    z       = fx_mul(radius, DS_PTR(s16, DS_ADDR(data_020f88c4))[(arg1->yaw.v >> ANGLE_INDEX_SHIFT) * 2 + 1]);
     z       = arg1->pos.z + z;
     y       = arg1->pos.y;
     x       = arg1->pos.x + x;
-    o.vptr  = DS_ADDR(data_020fcd18);
-    o.pos.x = x;
-    o.pos.y = y;
-    o.pos.z = z;
-    o.f10   = 0;
-    o.a0    = 0;
-    o.a1    = 0;
-    o.a2    = 0;
-    o.sum   = 0;
-    func_0200af88(&o.f24[0], o.sum - 1);
-    o.f24[2] = 0;
-    o.vptr   = DS_ADDR(data_020fe4a8);
-    o.h0     = 0;
-    o.h1     = 0;
-    o.h2     = 0;
-    o.w      = 0;
-    o.f24[1] = 0;
-    func_0204f760(&o, range);
+    DS_PTR(Obj, o_va)->vptr  = DS_ADDR(data_020fcd18);
+    DS_PTR(Obj, o_va)->pos.x = x;
+    DS_PTR(Obj, o_va)->pos.y = y;
+    DS_PTR(Obj, o_va)->pos.z = z;
+    DS_PTR(Obj, o_va)->f10   = 0;
+    DS_PTR(Obj, o_va)->a0    = 0;
+    DS_PTR(Obj, o_va)->a1    = 0;
+    DS_PTR(Obj, o_va)->a2    = 0;
+    DS_PTR(Obj, o_va)->sum   = 0;
+    func_0200af88(o_va + 0x24, DS_PTR(Obj, o_va)->sum - 1);
+    DS_PTR(Obj, o_va)->f24[2] = 0;
+    DS_PTR(Obj, o_va)->vptr   = DS_ADDR(data_020fe4a8);
+    DS_PTR(Obj, o_va)->h0     = 0;
+    DS_PTR(Obj, o_va)->h1     = 0;
+    DS_PTR(Obj, o_va)->h2     = 0;
+    DS_PTR(Obj, o_va)->w      = 0;
+    DS_PTR(Obj, o_va)->f24[1] = 0;
+    func_0204f760((s32)o_va, range.v);
 
-    zp = box.v;
+    zp = DS_PTR(s32, box_va);
     do {
         *zp++ = 0;
-    } while (zp < box.v + 6);
-    sum.x = 0;
-    sum.y = 0;
-    sum.z = 0;
+    } while (zp < DS_PTR(s32, box_va) + 6);
+    DS_PTR(Vec3, sum_va)->x = 0;
+    DS_PTR(Vec3, sum_va)->y = 0;
+    DS_PTR(Vec3, sum_va)->z = 0;
     count = 0;
-    func_0204f53c(&o, &box);
-    func_020555c4(&it, DS_ADDR(data_021094ac), &box);
-    while (!func_02055684(&it)) {
-        for (n = (Link *) func_02055660(&it); n != NULL; n = n->next) {
-            Ent *e       = n->obj;
-            Shape *shape = e->shape;
-            if (e != (Ent *) arg1 && shape != NULL && func_01ff84bc(&o, shape)) {
-                sum.x += shape->x;
-                sum.y += shape->y;
-                sum.z += shape->z;
+    func_0204f53c(o_va, box_va);
+    func_020555c4(it_va, (s32)DS_ADDR(data_021094ac), box_va);
+    while (!func_02055684(it_va)) {
+        for (n = (ds_ptr) func_02055660(it_va); n != 0; n = DS_FIELD_R(ds_ptr, n, 4)) {
+            e     = DS_FIELD_R(ds_ptr, n, 0);
+            shape = DS_FIELD_R(ds_ptr, e, 0x20);
+            if (e != arg1_va && shape != 0 && func_01ff84bc(o_va, shape)) {
+                DS_PTR(Vec3, sum_va)->x += DS_FIELD_R(s32, shape, 4);
+                DS_PTR(Vec3, sum_va)->y += DS_FIELD_R(s32, shape, 8);
+                DS_PTR(Vec3, sum_va)->z += DS_FIELD_R(s32, shape, 0xc);
                 count++;
             }
         }
-        func_02055630(&it);
+        func_02055630(it_va);
     }
     if (count <= 0) {
+        ds_stack_restore(mark);
         return;
     }
     div.v = count << FX_SHIFT;
-    vec_div_b(&sum, div);
-    func_0201807c(&ang, arg1, &sum, 0);
-    if (ang_diff(ang.v, arg1->yaw) < 0) {
+    vec_div_b(DS_PTR(Vec3, sum_va), div);
+    func_0201807c((s32)ang_va, (s32)arg1_va, sum_va, 0);
+    if (ang_diff(DS_PTR(Ang, ang_va)->v, arg1->yaw) < 0) {
         Ang step;
         step.v = TURN_POS;
         key_turn3(arg0, step);
@@ -205,15 +221,17 @@ void func_020278ac(ds_ptr arg0_va, ds_ptr arg1_va) {
         key_turn3(arg0, step);
     }
     reach   = fx_mul(range.v, REACH_SCALE);
-    dist_sq = (s64) (sum.x - arg1->pos.x) * (sum.x - arg1->pos.x) + (s64) (sum.y - arg1->pos.y) * (sum.y - arg1->pos.y) +
-              (s64) (sum.z - arg1->pos.z) * (sum.z - arg1->pos.z);
-    *(volatile u16 *) REG_SQRTCNT = SQRT_MODE_64;
-    *(u64 *) REG_SQRT_PARAM       = dist_sq << 2;
-    while (*(volatile u16 *) REG_SQRTCNT & MATH_BUSY) {
+    dist_sq = (s64) (DS_PTR(Vec3, sum_va)->x - arg1->pos.x) * (DS_PTR(Vec3, sum_va)->x - arg1->pos.x) +
+              (s64) (DS_PTR(Vec3, sum_va)->y - arg1->pos.y) * (DS_PTR(Vec3, sum_va)->y - arg1->pos.y) +
+              (s64) (DS_PTR(Vec3, sum_va)->z - arg1->pos.z) * (DS_PTR(Vec3, sum_va)->z - arg1->pos.z);
+    DS_MMIO_W16(REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W64(REG_SQRT_PARAM, (u64)(dist_sq << 2));
+    while (DS_MMIO_R16(REG_SQRTCNT) & MATH_BUSY) {
     }
-    dist = reach - (((s32) * (volatile u32 *) REG_SQRT_RESULT + 1) >> 1);
+    dist = reach - (((s32) DS_MMIO_R32(REG_SQRT_RESULT) + 1) >> 1);
     if (dist < 0) {
         dist = 0;
     }
     arg0->f4 = (fx_mul(fx_mul(dist, dist), FX_Div(F4_SPAN, fx_mul(reach, reach))) >> FX_SHIFT) + F4_BASE;
+    ds_stack_restore(mark);
 }

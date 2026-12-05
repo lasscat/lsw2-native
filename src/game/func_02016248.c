@@ -71,6 +71,8 @@ static inline void vec_normalize(const Vec3 *src, Vec3 *dst) {
     t += (s64) ((const s32 *) src)[1] * ((const s32 *) src)[1];
     t += (s64) ((const s32 *) src)[2] * ((const s32 *) src)[2];
 
+    /* ARM 0x02b0-0x02fc: W16 DIVCNT, W64 DIV_NUMER (1<<56), W64 DIV_DENOM (t),
+     * W16 SQRTCNT, W64 SQRT_PARAM (t<<2), R16 SQRTCNT busy poll, R32 SQRT_RESULT. */
     DS_MMIO_W16(0x04000280u, 2);
     DS_MMIO_W64(0x04000290u, 1LL << 56);
     DS_MMIO_W64(0x04000298u, t);
@@ -82,6 +84,7 @@ static inline void vec_normalize(const Vec3 *src, Vec3 *dst) {
     }
     sqrt = (s32) DS_MMIO_R32(0x040002B4u);
 
+    /* ARM 0x0300-0x0338: R16 DIVCNT busy poll, R64 DIV_RESULT. */
     while (DS_MMIO_R16(0x04000280u) & 0x8000) {
     }
     div = (s64) DS_MMIO_R64(0x040002A0u);
@@ -97,14 +100,21 @@ static inline s32 multiplyFixed(s32 value, const Fixed *scale) {
     return (s32) (((s64) value * scale->value + 0x800) >> 12);
 }
 
-static inline Vec3 *worldOffset(Vec3 *result, Actor *actor, const Vec3 *offset) {
+/* ARM 0x0104-0x0130: func_01ffa6f8(self+0x8c, self+0xc8) then
+ * func_01ffa958(&result, self+0x8c, &offset). result/offset are stack locals
+ * whose DS addresses are passed as arguments. */
+static inline void worldOffset(ds_ptr result_va, ds_ptr actor_va, ds_ptr offset_va) {
+    Vec3 *result = DS_PTR(Vec3, result_va);
+    Actor *actor = DS_PTR(Actor, actor_va);
+    ds_ptr matrix_va = (u32) actor_va + 0x8cu;
+    ds_ptr rotation_va = (u32) actor_va + 0xc8u;
     Fixed x, y, z;
     if (actor->rotationDirty) {
         actor->matrixDirty   = 1;
         actor->rotationDirty = 0;
-        func_01ffa6f8(actor->matrix, actor->rotation);
+        func_01ffa6f8(matrix_va, rotation_va);
     }
-    func_01ffa958(result, actor->matrix, offset);
+    func_01ffa958(result_va, matrix_va, offset_va);
     if (actor->scale.x.value != FIXED_ONE || actor->scale.y.value != FIXED_ONE || actor->scale.z.value != FIXED_ONE) {
         x         = actor->scale.x;
         result->x = multiplyFixed(result->x, &x);
@@ -116,16 +126,10 @@ static inline Vec3 *worldOffset(Vec3 *result, Actor *actor, const Vec3 *offset) 
     result->x += actor->position.x;
     result->y += actor->position.y;
     result->z += actor->position.z;
-    return result;
 }
 
 void func_02016248(ds_ptr self_va) {
     Actor *self = (self_va != 0u) ? DS_PTR(Actor, self_va) : NULL;
-    Vec3 offset;
-    Vec3 pos;
-    Vec3 dir;
-    Mount *mount;
-    u32 useMount;
     u16 kind = self->kind;
 
     if (kind == 0xd6 || kind == 0x5d || kind == 0x68 || kind == 0xd5 || kind == 0x5c || kind == 0x67 || kind == 0x184) {
@@ -134,40 +138,57 @@ void func_02016248(ds_ptr self_va) {
     if (func_02093fd0(func_020917b4(DS_ADDR(data_0210930c))) == RESTRICTED_MODE && self->kind != KIND_ALT_EMITTER) {
         return;
     }
+    {
+    /* offset(+0x3c), pos(+0x30), dir(+0x24) and the world result(+0x18) are
+     * ARM stack locals passed by DS address to the three called functions. */
+    ds_ptr stack_mark = ds_stack_mark();
+    ds_ptr offset_va = ds_stack_alloc((u32) sizeof(Vec3));
+    ds_ptr pos_va    = ds_stack_alloc((u32) sizeof(Vec3));
+    ds_ptr dir_va    = ds_stack_alloc((u32) sizeof(Vec3));
+    Vec3 *offset = DS_PTR(Vec3, offset_va);
+    Vec3 *pos    = DS_PTR(Vec3, pos_va);
+    Vec3 *dir    = DS_PTR(Vec3, dir_va);
+    Mount *mount;
+    u32 useMount;
+
     useMount = 0;
-    offset.x = 0;
-    offset.y = OFFSET_Y;
-    offset.z = OFFSET_Z;
-    pos.x    = 0;
-    pos.y    = 0;
-    pos.z    = 0;
-    dir.x    = 0;
-    dir.y    = 0;
-    dir.z    = 0;
-    mount    = self->mount;
+    offset->x = 0;
+    offset->y = OFFSET_Y;
+    offset->z = OFFSET_Z;
+    pos->x    = 0;
+    pos->y    = 0;
+    pos->z    = 0;
+    dir->x    = 0;
+    dir->y    = 0;
+    dir->z    = 0;
+    mount     = DS_PTR(Mount, self->mount);
     if (mount != NULL && mount->active != 0) {
         useMount = 1;
     }
     if (useMount) {
-        vec_set(&pos, &mount->position);
+        vec_set(pos, &mount->position);
         if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) == 0) {
-            pos.y += mount->height;
+            pos->y += mount->height;
         }
     } else {
-        Vec3 world;
         Vec3 delta;
-        vec_set(&pos, worldOffset(&world, self, &offset));
-        vec_sub(&pos, &self->position, &delta);
-        vec_set(&dir, &delta);
+        ds_ptr world_va = ds_stack_alloc((u32) sizeof(Vec3));
+        Vec3 *world = DS_PTR(Vec3, world_va);
+        worldOffset(world_va, self_va, offset_va);
+        vec_set(pos, world);
+        vec_sub(pos, &self->position, &delta);
+        vec_set(dir, &delta);
     }
-    if (dir.x == 0 && dir.y == 0 && dir.z == 0) {
-        vec_set(&dir, DS_ADDR(data_020ff9b4));
+    if (dir->x == 0 && dir->y == 0 && dir->z == 0) {
+        vec_set(dir, DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
     } else {
-        vec_normalize(&dir, &dir);
+        vec_normalize(dir, dir);
     }
     if (self->kind == KIND_ALT_EMITTER) {
-        func_02094bf0(DS_ADDR(data_021093b0), &pos, &dir, 3);
+        func_02094bf0(DS_ADDR(data_021093b0), pos_va, dir_va, 3);
     } else {
-        func_02094b30(DS_ADDR(data_021093b0), &pos, &dir);
+        func_02094b30(DS_ADDR(data_021093b0), pos_va, dir_va);
+    }
+    ds_stack_restore(stack_mark);
     }
 }

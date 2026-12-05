@@ -20,9 +20,6 @@
  * pointer type below.
  */
 
-/* Manager pointer of the object, re-read through a volatile access. */
-#define MANAGER(o) (*(s32 *) ((s8 *) *(volatile s32 **) ((s8 *) (o) + 4) + 0x148))
-
 void func_020374d8(ds_ptr obj) {
     switch (DS_FIELD_R(u8, obj, 0xd)) {
         case 0: {
@@ -35,7 +32,9 @@ void func_020374d8(ds_ptr obj) {
             }
             {
                 volatile s32 *vp = &v;
-                if (*vp - (MANAGER(obj) != 0 ? DS_FIELD_R(s32, MANAGER(obj), 0) : 0) > 0xa000) {
+                ds_ptr mgr = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, obj, 4), 0x148);
+                s32 base = mgr != 0 ? DS_FIELD_R(s32, mgr, 0) : 0;
+                if (*vp - base > 0xa000) {
                     return;
                 }
             }
@@ -66,7 +65,7 @@ void func_020374d8(ds_ptr obj) {
             break;
         }
         case 2: {
-            if ((DS_FIELD_R(u16, (u8 *) DS_FIELD_R(ds_ptr, obj, 4) + 0x100, 0xa8) & 0x20) == 0) {
+            if ((DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, obj, 4) + 0x100, 0xa8) & 0x20) == 0) {
                 DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, obj, 4), 0x8) |= 2;
             }
             break;

@@ -106,19 +106,26 @@ static inline void sync_ang(Obj *o, Ctx *a) {
 
 void func_0207641c(ds_ptr c_va) {
     Ctx *c = (c_va != 0u) ? DS_PTR(Ctx, c_va) : NULL;
-    sync_pos(c->obj, c);
-    sync_ang(c->obj, c);
-    DS_FIELD_W(u8, DS_ADDR(data_02109358)[DS_ADDR(data_021027f8)[0x2a]], 0x1ad, 0);
+    sync_pos(DS_PTR(Obj, c->obj), c);
+    sync_ang(DS_PTR(Obj, c->obj), c);
+    {
+        u8 idx = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a);
+        ds_ptr entry = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) idx << 2);
+        DS_FIELD_W(u8, entry, 0x1ad, 0);
+    }
     func_020909e8(DS_GLOBAL(Global, data_0210930c).f68, 0, 1);
     func_02053f44(DS_ADDR(data_02101b78), BUFFER_SIZE);
     G3X_SetClearColor(0, CLEAR_ALPHA, CLEAR_DEPTH, CLEAR_POLY_ID, 0);
     func_02001688(0);
     func_0200faf8();
-    func_02076c50(c, 1);
+    func_02076c50(c_va, 1);
     func_020016c0();
     func_020a99bc(func_020aaeb4(), 1);
     func_020a3458(func_020aaeb4(), 1);
     func_02060158(DS_ADDR(data_02102900), 0, ARG_13, 0);
     func_02063a90(0, 0);
-    *(u16 *) POWCNT1_ADDR |= POWCNT1_SWAP;
+    {
+        u16 powcnt = DS_MMIO_R16(POWCNT1_ADDR);
+        DS_MMIO_W16(POWCNT1_ADDR, powcnt | POWCNT1_SWAP);
+    }
 }

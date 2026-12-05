@@ -20,31 +20,35 @@ static inline void vec_sub(Vec3 *a, Vec3 *b, Vec3 *ans) {
 }
 
 void func_020a59dc(ds_ptr self, s32 a1, s32 a2, s32 a3, s32 a4) {
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr out_b_va = ds_stack_alloc((u32) sizeof(s32));
+    ds_ptr out_a_va = ds_stack_alloc((u32) sizeof(s32));
+    ds_ptr pos_va = ds_stack_alloc((u32) sizeof(Vec3));
+    ds_ptr diff_va = ds_stack_alloc((u32) sizeof(Vec3));
+    Vec3 *pos = DS_PTR(Vec3, pos_va);
+    Vec3 *diff = DS_PTR(Vec3, diff_va);
     Pt16 *first;
     Pt16 *last;
-    Vec3 pos;
-    Vec3 diff;
     Vec3 p1;
-    s32 out_b;
-    s32 out_a;
     s64 sum;
 
-    first = func_02067b48(DS_FIELD_R(ds_ptr, self, 0x21c), 0);
-    last  = func_02067b48(DS_FIELD_R(ds_ptr, self, 0x21c), func_02067b54(DS_FIELD_R(ds_ptr, self, 0x21c)) - 1);
+    first = DS_PTR(Pt16, func_02067b48(DS_FIELD_R(ds_ptr, self, 0x21c), 0));
+    last  = DS_PTR(Pt16, func_02067b48(DS_FIELD_R(ds_ptr, self, 0x21c), func_02067b54(DS_FIELD_R(ds_ptr, self, 0x21c)) - 1));
 
-    vec_set(&pos, first->x << 12, first->y << 12, first->z << 12);
+    vec_set(pos, first->x << 12, first->y << 12, first->z << 12);
     vec_set(&p1, last->x << 12, last->y << 12, last->z << 12);
-    vec_sub(&p1, &pos, &diff);
-    sum = (s64) diff.x * diff.x;
-    sum += (s64) diff.y * diff.y;
-    sum += (s64) diff.z * diff.z;
+    vec_sub(&p1, pos, diff);
+    sum = (s64) diff->x * diff->x;
+    sum += (s64) diff->y * diff->y;
+    sum += (s64) diff->z * diff->z;
     sum <<= 2;
     DS_MMIO_W16(0x040002b0u, 1);
     DS_MMIO_W64(0x040002b8u, sum);
     while (DS_MMIO_R16(0x040002b0u) & 0x8000) {
     }
 
-    func_020a6a9c(&out_b, self, &pos, a4, &diff);
-    func_020a5c68(&out_a, self, DS_FIELD_R(ds_ptr, self, 0x21c));
-    func_020a5af8(self, a1, a2, a3, &out_b, &out_a);
+    func_020a6a9c(out_b_va, self, pos_va, (ds_ptr) a4, diff_va);
+    func_020a5c68(out_a_va, self, DS_FIELD_R(ds_ptr, self, 0x21c));
+    func_020a5af8(self, (ds_ptr) a1, (ds_ptr) a2, (ds_ptr) a3, out_b_va, out_a_va);
+    ds_stack_restore(mark);
 }

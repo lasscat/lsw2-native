@@ -61,14 +61,15 @@ static inline u16 rgb(s32 r, s32 g, s32 b) {
 }
 
 static inline void light_set(s32 idx, Vec3 *pos, u16 *col) {
+    Slot *slot = DS_FIELD_PTR(Slot, DS_ADDR(data_027e0874), (u32) idx << 4);
     func_020ac828(DS_ADDR(data_027e0874), idx + 4, 1);
     // FAKE: volatile read keeps the caller's u16 col in its stack slot at sp+0 (strh before the call, ldrh
     // after it); without it mwcc promotes the address-taken u16 to a register.
-    DS_ADDR(data_027e0874)[idx].color = *(volatile u16 *) col;
-    if (DS_ADDR(data_027e0874)[idx].pos != pos) {
-        DS_ADDR(data_027e0874)[idx].pos.x.v = pos->x.v;
-        DS_ADDR(data_027e0874)[idx].pos.y.v = pos->y.v;
-        DS_ADDR(data_027e0874)[idx].pos.z.v = pos->z.v;
+    slot->color = *(volatile u16 *) col;
+    if (&slot->pos != pos) {
+        slot->pos.x.v = pos->x.v;
+        slot->pos.y.v = pos->y.v;
+        slot->pos.z.v = pos->z.v;
     }
 }
 
@@ -81,6 +82,7 @@ void func_02061a9c(ds_ptr obj_va, s32 idx) {
 
     col = rgb(0x1f - (obj->col.x >> 12), 0x1f - (obj->col.y >> 12), 0x1f - (obj->col.z >> 12));
     light_set(idx, &obj->pos, &col);
-    *(u16 *) ((u8 *) DS_ADDR(data_027e0874) + 0x42) = rgb(obj->col.x >> 12, obj->col.y >> 12, obj->col.z >> 12);
-    *(s32 *) REG_FOG_COLOR                 = *(u16 *) ((u8 *) DS_ADDR(data_027e0874) + 0x42) | 0x1f0000;
+    DS_FIELD_W(u16, DS_ADDR(data_027e0874), 0x42,
+               rgb(obj->col.x >> 12, obj->col.y >> 12, obj->col.z >> 12));
+    DS_MMIO_W32(REG_FOG_COLOR, (u32) DS_FIELD_R(u16, DS_ADDR(data_027e0874), 0x42) | 0x1f0000u);
 }

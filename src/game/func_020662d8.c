@@ -16,7 +16,7 @@ void func_020662d8(ds_ptr arg0, ds_ptr arg1_va, s32 arg2, ds_ptr arg3_va, s32 ar
         u32 *src;
 
         size  = DS_FIELD_R(s32, arg0, 0x28);
-        src   = (u32 *) (((*arg3 & 0x3ff) * size) + arg4);
+        src   = DS_PTR(u32, (u32) (((u32) (*arg3 & 0x3ffu) * (u32) size) + (u32) arg4));
         words = size / 4;
         cnt   = words - 1;
         if (words != 0) {
@@ -25,7 +25,7 @@ void func_020662d8(ds_ptr arg0, ds_ptr arg1_va, s32 arg2, ds_ptr arg3_va, s32 ar
             } while (cnt--);
         }
         if (*arg3 & 0x400) {
-            func_02066238(arg0, (u8 *) arg1 - DS_FIELD_R(s32, arg0, 0x28));
+            func_02066238(arg0, ds_host_to_va((const void *) ((u8 *) arg1 - DS_FIELD_R(s32, arg0, 0x28))));
         }
         arg3 += DS_FIELD_R(s32, arg0, 0x24);
     } while (arg2--);

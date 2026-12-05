@@ -70,7 +70,6 @@ typedef struct {
     u8 pad00[0x2a];
     u8 slot;} Game;
 
-extern u8 data_020ef581[][24];
 /*
  * Per-frame update of a scrolling touch-screen list (5 item slots, 4 visible
  * rows starting at menu->top; func_0207b49c/func_0207b540 own the scroll).
@@ -88,70 +87,83 @@ extern u8 data_020ef581[][24];
 void func_0207aef4(ds_ptr menu_va) {
     Menu *menu = (menu_va != 0u) ? DS_PTR(Menu, menu_va) : NULL;
     s32 i;
-    s32 idx;
-    Point pt;
+    s32 pt;
+    u16 pt_x;
+    u16 pt_y;
+    ds_ptr mark;
+    ds_ptr idx_va;
+    s32 *idxp;
+    ds_ptr actor;
+    ds_ptr entry_va;
+    Entry *entry;
+
+    /* ARM passes &idx (a stack local) as a ds_ptr to func_02064998. */
+    mark = ds_stack_mark();
+    idx_va = ds_stack_alloc((u32)sizeof(s32));
+    idxp = DS_PTR(s32, idx_va);
+    *idxp = 0;
 
     if (DS_GLOBAL(Touch, data_021044a4).active) {
-        idx  = 0;
-        pt.x = DS_GLOBAL(Touch, data_021044a4).x;
-        pt.y = DS_GLOBAL(Touch, data_021044a4).y;
-        if (func_02064998(DS_ADDR(data_021044a4), pt, DS_ADDR(data_020ee684), NUM_VISIBLE_ROWS, &idx)) {
-            s32 pos = menu->top + idx;
-            Actor *actor;
-            Entry *entry;
+        pt_x = DS_GLOBAL(Touch, data_021044a4).x;
+        pt_y = DS_GLOBAL(Touch, data_021044a4).y;
+        /* Point passed by value: x in low halfword, y in high halfword. */
+        pt = (s32)(((u32)pt_y << 16) | (u32)pt_x);
+        if (func_02064998(DS_ADDR(data_021044a4), pt, DS_ADDR(data_020ee684), NUM_VISIBLE_ROWS, idx_va)) {
+            s32 pos = menu->top + *idxp;
             if (pos >= menu->count) {
                 goto tail;
             }
             menu->sel = pos;
-            actor     = DS_ADDR(data_02109358)[DS_GLOBAL(Game, data_021027f8).slot];
-            if (actor == NULL) {
+            actor = DS_PTR(ds_ptr, DS_ADDR(data_02109358))[DS_GLOBAL(Game, data_021027f8).slot];
+            if (actor == 0) {
                 goto tail;
             }
-            entry = menu->entries[pos];
+            entry_va = DS_PTR(ds_ptr, menu->entries)[pos];
+            entry = DS_PTR(Entry, entry_va);
             switch (entry->kind) {
                 case ENTRY_TYPE_DEFAULTS: {
-                    u8 a     = 0xfa;
-                    u8 b     = 0x28;
-                    s32 type = actor->type;
+                    u8 a = 0xfa;
+                    u8 b = 0x28;
+                    s32 type = DS_PTR(Actor, actor)->type;
                     if (type != 0x4f) {
                         if (type >= 0x49 && type <= 0x4b) {
-                            Stats *st = DS_ADDR(data_02104de2)[type - 0x49];
-                            a         = st->a;
-                            b         = st->b;
+                            Stats *st = &DS_PTR(Stats, DS_ADDR(data_02104de2))[type - 0x49];
+                            a = st->a;
+                            b = st->b;
                         } else {
-                            a = DS_ADDR(data_020eebbb)[type * 5];
-                            b = data_020ef581[type][0];
+                            a = DS_PTR(u8, DS_ADDR(data_020eebbb))[type * 5];
+                            b = DS_PTR(u8, DS_ADDR(data_020ef581))[type * 24];
                         }
                     }
-                    func_0207b240(menu, actor, 3, a);
+                    func_0207b240((s32)menu_va, (s32)actor, 3, (s8)a);
                     if (b != 0x28) {
-                        func_0207b2c8(menu, actor, b);
+                        func_0207b2c8((s32)menu_va, actor, (s8)b);
                     }
-                    actor->flags &= ~0xc00;
+                    DS_PTR(Actor, actor)->flags &= (u16)~0xc00;
                     break;
                 }
                 case ENTRY_CALL_0207B240: {
                     u8 v = entry->value;
-                    func_0207b240(menu, actor, func_0208da74(v), v);
+                    func_0207b240((s32)menu_va, (s32)actor, func_0208da74((u32)v), (s8)v);
                     break;
                 }
                 case ENTRY_CALL_0207B2C8:
-                    func_0207b2c8(menu, actor, entry->value);
+                    func_0207b2c8((s32)menu_va, actor, (s8)entry->value);
                     break;
                 case ENTRY_SET_FLAG_400:
-                    actor->flags |= 0x400;
+                    DS_PTR(Actor, actor)->flags |= 0x400;
                     break;
                 case ENTRY_SET_FLAG_800:
-                    actor->flags |= 0x800;
+                    DS_PTR(Actor, actor)->flags |= 0x800;
                     break;
             }
-        } else if (func_02064998(DS_ADDR(data_021044a4), pt, DS_ADDR(data_020ee674), NUM_ARROWS, &idx)) {
-            menu->timers[idx] = ARROW_HIGHLIGHT_FRAMES;
-            func_0207b5dc(menu, idx, 1);
-            if (idx == 0) {
-                func_0207b49c(menu, -1);
+        } else if (func_02064998(DS_ADDR(data_021044a4), pt, DS_ADDR(data_020ee674), NUM_ARROWS, idx_va)) {
+            menu->timers[*idxp] = ARROW_HIGHLIGHT_FRAMES;
+            func_0207b5dc(menu_va, *idxp, 1);
+            if (*idxp == 0) {
+                func_0207b49c(menu_va, -1);
             } else {
-                func_0207b49c(menu, 1);
+                func_0207b49c(menu_va, 1);
             }
         }
     }
@@ -159,10 +171,10 @@ tail:
     if (menu->scroll != 0) {
         s32 s = menu->scroll;
         if ((s < 0 ? -s : s) <= SCROLL_STEP) {
-            menu->items[(menu->top + 4) % NUM_SLOTS]->flags &= ~1;
+            DS_PTR(Item, menu->items[(menu->top + 4) % NUM_SLOTS])->flags &= ~1;
             menu->scroll = 0;
             if (menu->queued_dir != 0) {
-                func_0207b49c(menu, menu->queued_dir);
+                func_0207b49c(menu_va, menu->queued_dir);
                 menu->queued_dir = 0;
             }
         } else if (s < 0) {
@@ -174,9 +186,10 @@ tail:
     for (i = 0; i < NUM_ARROWS; i++) {
         if (menu->timers[i] != 0) {
             if (--menu->timers[i] == 0) {
-                func_0207b5dc(menu, i, 0);
+                func_0207b5dc(menu_va, i, 0);
             }
         }
     }
-    func_0207b540(menu);
+    func_0207b540(menu_va);
+    ds_stack_restore(mark);
 }

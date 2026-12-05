@@ -15,18 +15,23 @@ typedef struct {
 s32 func_02028068(ds_ptr a_va, ds_ptr b_va) {
     Obj *a = (a_va != 0u) ? DS_PTR(Obj, a_va) : NULL;
     Obj *b = (b_va != 0u) ? DS_PTR(Obj, b_va) : NULL;
+    ds_ptr mark;
+    ds_ptr range_va;
     s32 range;
     s32 limit;
     s32 *lp;
     s64 t;
     s32 r;
 
+    mark     = ds_stack_mark();
+    range_va = ds_stack_alloc((u32) sizeof(s32));
     r = a != 0; // FAKE: flag chain stands in for the && chain to match the original branch layout
     if (r) {
         r = b != 0;
     }
     if (r) {
-        func_020293f8(&range, a);
+        func_020293f8(range_va, a_va);
+        range = *DS_PTR(s32, range_va);
         r = (b->y - a->y) > range;
     }
     if (r) {
@@ -43,5 +48,6 @@ s32 func_02028068(ds_ptr a_va, ds_ptr b_va) {
     if (r) {
         r = b->flag == 0;
     }
+    ds_stack_restore(mark);
     return r;
 }

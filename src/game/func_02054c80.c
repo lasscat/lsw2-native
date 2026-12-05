@@ -34,32 +34,33 @@ enum {
 void func_02054c80(ds_ptr out, ds_ptr obj_va, u32 arg2, u32 flags, u32 arg4, u32 arg5, u32 arg6, u32 arg7, ds_ptr src_pair_va, s32 bytes) {
     s32 *obj = (obj_va != 0u) ? DS_PTR(s32, obj_va) : NULL;
     ShortPair *src_pair = (src_pair_va != 0u) ? DS_PTR(ShortPair, src_pair_va) : NULL;
-    ShortPair pair;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr pair_va = ds_stack_alloc((u32) sizeof(ShortPair));
+    ShortPair *pp = DS_PTR(ShortPair, pair_va);
     HalfWord hw;
-    ShortPair *pp;
-    void *owner;
+    u32 owner;
 
-    if (func_02053964(obj) != 0) {
+    if (func_02053964(obj_va) != 0) {
         flags |= DRAW_FLAG_KIND_B;
-    } else if (func_020539c8(obj) != 0) {
+    } else if (func_020539c8(obj_va) != 0) {
         flags |= DRAW_FLAG_KIND_A;
     }
-    if (func_02053a28((s32) obj) != 0) {
+    if (func_02053a28(obj_va) != 0) {
         flags |= DRAW_FLAG_ALT;
         if ((flags & DRAW_FLAG_KIND_A) == 0) {
-            if (*(u32 *) (DS_ADDR(data_02101b78) + obj[0] * 32 + 4) & ENTRY_WORD_BIT30) {
+            if (DS_FIELD_R(u32, DS_ADDR(data_02101b78) + ((u32) obj[0] << 5), 4) & ENTRY_WORD_BIT30) {
                 flags |= DRAW_FLAG_ENTRY_BIT30;
             }
         }
     }
-    pair.f00 = src_pair->f00;
-    pair.f02 = src_pair->f02;
-    pp       = &pair; // FAKE: address taken after the copy keeps &pair live in a callee-saved register
+    pp->f00 = src_pair->f00;
+    pp->f02 = src_pair->f02;
     if (DS_GLOBAL(u32, data_027e02a8) & GLOBAL_NO_OWNER_BIT) {
         owner = 0;
     } else {
-        owner = (void *) obj[0];
+        owner = (u32) obj[0];
     }
-    hw.v = func_02053a9c(obj);
-    func_020549e4(out, owner, hw, arg2, flags, arg4, obj[1], arg5, arg6, arg7, pp, bytes);
+    hw.v = func_02053a9c(obj_va);
+    func_020549e4(out, owner, (s32) hw.v, arg2, flags, arg4, obj[1], arg5, arg6, arg7, pair_va, bytes);
+    ds_stack_restore(mark);
 }

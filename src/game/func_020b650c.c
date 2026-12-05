@@ -5,7 +5,7 @@
 /* Reconstructed from USA ARM9 at 0x020b650c (748 bytes).
  *
  * Handles one note command of a voice record of the shared sound object
- * (see func_020b601c.c for the layout of DS_GLOBAL(ds_ptr, data_0210daf0)).  The command byte
+ * (see func_020b601c.c for the layout of the DS object at data_0210daf0).  The command byte
  * is voice[2]; depending on its range it sets the volume, the pan byte,
  * a flag byte or the 32 bit volume field at voice[0xc].
  */
@@ -54,12 +54,16 @@ typedef struct {
     u8 f12[0x0e];} Chan;
 
 void func_020b650c(s32 arg0) {
-    u8 *snd      = DS_GLOBAL(ds_ptr, data_0210daf0);
-    Voice *voice = (Voice *) (snd + 0x3c + arg0 * 0x24);
+    /* ARM: ldr r2, .L_020b67ec; ldr r3, [r2,#0] -> the sound object ds_ptr
+     * stored at data_0210daf0.  All voice/chan/desc/rec addresses are DS
+     * virtual addresses formed with 32-bit wrapping arithmetic and translated
+     * at the point of access with DS_PTR / DS_FIELD_*. */
+    ds_ptr so    = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210daf0), 0x0);
+    Voice *voice = DS_PTR(Voice, (u32)(so + 0x3c + (u32)arg0 * 0x24));
     Chan *chan   = 0;
     u8 note;
     Desc *desc;
-    u8 *rec;
+    ds_ptr rec;
     s32 a;
     s32 b;
     s32 v1;
@@ -67,7 +71,7 @@ void func_020b650c(s32 arg0) {
     u32 addr;
 
     if (voice->channel != 0xff) {
-        chan = (Chan *) (snd + 0xbc + 0x400 + voice->channel * 0x20);
+        chan = DS_PTR(Chan, (u32)(so + 0x4bc + (u32)voice->channel * 0x20));
     } else {
         chan = 0;
     }
@@ -160,14 +164,15 @@ void func_020b650c(s32 arg0) {
             return;
         }
         if (note != 0xc1) {
-            voice->f11 = DS_ADDR(data_020f8210)[note - 0xc1];
+            voice->f11 = DS_PTR(u8, DS_ADDR(data_020f8210))[note - 0xc1];
         }
-        addr          = voice->descIdx * 0x20;
-        addr          = addr + (u32) * (u8 **) (DS_GLOBAL(ds_ptr, data_0210daf0) + 4);
-        desc          = (Desc *) addr;
-        rec           = *(u8 **) DS_GLOBAL(ds_ptr, data_0210daf0) + desc->tbl10[voice->id] * 0x24;
-        a             = *(s32 *) (rec + 0x14);
-        b             = (s32) DS_ADDR(data_0210098c)[2][desc->tblC[voice->id]];
+        addr          = (u32)voice->descIdx * 0x20;
+        addr          = addr + DS_FIELD_R(ds_ptr, so, 0x4);
+        desc          = DS_PTR(Desc, addr);
+        rec           = DS_FIELD_R(ds_ptr, so, 0x0) + (u32)DS_FIELD_R(u8, desc->tbl10, voice->id) * 0x24;
+        a             = DS_FIELD_R(s32, rec, 0x14);
+        b             = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210098c), 0x8),
+                                  (u32)DS_FIELD_R(u8, desc->tblC, voice->id) * 0x4);
         v1            = a / 64;
         v2            = b / 64;
         voice->volume = (v1 * v2) / 16;

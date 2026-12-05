@@ -2,8 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-#define REG_IME DS_MMIO_R16(0x04000208u)
-
 u32 func_020b94fc(void) {
     u16 temp_r0;
     u8 temp_r2;
@@ -11,8 +9,8 @@ u32 func_020b94fc(void) {
     if (!(DS_FIELD_R(u8, DS_ADDR(data_0210db14), 0xA) & 0x80)) {
         return DS_ADDR(data_0210db14);
     }
-    temp_r2 = REG_IME;
-    REG_IME = 0;
+    temp_r2 = DS_MMIO_R16(0x04000208u);
+    DS_MMIO_W16(0x04000208u, 0U);
     if (DS_FIELD_R(u8, DS_ADDR(data_0210db14), 0xB) != 0) {
         do {
 
@@ -22,7 +20,7 @@ u32 func_020b94fc(void) {
         DS_FIELD_W(u8, DS_ADDR(data_0210db14), 0xB, 0U);
     }
     DS_FIELD_W(u8, DS_ADDR(data_0210db14), 0xA, (u8) (DS_FIELD_R(u8, DS_ADDR(data_0210db14), 0xA) & ~0x80));
-    temp_r0                              = REG_IME;
-    REG_IME                              = temp_r2;
+    temp_r0 = DS_MMIO_R16(0x04000208u);
+    DS_MMIO_W16(0x04000208u, temp_r2);
     return temp_r0;
 }

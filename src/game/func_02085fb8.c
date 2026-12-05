@@ -15,29 +15,50 @@
  */
 
 s32 func_02085fb8(s32 arg0, u8 arg1) {
-    u32 buf[2];
-    u32 magic;
+    ds_ptr mark;
+    ds_ptr buf_va;
+    ds_ptr magic_va;
     s32 k;
+    u32 b0;
+    u32 rec_va;
+
+    /* ARM reserves sp-0xc: magic at sp+0x0, buf[2] at sp+0x4. These two
+     * locals are passed as 32-bit DS addresses, so allocate them in the
+     * DS scratch arena and restore before every return. */
+    mark     = ds_stack_mark();
+    buf_va   = ds_stack_alloc(2u * (u32)sizeof(u32));
+    magic_va = ds_stack_alloc((u32)sizeof(u32));
 
     DS_GLOBAL(s32, data_027e02a8) |= 0x100;
-    DS_ADDR(data_02104374)[arg1] = func_02085594((s32 *) ((DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 0xC) + (arg0 + 4)));
-    func_02087124(arg0);
-    DS_ADDR(data_0210436f)[arg1] = DS_FIELD_R(u8, arg0, 0x455F);
+
+    /* ldrb r2,[data_021027f8,#0x2a]; add r3,r5,#4; mla r0,r2,#0xc,r3 */
+    rec_va = (u32) DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 12u + (u32) arg0 + 4u;
+    /* str r0,[r1, r4, lsl #0x2] : explicit stride-4 slot indexing. */
+    DS_FIELD_W(u32, DS_ADDR(data_02104374), (u32) arg1 << 2, (u32) func_02085594(rec_va));
+    func_02087124((u32) arg0);
+    /* ldrb r1,[arg0,#0x455f]; strb r1,[data_0210436f, arg1] (byte width). */
+    DS_FIELD_W(u8, DS_ADDR(data_0210436f), (u32) arg1, DS_FIELD_R(u8, (u32) arg0, 0x455F));
     if (func_02063468() == 0) {
+        ds_stack_restore(mark);
         return 0;
     }
     func_020631fc(arg1);
-    func_02085e00(arg0, (arg1 * 0xC) + DS_ADDR(data_02104388));
-    func_0208f0c8((DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 0xC) + (arg0 + 4));
+    /* mla r1,r4,#0xc,data_02104388 */
+    func_02085e00((u32) arg0, (u32) arg1 * 12u + DS_ADDR(data_02104388));
+    /* ARM reloads the byte at +0x2a here rather than reusing the earlier
+     * computed address, so recompute it in the same order. */
+    func_0208f0c8((s32) ((u32) DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 12u + (u32) arg0 + 4u));
     func_0208c820(arg0 + 0x34);
     func_020632b4(arg0 + 0x52, 0x12);
     for (k = 0; k < 2; k++) {
-        buf[k] = 0;
+        DS_FIELD_W(u32, buf_va, (u32) k << 2, 0);
     }
-    func_0205e6e0((u8 *) buf, arg0 + 0x4488, 8);
-    buf[0] &= ~0x800;
-    buf[0] &= ~0x400;
-    func_020632b4((s32) buf, 8);
+    /* r0 = &buf (sp+0x4); r1 = arg0+0x4488; r2 = 8. */
+    func_0205e6e0((s32) buf_va, arg0 + 0x4488, 8);
+    /* ldr r1,[sp,#0x4]; bic r1,#0x800; bic r2,r1,#0x400; str r2,[sp,#0x4]. */
+    b0 = DS_FIELD_R(u32, buf_va, 0);
+    DS_FIELD_W(u32, buf_va, 0, (b0 & ~(u32) 0x800) & ~(u32) 0x400);
+    func_020632b4((s32) buf_va, 8);
     func_020632b4(arg0 + 0x44CC, 0xD);
     func_020632b4(arg0 + 0x44DC, 0xD);
     func_020632b4(arg0 + 0x44EC, 0x20);
@@ -46,8 +67,11 @@ s32 func_02085fb8(s32 arg0, u8 arg1) {
     func_020632b4(arg0 + 0x4518, 4);
     func_020632b4(arg0 + 0x451C, 3);
     func_020632b4(arg0 + 0x4520, 3);
-    magic = 0x075BCD15;
-    func_020632b4((s32) &magic, 4);
-    func_0206325c(arg1);
-    return func_020631b8(arg1) ? 1 : 0;
+    /* ldr r1,0x075bcd15; str r1,[sp,#0x0]; mov r1,#4; bl func_020632b4 */
+    DS_FIELD_W(u32, magic_va, 0, 0x075BCD15u);
+    func_020632b4((s32) magic_va, 4);
+    func_0206325c((u32) arg1);
+    k = func_020631b8(arg1) ? 1 : 0;
+    ds_stack_restore(mark);
+    return k;
 }

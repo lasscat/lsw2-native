@@ -80,36 +80,40 @@ static inline s32 vec_mag(const Vec3 *v) {
     s64 t = (s64) v->x * v->x;
     t += (s64) v->y * v->y;
     t += (s64) v->z * v->z;
-    (*(vu16 *) REG_SQRTCNT)   = SQRT_MODE_64;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
-    while ((*(vu16 *) REG_SQRTCNT) & MATH_BUSY) {
+    DS_MMIO_W16(REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W64(REG_SQRT_PARAM, (u64) (t << 2));
+    while (DS_MMIO_R16(REG_SQRTCNT) & MATH_BUSY) {
     }
-    return (s32) ((*(vu32 *) REG_SQRT_RESULT) + 1) >> 1;
+    return (s32) (DS_MMIO_R32(REG_SQRT_RESULT) + 1) >> 1;
 }
 
 static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
     s64 t;
     s32 sqrt;
     s64 div;
+    u32 div_lo;
+    u32 div_hi;
 
     t = (s64) s->x * s->x;
     t += (s64) s->y * s->y;
     t += (s64) s->z * s->z;
 
-    (*(vu16 *) REG_DIVCNT)    = DIV_MODE_64_64;
-    (*(vu64 *) REG_DIV_NUMER) = 1LL << 56;
-    (*(vu64 *) REG_DIV_DENOM) = t;
+    DS_MMIO_W16(REG_DIVCNT, DIV_MODE_64_64);
+    DS_MMIO_W64(REG_DIV_NUMER, 1ULL << 56);
+    DS_MMIO_W64(REG_DIV_DENOM, (u64) t);
 
-    (*(vu16 *) REG_SQRTCNT)   = SQRT_MODE_64;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
+    DS_MMIO_W16(REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W64(REG_SQRT_PARAM, (u64) (t << 2));
 
-    while ((*(vu16 *) REG_SQRTCNT) & MATH_BUSY) {
+    while (DS_MMIO_R16(REG_SQRTCNT) & MATH_BUSY) {
     }
-    sqrt = (s32) (*(vu32 *) REG_SQRT_RESULT);
+    sqrt = (s32) DS_MMIO_R32(REG_SQRT_RESULT);
 
-    while ((*(vu16 *) REG_DIVCNT) & MATH_BUSY) {
+    while (DS_MMIO_R16(REG_DIVCNT) & MATH_BUSY) {
     }
-    div = (s64) (*(u64 *) REG_DIV_RESULT);
+    div_lo = DS_MMIO_R32(REG_DIV_RESULT);
+    div_hi = DS_MMIO_R32(REG_DIV_RESULT + 4);
+    div = (s64) (((u64) div_hi << 32) | (u64) div_lo);
 
     div *= sqrt;
 
@@ -120,7 +124,7 @@ static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
 
 static inline void vec_unit_self(Vec3 *v) {
     if (v->x == 0 && v->y == 0 && v->z == 0) {
-        vec_set(v, DS_ADDR(data_020ff9b4));
+        vec_set(v, DS_PTR(const Vec3, DS_ADDR(data_020ff9b4)));
     } else {
         vec_normalize(v, v);
     }
@@ -142,7 +146,7 @@ void func_020a9a30(ds_ptr self_va) {
             vec_set(&self->pos, &self->target);
             self->pos_changed = 1;
         }
-        func_020a99bc(self, 0);
+        func_020a99bc(self_va, 0);
         return;
     }
     vec_unit_self(&step);

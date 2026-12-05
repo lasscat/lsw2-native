@@ -53,18 +53,22 @@ void func_0200913c(ds_ptr out_va, ds_ptr origin_va, ds_vec3 dir, ds_ptr circle_v
     s64 lenSq;
     s32 sqrtLen;
     s64 recip;
+    u32 divLo;
+    u32 divHi;
     s32 dx;
     s32 dz;
     Fx b;
     Fx c;
-    s32 dist;
     s32 hitX;
     s32 hitZ;
     s32 invRadius;
+    ds_ptr distMark;
+    ds_ptr distVa;
+    s32 *dist;
 
     dir.y = 0;
-    if ((DS_FIELD_R(s32, &dir, 0) == 0) && (DS_FIELD_R(s32, &dir, 4) == 0) && (DS_FIELD_R(s32, &dir, 8) == 0)) {
-        if (&dir != DS_ADDR(data_020ff9b4)) {
+    if ((dir.x == 0) && (dir.y == 0) && (dir.z == 0)) {
+        if (ds_host_to_va(&dir) != DS_ADDR(data_020ff9b4)) {
             dir.x = DS_GLOBAL(Vec, data_020ff9b4).x;
             dir.y = DS_GLOBAL(Vec, data_020ff9b4).y;
             dir.z = DS_GLOBAL(Vec, data_020ff9b4).z;
@@ -74,20 +78,27 @@ void func_0200913c(ds_ptr out_va, ds_ptr origin_va, ds_vec3 dir, ds_ptr circle_v
         lenSq += (s64) dir.y * dir.y;
         lenSq += (s64) dir.z * dir.z;
 
-        (*(vu16 *) REG_DIVCNT_ADDR)    = DIV_MODE_64_64;
-        (*(vu64 *) REG_DIV_NUMER_ADDR) = 1LL << 56;
-        (*(vu64 *) REG_DIV_DENOM_ADDR) = lenSq;
+        /* DIV: W16 DIVCNT=64bit mode, then low/high 32-bit numerator/denominator. */
+        DS_MMIO_W16(REG_DIVCNT_ADDR, DIV_MODE_64_64);
+        DS_MMIO_W32(REG_DIV_NUMER_ADDR, 0);
+        DS_MMIO_W32(REG_DIV_NUMER_ADDR + 4, 0x01000000u);
+        DS_MMIO_W32(REG_DIV_DENOM_ADDR, (u32) lenSq);
+        DS_MMIO_W32(REG_DIV_DENOM_ADDR + 4, (u32) ((u64) lenSq >> 32));
 
-        (*(vu16 *) REG_SQRTCNT_ADDR)   = SQRT_MODE_64;
-        (*(u64 *) REG_SQRT_PARAM_ADDR) = lenSq << 2;
+        /* SQRT: W16 SQRTCNT=64bit mode, then low/high 32-bit parameter. */
+        DS_MMIO_W16(REG_SQRTCNT_ADDR, SQRT_MODE_64);
+        DS_MMIO_W32(REG_SQRT_PARAM_ADDR, (u32) ((u64) lenSq << 2));
+        DS_MMIO_W32(REG_SQRT_PARAM_ADDR + 4, (u32) (((u64) lenSq << 2) >> 32));
 
-        while ((*(vu16 *) REG_SQRTCNT_ADDR) & HW_BUSY) {
+        while ((DS_MMIO_R16(REG_SQRTCNT_ADDR) & HW_BUSY) != 0) {
         }
-        sqrtLen = (s32) (*(vu32 *) REG_SQRT_RESULT_ADDR);
+        sqrtLen = (s32) DS_MMIO_R32(REG_SQRT_RESULT_ADDR);
 
-        while ((*(vu16 *) REG_DIVCNT_ADDR) & HW_BUSY) {
+        while ((DS_MMIO_R16(REG_DIVCNT_ADDR) & HW_BUSY) != 0) {
         }
-        recip = (s64) (*(u64 *) REG_DIV_RESULT_ADDR);
+        divLo = DS_MMIO_R32(REG_DIV_RESULT_ADDR);
+        divHi = DS_MMIO_R32(REG_DIV_RESULT_ADDR + 4);
+        recip = (s64) (((u64) divHi << 32) | divLo);
 
         recip *= sqrtLen;
 
@@ -100,10 +111,14 @@ void func_0200913c(ds_ptr out_va, ds_ptr origin_va, ds_vec3 dir, ds_ptr circle_v
     dx  = origin->x - circle->pos.x;
     b.v = (fx_mul(dir.x, dx) + fx_mul(dir.z, dz)) * 2;
     c.v = fx_mul(dx, dx) + fx_mul(dz, dz) - fx_mul(circle->radius, circle->radius);
-    func_0200a34c(&dist, b, c);
 
-    hitX      = origin->x + fx_mul(dist, dir.x);
-    hitZ      = origin->z + fx_mul(dist, dir.z);
+    distMark = ds_stack_mark();
+    distVa = ds_stack_alloc((u32) sizeof(s32));
+    dist = DS_PTR(s32, distVa);
+    func_0200a34c(distVa, b.v, c.v);
+
+    hitX      = origin->x + fx_mul(*dist, dir.x);
+    hitZ      = origin->z + fx_mul(*dist, dir.z);
     invRadius = FX_Div(FX32_ONE, circle->radius);
 
     out->x = 0;
@@ -114,4 +129,6 @@ void func_0200913c(ds_ptr out_va, ds_ptr origin_va, ds_vec3 dir, ds_ptr circle_v
     out->y = 0;
     hitZ -= circle->pos.z;
     out->z = fx_mul(hitZ, invRadius);
+
+    ds_stack_restore(distMark);
 }

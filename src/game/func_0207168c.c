@@ -41,31 +41,33 @@ enum {
  * (func_0209bd08, as in func_02072250). Roles of the fields at +0xa0,
  * +0xb6 and +0xb8 are not established. */
 void func_0207168c(ds_ptr self) {
-    Vec out;
-    ShortPair pair;
-    Quad q;
-    UnkVal uv;
-    UnkVal sz;
-    UnkVal uv2;
-    UnkVal sz2;
-    u8 owner[0x50];
+    ds_ptr mark;
+    ds_ptr out_va;
+    ds_ptr pair_va;
+    ds_ptr owner_va;
+
+    /* Locals whose addresses the ARM passes as 32-bit DS addresses live in
+     * the DS scratch stack: out (sp+0x30), pair (sp+0x2c), owner (sp+0x38). */
+    mark     = ds_stack_mark();
+    out_va   = ds_stack_alloc((u32)sizeof(Vec));
+    pair_va  = ds_stack_alloc((u32)sizeof(ShortPair));
+    owner_va = ds_stack_alloc(0x50u);
 
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
     func_02053f44(DS_ADDR(data_02101b98), BUF_SIZE);
     func_0206d6cc(self + SUBOBJ_OFF);
     func_0206d7fc(self + 0x38, 1);
-    func_020534f4(self + SPRITE_B_OFF, 1, 1, DS_ADDR(data_020edf84)[1]);
+    /* ldrh at data_020edf84 + 2: u16 array, element 1. */
+    func_020534f4(self + SPRITE_B_OFF, 1, 1, DS_PTR(u16, DS_ADDR(data_020edf84))[1]);
 
-    pair.a = 0;
-    pair.b = 0;
-    q.a    = 0;
-    q.b    = 0;
-    q.c    = 0;
-    q.d    = 0;
-    func_02054c80(&out, self + SPRITE_B_OFF, SPRITE_ID, 0x100, 1, 0x20, 0, 0x10, &pair, q);
+    /* pair.a = pair.b = 0 (strh at pair_va +0 / +2). */
+    DS_FIELD_W(s16, pair_va, 0, 0);
+    DS_FIELD_W(s16, pair_va, 2, 0);
+    /* q is passed by value as one s32; all four bytes are zero. */
+    func_02054c80(out_va, self + SPRITE_B_OFF, SPRITE_ID, 0x100u, 1u, 0x20u, 0u, 0x10u, pair_va, 0);
     func_020536a8(self + SPRITE_B_OFF, 0);
 
-    func_020534f4(self + SPRITE_A_OFF, 1, 0, DS_ADDR(data_020edf84)[0]);
+    func_020534f4(self + SPRITE_A_OFF, 1, 0, DS_PTR(u16, DS_ADDR(data_020edf84))[0]);
     func_0205365c(self + SPRITE_A_OFF, 0);
     func_02065600(self + UI_PART_OFF, 4);
     func_02065658(self + UI_PART_OFF, self + SPRITE_A_OFF);
@@ -75,17 +77,20 @@ void func_0207168c(ds_ptr self) {
     func_0206574c(self + UI_PART_OFF, 0, -2);
     func_020719e0(self);
 
-    sz.v = 0x4000;
-    uv.v = 0xee000;
-    func_0201ad50(self + TEXT_OFF, 0, DS_ADDR(data_020edf88)[3], uv, sz, 0, (void *) 1);
-    sz2.v = TEXT_SIZE_VAL;
-    uv2.v = TEXT_POS_VAL;
-    func_0201ad50(self + TEXT_PTR_OFF, 1, DS_ADDR(data_020edf88)[0], uv2, sz2, 0, (void *) 1);
+    /* The data_020edf88 literal relocations carry the ADDRESSES +6 and +0:
+     * these arguments are ds_ptr (u16 array element addresses), not values. */
+    func_0201ad50(self + TEXT_OFF, 0, DS_ADDR(data_020edf88) + 6u, 0xee000, 0x4000, 0, (ds_ptr)1);
+    func_0201ad50(self + TEXT_PTR_OFF, 1, DS_ADDR(data_020edf88) + 0u, TEXT_POS_VAL, TEXT_SIZE_VAL, 0, (ds_ptr)1);
 
     DS_FIELD_W(s32, self, 0xa0, 0);
     DS_FIELD_W(u8, self, 0xb6, DS_FIELD_R(s32, self, 0x10));
     DS_FIELD_W(s32, self, 0xb8, 1);
-    OS_GetOwnerInfo(owner);
-    func_0209bd08(*(s32 *) (DS_ADDR(data_02106d90) + OWNERS_PTR_OFF), 0, owner + OWNER_NAME_OFF,
-                  (u8) * (u16 *) (owner + OWNER_LEN_OFF));
+
+    OS_GetOwnerInfo(owner_va);
+    /* ldrh at owner+0x18 -> (u16 & 0xff) as s32; name starts at owner+4. */
+    func_0209bd08(DS_FIELD_R(s32, DS_ADDR(data_02106d90), OWNERS_PTR_OFF), 0,
+                  (s32)(owner_va + (u32)OWNER_NAME_OFF),
+                  (s32)(DS_FIELD_R(u16, owner_va, OWNER_LEN_OFF) & 0xffu));
+
+    ds_stack_restore(mark);
 }

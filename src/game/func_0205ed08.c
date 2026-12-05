@@ -20,6 +20,11 @@ typedef struct ObjA {
     u8 f29;
     u8 f2a;} ObjA;
 
+typedef struct {
+    u16 saved;
+    u8 flags[2];
+} Loc;
+
 extern struct {
     u8 pad[0x18];
     Obj18 *p;
@@ -30,13 +35,15 @@ typedef enum {
 } BufMode;
 
 enum {
-    REG_SWAP_BUFFERS = 0x4000540,
+    REG_SWAP_BUFFERS = 0x04000540,
     SORT_MANUAL      = 1, /* bit 0: translucent polygons keep submission order */
 };
 
-/* Write the 3D SWAP_BUFFERS register: sort mode in bit 0, depth mode in bit 1. */
+/* Write the 3D SWAP_BUFFERS register: sort mode in bit 0, depth mode in bit 1.
+ * ARM 0x0230: lsl r1,r0,#1; ldr r0,[pc]=0x04000540; orr r1,r1,#1; str r1,[r0]
+ * -> one aligned 32-bit MMIO store at 0x04000540. */
 static inline void swap_buffers(s32 am, BufMode zw) {
-    *(volatile u32 *) REG_SWAP_BUFFERS = (u32) ((am) | ((zw) << 1)); // FAKE: volatile local cast for MMIO register store
+    DS_MMIO_W32(REG_SWAP_BUFFERS, (u32)((u32)am | ((u32)zw << 1)));
 }
 
 /* Per-frame step called from func_020013a4 with &data_02102900 before its
@@ -52,40 +59,50 @@ static inline void swap_buffers(s32 am, BufMode zw) {
 
 void func_0205ed08(ds_ptr ctx_va) {
     Ctx *ctx = (ctx_va != 0u) ? DS_PTR(Ctx, ctx_va) : NULL;
-    struct {
-        u16 saved;
-        u8 flags[2];
-    } loc;
+    ds_ptr loc_va; /* {u16 saved; u8 flags[2]}, ARM sp+0..sp+3 */
+    ds_ptr loc_mark;
     s32 first = 0;
     u32 i;
     u8 *fp;
     s32 skip;
 
-    loc.flags[0] = 0;
-    loc.flags[1] = 0;
+    loc_mark = ds_stack_mark();
+    loc_va   = ds_stack_alloc((u32)sizeof(Loc));
+    DS_PTR(Loc, loc_va)->flags[0] = 0;
+    DS_PTR(Loc, loc_va)->flags[1] = 0;
     func_020016f0();
     func_0205ce64(DS_ADDR(data_021027f8));
     func_0206468c(DS_ADDR(data_021044a4));
     func_020627d4(DS_ADDR(data_021042d4), 0);
     func_0206c670(DS_ADDR(data_021029e0));
     if ((data_021028e8.p != NULL ? data_021028e8.p->kind : 0) == 4) {
+        /* ARM 0x006c..0x0080: ldrb r2,[data_021027f8,#0x2a];
+         * ldr r1,[data_020ff9a0]; bl func_020a0440(data_02109c88, r1, r2). */
         if ((DS_GLOBAL(s32, data_027e02a8) & 3) == 0) {
-            func_020a0440(DS_ADDR(data_02109c88), data_020ff9a0, data_021027f8.f2a);
+            func_020a0440(DS_ADDR(data_02109c88),
+                          (s32)DS_GLOBAL(u32, data_020ff9a0),
+                          DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a));
         }
         if (DS_GLOBAL(s32, data_027e02a8) & 0x40) {
-            loc.saved = *(u16 *) (func_020aaeb4() + 0x42);
+            /* ARM 0x0098: ldrh r1,[func_020aaeb4(),#0x42] */
+            DS_PTR(Loc, loc_va)->saved = DS_FIELD_R(u16, func_020aaeb4(), 0x42);
             {
-                void *o             = DS_GLOBAL(ds_ptr, data_021092f4);
-                u8 *r               = ((u8 * (**) (void *) )(*(void **) o))[1](o);
-                *(u16 *) (r + 0x6a) = loc.saved;
+                /* ARM 0x00a0..0x00b8: obj=[data_021092f4]; vcall slot +4;
+                 * *(u16 *)(ret + 0x6a) = saved. */
+                ds_ptr o_va = DS_GLOBAL(ds_ptr, data_021092f4);
+                u8 *r = DS_VCALL(o_va, 4, u8 *(*)(ds_ptr), o_va);
+                *(u16 *)(r + 0x6a) = DS_PTR(Loc, loc_va)->saved;
             }
         }
     }
     for (i = 0; i < 2; i++) {
-        DS_GLOBAL(s32, data_027e02a4)   = i;
+        ds_ptr flag_va;
+        DS_GLOBAL(s32, data_027e02a4)   = (s32)i;
         ctx->counter[i] = ctx->counter[i] + 1;
+        /* ARM 0x00e0 r2 = sp+2+i (lsl #0 byte indexing, r6 increments by 1). */
+        flag_va = loc_va + 2u + (u32)i;
         {
-            s32 r = func_0205ef84(ctx, i, &loc.flags[i]);
+            s32 r = func_0205ef84(ctx_va, (s32)i, flag_va);
             if (first == 0) {
                 first = r;
             }
@@ -96,31 +113,36 @@ void func_0205ed08(ds_ptr ctx_va) {
     }
     func_0205ab98(first);
     for (i = 0; i < 2; i++) {
-        DS_GLOBAL(s32, data_027e02a4) = i;
-        func_0205f45c(ctx, i);
+        DS_GLOBAL(s32, data_027e02a4) = (s32)i;
+        func_0205f45c(ctx_va, (s32)i);
     }
     skip = (DS_GLOBAL(s32, data_027e02a8) & 0x200) != 0;
     if (!skip) {
-        func_020ac6a8(DS_ADDR(data_027e0874), func_020aaea8() + 0x4c);
-        for (i = 0, fp = loc.flags; i < 2; i++, fp++) {
+        func_020ac6a8(DS_ADDR(data_027e0874), (s32)(func_020aaea8() + 0x4cu));
+        for (i = 0, fp = DS_PTR(u8, loc_va + 2u); i < 2; i++, fp++) {
             if (*fp != 0 && ctx->busy[i] == 0) {
-                DS_GLOBAL(s32, data_027e02a4) = i;
-                func_0205f168(ctx, i);
+                DS_GLOBAL(s32, data_027e02a4) = (s32)i;
+                func_0205f168(ctx_va, (s32)i);
             }
         }
     } else {
-        func_0205f1f0(ctx, loc.flags);
+        func_0205f1f0(ctx_va, loc_va + 2u);
     }
     func_020b8e40();
     if (skip) {
+        ds_stack_restore(loc_mark);
         return;
     }
     for (i = 0; i < 2; i++) {
         if (ctx->busy[i] == 0) {
-            DS_GLOBAL(s32, data_027e02a4) = i;
-            func_0205f520(ctx, i);
+            DS_GLOBAL(s32, data_027e02a4) = (s32)i;
+            func_0205f520((s32)ctx_va, (s32)i);
         }
     }
     func_020ac7bc(DS_ADDR(data_027e0874));
-    swap_buffers(SORT_MANUAL, func_020aaea8()[0x1b0] ? DEPTH_Z : DEPTH_W);
+    /* ARM 0x021c..0x023c: ldrb [func_020aaea8(),#0x1b0]; select depth;
+     * lsl r1,r0,#1; orr r1,r1,#1; str r1,[0x04000540]. */
+    swap_buffers(SORT_MANUAL,
+                 DS_FIELD_R(u8, func_020aaea8(), 0x1b0) ? DEPTH_Z : DEPTH_W);
+    ds_stack_restore(loc_mark);
 }

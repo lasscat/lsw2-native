@@ -85,26 +85,27 @@ static inline s32 len_sq(const Vec3 *v) {
     return whole_sq(snap(&tx, &v->x)) + whole_sq(snap(&ty, &v->y)) + whole_sq(snapz(&tz, &v->z));
 }
 
-static inline BitRef *bit_ref(BitRef *r, u32 *w, u32 idx) {
-    r->words = w;
+/* The bitset base is a ds_ptr (DS virtual address); translate only at the access. */
+static inline BitRef *bit_ref(BitRef *r, ds_ptr bits, u32 idx) {
+    r->words = bits;
     r->idx   = idx;
     return r;
 }
 
-static inline int bitset_test(const u32 *w, u32 pos) {
+static inline int bitset_test(ds_ptr bits, u32 pos) {
     if (pos >= BITSET_BITS) {
         func_020e0ad4(DS_ADDR(data_020fecac));
         ds_abort();
     }
-    return func_0207567c(w, pos);
+    return func_0207567c(bits, pos);
 }
 
-static inline void bitset_set(u32 *w, u32 pos, s32 val) {
+static inline void bitset_set(ds_ptr bits, u32 pos, s32 val) {
     if (pos >= BITSET_BITS) {
         func_020e0ad4(DS_ADDR(data_020fec88));
         ds_abort();
     }
-    func_02075614(w, pos, val);
+    func_02075614(bits, pos, val);
 }
 
 static inline BitRef *bitref_assign2(BitRef *r, s32 val) {
@@ -118,45 +119,52 @@ static inline BitRef *bitref_assign2(BitRef *r, s32 val) {
  * (NULL when none is left); func_02027124 calls this to step its candidate iterator. */
 ds_ptr func_02074d1c(ds_ptr self_va) {
     Finder *self = (self_va != 0u) ? DS_PTR(Finder, self_va) : NULL;
+    ds_ptr bits  = ds_host_to_va((const void *)self->bits);
+    EntList *list = DS_PTR(EntList, self->list);
     s32 i;
-    Ent *best;
+    ds_ptr best_va;
     s32 best_d;
     u32 best_idx;
-    best   = 0;
+    best_va = 0;
     best_d = 0x7fffffff;
 
-    for (i = 0; i < self->list->count; i++) {
+    for (i = 0; i < (s32)list->count; i++) {
+        ds_ptr e_va;
         Ent *e;
         Vec3 d;
         s32 sum;
-        if (bitset_test(self->bits, i)) {
+        if (bitset_test(bits, (u32)i)) {
             continue;
         }
-        e = self->list->ents[i];
-        if (e == 0) {
+        /* ents is an array of 32-bit DS pointers: ldr r1,[r0,r5,lsl #2] */
+        e_va = DS_PTR(ds_ptr, list->ents)[i];
+        if (e_va == 0u) {
             continue;
         }
+        e = DS_PTR(Ent, e_va);
         {
             const Vec3 *pv = vec_sub(&d, &e->pos, &self->pos);
             sum            = len_sq(pv);
         }
-        *(vu16 *) REG_SQRTCNT            = 0;
-        *(volatile s32 *) REG_SQRT_PARAM = sum;
-        while (*(vu16 *) REG_SQRTCNT & SQRTCNT_BUSY) {
+        /* strh ip,[r3] (SQRTCNT=0); str r0,[r3,#8] (SQRT_PARAM=sum);
+         * ldrh r0,[r3] busy poll; ldrh r2,[0x040002b4] (SQRT_RESULT). */
+        DS_MMIO_W16(REG_SQRTCNT, 0);
+        DS_MMIO_W32(REG_SQRT_PARAM, (u32)sum);
+        while (DS_MMIO_R16(REG_SQRTCNT) & SQRTCNT_BUSY) {
         }
         {
-            s32 m = *(vu16 *) REG_SQRT_RESULT - (e->radius >> FX_SHIFT);
+            s32 m = (s32)DS_MMIO_R16(REG_SQRT_RESULT) - (e->radius >> FX_SHIFT);
             if (m < best_d) {
                 best_d   = m;
-                best     = e;
-                best_idx = i;
+                best_va  = e_va;
+                best_idx = (u32)i;
             }
         }
     }
-    if (best != 0) {
+    if (best_va != 0u) {
         BitRef r;
-        bitref_assign2(bit_ref(&r, self->bits, best_idx), 1);
+        bitref_assign2(bit_ref(&r, bits, best_idx), 1);
     }
-    self->best = best;
-    return self;
+    self->best = best_va;
+    return self_va;
 }

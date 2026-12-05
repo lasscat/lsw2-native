@@ -12,6 +12,8 @@
  * The last argument of func_02054c80 is a four byte structure passed by
  * value, so it travels in the outgoing argument area and is copied byte by
  * byte; the argument before it is a pointer to a two halfword structure.
+ * Local buffers whose DS address is handed to a DS function live in the DS
+ * scratch stack (ds_stack_mark/alloc/restore), not on the host stack.
  */
 /* One halfword structure passed by value (see src/auto/func_020534f4.c). */
 typedef struct {
@@ -40,32 +42,35 @@ typedef struct {
     s16 b;} ShortPair;
 
 void func_0206ab54(ds_ptr arg0) {
-    Vec out;
-    ShortPair pair;
-    Quad q;
-    Vec pos;
-    Vec size;
+    ds_ptr mark    = ds_stack_mark();
+    ds_ptr out_va  = ds_stack_alloc(0x8);  /* Vec */
+    ds_ptr pair_va = ds_stack_alloc(0x4);  /* ShortPair */
+    ds_ptr pos_va  = ds_stack_alloc(0x8);  /* Vec */
+    ds_ptr size_va = ds_stack_alloc(0x8);  /* Vec */
+    ShortPair *pair = DS_PTR(ShortPair, pair_va);
+    Vec *pos        = DS_PTR(Vec, pos_va);
+    Vec *size       = DS_PTR(Vec, size_va);
+    s32 quad_value; /* four zero bytes of the by-value Quad argument */
 
-    func_0205365c((s32 *) (arg0 + 0x38), 0);
-    func_0206d6cc(*(void **) (arg0 + 0x8c));
-    func_0206d7fc(*(void **) (arg0 + 0x8c), 1);
-    func_020534f4(arg0 + 0x48, 1, 3, data_020ede9c.b);
+    func_0205365c(arg0 + 0x38, 0);
+    func_0206d6cc(DS_FIELD_R(ds_ptr, arg0, 0x8c));
+    func_0206d7fc(DS_FIELD_R(ds_ptr, arg0, 0x8c), 1);
+    func_020534f4(arg0 + 0x48, 1, 3, DS_FIELD_R(u16, DS_ADDR(data_020ede9c), 0x2));
     func_020536a8(arg0 + 0x48, 0);
-    func_0205365c((s32 *) (arg0 + 0x48), 0);
-    pair.a = 0;
-    pair.b = 0;
-    q.a    = 0;
-    q.b    = 0;
-    q.c    = 0;
-    q.d    = 0;
-    func_02054c80(&out, arg0 + 0x48, 0x1399, 0, 1, 0x20, 0x20, 0xe0, &pair, q);
-    func_02053888((s32 *) (arg0 + 0x48), DS_FIELD_R(u32, arg0, 0x30));
-    pos.x = -0x80000;
-    pos.y = -0x40000;
-    func_020536ec(arg0 + 0x48, &pos);
-    size.x = 0x80000;
-    size.y = 0x40000;
-    func_02053808(arg0 + 0x48, &size);
-    *(u8 *) (arg0 + 0x81) = 0;
+    func_0205365c(arg0 + 0x48, 0);
+    pair->a = 0;
+    pair->b = 0;
+    quad_value = 0;
+    /* out, pair and quad_value occupy the outgoing argument area of ARM. */
+    func_02054c80(out_va, arg0 + 0x48, 0x1399, 0, 1, 0x20, 0x20, 0xe0, pair_va, quad_value);
+    func_02053888(arg0 + 0x48, DS_FIELD_R(u32, arg0, 0x30));
+    pos->x = -0x80000;
+    pos->y = -0x40000;
+    func_020536ec((s32)(arg0 + 0x48), pos_va);
+    size->x = 0x80000;
+    size->y = 0x40000;
+    func_02053808((s32)(arg0 + 0x48), size_va);
+    DS_FIELD_W(u8, arg0, 0x81, 0);
     func_02063a90(1, 0);
+    ds_stack_restore(mark);
 }
