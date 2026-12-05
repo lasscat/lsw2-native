@@ -1,0 +1,124 @@
+#include <inttypes.h>
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "platform.h"
+#include "ds_boot.h"
+#include "ds_fn_table.h"
+#include "ds_mmio.h"
+#include "ds_os.h"
+#include "ds_rom.h"
+#include "game_protos.h"
+
+static jmp_buf stop_target;
+static int exit_status;
+
+_Noreturn void ds_platform_stop(int status) {
+    exit_status = status;
+    longjmp(stop_target, 1);
+}
+
+static void on_terminate(void) {
+    ds_platform_stop(0);
+}
+
+static void usage(const char *name) {
+    fprintf(stderr,
+            "Usage: %s [rom.nds] [--frames N] [--boot-only] [--savedir DIR] %s\n"
+            "Set LSW2_ROM to supply the USA (AL7E) ROM through the environment.\n",
+            name, platform_options);
+}
+
+static int run_game(bool boot_only, u32 frame_limit) {
+    const DsBootHooks hooks = {
+        .on_autoload_callback = AutoloadCallback,
+        .on_sdk_init = func_0200138c,
+        .on_main = boot_only ? NULL : ds_main
+    };
+    if (setjmp(stop_target) == 0) {
+        ds_platform_hardware_init(frame_limit);
+        if (ds_boot_run(&hooks) == DS_BOOT_MAIN_RETURNED) {
+            fprintf(stderr, "lsw2-native: ds_main returned unexpectedly\n");
+            return 1;
+        }
+        if (boot_only) fprintf(stderr, "lsw2-native: reached Checkpoint B1\n");
+    }
+    return exit_status;
+}
+
+int main(int argc, char **argv) {
+    const char *rom = NULL;
+    PlatformConfig config = {0};
+    u32 frame_limit = 0;
+    bool boot_only = false;
+    for (int i = 1; i < argc; i++) {
+        const char *arg = argv[i];
+        if (strcmp(arg, "--help") == 0) {
+            usage(argv[0]);
+            return 0;
+        }
+        if (strcmp(arg, "--boot-only") == 0) {
+            boot_only = true;
+        } else if (strcmp(arg, "--mute") == 0) {
+            config.mute = true;
+        } else if (strcmp(arg, "--frames") == 0 && i + 1 < argc) {
+            const char *number = argv[++i];
+            char *end;
+            uintmax_t value = strtoumax(number, &end, 10);
+            if (number[0] < '0' || number[0] > '9' || *end || value == 0 || value > UINT32_MAX) {
+                fprintf(stderr, "lsw2-native: invalid frame count '%s'\n", number);
+                return 2;
+            }
+            frame_limit = (u32)value;
+        } else if (strcmp(arg, "--savedir") == 0 && i + 1 < argc) {
+            config.save_dir = argv[++i];
+        } else if (strcmp(arg, "--keys") == 0 && i + 1 < argc) {
+            config.keys = argv[++i];
+        } else if (strcmp(arg, "--dump") == 0 && i + 1 < argc) {
+            config.dump_dir = argv[++i];
+        } else if (arg[0] != '-' && !rom) {
+            rom = arg;
+        } else {
+            usage(argv[0]);
+            return 2;
+        }
+    }
+    if (!rom) rom = getenv("LSW2_ROM");
+    if (!rom || !*rom) {
+        usage(argv[0]);
+        return 2;
+    }
+    if (!ds_rom_load_file(rom)) {
+        fprintf(stderr, "lsw2-native: could not load ROM '%s'\n", rom);
+        return 1;
+    }
+    const DsRomHeader *header = ds_rom_header();
+    if (strcmp(header->game_code, "AL7E") != 0 || header->arm9_entry_addr != 0x02000800u ||
+        header->arm9_ram_addr != DS_MAIN_RAM_BASE) {
+        fprintf(stderr, "lsw2-native: expected the USA (AL7E) ROM\n");
+        ds_rom_unload();
+        return 1;
+    }
+
+    ds_arena_init();
+    ds_os_reset();
+    ds_card_reset();
+    if (config.save_dir) ds_card_set_save_dir(config.save_dir);
+    ds_fn_table_init();
+
+    int status = 1;
+    if (ds_rom_stage_arena() && platform_init(&config)) {
+        ds_os_set_terminate_hook(on_terminate);
+        status = run_game(boot_only, frame_limit);
+    }
+    ds_os_set_clock_hook(NULL);
+    ds_os_set_terminate_hook(NULL);
+    ds_mmio_set_write_observer(NULL);
+    platform_shutdown();
+    ds_card_reset();
+    ds_rom_unload();
+    ds_arena_shutdown();
+    return status;
+}

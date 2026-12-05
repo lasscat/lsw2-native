@@ -16,6 +16,22 @@ From `../lsw2-cpp/build/usa/report.json` (`HEAD = d810d585`):
 
 ## Quickstart
 
+With SDL3 development files installed, build both native executables and verify the USA (`AL7E`) ROM reaches Checkpoint B1.
+
+```sh
+cmake -S . -B build && cmake --build build -j
+build/lsw2-native-headless /path/to/game.nds --boot-only
+build/lsw2-native /path/to/game.nds --boot-only
+```
+
+Set `LSW2_ROM` to supply the ROM path through the environment. Configure with `-DLSW2_BUILD_SDL=OFF` to build headless without SDL3.
+
+Omitting `--boot-only` enters `ds_main`. The USA ROM currently faults during game startup at the arena access documented in [M4_HANDOFF.md](M4_HANDOFF.md#m44--platform-wiring--full-game-link-gate). For frame-driven runs, `--frames N` stops after N VBlanks. Headless accepts `--keys '0:1025/80/60,2:0'` for button masks and stylus pixels and `--dump DIR` for stacked-screen BMPs in an existing directory. SDL3 maps the arrow keys to the D-pad, X/Z to A/B, S/A to X/Y, Q/W to L/R, Enter to Start, and Right Shift to Select. The mouse acts as the stylus on the bottom screen. Escape closes the window.
+
+Use `--savedir DIR` for a separate save directory. Headless defaults to in-memory saves. SDL3 defaults to its per-user preference directory.
+
+## Source Inventory
+
 ```sh
 cd /Users/solenoid/Documents/lsw2updatefable/lsw2-native
 

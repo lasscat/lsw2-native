@@ -66,15 +66,17 @@ Close the remaining SDK/HLE gaps cleanly by subsystem (checking `../lsw2port` an
   - **BLOCKED for game-path parity.** [`func_020afd7c`](src/game/func_020afd7c.c) tests the channel argument after calling `MB_StartParentFromIdle`. ARM9 `0x020AFD98` tests the SDK return in r0. The HLE exposes the verified return type. Correcting the game caller requires a separate game-source change.
 
 ### M4.4 — Platform Wiring & Full-Game Link Gate
-1. Adapt PPU/GX/SND/input + Headless + SDL3 platform backends from read-only `../lsw2port` into `src/platform/`.
-2. Add `lsw2-native-headless` and `lsw2-native` targets to [`CMakeLists.txt`](CMakeLists.txt).
-3. **M4 Exit Gate**: Both `build/lsw2-native-headless` and `build/lsw2-native` link cleanly with **0 unresolved symbols, 0 compiler warnings, and 0 ARM-lifted functions**, unlocking **M5** (intro -> title -> New Game -> 74-level parity against melonDS).
+
+- [`src/platform/`](src/platform/) adapts the reference software PPU, GX rasterizer, and DS timing. Both targets use the same runtime clock, DMA, IRQ, PCM/ADPCM mixer, sound alarm and one-shot handling, and touch scanline sampling. SDL3 presents the two screens and queues stereo audio. Headless provides key scripts and optional BMP output.
+- Both [CMake targets](CMakeLists.txt) load and stage the supplied ROM, register the complete runtime, game, and constructor dispatch tables, and enter `ds_boot_run`. The clean build linked both executables with **0 unresolved symbols, 0 compiler warnings, and 0 ARM-lifted functions**. Each includes all **3,668** game definitions and **40** static constructors. Headless has no SDL3 dependency.
+- Both executables reached Checkpoint B1 with the USA ROM, using SDL dummy drivers for the desktop smoke. CTest passed **10/10**, including the [platform bridge test](tests/m4_4_tests.c), and the per-function gate passed **3,668/3,668**.
+- **BLOCKED for startup parity.** A normal headless launch enters `ds_main` and faults in [`func_02086458`](src/game/func_02086458.c) via `func_0208580c`. The first table load dereferences a DS address as a host pointer. The crash report records `0x020EEF44`. The function needs an arena conversion in M5.
 
 ---
 
 ## 4. Next Session
 
-M4.4 can now wire PPU, GX, audio, and input to the headless and SDL3 backends and build the two platform executables. The M4.3c test links all 3,668 game entries and 40 constructors through the dispatch tables.
+M5 starts with the `func_02086458` startup fault. Carry forward the M4.3c multiboot caller issue in `func_020afd7c`, which must test the return from `MB_StartParentFromIdle`. The M4.4 executables and headless backend are available for parity work.
 
 ---
 

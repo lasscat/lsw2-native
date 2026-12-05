@@ -1,0 +1,125 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "platform.h"
+
+const char platform_options[] = "[--keys FRAME:MASK[/X/Y],...] [--dump DIR]";
+static const char *keys, *dump_dir;
+static PlatformInput current_input;
+
+static bool number(const char **cursor, u32 max, u32 *value) {
+    const char *p = *cursor;
+    if (*p < '0' || *p > '9') return false;
+    u32 n = 0;
+    do {
+        u32 digit = (u32)(*p++ - '0');
+        if (n > max / 10 || (n == max / 10 && digit > max % 10)) return false;
+        n = n * 10 + digit;
+    } while (*p >= '0' && *p <= '9');
+    *cursor = p;
+    *value = n;
+    return true;
+}
+
+static bool read_event(const char **cursor, u32 *frame, PlatformInput *input) {
+    const char *p = *cursor;
+    u32 buttons, x = 0, y = 0;
+    if (!number(&p, UINT32_MAX, frame) || *p++ != ':' ||
+        !number(&p, BUTTON_ALL, &buttons)) return false;
+    bool down = *p == '/';
+    if (down) {
+        p++;
+        if (!number(&p, DS_SCREEN_WIDTH - 1, &x) || *p++ != '/' ||
+            !number(&p, DS_SCREEN_HEIGHT - 1, &y)) return false;
+    }
+    if (*p == ',' && p[1] != '\0') p++;
+    else if (*p != '\0') return false;
+    *cursor = p;
+    *input = (PlatformInput){(u16)buttons, (u16)x, (u16)y, down};
+    return true;
+}
+
+bool platform_init(const PlatformConfig *config) {
+    keys = config->keys;
+    dump_dir = config->dump_dir;
+    u32 previous = 0;
+    const char *p = keys;
+    while (p && *p) {
+        u32 frame;
+        PlatformInput input;
+        if (!read_event(&p, &frame, &input) || frame < previous) {
+            fprintf(stderr, "lsw2-native: invalid --keys script\n");
+            return false;
+        }
+        previous = frame;
+    }
+    return true;
+}
+
+bool platform_poll(u32 frame, PlatformInput *input) {
+    while (keys && *keys) {
+        const char *next = keys;
+        u32 at;
+        PlatformInput state;
+        if (!read_event(&next, &at, &state)) return false;
+        if (frame < at) break;
+        current_input = state;
+        keys = next;
+    }
+    *input = current_input;
+    return true;
+}
+
+bool platform_wants_frame(void) {
+    return dump_dir != NULL;
+}
+
+static void write_le32(u8 *dst, u32 word) {
+    for (int i = 0; i < 4; i++) dst[i] = (u8)(word >> (8 * i));
+}
+
+void platform_present(u32 frame, const u32 *top, const u32 *bottom) {
+    char path[1024];
+    int count = snprintf(path, sizeof path, "%s/%06u.bmp", dump_dir, frame);
+    FILE *file = count >= 0 && (size_t)count < sizeof path ? fopen(path, "wb") : NULL;
+    if (!file) {
+        fprintf(stderr, "lsw2-native: cannot open frame dump in '%s'\n", dump_dir);
+        ds_platform_stop(1);
+    }
+
+    enum { ROW_BYTES = DS_SCREEN_WIDTH * 3, HEIGHT = DS_SCREEN_HEIGHT * 2 };
+    u8 header[54] = {'B', 'M'};
+    write_le32(header + 2, sizeof header + HEIGHT * ROW_BYTES);
+    write_le32(header + 10, sizeof header);
+    write_le32(header + 14, 40);
+    write_le32(header + 18, DS_SCREEN_WIDTH);
+    write_le32(header + 22, HEIGHT);
+    header[26] = 1;
+    header[28] = 24;
+    bool ok = fwrite(header, 1, sizeof header, file) == sizeof header;
+    for (int y = HEIGHT - 1; y >= 0 && ok; y--) {
+        const u32 *line = y < DS_SCREEN_HEIGHT ? top + y * DS_SCREEN_WIDTH
+                         : bottom + (y - DS_SCREEN_HEIGHT) * DS_SCREEN_WIDTH;
+        u8 row[ROW_BYTES];
+        for (int x = 0; x < DS_SCREEN_WIDTH; x++) {
+            row[3 * x] = (u8)(line[x] >> 16);
+            row[3 * x + 1] = (u8)(line[x] >> 8);
+            row[3 * x + 2] = (u8)line[x];
+        }
+        ok = fwrite(row, 1, sizeof row, file) == sizeof row;
+    }
+    int close_status = fclose(file);
+    if (!ok || close_status != 0) {
+        fprintf(stderr, "lsw2-native: cannot write frame dump '%s'\n", path);
+        ds_platform_stop(1);
+    }
+}
+
+void platform_audio_queue(const s16 *samples, u32 frames) {
+    /* The mixer still advances channels and alarms with no host playback device. */
+    (void)samples;
+    (void)frames;
+}
+
+void platform_shutdown(void) {
+}

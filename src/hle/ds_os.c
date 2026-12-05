@@ -41,6 +41,7 @@ static u64                  g_tick_offset        = 0ull;
 static int                  g_fixed_tick_enabled = 0;
 static u64                  g_fixed_tick_val     = 0ull;
 static int                  g_poweroff_requested = 0;
+static ds_clock_hook_fn     g_clock_hook         = NULL;
 
 static int g_fixed_rtc_enabled = 0;
 static s32 g_fixed_rtc_year    = 0;
@@ -54,6 +55,7 @@ static s32 g_fixed_rtc_second  = 0;
 void ds_os_reset(void) {
     g_cpsr_irq_dis       = 0u;
     g_vblank_hook        = NULL;
+    g_clock_hook         = NULL;
     g_terminate_hook     = NULL;
     g_tick_started       = 0;
     memset(&g_tick_start, 0, sizeof(g_tick_start));
@@ -73,6 +75,10 @@ void ds_os_reset(void) {
 
 void ds_os_set_vblank_hook(ds_vblank_hook_fn fn) {
     g_vblank_hook = fn;
+}
+
+void ds_os_set_clock_hook(ds_clock_hook_fn fn) {
+    g_clock_hook = fn;
 }
 
 void ds_os_set_terminate_hook(ds_terminate_hook_fn fn) {
@@ -302,6 +308,9 @@ void OS_InitAlarm(void) {
 }
 
 void OS_SpinWait(u32 cycles) {
+    if (g_clock_hook != NULL && cycles != 0) {
+        g_clock_hook(cycles);
+    }
     if (!g_fixed_tick_enabled) {
         g_tick_offset += (u64)(cycles >> 6);
     }
@@ -310,6 +319,9 @@ void OS_SpinWait(u32 cycles) {
 
 s32 OS_Halt(void) {
     ds_net_poll();
+    if (g_clock_hook != NULL) {
+        g_clock_hook(0);
+    }
     if (g_vblank_hook != NULL) {
         g_vblank_hook();
     }
@@ -317,9 +329,14 @@ s32 OS_Halt(void) {
 }
 
 void func_020ce878(void) {
-    u32 vcount = *DS_PTR(u32, DS_SYS_VBLANK_COUNT);
-    *DS_PTR(u32, DS_SYS_VBLANK_COUNT) = vcount + 1u;
+    if (g_clock_hook == NULL) {
+        u32 vcount = *DS_PTR(u32, DS_SYS_VBLANK_COUNT);
+        *DS_PTR(u32, DS_SYS_VBLANK_COUNT) = vcount + 1u;
+    }
     ds_net_poll();
+    if (g_clock_hook != NULL) {
+        g_clock_hook(0);
+    }
     if (g_vblank_hook != NULL) {
         g_vblank_hook();
     }

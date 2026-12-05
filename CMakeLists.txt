@@ -92,6 +92,30 @@ if(LSW2_GAME_SOURCES)
 endif()
 
 # --------------------------------------------------------------------------
+# Native platform executables (M4.4)
+# --------------------------------------------------------------------------
+option(LSW2_BUILD_SDL "Build the SDL3 desktop executable" ON)
+add_library(lsw2platform STATIC
+    src/platform/hardware.c
+    src/platform/ppu.c
+    src/platform/gx.c
+    src/platform/audio.c
+)
+target_link_libraries(lsw2platform PRIVATE lsw2runtime)
+target_compile_options(lsw2platform PRIVATE ${LSW2_C_WARNINGS})
+
+add_executable(lsw2-native-headless src/platform/main.c src/platform/headless.c)
+target_link_libraries(lsw2-native-headless PRIVATE lsw2platform lsw2fntable)
+target_compile_options(lsw2-native-headless PRIVATE ${LSW2_C_WARNINGS})
+
+if(LSW2_BUILD_SDL)
+    find_package(SDL3 3.2 CONFIG REQUIRED)
+    add_executable(lsw2-native src/platform/main.c src/platform/sdl3.c)
+    target_link_libraries(lsw2-native PRIVATE lsw2platform lsw2fntable SDL3::SDL3)
+    target_compile_options(lsw2-native PRIVATE ${LSW2_C_WARNINGS})
+endif()
+
+# --------------------------------------------------------------------------
 # M1 Canary & Core Runtime Unit/Differential Tests
 # --------------------------------------------------------------------------
 enable_testing()
@@ -174,3 +198,9 @@ add_executable(lsw2_m4_3c_tests tests/m4_3c_tests.c)
 target_link_libraries(lsw2_m4_3c_tests PRIVATE lsw2fntable)
 target_compile_options(lsw2_m4_3c_tests PRIVATE ${LSW2_C_WARNINGS})
 add_test(NAME m4_3c_tests COMMAND lsw2_m4_3c_tests)
+
+add_executable(lsw2_m4_4_tests tests/m4_4_tests.c)
+target_include_directories(lsw2_m4_4_tests PRIVATE src/platform)
+target_link_libraries(lsw2_m4_4_tests PRIVATE lsw2platform lsw2fntable)
+target_compile_options(lsw2_m4_4_tests PRIVATE ${LSW2_C_WARNINGS})
+add_test(NAME m4_4_tests COMMAND lsw2_m4_4_tests)
