@@ -2,52 +2,68 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u16 v[6];} Six;
-typedef struct {
-    u16 p[6];
-    Six v;
-    u16 q[6];} Src;
-typedef struct Obj {
-    u8 pad_000[0x108];
-    s32 f108;
-    u8 pad_10C[0x134 - 0x10C];
-    ds_ptr slots[5];
-    s32 counts[5];
-    s32 f15C;
-    s32 f160;} Obj;
-
-void func_02081a10(ds_ptr this) {
+void func_02081a10(ds_ptr self) {
+    ds_ptr mark;
+    ds_ptr buf;
+    ds_ptr p2900;
+    s32 f160;
     s32 sel;
-    Six buf;
     s32 idx;
     s32 i;
 
-    sel = (this->f160 <= 0 || func_02062ae4((u16) (this->f160 - 1)) == 0) ? -1 : func_02062ae4((u16) (this->f160 - 1));
-    func_02082ef0(this, sel);
+    f160 = DS_FIELD_R(s32, self, 0x160);
+    if (f160 <= 0 || func_02062ae4((s32)(u16)(f160 - 1)) == 0u) {
+        sel = -1;
+    } else {
+        f160 = DS_FIELD_R(s32, self, 0x160);
+        sel = (s32)func_02062ae4((s32)(u16)(f160 - 1));
+    }
+    func_02082ef0(self, sel);
 
-    buf = DS_GLOBAL(Src, data_020f0174).v;
-
-    for (i = 0; i < 5; i++) {
-        if (this->counts[i] <= 0 || (i == 4 && func_02062ae4(100) < 0x3C)) {
-            idx = -1;
-        } else {
-            idx = func_02062ae4((u16) (this->counts[i] - 1));
-            while (func_0208d874(this->slots[i][idx], (u16 *) &buf) == 0 ||
-                   func_0208d8cc(func_02083340(this, sel), this->slots[i][idx]) == 0) {
-                idx = func_02062ae4((u16) (this->counts[i] - 1));
-            }
-        }
-        func_02082b88(this, i, idx);
-        buf.v[i] = this->slots[i][idx];
+    mark = ds_stack_mark();
+    buf = ds_stack_alloc(12u);
+    for (i = 0; i < 6; i++) {
+        u16 v = DS_FIELD_R(u16, DS_ADDR(data_020f0174), 12u + (u32)i * 2u);
+        DS_FIELD_W(u16, buf, (u32)i * 2u, v);
     }
 
-    if ((DS_GLOBAL(ds_ptr, data_02102900) != NULL ? DS_FIELD_R(s32, data_02102900, 4) : 0) == 9) {
-        DS_FIELD_W(u8, data_02102900, 0x28, 1);
+    for (i = 0; i < 5; i++) {
+        u32 slot_off = 0x134u + (u32)i * 4u;
+        u32 cnt_off = 0x148u + (u32)i * 4u;
+        s32 cnt = DS_FIELD_R(s32, self, cnt_off);
+        ds_ptr slots_i;
+
+        if (cnt <= 0 || (i == 4 && func_02062ae4(100) < 0x3Cu)) {
+            idx = -1;
+        } else {
+            idx = (s32)func_02062ae4((s32)(u16)(cnt - 1));
+            for (;;) {
+                ds_ptr arr = DS_FIELD_R(ds_ptr, self, slot_off);
+                u8 elem = DS_FIELD_R(u8, arr, (u32)idx);
+                if (func_0208d874((s32)elem, buf) != 0 &&
+                    func_0208d8cc((u16)func_02083340(self, sel), (u16)elem) != 0u) {
+                    break;
+                }
+                cnt = DS_FIELD_R(s32, self, cnt_off);
+                idx = (s32)func_02062ae4((s32)(u16)(cnt - 1));
+            }
+        }
+        func_02082b88(self, i, idx);
+        slots_i = DS_FIELD_R(ds_ptr, self, slot_off);
+        DS_FIELD_W(u16, buf, (u32)i * 2u, (u16)DS_FIELD_R(u8, slots_i, (u32)idx));
+    }
+
+    ds_stack_restore(mark);
+
+    p2900 = DS_GLOBAL(ds_ptr, data_02102900);
+    if ((p2900 != 0 ? DS_FIELD_R(s32, p2900, 4) : 0) == 9) {
+        DS_FIELD_W(u8, p2900, 0x28, 1u);
     }
 
     for (i = 0; i < 3; i++) {
-        func_02081eac(this, DS_FIELD_R(s32, (char *) this + 4 * this->f108 + 0x10C, 0) + i);
+        s32 f108 = DS_FIELD_R(s32, self, 0x108);
+        s32 base = DS_FIELD_R(s32, self, 0x10Cu + (u32)f108 * 4u);
+        func_02081eac(self, base + i);
     }
-    func_020831b0(this);
+    func_020831b0(self);
 }

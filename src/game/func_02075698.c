@@ -14,17 +14,15 @@ typedef struct {
     u32 size;
     u32 capacity;} Vec;
 
-void func_02075698(ds_ptr arg0_va, u32 arg1) {
-    Vec *arg0 = (arg0_va != 0u) ? DS_PTR(Vec, arg0_va) : NULL;
-    if (arg1 > arg0->capacity || arg0->size > arg0->capacity - arg1) {
-        volatile s8 sp0;
-
-        sp0 = 0;
-        func_02075784(arg0, arg0->size + arg1 - arg0->capacity, 0);
+void func_02075698(ds_ptr vec, u32 n, u32 alloc_tag) {
+    Vec *arg0 = (vec != 0u) ? DS_PTR(Vec, vec) : NULL;
+    DS_UNUSED(alloc_tag);
+    if (n > arg0->capacity || arg0->size > arg0->capacity - n) {
+        func_02075784(vec, arg0->size + n - arg0->capacity, 0u);
     } else {
-        ds_memset(arg0->data + arg0->size, 0, arg1 * 4);
-        arg0->size += arg1;
+        ds_memset(arg0->data + arg0->size * 4u, 0, n * 4u);
+        arg0->size += n;
         return;
     }
-    func_02075850(arg0, arg1);
+    func_02075850(vec, n);
 }

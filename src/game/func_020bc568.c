@@ -8,265 +8,173 @@ enum {
     FX_ONE   = 0x1000
 };
 
-/* One-word by-value fixed-point time step (20.12 format). */
-typedef struct {
-    s32 v;} Step;
-
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;} Vec3;
-
-typedef struct RefObj {
-    ds_ptr vtable;
-    u8 pad04[8];
-    s32 refs;
-    s32 weak;
-    u8 hold;} RefObj;
-
-typedef struct Emitter Emitter;
-
-typedef struct Particle {
-    u8 pad00[0x24];
-    Vec3 pos;
-    u8 pad30[0x15];
-    u8 dirty;
-    u8 pad46[2];
-    ds_ptr owner;
-    u8 pad4c[4];
-    ds_ptr obj;
-    Vec3 vel;
-    u8 pad60[0x10];
-    s32 f70; /* elapsed lifetime (20.12) */
-    s32 f74; /* max lifetime (20.12) */
-    s32 f78; /* normalized progress f70 / f74 (20.12) */
-    u8 pad7c[0x10];
-    u16 f8c;
-    u8 f8e;
-    u8 f8f;
-    ds_ptr next;
-    ds_ptr prev;} Particle;
-
-typedef struct Node {
-    ds_ptr p;
-    ds_ptr next;
-    ds_ptr prev;} Node;
-
-typedef struct Emitter {
-    u8 pad00[0x4c];
-    ds_ptr cbs[CB_COUNT];
-    u8 pad64[4];
-    u8 owner[0x374 - 0x68];
-    s32 count;
-    ds_ptr head;
-    ds_ptr tail;
-    ds_ptr free;
-    u8 pad384[0xc];
-    u16 f390;
-    u8 pad392[2];
-    u8 f394;
-    u8 f395;
-    u8 f396;} Emitter;
-
-typedef struct {
-    u8 pad[0x5a0];
-    s32 count;
-    ds_ptr head;
-    ds_ptr tail;
-    ds_ptr free;} Pool;
-
-/* Rounded 20.12 fixed-point multiply. */
+/* Rounded 20.12 fixed-point multiply (signed 64-bit product + 0x800 >> 12). */
 static inline s32 fx_mul(s32 a, s32 b) {
     s64 t = (s64) a * b;
-    t     = (t + FX_HALF) >> 12;
+    t = (t + FX_HALF) >> 12;
     return (s32) t;
 }
 
-static inline s32 vec_ne(const Vec3 *a, const Vec3 *b) {
-    if (a->x != b->x || a->y != b->y || a->z != b->z) {
-        return 1;
-    }
-    return 0;
-}
-
-static inline void vec_copy(Vec3 *dst, const Vec3 *src) {
-    if (dst != src) {
-        dst->x = src->x;
-        dst->y = src->y;
-        dst->z = src->z;
+/* Only write position components when they actually change, then set dirty. */
+static inline void set_pos(ds_ptr p, s32 x, s32 y, s32 z) {
+    if (DS_FIELD_R(s32, p, 0x24) != x ||
+        DS_FIELD_R(s32, p, 0x28) != y ||
+        DS_FIELD_R(s32, p, 0x2c) != z) {
+        DS_FIELD_W(s32, p, 0x24, x);
+        DS_FIELD_W(s32, p, 0x28, y);
+        DS_FIELD_W(s32, p, 0x2c, z);
+        DS_FIELD_W(u8, p, 0x45, 1);
     }
 }
 
-static inline void set_pos(Particle *p, const Vec3 *val) {
-    if (vec_ne(&p->pos, val)) {
-        vec_copy(&p->pos, val);
-        p->dirty = 1;
-    }
-}
-
-/* Drops one reference on o; invokes RefObj::release() (slot 2) when refs hits 0
- * with hold clear, and frees via func_020c099c when refs and weak are both 0. */
+/* Drop one reference on o; call RefObj::release (vtable byte slot 0x08) when
+ * refs reaches 0 with hold clear, and free via func_020c099c when refs and
+ * weak are both 0. */
 static inline void obj_release(ds_ptr o) {
-    o->refs -= 1;
-    if (o->refs == 0 && o->hold == 0) {
+    DS_FIELD_W(s32, o, 0xc, DS_FIELD_R(s32, o, 0xc) - 1);
+    if (DS_FIELD_R(s32, o, 0xc) == 0 && DS_FIELD_R(u8, o, 0x14) == 0) {
         DS_VCALL(o, 0x08u, void (*)(ds_ptr), o);
     }
-    if (o->refs == 0 && o->weak == 0) {
-        func_020c099c((void **) o);
+    if (DS_FIELD_R(s32, o, 0xc) == 0 && DS_FIELD_R(s32, o, 0x10) == 0) {
+        func_020c099c(o);
     }
 }
 
-static inline void node_unlink(Emitter *e, Node *n) {
-    if (n->prev != 0) {
-        n->prev->next = n->next;
+/* Unlink p from the global particle pool (head data_02111790, free data_02111798). */
+static inline void pool_unlink(ds_ptr p) {
+    ds_ptr next = DS_FIELD_R(ds_ptr, p, 0x94);
+    ds_ptr back = DS_FIELD_R(ds_ptr, p, 0x90);
+    ds_ptr head_va = DS_ADDR(data_02111790);
+    ds_ptr free_va = DS_ADDR(data_02111798);
+
+    if (next != 0) {
+        DS_FIELD_W(ds_ptr, next, 0x90, back);
     }
-    if (n->next != 0) {
-        n->next->prev = n->prev;
+    if (back != 0) {
+        DS_FIELD_W(ds_ptr, back, 0x94, next);
     }
-    if (n == e->head) {
-        e->head = n->next;
+    if (p == DS_FIELD_R(ds_ptr, head_va, 0)) {
+        DS_FIELD_W(ds_ptr, head_va, 0, back);
     }
-    n->next = e->free;
-    e->free = n;
-    e->count -= 1;
+    DS_FIELD_W(ds_ptr, p, 0x90, DS_FIELD_R(ds_ptr, free_va, 0));
+    DS_FIELD_W(ds_ptr, free_va, 0, p);
 }
 
-static inline void pool_remove_1(Particle *p) {
-    Particle **ph;
-    Particle **pf;
-    s32 *pc;
-    if (p->prev != 0) {
-        p->prev->next = p->next;
+/* Unlink emitter node n (layout: [0] particle, [4] next, [8] prev). */
+static inline void node_unlink(ds_ptr e, ds_ptr n) {
+    ds_ptr prev = DS_FIELD_R(ds_ptr, n, 8);
+    ds_ptr next = DS_FIELD_R(ds_ptr, n, 4);
+    if (prev != 0) {
+        DS_FIELD_W(ds_ptr, prev, 4, next);
     }
-    if (p->next != 0) {
-        p->next->prev = p->prev;
+    if (next != 0) {
+        DS_FIELD_W(ds_ptr, next, 8, prev);
     }
-    ph = DS_ADDR(data_02111790);
-    if (p == *ph) {
-        *ph = p->next;
+    if (n == DS_FIELD_R(ds_ptr, e, 0x378)) {
+        DS_FIELD_W(ds_ptr, e, 0x378, next);
     }
-    pf      = DS_ADDR(data_02111798);
-    p->next = *pf;
-    *pf     = p;
-    pc      = DS_ADDR(data_0211178c);
-    (*pc)--;
+    DS_FIELD_W(ds_ptr, n, 4, DS_FIELD_R(ds_ptr, e, 0x380));
+    DS_FIELD_W(ds_ptr, e, 0x380, n);
+    DS_FIELD_W(s32, e, 0x374, DS_FIELD_R(s32, e, 0x374) - 1);
 }
 
-/* Advances all active particles on an emitter by one 20.12 fixed-point step (dt).
- * 1. Runs up to CB_COUNT leading non-null filter callbacks (func_020bdfcc) on the
- *    emitter's list at +0x68.
- * 2. Walks the emitter's node list: accumulates dt into each particle's lifetime
- *    (+0x70) and recycles expired particles (deferring removal of the head node until
- *    after the loop). Active particles start an async divide (+0x70 / +0x74), add
- *    velocity (unscaled + step counter update when dt == FX_ONE, else scaled by dt)
- *    to pos (+0x24), and store the rounded division result in +0x78.
+/* Advances all active particles on an emitter by one 20.12 fixed-point step.
+ * 1. Runs up to CB_COUNT leading non-null filter callbacks (func_020bdfcc) on
+ *    the emitter's list at +0x68.
+ * 2. Walks the emitter's node list: accumulates dt into each particle's
+ *    lifetime (+0x70) and recycles expired particles (deferring removal of the
+ *    head node until after the loop). Active particles start an async divide
+ *    (+0x70 / +0x74), add velocity (unscaled + step counter update when
+ *    dt == FX_ONE, else scaled by dt) to pos (+0x24), and store the rounded
+ *    division result in +0x78.
  * 3. Recycles the deferred head node if it expired during the pass. */
 void func_020bc568(ds_ptr self_va, s32 dt) {
-    Emitter *self = (self_va != 0u) ? DS_PTR(Emitter, self_va) : NULL;
     s32 i;
-    bool deferred;
-    ds_ptr o;
-    Node *n;
-    s32 dt_v;
-    Particle *p;
-    Node *first;
-    Node *m;
-    Particle **ph;
-    Particle **pf;
+    s32 deferred = 0;
+    ds_ptr tail;
+    ds_ptr n;
+    ds_ptr p;
+    s32 f70;
+    s32 f74;
 
     for (i = 0; i < CB_COUNT; i++) {
-        if (self->cbs[i] == 0) {
+        ds_ptr cb = DS_FIELD_R(ds_ptr, self_va, 0x4c + (u32) i * 4u);
+        if (cb == 0) {
             break;
         }
-        func_020bdfcc(self->cbs[i], self->owner, dt);
+        func_020bdfcc(cb, self_va + 0x68u, dt);
     }
 
-    deferred = false;
-    n        = self->count != 0 ? self->head : self->tail;
-    dt_v     = dt.v;
-    while (n != self->tail) {
-        p = n->p;
-        p->f70 += dt_v;
-        if (p->f70 >= p->f74) {
-            first = self->count != 0 ? self->head : self->tail;
+    tail = DS_FIELD_R(ds_ptr, self_va, 0x37c);
+    n = (DS_FIELD_R(s32, self_va, 0x374) != 0)
+            ? DS_FIELD_R(ds_ptr, self_va, 0x378) : tail;
+
+    while (n != tail) {
+        p = DS_FIELD_R(ds_ptr, n, 0);
+        f70 = DS_FIELD_R(s32, p, 0x70) + dt;
+        DS_FIELD_W(s32, p, 0x70, f70);
+        f74 = DS_FIELD_R(s32, p, 0x74);
+        if (f70 >= f74) {
+            ds_ptr first = (DS_FIELD_R(s32, self_va, 0x374) != 0)
+                               ? DS_FIELD_R(ds_ptr, self_va, 0x378) : tail;
             if (n == first) {
-                deferred = true;
+                deferred = 1;
             } else {
-                n           = n->prev;
-                m           = n->next;
-                m->p->owner = 0;
-                o           = m->p->obj;
-                o->refs -= 1;
-                if (o->refs == 0 && o->hold == 0) {
-                    DS_VCALL(o, 0x08u, void (*)(ds_ptr), o);
-                }
-                if (o->refs == 0 && o->weak == 0) {
-                    func_020c099c((void **) o);
-                }
-                pool_remove_1(m->p);
-                node_unlink(self, m);
+                ds_ptr prev = DS_FIELD_R(ds_ptr, n, 8);
+                ds_ptr m = DS_FIELD_R(ds_ptr, prev, 4);
+                p = DS_FIELD_R(ds_ptr, m, 0);
+                DS_FIELD_W(ds_ptr, p, 0x48, 0);
+                obj_release(DS_FIELD_R(ds_ptr, p, 0x50));
+                pool_unlink(p);
+                DS_FIELD_W(s32, DS_ADDR(data_0211178c), 0,
+                           DS_FIELD_R(s32, DS_ADDR(data_0211178c), 0) - 1);
+                node_unlink(self_va, m);
+                n = prev;
             }
         } else {
-            FX_DivAsync(p->f70, p->f74);
-            if (dt_v == FX_ONE) {
-                {
-                    Vec3 tmp;
-                    const Vec3 *pos = &p->pos;
-                    const Vec3 *vel = &p->vel;
-                    tmp.z           = pos->z + vel->z;
-                    tmp.y           = pos->y + vel->y;
-                    tmp.x           = pos->x + vel->x;
-                    set_pos(p, &tmp);
-                }
-                if (self->f395 != 0) {
-                    p->f8e--;
-                    if (p->f8e == 0xff) {
-                        p->f8c++;
-                        if (p->f8c >= self->f390) {
-                            p->f8c = self->f396 != 0 ? 0 : self->f390 - 1;
+            FX_DivAsync(f70, f74);
+            if (dt == FX_ONE) {
+                set_pos(p,
+                        DS_FIELD_R(s32, p, 0x24) + DS_FIELD_R(s32, p, 0x54),
+                        DS_FIELD_R(s32, p, 0x28) + DS_FIELD_R(s32, p, 0x58),
+                        DS_FIELD_R(s32, p, 0x2c) + DS_FIELD_R(s32, p, 0x5c));
+                if (DS_FIELD_R(u8, self_va, 0x395) != 0) {
+                    u8 counter = (u8) (DS_FIELD_R(u8, p, 0x8e) - 1u);
+                    DS_FIELD_W(u8, p, 0x8e, counter);
+                    if (counter == 0xff) {
+                        u16 frame = (u16) (DS_FIELD_R(u16, p, 0x8c) + 1u);
+                        u16 limit = DS_FIELD_R(u16, self_va + 0x300u, 0x90);
+                        DS_FIELD_W(u16, p, 0x8c, frame);
+                        if (frame >= limit) {
+                            DS_FIELD_W(u16, p, 0x8c,
+                                       DS_FIELD_R(u8, self_va, 0x396) != 0
+                                           ? 0 : (u16) (limit - 1u));
                         }
-                        p->f8e = self->f394;
-                        p->f8f = 1;
+                        DS_FIELD_W(u8, p, 0x8e, DS_FIELD_R(u8, self_va, 0x394));
+                        DS_FIELD_W(u8, p, 0x8f, 1);
                     }
                 }
             } else {
-                {
-                    Vec3 tmp;
-                    const Vec3 *pos = &p->pos;
-                    const Vec3 *vel = &p->vel;
-                    s32 vz          = fx_mul(vel->z, dt_v);
-                    s32 vy          = fx_mul(vel->y, dt_v);
-                    s32 vx          = fx_mul(vel->x, dt_v);
-                    tmp.z           = pos->z + vz;
-                    tmp.y           = pos->y + vy;
-                    tmp.x           = pos->x + vx;
-                    set_pos(p, &tmp);
-                }
+                set_pos(p,
+                        DS_FIELD_R(s32, p, 0x24) + fx_mul(DS_FIELD_R(s32, p, 0x54), dt),
+                        DS_FIELD_R(s32, p, 0x28) + fx_mul(DS_FIELD_R(s32, p, 0x58), dt),
+                        DS_FIELD_R(s32, p, 0x2c) + fx_mul(DS_FIELD_R(s32, p, 0x5c), dt));
             }
-            p->f78 = func_020c930c();
+            DS_FIELD_W(s32, p, 0x78, func_020c930c());
         }
-        n = n->next;
+        n = DS_FIELD_R(ds_ptr, n, 4);
+        tail = DS_FIELD_R(ds_ptr, self_va, 0x37c);
     }
 
-    if (deferred) {
-        m           = self->count != 0 ? self->head : self->tail;
-        m->p->owner = 0;
-        obj_release(m->p->obj);
-        p  = m->p;
-        pf = DS_ADDR(data_02111798);
-        if (p->prev != 0) {
-            p->prev->next = p->next;
-        }
-        if (p->next != 0) {
-            p->next->prev = p->prev;
-        }
-        ph = DS_ADDR(data_02111790);
-        if (p == *ph) {
-            *ph = p->next;
-        }
-        p->next = *pf;
-        *pf     = p;
-        DS_GLOBAL(Pool, data_021111ec).count--;
-        node_unlink(self, m);
+    if (deferred != 0) {
+        ds_ptr m = (DS_FIELD_R(s32, self_va, 0x374) != 0)
+                       ? DS_FIELD_R(ds_ptr, self_va, 0x378) : tail;
+        p = DS_FIELD_R(ds_ptr, m, 0);
+        DS_FIELD_W(ds_ptr, p, 0x48, 0);
+        obj_release(DS_FIELD_R(ds_ptr, p, 0x50));
+        pool_unlink(p);
+        DS_FIELD_W(s32, DS_ADDR(data_021111ec), 0x5a0,
+                   DS_FIELD_R(s32, DS_ADDR(data_021111ec), 0x5a0) - 1);
+        node_unlink(self_va, m);
     }
 }

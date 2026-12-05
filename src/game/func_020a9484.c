@@ -22,7 +22,7 @@ void func_020a9484(ds_ptr a0, ds_ptr a1_va, u16 a2, u16 a3, u16 a4, ds_ptr a5_va
     M2C_S s;
     u8 type;
 
-    type = *(u8 *) (a0 + 0x30c);
+    type = DS_FIELD_R(u8, a0, 0x30cu);
 
     switch (type) {
         case 3:
@@ -31,23 +31,23 @@ void func_020a9484(ds_ptr a0, ds_ptr a1_va, u16 a2, u16 a3, u16 a4, ds_ptr a5_va
                 a5->y = a1->y;
                 a5->z = a1->z;
             }
-            *a6 = *(u16 *) &a2;
-            *a7 = *(u16 *) &a3;
-            *a8 = *(u16 *) &a4;
+            *a6 = a2;
+            *a7 = a3;
+            *a8 = a4;
             break;
         case 1:
-            s.v.z = a1->z + *(u32 *) (a0 + 0x318);
-            s.v.y = a1->y + *(u32 *) (a0 + 0x314);
-            s.v.x = a1->x + *(u32 *) (a0 + 0x310);
+            s.v.z = a1->z + DS_FIELD_R(u32, a0, 0x318u);
+            s.v.y = a1->y + DS_FIELD_R(u32, a0, 0x314u);
+            s.v.x = a1->x + DS_FIELD_R(u32, a0, 0x310u);
             if (a5 != &s.v) {
                 a5->x = s.v.x;
                 a5->y = s.v.y;
                 a5->z = s.v.z;
             }
-            *a6 = *(u16 *) &a2;
-            *a7 = *(u16 *) &a3;
-            s.c = *(u16 *) (a0 + 0x31c) + 0x8000;
-            s.b = *(u16 *) (a0 + 0x31c);
+            *a6 = a2;
+            *a7 = a3;
+            s.c = (u16)(DS_FIELD_R(u16, a0, 0x31cu) + 0x8000u);
+            s.b = DS_FIELD_R(u16, a0, 0x31cu);
             s.a = s.c;
             *a8 = s.a;
             break;
@@ -57,9 +57,9 @@ void func_020a9484(ds_ptr a0, ds_ptr a1_va, u16 a2, u16 a3, u16 a4, ds_ptr a5_va
                 a5->y = a1->y;
                 a5->z = a1->z;
             }
-            *a6 = *(u16 *) &a2;
-            *a7 = *(u16 *) &a3;
-            *a8 = *(u16 *) &a4;
+            *a6 = a2;
+            *a7 = a3;
+            *a8 = a4;
             break;
     }
 }

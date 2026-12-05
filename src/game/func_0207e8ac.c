@@ -2,38 +2,37 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u8 pad[6];
-    s16 f6;
-    s16 f8;
-    u8 pad2[2];} EffEntry;
-
-void func_0207e8ac(ds_ptr arg0) {
-    s32 acc;
+void func_0207e8ac(ds_ptr self, s32 arg1) {
+    ds_ptr p = DS_ADDR(data_020eff10);
+    s32 acc = 1;
+    s32 k = 5;
     u32 i;
-    s32 k;
-    EffEntry *p;
-    u32 v;
-    s32 flag;
-    void *obj;
 
-    p   = (EffEntry *) DS_ADDR(data_020eff10);
-    acc = 1;
-    k   = 5;
-    for (i = 0; i < 8; i++) {
-        flag = 0;
-        v    = (DS_ADDR(data_02104d5c))[i + 2];
-        if (v < 100) {
-            u16 kk = (u16) k;
+    DS_UNUSED(arg1);
+
+    for (i = 0; i < 8u; i++) {
+        s32 flag = 0;
+        u32 v = DS_FIELD_R(u32, DS_ADDR(data_02104d5c), (i + 2u) * 4u);
+        ds_ptr obj;
+        u32 cur8;
+
+        if (v < 100u) {
+            u16 kk = (u16)k;
             k++;
-            acc += func_02068e34(acc, p->f6, p->f8, kk, DS_FIELD_R(ds_ptr, arg0, 0x10),
-                                 (void *) (DS_ADDR(data_020ef57c) + v * 0x18 + 8), 0);
-            obj                         = ((void **) DS_FIELD_R(ds_ptr, arg0, 0x14))[i];
-            flag                        = 1;
+            acc += (s32)func_02068e34(acc,
+                                       (s32)DS_FIELD_R(s16, p, 6),
+                                       (s32)DS_FIELD_R(s16, p, 8),
+                                       (s32)kk,
+                                       DS_FIELD_R(ds_ptr, self, 0x10),
+                                       DS_ADDR(data_020ef57c) + v * 0x18u + 8u,
+                                       0);
+            obj = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, self, 0x14), i * 4u);
+            flag = 1;
             DS_FIELD_W(u32, obj, 0x14, (DS_FIELD_R(u32, obj, 0x14) & ~0xF000u) | 0xF000u);
         }
-        obj                      = ((void **) DS_FIELD_R(ds_ptr, arg0, 0x14))[i];
-        DS_FIELD_W(u32, obj, 8, flag ? (DS_FIELD_R(u32, obj, 8) | 1) : (DS_FIELD_R(u32, obj, 8) & ~1u));
-        p++;
+        obj = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, self, 0x14), i * 4u);
+        cur8 = DS_FIELD_R(u32, obj, 8);
+        DS_FIELD_W(u32, obj, 8, flag ? (cur8 | 1u) : (cur8 & ~1u));
+        p += 12u;
     }
 }

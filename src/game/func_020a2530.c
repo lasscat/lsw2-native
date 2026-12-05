@@ -5,10 +5,12 @@
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} Vec3;
+    s32 z;
+} Vec3;
 
 typedef struct {
-    s32 v;} Fx;
+    s32 v;
+} Fx;
 
 typedef struct {
     u8 pad0[0x28];
@@ -24,7 +26,8 @@ typedef struct {
     s32 f28c;
     u8 f290;
     u8 f291;
-    u8 f292;} Obj;
+    u8 f292;
+} Obj;
 
 static inline s32 fx_mul(s32 a, s32 b) {
     return (s32) (((s64) a * b + 0x800) >> 12);
@@ -69,48 +72,6 @@ static inline void vec_add(Vec3 *d, const Vec3 *a, const Vec3 *b) {
     d->z = z;
 }
 
-static inline s32 vec_mag(const Vec3 *v) {
-    s64 t = (s64) v->x * v->x;
-    t += (s64) v->y * v->y;
-    t += (s64) v->z * v->z;
-    DS_MMIO_W16(0x040002B0u, 1);
-    DS_MMIO_W64(0x040002B8u, t << 2);
-    while (DS_MMIO_R16(0x040002B0u) & 0x8000) {
-    }
-    return (s32) (DS_MMIO_R32(0x040002B4u) + 1) >> 1;
-}
-
-static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
-    s64 t;
-    s32 sqrt;
-    s64 div;
-
-    t = (s64) s->x * s->x;
-    t += (s64) s->y * s->y;
-    t += (s64) s->z * s->z;
-
-    DS_MMIO_W16(0x04000280u, 2);
-    DS_MMIO_W64(0x04000290u, 1LL << 56);
-    DS_MMIO_W64(0x04000298u, t);
-
-    DS_MMIO_W16(0x040002B0u, 1);
-    DS_MMIO_W64(0x040002B8u, t << 2);
-
-    while (DS_MMIO_R16(0x040002B0u) & 0x8000) {
-    }
-    sqrt = (s32) DS_MMIO_R32(0x040002B4u);
-
-    while (DS_MMIO_R16(0x04000280u) & 0x8000) {
-    }
-    div = (s64) DS_MMIO_R64(0x040002A0u);
-
-    div *= sqrt;
-
-    d->x = (s32) ((div * s->x + (1LL << 44)) >> 45);
-    d->y = (s32) ((div * s->y + (1LL << 44)) >> 45);
-    d->z = (s32) ((div * s->z + (1LL << 44)) >> 45);
-}
-
 static inline void vec_scale(Vec3 *v, const Fx *s) {
     Fx x, y, z;
 
@@ -140,7 +101,9 @@ static inline void obj_set_y(Obj *obj, const Fx *y) {
 
 void func_020a2530(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    Vec3 tgt;
+    ds_ptr mark;
+    ds_ptr tgt_va;
+    Vec3 *tgt;
     Vec3 diff;
     Vec3 dirA;
     Vec3 dirB;
@@ -154,28 +117,78 @@ void func_020a2530(ds_ptr obj_va) {
     s32 range;
     s32 d;
     s32 x, y, z;
+    s32 sqrt;
+    u32 lo, hi;
+    s64 xx, yy, zz;
+    s64 t;
+    u64 q;
+    s64 div;
 
-    if (obj->f290 == 0 || obj->f1d0 == NULL) {
+    if (obj->f290 == 0 || obj->f1d0 == 0u) {
         return;
     }
-    tgt.x = 0;
-    tgt.y = 0;
-    tgt.z = 0;
-    func_020aa794(obj, &tgt);
-    diff.z = obj->pos.z - tgt.z;
-    diff.y = obj->pos.y - tgt.y;
-    diff.x = obj->pos.x - tgt.x;
-    len = vec_mag(&diff);
+    mark   = ds_stack_mark();
+    tgt_va = ds_stack_alloc((u32) sizeof(Vec3));
+    tgt    = DS_PTR(Vec3, tgt_va);
+    tgt->x = 0;
+    tgt->y = 0;
+    tgt->z = 0;
+    func_020aa794(obj_va, tgt_va);
+    diff.y = obj->pos.y - tgt->y;
+    diff.x = obj->pos.x - tgt->x;
+    diff.z = obj->pos.z - tgt->z;
+    xx = (s64) diff.x * diff.x;
+    yy = (s64) diff.y * diff.y;
+    zz = (s64) diff.z * diff.z;
+    t = xx + yy + zz;
+    q = (u64) t << 2;
+    DS_MMIO_W16(0x040002B0u, 1u);
+    DS_MMIO_W32(0x040002B8u, (u32) q);
+    DS_MMIO_W32(0x040002BCu, (u32) (q >> 32));
+    while (DS_MMIO_R16(0x040002B0u) & 0x8000u) {
+    }
+    len = (s32) (DS_MMIO_R32(0x040002B4u) + 1u) >> 1;
+
     if (len > obj->f284) {
         dirA.x = x = diff.x;
         dirA.y = y = diff.y;
         dirA.z = z = diff.z;
         if (x == 0 && y == 0 && z == 0) {
-            vec_set(&dirA, DS_ADDR(data_020ff9b4));
+            vec_set(&dirA, DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
         } else {
-            vec_normalize(&dirA, &dirA);
+            t = (s64) dirA.y * dirA.y;
+            t += (s64) dirA.x * dirA.x;
+            t += (s64) dirA.z * dirA.z;
+            q = (u64) t << 2;
+            DS_MMIO_W16(0x04000280u, 2u);
+            DS_MMIO_W32(0x04000290u, 0u);
+            DS_MMIO_W32(0x04000294u, 0x01000000u);
+            DS_MMIO_W32(0x04000298u, (u32) (u64) t);
+            DS_MMIO_W32(0x0400029Cu, (u32) ((u64) t >> 32));
+            DS_MMIO_W16(0x040002B0u, 1u);
+            DS_MMIO_W32(0x040002B8u, (u32) q);
+            DS_MMIO_W32(0x040002BCu, (u32) (q >> 32));
+            while (DS_MMIO_R16(0x040002B0u) & 0x8000u) {
+            }
+            sqrt = (s32) DS_MMIO_R32(0x040002B4u);
+            while (DS_MMIO_R16(0x04000280u) & 0x8000u) {
+            }
+            lo = DS_MMIO_R32(0x040002A0u);
+            hi = DS_MMIO_R32(0x040002A4u);
+            div  = (s64) (((u64) hi << 32) | (u64) lo);
+            div *= (s64) sqrt;
+            dirA.x = (s32) ((div * dirA.x + ((s64) 1 << 44)) >> 45);
+            dirA.y = (s32) ((div * dirA.y + ((s64) 1 << 44)) >> 45);
+            dirA.z = (s32) ((div * dirA.z + ((s64) 1 << 44)) >> 45);
         }
-        len = vec_mag(&diff);
+        t = xx + yy + zz;
+        q = (u64) t << 2;
+        DS_MMIO_W16(0x040002B0u, 1u);
+        DS_MMIO_W32(0x040002B8u, (u32) q);
+        DS_MMIO_W32(0x040002BCu, (u32) (q >> 32));
+        while (DS_MMIO_R16(0x040002B0u) & 0x8000u) {
+        }
+        len = (s32) (DS_MMIO_R32(0x040002B4u) + 1u) >> 1;
         if (len - obj->f284 > obj->f288 - obj->f284) {
             d = obj->f288 - obj->f284;
         } else {
@@ -190,20 +203,52 @@ void func_020a2530(ds_ptr obj_va) {
         if (obj->f292) {
             obj_set_y(obj, &oldYA);
         }
-        func_020a9634(obj, &obj->pos);
+        func_020a9634(obj_va, obj_va + 0x28u);
     } else if (len < obj->f284) {
         if (obj->f291 == 0) {
+            ds_stack_restore(mark);
             return;
         }
         dirB.x = x = diff.x;
         dirB.y = y = diff.y;
         dirB.z = z = diff.z;
         if (x == 0 && y == 0 && z == 0) {
-            vec_set(&dirB, DS_ADDR(data_020ff9b4));
+            vec_set(&dirB, DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
         } else {
-            vec_normalize(&dirB, &dirB);
+            t = (s64) dirB.y * dirB.y;
+            t += (s64) dirB.x * dirB.x;
+            t += (s64) dirB.z * dirB.z;
+            q = (u64) t << 2;
+            DS_MMIO_W16(0x04000280u, 2u);
+            DS_MMIO_W32(0x04000290u, 0u);
+            DS_MMIO_W32(0x04000294u, 0x01000000u);
+            DS_MMIO_W32(0x04000298u, (u32) (u64) t);
+            DS_MMIO_W32(0x0400029Cu, (u32) ((u64) t >> 32));
+            DS_MMIO_W16(0x040002B0u, 1u);
+            DS_MMIO_W32(0x040002B8u, (u32) q);
+            DS_MMIO_W32(0x040002BCu, (u32) (q >> 32));
+            while (DS_MMIO_R16(0x040002B0u) & 0x8000u) {
+            }
+            sqrt = (s32) DS_MMIO_R32(0x040002B4u);
+            while (DS_MMIO_R16(0x04000280u) & 0x8000u) {
+            }
+            lo = DS_MMIO_R32(0x040002A0u);
+            hi = DS_MMIO_R32(0x040002A4u);
+            div  = (s64) (((u64) hi << 32) | (u64) lo);
+            div *= (s64) sqrt;
+            dirB.x = (s32) ((div * dirB.x + ((s64) 1 << 44)) >> 45);
+            dirB.y = (s32) ((div * dirB.y + ((s64) 1 << 44)) >> 45);
+            dirB.z = (s32) ((div * dirB.z + ((s64) 1 << 44)) >> 45);
         }
-        d     = vec_mag(&diff) - obj->f28c;
+        t = xx + yy + zz;
+        q = (u64) t << 2;
+        DS_MMIO_W16(0x040002B0u, 1u);
+        DS_MMIO_W32(0x040002B8u, (u32) q);
+        DS_MMIO_W32(0x040002BCu, (u32) (q >> 32));
+        while (DS_MMIO_R16(0x040002B0u) & 0x8000u) {
+        }
+        len = (s32) (DS_MMIO_R32(0x040002B4u) + 1u) >> 1;
+        d     = len - obj->f28c;
         range = obj->f284 - obj->f28c;
         if (d <= 0) {
             vec_scale(&dirB, &obj->f280);
@@ -217,6 +262,7 @@ void func_020a2530(ds_ptr obj_va) {
         if (obj->f292) {
             obj_set_y(obj, &oldYB);
         }
-        func_020a9634(obj, &obj->pos);
+        func_020a9634(obj_va, obj_va + 0x28u);
     }
+    ds_stack_restore(mark);
 }

@@ -2,67 +2,49 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Node {
-    ds_ptr obj;
-    ds_ptr next;} Node;
+s32 func_0208926c(ds_ptr self) {
+    s32 idx;
+    ds_ptr foo;
+    ds_ptr node;
+    ds_ptr bar;
+    u16 count = 0;
+    const u32 mask = 0x802u;
 
-typedef struct {
-    u8 pad00[0x04];
-    ds_ptr head;
-    u8 pad08[0x38 - 0x08];} Foo;
+    DS_UNUSED(self);
 
-typedef struct {
-    u8 pad00[0x08];
-    u32 f08;
-    u16 f0c;
-    u8 pad0e[0x89 - 0x0e];
-    u8 f89;} Obj;
-
-typedef struct {
-    u8 pad00[0x394];
-    ds_ptr head;} Bar;
-
-s32 func_0208926c(void) {
-    s32 *p   = DS_ADDR(data_027e02a4);
-    Foo *f   = DS_ADDR(data_021019f4)[*p];
-    Node *n  = f->head;
-    u32 r0   = 0;
-    s32 mask = 0x802;
-    if (n != 0) {
+    idx = DS_GLOBAL(s32, data_027e02a4);
+    foo = DS_ADDR(data_021019f4) + (u32)idx * 0x38u;
+    node = DS_FIELD_R(ds_ptr, foo, 4);
+    if (node != 0) {
         do {
-            if (n != 0) {
-                Obj *o = n->obj;
-                if (o != 0) {
-                    if ((o->f0c & 7) && o->f89) {
-                        if ((o->f08 & mask) == 0) {
-                            r0 = (r0 + 1) << 16;
-                            r0 = r0 >> 16;
-                        }
+            ds_ptr obj = DS_FIELD_R(ds_ptr, node, 0);
+            if (obj != 0) {
+                if ((DS_FIELD_R(u16, obj, 0x0C) & 7u) != 0u &&
+                    DS_FIELD_R(u8, obj, 0x89) != 0u) {
+                    if ((DS_FIELD_R(u32, obj, 0x08) & mask) == 0u) {
+                        count += 1u;
                     }
                 }
             }
-            n = n->next;
-        } while (n != 0);
+            node = DS_FIELD_R(ds_ptr, node, 4);
+        } while (node != 0);
     }
-    {
-        Bar *b = *(Bar **) DS_ADDR(data_0210930c)[0x1a];
-        n      = b->head;
-        if (n != 0) {
-            do {
-                if (n != 0) {
-                    Obj *o = n->obj;
-                    if (o != 0) {
-                        if (o->f89) {
-                            if ((o->f08 & mask) == 0) {
-                                r0 = (r0 + 1) << 16;
-                                r0 = r0 >> 16;
-                            }
-                        }
+
+    bar = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68);
+    node = DS_FIELD_R(ds_ptr, bar, 0x394);
+    if (node != 0) {
+        do {
+            ds_ptr obj = DS_FIELD_R(ds_ptr, node, 0);
+            if (obj != 0) {
+                if (DS_FIELD_R(u8, obj, 0x89) != 0u) {
+                    if ((DS_FIELD_R(u32, obj, 0x08) & mask) == 0u) {
+                        count += 1u;
                     }
                 }
-                n = n->next;
-            } while (n != 0);
-        }
+            }
+            node = DS_FIELD_R(ds_ptr, node, 4);
+        } while (node != 0);
     }
-    return r0;
+
+    return (s32)count;
 }

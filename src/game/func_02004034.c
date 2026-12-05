@@ -2,169 +2,99 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    s32 v;} UnkVal;
-
-typedef struct {
-    s32 x, y, z;} Vec3;
-
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-typedef struct Obj {
-    ds_ptr vtable;
-    u8 pad4[4];
-    u32 flags;
-    u8 padC[0x34];
-    u8 b40;
-    u8 pad41[0xb0 - 0x41];
-    Vec3 pos;
-    u8 padBC[0x1a8 - 0xbc];
-    u16 h1a8;
-    u8 pad1aa[0x5e0 - 0x1aa];
-    u8 a5e0[0x69c - 0x5e0];
-    u8 a69c[0x6be - 0x69c];
-    u8 b6be;
-    u8 b6bf;
-    u8 b6c0;
-    u8 pad6c1[0x6e4 - 0x6c1];
-    s32 w6e4;
-    u8 pad6e8[0x6ee - 0x6e8];
-    u16 h6ee;
-    u8 pad6f0[2];
-    u8 b6f2;} Obj;
-
-typedef struct {
-    u8 pad0[0x20];
-    u16 h20;
-    u16 h22;
-    u16 h24;} Info;
-
-typedef struct {
-    u8 pad0[0x4c];
-    ds_ptr objs[1];} ObjTable;
-
 enum {
-    FX_SHIFT     = 12,        // 20.12 fixed point
-    FX_FRAC_MASK = 0xfff, // fraction bits
+    FX_SHIFT     = 12,
+    FX_FRAC_MASK = 0xfff,
+    FAR_DIST     = 300,
 };
 
-// 20.12 fixed-point scalar.
-class Fx {
-public:
-    s32 v;
-
-    // Sets this to `a` truncated toward zero to a whole number (fraction cleared).
-    Fx &truncOf(const Fx &a) {
-        if (a.v < 0) {
-            v = (a.v + FX_FRAC_MASK) & ~FX_FRAC_MASK;
-            return *this;
-        }
-        v = a.v & ~FX_FRAC_MASK;
-        return *this;
-    }
-};
-
-// Square of the integer part of a whole-number Fx.
-static inline s32 fx_sq(const Fx &a) {
-    s32 i = a.v >> FX_SHIFT;
-    return i * i;
-}
-
-static inline s32 fx_sum3(const Fx &a, const Fx &b, const Fx &c) {
-    return fx_sq(b) + fx_sq(a) + fx_sq(c);
-}
-
-class VecF {
-public:
-    Fx x, y, z;
-
-    // this = a - b
-    VecF &sub(const Vec3 &a, const Vec3 &b) {
-        s32 vz = a.z - b.z;
-        s32 vy = a.y - b.y;
-        s32 vx = a.x - b.x;
-        x.v    = vx;
-        y.v    = vy;
-        z.v    = vz;
-        return *this;
-    }
-};
-
-// Squared distance between the positions of a and b in whole units: each delta
-// component is truncated toward zero before squaring.
-static inline s32 obj_dist(const ds_ptr a, const ds_ptr b) {
-    VecF d;
-    Fx tz, tx, ty;
-    const VecF &rd = d.sub(a->pos, b->pos);
-    return fx_sum3(ty.truncOf(rd.y), tx.truncOf(rd.x), tz.truncOf(rd.z));
-}
-
-// Per-frame update: refreshes the 0xa/0xb states via func_0200c848/func_0200c834,
-// calls virtual slot 0x44, ticks the +0x6f2/+0x6be/+0x6bf byte timers (func_0200b998
-// when +0x6be reaches 0), calls virtual slot 0x40 with 0 when func_0204fa30(+0x40)
-// returns 5 and flags & 0x802 is clear, and, when h1a8 bit 0x2000 is set, sets flags
-// bit 2 if no table object is within FAR_DIST whole units.
+/* Per-frame update: refreshes the 0xa/0xb states via func_0200c848/func_0200c834,
+ * calls virtual slot 0x44, ticks the +0x6f2/+0x6be/+0x6bf byte timers (func_0200b998
+ * when +0x6be reaches 0), calls virtual slot 0x40 with 0 when func_0204fa30(+0x40)
+ * returns 5 and flags & 0x802 is clear, and, when h1a8 bit 0x2000 is set, sets flags
+ * bit 2 if no table object is within FAR_DIST whole units.
+ *
+ * Distance is computed inline from the two actors' 20.12 fixed-point positions:
+ * each delta is truncated toward zero (asr #12 after masking) before squaring.
+ */
 void func_02004034(ds_ptr o, s32 arg1, ...) {
-    Info *info;
-
-    if ((o->flags & 0x20000) == 0x20000) {
-        func_0202c218(o->a5e0);
+    if ((DS_FIELD_R(u32, o, 8) & 0x20000u) == 0x20000u) {
+        func_0202c218((ds_ptr) ((u32) o + 0x5e0u));
     }
-    if (func_020867ec(DS_ADDR(data_02104d90), 0xb) != 0 || func_020867ec(DS_ADDR(data_02104d90), 7) != 0 || (o->h1a8 & 0x400)) {
+    if (func_020867ec(DS_ADDR(data_02104d90), 0xb) != 0 ||
+        func_020867ec(DS_ADDR(data_02104d90), 7) != 0 ||
+        (DS_FIELD_R(u16, o, 0x1a8u) & 0x400u) != 0) {
         func_0200c848(o, 0xa);
     } else {
         func_0200c834(o, 0xa);
     }
-    if (func_020867ec(DS_ADDR(data_02104d90), 0xa) != 0 || (o->h1a8 & 0x800)) {
+    if (func_020867ec(DS_ADDR(data_02104d90), 0xa) != 0 ||
+        (DS_FIELD_R(u16, o, 0x1a8u) & 0x800u) != 0) {
         func_0200c848(o, 0xb);
     } else {
         func_0200c834(o, 0xb);
     }
     DS_VCALL(o, 0x44u, void (*)(ds_ptr), o);
-    o->b6c0 = 0;
-    if (o->h6ee != 0xfa && o->b6f2 == 0) {
-        info = func_0208dad8(o->h6ee);
-        if (info->h20 != 0xc9 && func_020b9304(o->w6e4) == 0 && func_02062b10(info->h22) == 0) {
-            o->w6e4 = func_020b8f70(info->h20, 0);
-            o->b6f2 = info->h24;
+    DS_FIELD_W(u8, o, 0x6c0u, 0);
+    if (DS_FIELD_R(u16, o, 0x6eeu) != 0xfau && DS_FIELD_R(u8, o, 0x6f2u) == 0) {
+        ds_ptr info = func_0208dad8(DS_FIELD_R(u16, o, 0x6eeu));
+        if (DS_FIELD_R(u16, info, 0x20u) != 0xc9u &&
+            func_020b9304(DS_FIELD_R(s32, o, 0x6e4u)) == 0 &&
+            func_02062b10(DS_FIELD_R(u16, info, 0x22u)) == 0) {
+            DS_FIELD_W(s32, o, 0x6e4u, func_020b8f70(DS_FIELD_R(u16, info, 0x20u), 0));
+            DS_FIELD_W(u8, o, 0x6f2u, (u8) DS_FIELD_R(u16, info, 0x24u));
         }
     }
-    if (o->b6f2 != 0) {
-        o->b6f2--;
+    if (DS_FIELD_R(u8, o, 0x6f2u) != 0) {
+        DS_FIELD_W(u8, o, 0x6f2u, DS_FIELD_R(u8, o, 0x6f2u) - 1u);
     }
-    if (o->b6be != 0) {
-        if (--o->b6be == 0) {
-            func_0200b998(o->a69c);
+    {
+        u8 timer = DS_FIELD_R(u8, o, 0x6beu);
+        if (timer != 0) {
+            timer = (u8) (timer - 1u);
+            DS_FIELD_W(u8, o, 0x6beu, timer);
+            if (timer == 0) {
+                func_0200b998((ds_ptr) ((u32) o + 0x69cu));
+            }
         }
     }
-    if (o->b6bf != 0) {
-        o->b6bf--;
+    if (DS_FIELD_R(u8, o, 0x6bfu) != 0) {
+        DS_FIELD_W(u8, o, 0x6bfu, DS_FIELD_R(u8, o, 0x6bfu) - 1u);
     }
-    if (o->b40 != 0 && func_0204fa30(&o->b40) == 5 && (o->flags & 0x802) == 0) {
+    if (DS_FIELD_R(u8, o, 0x40u) != 0 &&
+        func_0204fa30((ds_ptr) ((u32) o + 0x40u)) == 5 &&
+        (DS_FIELD_R(u32, o, 8) & 0x802u) == 0) {
         DS_VCALL(o, 0x40u, void (*)(ds_ptr, s32), o, 0);
     }
-    if (o->h1a8 & 0x2000) {
-        enum {
-            FAR_DIST = 300
-        };
+    if ((DS_FIELD_R(u16, o, 0x1a8u) & 0x2000u) != 0) {
         s32 best = 0x7fffffff;
-        u8 n     = DS_ADDR(data_021027f8)[0x29];
+        u8 n = DS_PTR(u8, DS_ADDR(data_021027f8))[0x29];
         u32 i;
 
         for (i = 0; i < n; i++) {
-            ds_ptr other = DS_GLOBAL(ObjTable, data_0210930c).objs[i];
-            if (other != (ds_ptr) 0) {
-                s32 dist = obj_dist(other, o);
+            ds_ptr other = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4cu + (u32) i * 4u);
+            if (other != 0u) {
+                s32 dx = DS_FIELD_R(s32, other, 0xb0u) - DS_FIELD_R(s32, o, 0xb0u);
+                s32 dy = DS_FIELD_R(s32, other, 0xb4u) - DS_FIELD_R(s32, o, 0xb4u);
+                s32 dz = DS_FIELD_R(s32, other, 0xb8u) - DS_FIELD_R(s32, o, 0xb8u);
+                s32 dist;
 
+                dx = (dx < 0) ? ((dx + FX_FRAC_MASK) & ~FX_FRAC_MASK) : (dx & ~FX_FRAC_MASK);
+                dy = (dy < 0) ? ((dy + FX_FRAC_MASK) & ~FX_FRAC_MASK) : (dy & ~FX_FRAC_MASK);
+                dz = (dz < 0) ? ((dz + FX_FRAC_MASK) & ~FX_FRAC_MASK) : (dz & ~FX_FRAC_MASK);
+                dx >>= FX_SHIFT;
+                dy >>= FX_SHIFT;
+                dz >>= FX_SHIFT;
+                dist = (s32)((u32)dx * (u32)dx + (u32)dy * (u32)dy + (u32)dz * (u32)dz);
                 if (dist < best) {
                     best = dist;
                 }
             }
         }
         if (best > FAR_DIST * FAR_DIST) {
-            o->flags |= 2;
+            DS_FIELD_W(u32, o, 8, DS_FIELD_R(u32, o, 8) | 2u);
         }
     }
-    func_0200b9a8(o->a69c);
+    func_0200b9a8((ds_ptr) ((u32) o + 0x69cu));
     func_0200c28c(o, arg1);
 }

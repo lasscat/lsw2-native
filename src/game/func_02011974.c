@@ -2,49 +2,46 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Base constructor of the entity class whose vtable is DS_GLOBAL(s32, data_020fcfb8): the derived
-// constructor func_0201e754 (src/auto/func_0201e754.cpp) calls it first and then
-// installs its own vtable. `type` indexes the 16-byte per-type tables at
-// DS_ADDR(data_020f03ac)..DS_ADDR(data_020f03b4); most of the body applies per-type overrides of
-// the state, callbacks and flags set up by the common prologue.
+/* Base constructor of the entity class whose vtable is DS_GLOBAL(s32, data_020fcfb8).
+ * `type` indexes the 16-byte per-type tables at 0x020f03ac..0x020f03b4. */
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-class Entity;
-
-typedef void (*EntityCallback)(ds_ptr);
-
-typedef struct Link {
+typedef struct {
     ds_ptr head;
-    ds_ptr next;} Link;
+    ds_ptr next;
+} Link;
 
-typedef struct Owner {
+typedef struct {
     u32 f0;
-    ds_ptr head;} Owner;
+    ds_ptr head;
+} Owner;
 
 typedef struct {
     u8 pad[4];
-    u16 frames;} AnimDef;
+    u16 frames;
+} AnimDef;
 
 typedef struct {
     u8 pad[8];
-    ds_ptr def;} Anim;
+    ds_ptr def;
+} Anim;
 
 typedef struct {
     u8 a;
-    u8 b;} Pair;
+    u8 b;
+} Pair;
 
 typedef struct {
-    s32 v;} UnkVal;
+    s32 v;
+} UnkVal;
 
-typedef struct Entity {
+typedef struct {
     ds_ptr vtable;
     u8 pad04[4];
     u32 flags;
     u8 pad0c[4];
-    EntityCallback cb10;
-    EntityCallback cb14;
-    EntityCallback cb18;
+    ds_ptr cb10;
+    ds_ptr cb14;
+    ds_ptr cb18;
     u8 pad1c[0x68];
     u32 state;
     u8 pad88[0x4c];
@@ -80,58 +77,60 @@ typedef struct Entity {
     u16 h210;
     u16 type_id;
     u8 b214;
-    u8 b215;} Entity;
+    u8 b215;
+} Entity;
 
-// One column of the 16-byte per-type rows (the other columns are not read here).
 typedef struct {
     u16 v;
-    u8 pad[14];} ColU16;
+    u8 pad[14];
+} ColU16;
 
 typedef struct {
     u8 v;
-    u8 pad[15];} ColU8;
+    u8 pad[15];
+} ColU8;
 
 typedef struct {
     u32 v;
-    u8 pad[12];} ColU32;
+    u8 pad[12];
+} ColU32;
 
-// or just detaches it when `owner` is null. The `void *` intermediate stands in
-// for that file's NULL and keeps the C++ front end from propagating the null
-// head into the second test (the original tests it at run time).
-static inline void link_set(Link *l, Owner *owner) {
-    Link *cur;
-    Link **new_head;
-    Link **p;
-
-    p        = l->head;
-    new_head = (Link **) (owner ? (void *) &owner->head : (void *) 0);
-    if (p != 0) {
-        cur = *p;
+static inline void link_set(ds_ptr l, ds_ptr owner) {
+    ds_ptr head = DS_FIELD_R(ds_ptr, l, 0x0u);
+    ds_ptr new_head = (owner != 0u) ? owner + (u32)0x4u : 0u;
+    if (head != 0u) {
+        ds_ptr cur = *DS_PTR(ds_ptr, head);
+        ds_ptr *p = DS_PTR(ds_ptr, head);
         if (cur != l) {
             do {
-                p   = &cur->next;
-                cur = cur->next;
+                p = DS_FIELD_PTR(ds_ptr, cur, 0x4u);
+                cur = *p;
             } while (cur != l);
         }
-        *p = l->next;
+        *p = DS_FIELD_R(ds_ptr, l, 0x4u);
     }
-    if (new_head != 0) {
-        l->head   = new_head;
-        l->next   = *new_head;
-        *new_head = l;
+    if (new_head != 0u) {
+        DS_FIELD_W(ds_ptr, l, 0x0u, new_head);
+        DS_FIELD_W(ds_ptr, l, 0x4u, *DS_PTR(ds_ptr, new_head));
+        *DS_PTR(ds_ptr, new_head) = l;
     } else {
-        l->head = 0;
-        l->next = 0;
+        DS_FIELD_W(ds_ptr, l, 0x0u, 0u);
+        DS_FIELD_W(ds_ptr, l, 0x4u, 0u);
     }
 }
 
-static inline Anim *entity_anim(ds_ptr self) {
-    return self->anim != 0 ? self->anim : 0;
+static inline ds_ptr entity_anim(ds_ptr self) {
+    ds_ptr anim = DS_FIELD_R(ds_ptr, self, 0x148u);
+    return anim != 0u ? anim : 0u;
 }
 
 static inline s32 anim_frame_count(ds_ptr self) {
-    Anim *anim = self->anim;
-    return (anim != 0 ? (s32) anim->def->frames << 12 : 0) >> 12;
+    ds_ptr anim = DS_FIELD_R(ds_ptr, self, 0x148u);
+    if (anim != 0u) {
+        ds_ptr def = DS_FIELD_R(ds_ptr, anim, 0x8u);
+        return (s32) ((s32) DS_FIELD_R(u16, def, 0x4u) << 12) >> 12;
+    }
+    return 0;
 }
 
 ds_ptr func_02011974(ds_ptr self, u32 type, u32 attr, s32 arg3) {
@@ -141,148 +140,157 @@ ds_ptr func_02011974(ds_ptr self, u32 type, u32 attr, s32 arg3) {
     u8 b;
     u16 h;
     u32 info;
+    ds_ptr animctl = self + (u32)0xd4u;
+    ds_ptr typed = (u32)type << 4;
 
-    func_0200fe94(self, 4, 0x276, attr, arg3);
-    DS_FIELD_W(u32, self, 0x0, DS_ADDR(data_020fcfb8)); // vtable
-    self->f1c8                  = 0;
-    self->f1cc                  = 0;
-    self->link.head             = 0;
-    self->link.next             = 0;
-    p                           = self->slots;
+    func_0200fe94(self, 4, 0x276, (s32) attr, arg3);
+    DS_FIELD_W(ds_ptr, self, 0x0u, DS_ADDR(data_020fcfb8));
+    DS_FIELD_W(u32, self, 0x1c8u, 0u);
+    DS_FIELD_W(u32, self, 0x1ccu, 0u);
+    DS_FIELD_W(ds_ptr, self, 0x1d0u, 0u);
+    DS_FIELD_W(ds_ptr, self, 0x1d4u, 0u);
+    p = DS_FIELD_PTR(Pair, self, 0x1deu);
     do {
         p->a = 0xff;
         p->b = 0;
         p++;
-    } while (p < self->slots + 25);
-    func_020101cc(self, DS_ADDR(data_020f03ac)[type].v);
-    link_set(&self->link, 0);
-    self->f1c4    = 0;
-    self->h1be    = 0;
-    self->b1bc    = 0;
-    self->b1d9    = 0;
-    self->b1c1    = 0;
-    self->b1c0    = 0;
-    self->b1dc    = 0;
-    self->b1d8    = 0;
-    self->b1da    = 0;
-    self->b1db    = 0;
-    info          = DS_ADDR(data_020f03b4)[type].v;
-    self->f194    = info;
-    self->type_id = type;
-    self->b215    = 0x56;
-    self->b214    = 0;
-    self->h210    = 0;
-    self->state   = 4;
-    self->flags |= 0x1000000;
+    } while (p < DS_PTR(Pair, self + (u32)0x210u));
+    func_020101cc((s32) self, (s32) DS_FIELD_R(u16, DS_ADDR(data_020f03ac), typed));
+    link_set(self + (u32)0x1d0u, 0u);
+    DS_FIELD_W(u32, self, 0x1c4u, 0u);
+    DS_FIELD_W(u16, self, 0x1beu, 0u);
+    DS_FIELD_W(u8, self, 0x1bcu, 0u);
+    DS_FIELD_W(u8, self, 0x1d9u, 0u);
+    DS_FIELD_W(u8, self, 0x1c1u, 0u);
+    DS_FIELD_W(u8, self, 0x1c0u, 0u);
+    DS_FIELD_W(u8, self, 0x1dcu, 0u);
+    DS_FIELD_W(u8, self, 0x1d8u, 0u);
+    DS_FIELD_W(u8, self, 0x1dau, 0u);
+    DS_FIELD_W(u8, self, 0x1dbu, 0u);
+    info = DS_FIELD_R(u32, DS_ADDR(data_020f03b4), typed);
+    DS_FIELD_W(u32, self, 0x194u, info);
+    DS_FIELD_W(u16, self, 0x212u, (u16) type);
+    DS_FIELD_W(u8, self, 0x215u, 0x56u);
+    DS_FIELD_W(u8, self, 0x214u, 0u);
+    DS_FIELD_W(u16, self, 0x210u, 0u);
+    DS_FIELD_W(u32, self, 0x84u, 4u);
+    DS_FIELD_W(u32, self, 0x8u, DS_FIELD_R(u32, self, 0x8u) | 0x1000000u);
     func_02001990(self, 1);
-    self->h186 &= ~2;
+    DS_FIELD_W(u16, self, 0x186u, (u16) (DS_FIELD_R(u16, self, 0x186u) & ~(u16) 2u));
     DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0, 1, 1, 0);
-    if (self->type_id == 0xad || self->type_id == 0xb9 || self->type_id == 0x142 || self->type_id == 0x133 ||
-        self->type_id == 0x134 || self->type_id == 0x165 || self->type_id == 0xfc || self->type_id == 0x41 ||
-        self->type_id == 0x178 || self->type_id == 0xe9 || self->type_id == 0x172 || self->type_id == 0xee ||
-        self->type_id == 0xf7) {
-        DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x8a, 1, 1, 0);
+    {
+        u16 tid = DS_FIELD_R(u16, self, 0x212u);
+        if (tid == 0xadu || tid == 0xb9u || tid == 0x142u || tid == 0x133u ||
+            tid == 0x134u || tid == 0x165u || tid == 0xfcu || tid == 0x41u ||
+            tid == 0x178u || tid == 0xe9u || tid == 0x172u || tid == 0xeeu ||
+            tid == 0xf7u) {
+            DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x8a, 1, 1, 0);
+        }
+        if (tid == 0x45u || tid == 0x165u) {
+            DS_FIELD_W(u16, self, 0x14eu, (u16) (DS_FIELD_R(u16, self, 0x14eu) & ~(u16) 4u));
+        }
     }
-    if (self->type_id == 0x45 || self->type_id == 0x165) {
-        self->h14e &= ~4;
-    }
-    // Entities with more than three animation frames start on a frame chosen
-    // by func_02062a7c(0, last) (Q12 frame index into the animation control block).
-    if (entity_anim(self) != 0) {
+    if (entity_anim(self) != 0u) {
         last = anim_frame_count(self) - 1;
         if (last > 2) {
-            u.v = func_02062a7c(0, last) << 12;
-            func_0209f948(self->animctl, u);
+            u.v = (s32) ((u32) func_02062a7c(0, last) << 12);
+            func_0209f948(animctl, u.v);
         }
     }
-    if (self->type_id == 0x5d || self->type_id == 0x68 || self->type_id == 0xd6) {
-        DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0, 0, 1, 0);
-        func_0209f9d8(self->animctl);
+    {
+        u16 tid = DS_FIELD_R(u16, self, 0x212u);
+        if (tid == 0x5du || tid == 0x68u || tid == 0xd6u) {
+            DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0, 0, 1, 0);
+            func_0209f9d8(animctl);
+        }
     }
-    b = DS_ADDR(data_020f03ae)[type].v;
+    b = DS_FIELD_R(u8, DS_ADDR(data_020f03ae), typed);
     if (b != 0) {
-        self->b1c1 = b;
-        if (type != 1) {
-            self->h210 |= 1;
+        DS_FIELD_W(u8, self, 0x1c1u, b);
+        if (type != 1u) {
+            DS_FIELD_W(u16, self, 0x210u, (u16) (DS_FIELD_R(u16, self, 0x210u) | 1u));
         }
-        self->cb14  = func_020160f4;
-        self->state = 0x10;
-        if (self->type_id == 0xd6) {
-            self->state = 0xa;
+        DS_FIELD_W(ds_ptr, self, 0x14u, DS_ADDR(func_020160f4));
+        DS_FIELD_W(u32, self, 0x84u, 0x10u);
+        {
+            u16 tid = DS_FIELD_R(u16, self, 0x212u);
+            if (tid == 0xd6u) {
+                DS_FIELD_W(u32, self, 0x84u, 0xau);
+            }
+            if (tid == 0x96u) {
+                DS_FIELD_W(u32, self, 0x84u, 3u);
+            }
         }
-        if (self->type_id == 0x96) {
-            self->state = 3;
-        }
-    } else if (info & 0x20000) {
-        self->state = 8;
-        self->cb18  = func_02016090;
+    } else if ((info & 0x20000u) != 0u) {
+        DS_FIELD_W(u32, self, 0x84u, 8u);
+        DS_FIELD_W(ds_ptr, self, 0x18u, DS_ADDR(func_02016090));
     }
-    if (type - 0x13c <= 1) {
-        self->h210 |= 1;
+    if (type - 0x13cu <= 1u) {
+        DS_FIELD_W(u16, self, 0x210u, (u16) (DS_FIELD_R(u16, self, 0x210u) | 1u));
     }
-    b = DS_ADDR(data_020f03af)[type].v;
+    b = DS_FIELD_R(u8, DS_ADDR(data_020f03af), typed);
     if (b != 0) {
-        self->b1ac = b;
+        DS_FIELD_W(u8, self, 0x1acu, b);
     }
-    h = DS_ADDR(data_020f03b0)[type].v;
+    h = DS_FIELD_R(u16, DS_ADDR(data_020f03b0), typed);
     if (h != 0) {
-        self->h1aa = h;
+        DS_FIELD_W(u16, self, 0x1aau, h);
     }
-    if (type == 0x56 || type == 0x7d || type == 0x12f) {
-        self->state = 0x14;
+    if (type == 0x56u || type == 0x7du || type == 0x12fu) {
+        DS_FIELD_W(u32, self, 0x84u, 0x14u);
     }
-    if (type == 0xa9 || type == 0x8d) {
-        self->state = 0x15;
+    if (type == 0xa9u || type == 0x8du) {
+        DS_FIELD_W(u32, self, 0x84u, 0x15u);
     }
-    if (type == 0x7d || type == 0x12f) {
-        self->flags &= ~1;
+    if (type == 0x7du || type == 0x12fu) {
+        DS_FIELD_W(u32, self, 0x8u, DS_FIELD_R(u32, self, 0x8u) & ~(u32) 1u);
     }
-    if (type == 0x7b) {
-        self->h210 |= 1;
-        self->cb10  = func_02016154;
-        self->state = 0x17;
+    if (type == 0x7bu) {
+        DS_FIELD_W(u16, self, 0x210u, (u16) (DS_FIELD_R(u16, self, 0x210u) | 1u));
+        DS_FIELD_W(ds_ptr, self, 0x10u, DS_ADDR(func_02016154));
+        DS_FIELD_W(u32, self, 0x84u, 0x17u);
     }
-    if (type == 0x173 || type == 0xf1 || self->type_id == 0x112) {
-        self->h210 |= 1;
-        self->cb18  = func_020161a8;
-        self->state = 0x1a;
+    if (type == 0x173u || type == 0xf1u || DS_FIELD_R(u16, self, 0x212u) == 0x112u) {
+        DS_FIELD_W(u16, self, 0x210u, (u16) (DS_FIELD_R(u16, self, 0x210u) | 1u));
+        DS_FIELD_W(ds_ptr, self, 0x18u, DS_ADDR(func_020161a8));
+        DS_FIELD_W(u32, self, 0x84u, 0x1au);
     }
-    if (type == 0x9b) {
-        self->h210 |= 1;
+    if (type == 0x9bu) {
+        DS_FIELD_W(u16, self, 0x210u, (u16) (DS_FIELD_R(u16, self, 0x210u) | 1u));
     }
-    if (type == 0xe) {
-        self->flags |= 0x20;
+    if (type == 0xeu) {
+        DS_FIELD_W(u32, self, 0x8u, DS_FIELD_R(u32, self, 0x8u) | 0x20u);
     }
-    if (type == 0x197 || type == 0x198 || type == 0x19d) {
-        self->state = 0xd;
-        self->flags &= ~0x221;
-        self->flags |= 0x1000000;
+    if (type == 0x197u || type == 0x198u || type == 0x19du) {
+        DS_FIELD_W(u32, self, 0x84u, 0xdu);
+        DS_FIELD_W(u32, self, 0x8u, DS_FIELD_R(u32, self, 0x8u) & ~(u32) 0x221u);
+        DS_FIELD_W(u32, self, 0x8u, DS_FIELD_R(u32, self, 0x8u) | 0x1000000u);
         func_02001990(self, 1);
-        self->cb10 = func_0201621c;
+        DS_FIELD_W(ds_ptr, self, 0x10u, DS_ADDR(func_0201621c));
     }
-    if (type == 0x175 || (type >= 0x18c && type <= 0x196)) {
-        self->flags &= ~1;
+    if (type == 0x175u || (type >= 0x18cu && type <= 0x196u)) {
+        DS_FIELD_W(u32, self, 0x8u, DS_FIELD_R(u32, self, 0x8u) & ~(u32) 1u);
         func_020140f8(self);
     }
-    if (type == 0x1b3) {
+    if (type == 0x1b3u) {
         func_020140f8(self);
-        self->h210 |= 1;
+        DS_FIELD_W(u16, self, 0x210u, (u16) (DS_FIELD_R(u16, self, 0x210u) | 1u));
     }
-    if (self->type_id == 0x133) {
-        self->h1be = 5;
+    if (DS_FIELD_R(u16, self, 0x212u) == 0x133u) {
+        DS_FIELD_W(u16, self, 0x1beu, 5u);
     }
-    if (self->type_id == 0xf3) {
-        self->h1be = 0x258;
+    if (DS_FIELD_R(u16, self, 0x212u) == 0xf3u) {
+        DS_FIELD_W(u16, self, 0x1beu, 0x258u);
     }
-    if (type == 0xd9 || type == 0xaa || type == 0x9c || type == 0x9b || type == 0x1a || type == 0x1c || type == 0x61 ||
-        type == 0x6f || type == 0x8c || type == 0x1d || type == 0x8f || type == 0x11d) {
-        self->flags |= 0x4000000;
+    if (type == 0xd9u || type == 0xaau || type == 0x9cu || type == 0x9bu || type == 0x1au || type == 0x1cu || type == 0x61u ||
+        type == 0x6fu || type == 0x8cu || type == 0x1du || type == 0x8fu || type == 0x11du) {
+        DS_FIELD_W(u32, self, 0x8u, DS_FIELD_R(u32, self, 0x8u) | 0x4000000u);
     }
-    if (self->type_id == 0x6f) {
-        self->flags &= ~0x1000000;
+    if (DS_FIELD_R(u16, self, 0x212u) == 0x6fu) {
+        DS_FIELD_W(u32, self, 0x8u, DS_FIELD_R(u32, self, 0x8u) & ~(u32) 0x1000000u);
     }
-    if (self->type_id == 0xa6) {
-        self->state = 0x1c;
+    if (DS_FIELD_R(u16, self, 0x212u) == 0xa6u) {
+        DS_FIELD_W(u32, self, 0x84u, 0x1cu);
     }
     return self;
 }

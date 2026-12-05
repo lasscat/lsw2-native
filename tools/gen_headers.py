@@ -301,6 +301,36 @@ KNOWN_HLE_PROTOS = {
     "func_020bf638": "ds_ptr func_020bf638(ds_ptr self, ds_ptr in_va)",
     "func_020bf788": "ds_ptr func_020bf788(ds_ptr self, ds_ptr in_va)",
     "func_020bff38": "ds_ptr func_020bff38(ds_ptr self, ds_ptr in_va)",
+    # I. M3 Architect Closeout (25 ARM-verified prototypes)
+    # I1. Tail-call / factory return values previously typed void
+    "func_01ff9d4c": "s32 func_01ff9d4c(ds_ptr arg0, ds_ptr arg1)",
+    "func_0202dcfc": "ds_ptr func_0202dcfc(ds_ptr arg0)",
+    "func_0202e088": "ds_ptr func_0202e088(ds_ptr arg0, s32 arg1)",
+    "func_0202e434": "ds_ptr func_0202e434(ds_ptr arg0)",
+    "func_0202e644": "ds_ptr func_0202e644(ds_ptr arg0)",
+    "func_0203ffbc": "ds_ptr func_0203ffbc(ds_ptr arg0)",
+    "func_0208d874": "s32 func_0208d874(s32 arg0, ds_ptr arg1)",
+    "func_020b9360": "s32 func_020b9360(s32 arg0)",
+    # I2. Derived Entity constructors forwarding r0..r3 to func_02011384 (sole caller: func_02015138)
+    "func_0201e2ec": "ds_ptr func_0201e2ec(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform)",
+    "func_020207fc": "ds_ptr func_020207fc(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform)",
+    "func_020215a0": "ds_ptr func_020215a0(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform)",
+    "func_02022138": "ds_ptr func_02022138(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform)",
+    "func_02023870": "ds_ptr func_02023870(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform)",
+    # I3. 2-arg ctor dropping phantom 3rd arg (forwards r0, r1 to func_0204c6e8; sole caller: func_02031214)
+    "func_0204c6b8": "ds_ptr func_0204c6b8(ds_ptr arg0, ds_ptr arg1)",
+    # I4. C++ unused-this / trailing-arg methods & empty stubs explicitly loaded in ARM callers
+    "func_02017bcc": "void func_02017bcc(ds_ptr self, s32 arg1)",
+    "func_0201ae44": "void func_0201ae44(ds_ptr self, s32 arg1)",
+    "func_020265e4": "void func_020265e4(ds_ptr self, s32 arg1, ...)",
+    "func_0202abbc": "void func_0202abbc(ds_ptr self, ds_ptr arg1)",
+    "func_02068060": "void func_02068060(ds_ptr self)",
+    "func_020709d4": "void func_020709d4(ds_ptr self)",
+    "func_020707a4": "void func_020707a4(ds_ptr self)",
+    "func_0208816c": "void func_0208816c(ds_ptr self)",
+    "func_020ac9ec": "void func_020ac9ec(ds_ptr self)",
+    "func_020ad218": "void func_020ad218(ds_ptr self, s32 seed)",
+    "func_020ad308": "void func_020ad308(ds_ptr self)",
 }
 
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")

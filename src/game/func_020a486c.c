@@ -5,30 +5,36 @@
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} Vec3;
+    s32 z;
+} Vec3;
 
 typedef struct {
     s16 x;
     s16 y;
-    s16 z;} Vec3s;
+    s16 z;
+} Vec3s;
 
 typedef struct {
-    u16 v;} Angle;
-
-typedef struct {
-    Angle x;
-    Angle y;
-    Angle z;} Rot;
+    u16 v;
+} Angle;
 
 typedef struct {
     Angle x;
     Angle y;
     Angle z;
-    u16 pad;} Rot3;
+} Rot;
+
+typedef struct {
+    Angle x;
+    Angle y;
+    Angle z;
+    u16 pad;
+} Rot3;
 
 typedef struct {
     Vec3s pos;
-    s16 rot[3];} PathNode;
+    s16 rot[3];
+} PathNode;
 
 typedef struct {
     u8 pad00[0x28];
@@ -48,7 +54,8 @@ typedef struct {
     u8 pad2e3;
     s32 speed;
     u8 forward;
-    u8 b2e9;} Obj;
+    u8 b2e9;
+} Obj;
 
 enum {
     FX32_SHIFT      = 12, /* 20.12 fixed point */
@@ -105,20 +112,23 @@ static inline void vec_mul_add(Vec3 *d, const Vec3 *v, s32 s) {
     x     = d->x + (s32) x;
     y     = d->y + (s32) y;
     z     = d->z + (s32) z;
-    d->x  = x;
-    d->y  = y;
-    d->z  = z;
+    d->x  = (s32) x;
+    d->y  = (s32) y;
+    d->z  = (s32) z;
 }
 
 static inline s32 vec_mag(const Vec3 *v) {
-    s64 t = (s64) v->x * v->x;
-    t += (s64) v->y * v->y;
+    s64 t = (s64) v->y * v->y;
+    u64 p;
+    t += (s64) v->x * v->x;
     t += (s64) v->z * v->z;
-    *(volatile u16 *) REG_SQRTCNT = 1;
-    *(u64 *) REG_SQRT_PARAM       = t << 2;
-    while (*(volatile u16 *) REG_SQRTCNT & MATH_BUSY) {
+    DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+    p = (u64) t << 2;
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) p);
+    DS_MMIO_W32(0x040002bcu, (u32) (p >> 32));
+    while (DS_MMIO_R16(DS_REG_SQRTCNT) & MATH_BUSY) {
     }
-    return (*(volatile s32 *) REG_SQRT_RESULT + 1) >> 1;
+    return (s32) (DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1u) >> 1;
 }
 
 static inline void fx_sub(s32 *d, s32 a, s32 b) {
@@ -127,30 +137,38 @@ static inline void fx_sub(s32 *d, s32 a, s32 b) {
 }
 
 static inline void vec_normalize(const Vec3 *s, Vec3 *d) {
-    s64 t = (s64) s->x * s->x;
+    s64 t = (s64) s->y * s->y;
     s32 r;
-    t += (s64) s->y * s->y;
+    u32 lo, hi;
+    u64 p;
+    t += (s64) s->x * s->x;
     t += (s64) s->z * s->z;
-    *(volatile u16 *) REG_DIVCNT    = 2;
-    *(volatile s64 *) REG_DIV_NUMER = 0x0100000000000000LL;
-    *(volatile s64 *) REG_DIV_DENOM = t;
-    *(volatile u16 *) REG_SQRTCNT   = 1;
-    *(u64 *) REG_SQRT_PARAM         = t << 2;
-    while (*(volatile u16 *) REG_SQRTCNT & MATH_BUSY) {
+    DS_MMIO_W16(DS_REG_DIVCNT, 2u);
+    DS_MMIO_W32(DS_REG_DIV_NUMER, 0u);
+    DS_MMIO_W32(0x04000294u, 0x01000000u);
+    DS_MMIO_W32(DS_REG_DIV_DENOM, (u32) (u64) t);
+    DS_MMIO_W32(0x0400029cu, (u32) ((u64) t >> 32));
+    DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+    p = (u64) t << 2;
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) p);
+    DS_MMIO_W32(0x040002bcu, (u32) (p >> 32));
+    while (DS_MMIO_R16(DS_REG_SQRTCNT) & MATH_BUSY) {
     }
-    r = *(volatile s32 *) REG_SQRT_RESULT;
-    while (*(volatile u16 *) REG_DIVCNT & MATH_BUSY) {
+    r = (s32) DS_MMIO_R32(DS_REG_SQRT_RESULT);
+    while (DS_MMIO_R16(DS_REG_DIVCNT) & MATH_BUSY) {
     }
-    t = *(volatile s64 *) REG_DIV_RESULT;
-    t *= r;
-    d->x = (s32) ((t * s->x + (1LL << 44)) >> 45);
-    d->y = (s32) ((t * s->y + (1LL << 44)) >> 45);
-    d->z = (s32) ((t * s->z + (1LL << 44)) >> 45);
+    lo = DS_MMIO_R32(DS_REG_DIV_RESULT);
+    hi = DS_MMIO_R32(0x040002a4u);
+    t = (s64) (((u64) hi << 32) | (u64) lo);
+    t *= (s64) r;
+    d->x = (s32) ((t * s->x + ((s64) 1 << 44)) >> 45);
+    d->y = (s32) ((t * s->y + ((s64) 1 << 44)) >> 45);
+    d->z = (s32) ((t * s->z + ((s64) 1 << 44)) >> 45);
 }
 
 static inline void vec_dir(Vec3 *d) {
     if (d->x == 0 && d->y == 0 && d->z == 0) {
-        vec_set(d, DS_ADDR(data_020ff9b4));
+        vec_set(d, DS_PTR(const Vec3, DS_ADDR(data_020ff9b4)));
     } else {
         vec_normalize(d, d);
     }
@@ -158,9 +176,9 @@ static inline void vec_dir(Vec3 *d) {
 
 /* Node positions are whole units; widen them to 20.12 fixed point. */
 static inline Vec3 *node_pos(Vec3 *d, const Vec3s *s) {
-    s32 z = s->z << FX32_SHIFT;
-    s32 y = s->y << FX32_SHIFT;
-    s32 x = s->x << FX32_SHIFT;
+    s32 z = (s32) ((u32) (s32) s->z << FX32_SHIFT);
+    s32 y = (s32) ((u32) (s32) s->y << FX32_SHIFT);
+    s32 x = (s32) ((u32) (s32) s->x << FX32_SHIFT);
     d->x  = x;
     d->y  = y;
     d->z  = z;
@@ -174,7 +192,7 @@ static inline void angle_set(Angle *d, Angle s) {
 
 static inline void angle_put(Angle *d, Angle s) {
     int v = s.v;
-    d->v  = v;
+    d->v  = (u16) v;
 }
 
 static inline int angle_eq(const Angle *a, Angle b) {
@@ -183,12 +201,12 @@ static inline int angle_eq(const Angle *a, Angle b) {
 
 /* 20.12 radians to a 16-bit angle (0x10000 = a full turn); the scale has 44 fraction bits. */
 static inline void angle_from_rad(Angle *a, s32 rad) {
-    rad  = (s32) (((s64) rad * 0x28BE60DB9391LL + 0x80000000000LL) >> 44);
-    a->v = rad;
+    rad  = (s32) (((s64) rad * (s64) 0x28BE60DB9391ULL + (s64) 0x80000000000ULL) >> 44);
+    a->v = (u16) rad;
 }
 
 static inline void angle_from_rad_direct(Angle *a, s32 rad) {
-    a->v = (s32) (((s64) rad * 0x28BE60DB9391LL + 0x80000000000LL) >> 44);
+    a->v = (u16) (((s64) rad * (s64) 0x28BE60DB9391ULL + (s64) 0x80000000000ULL) >> 44);
 }
 
 static inline void node_rot(Rot *r, const PathNode *n) {
@@ -233,7 +251,7 @@ static inline void rot_swizzle(Rot3 *d, const Rot *s) {
 }
 
 static inline void angle_diff(Angle *d, const Angle *a, const Angle *b) {
-    d->v = a->v - b->v;
+    d->v = (u16) (a->v - b->v);
 }
 
 static inline void rot_sub3(Rot *d, const Rot *a, Angle z, Angle y, Angle x) {
@@ -249,13 +267,13 @@ static inline void rot_sub(Rot *d, const Rot *a, const Rot *b) {
 static inline Angle angle_mul(Angle *d, s32 t, u16 v) {
     int s = (s16) v;
     s     = fx_mul(t, s);
-    d->v  = s;
+    d->v  = (u16) s;
     return *d;
 }
 
 static inline void angle_add(Angle *d, const Angle *a, const Angle *b) {
     u16 v = a->v;
-    v += b->v;
+    v = (u16) (v + b->v);
     d->v = v;
 }
 
@@ -349,20 +367,20 @@ void func_020a486c(ds_ptr self_va) {
     pos.x = self->pos.x;
     pos.y = self->pos.y;
     pos.z = self->pos.z;
-    next  = func_020a51cc(self);
-    node  = func_02067b48(self->points, self->idx);
+    next  = DS_PTR(PathNode, (ds_ptr) func_020a51cc(self_va));
+    node  = DS_PTR(PathNode, (ds_ptr) func_02067b48(self->points, self->idx));
     if (self->hasTarget) {
         vec_sub(&d, &self->target, &pos);
         if (self->speed >= vec_mag(&d)) {
             vec_set(&pos, &self->target);
             if (self->forward && self->idx < self->lastIdx) {
                 self->idx++;
-                node = func_02067b48(self->points, self->idx);
-                next = func_020a51cc(self);
+                node = DS_PTR(PathNode, (ds_ptr) func_02067b48(self->points, self->idx));
+                next = DS_PTR(PathNode, (ds_ptr) func_020a51cc(self_va));
             } else if (!self->forward && self->idx > self->lastIdx) {
                 self->idx--;
-                node = func_02067b48(self->points, self->idx);
-                next = func_020a51cc(self);
+                node = DS_PTR(PathNode, (ds_ptr) func_02067b48(self->points, self->idx));
+                next = DS_PTR(PathNode, (ds_ptr) func_020a51cc(self_va));
             }
         } else {
             vec_dir(&d);
@@ -378,7 +396,7 @@ void func_020a486c(ds_ptr self_va) {
         rot_swizzle(pr, &p);
         sync_ang(self, pr);
         if (next == NULL) {
-            func_020675d8(*(u8 **) (*(u8 **) (*(u8 **) (DS_ADDR(data_0210930c) + 0x68) + 0x38c) + 4) + 0x28, self->b2e9);
+            func_020675d8(DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x38c), 4) + 0x28u, self->b2e9);
             self->b2e9 = 0;
         }
     } else {
@@ -396,8 +414,24 @@ void func_020a486c(ds_ptr self_va) {
         fx_sub(&db.y, a.y, pos.y);
         fx_sub(&db.x, a.x, pos.x);
         {
-            s32 den = vec_mag(&da);
-            t       = FX_Div(vec_mag(&db), den);
+            s32 den;
+            s32 dbmag;
+            u64 p2;
+            p2 = (u64) ((s64) da.y * da.y + (s64) da.x * da.x + (s64) da.z * da.z) << 2;
+            DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+            DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) p2);
+            DS_MMIO_W32(0x040002bcu, (u32) (p2 >> 32));
+            while (DS_MMIO_R16(DS_REG_SQRTCNT) & MATH_BUSY) {
+            }
+            den = (s32) (DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1u) >> 1;
+            p2 = (u64) ((s64) db.y * db.y + (s64) db.x * db.x + (s64) db.z * db.z) << 2;
+            DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+            DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) p2);
+            DS_MMIO_W32(0x040002bcu, (u32) (p2 >> 32));
+            while (DS_MMIO_R16(DS_REG_SQRTCNT) & MATH_BUSY) {
+            }
+            dbmag = (s32) (DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1u) >> 1;
+            t = FX_Div(dbmag, den);
         }
         node_rot_cur(&pa, node);
         node_rot_next(&pb, next);

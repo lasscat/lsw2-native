@@ -2,123 +2,107 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* One hardware OAM entry: attr0 (low half) and attr1 (high half) as one word, then attr2. */
-typedef struct {
-    u32 attr01;
-    u16 attr2;
-    u16 affine;} OamEntry;
-
 /* NDS I/O registers (main engine 0x0400xxxx, sub engine 0x0400_1xxx) and sub-engine OAM. */
 enum {
-    REG_IME          = 0x4000208,
-    REG_POWCNT1      = 0x4000304,
-    REG_DISPCAPCNT   = 0x4000064,
-    REG_SWAP_BUFFERS = 0x4000540,
-    REG_DB_DISPCNT   = 0x4001000,
-    REG_DB_BG3CNT    = 0x400100e,
-    REG_DB_BG3PA     = 0x4001030,
-    REG_DB_BG3PB     = 0x4001032,
-    REG_DB_BG3PC     = 0x4001034,
-    REG_DB_BG3PD     = 0x4001036,
-    REG_DB_BG3X      = 0x4001038,
-    REG_DB_BG3Y      = 0x400103c,
-    OAM_SUB          = 0x7000400
+    REG_IME          = 0x04000208u,
+    REG_POWCNT1      = 0x04000304u,
+    REG_DISPCAPCNT   = 0x04000064u,
+    REG_SWAP_BUFFERS = 0x04000540u,
+    REG_DB_DISPCNT   = 0x04001000u,
+    REG_DB_BG3CNT    = 0x0400100eu,
+    REG_DB_BG3PA     = 0x04001030u,
+    REG_DB_BG3PB     = 0x04001032u,
+    REG_DB_BG3PC     = 0x04001034u,
+    REG_DB_BG3PD     = 0x04001036u,
+    REG_DB_BG3X      = 0x04001038u,
+    REG_DB_BG3Y      = 0x0400103cu,
+    OAM_SUB          = 0x07000400u
 };
 
 enum {
-    POWCNT1_DISPLAY_SWAP = 0x8000,  /* bit 15: 1 = main engine on the top screen */
-    VRAM_SUB_OBJ_128_D   = 0x8,       /* GX_SetBankForSubOBJ: bank D as sub OBJ */
-    VRAM_SUB_BG_128_C    = 0x4         /* GX_SetBankForSubBG: bank C as sub BG */
+    POWCNT1_DISPLAY_SWAP = 0x8000u, /* bit 15: 1 = main engine on the top screen */
+    VRAM_SUB_OBJ_128_D   = 0x8,     /* GX_SetBankForSubOBJ: bank D as sub OBJ */
+    VRAM_SUB_BG_128_C    = 0x4      /* GX_SetBankForSubBG: bank C as sub BG */
 };
 
-static inline u8 irq_disable(void) {
-    u16 old                     = (*(volatile u16 *) REG_IME);
-    (*(volatile u16 *) REG_IME) = 0;
-    return old;
-}
-
-static inline void irq_restore(u8 old) {
-    u16 prev                    = (*(volatile u16 *) REG_IME);
-    (*(volatile u16 *) REG_IME) = old;
-    (void) prev;
-}
-
-/* SWAP_BUFFERS: bit 0 = manual translucent-polygon sort, bit 1 = depth mode (0 Z-buffer, 1 W-buffer). */
 typedef enum {
     BUF_Z = 0,
     BUF_W = 1
 } BufMode;
-static inline void swap_buffers(s32 am, s32 zw) {
-    (*(volatile u32 *) REG_SWAP_BUFFERS) = am | (zw << 1);
-}
 
-/*
- * One rendering pass for pass `index` (0 or 1): stores the index in DS_GLOBAL(s32, data_027e02a4), runs the
- * pass callees (func_0205f168 only when flags[index] is set), then requests a 3D buffer swap
- * with manual sorting and Z or W depth chosen by the byte at +0x1b0 of func_020aaea8().
- */
-static inline void update_scene(void *arg0, u8 *flags, s32 index) {
-    DS_GLOBAL(s32, data_027e02a4) = index;
-    func_020ac6a8(DS_ADDR(data_027e0874), func_020aaea8() + 0x4c);
-    if (flags[index] != 0) {
-        func_0205f168(arg0, index);
-    }
-    func_0205f520(arg0, index);
-    func_020ac7bc(DS_ADDR(data_027e0874));
-    swap_buffers(1, func_020aaea8()[0x1b0] != 0 ? BUF_Z : BUF_W);
-    func_020ce878();
-}
-
-/*
- * Two-pass dual-screen 3D setup. After each pass, with IME off, the main engine is moved
- * to the other screen and display capture (256x192, EVA 16) targets the other VRAM bank;
- * the sub engine shows the bank captured last:
- *   pass 0: main on top, capture into VRAM C; sub engine shows VRAM D as 12 bitmap OBJs
- *           (64x64, alpha 15) tiled 4 x 3 over 256x192 (DB_DISPCNT mode 5, OBJ on,
- *           256-dot-wide 2D bitmap OBJ mapping);
- *   pass 1: main on bottom, capture into VRAM D; sub engine shows VRAM C as BG3, a 256x256
- *           direct-colour bitmap with an identity affine matrix (1.0 = 0x100) at origin 0,0.
- */
 void func_0205f1f0(ds_ptr arg0, ds_ptr flags) {
     u8 ime;
+    u16 powcnt;
     s32 i;
     s32 j;
     s32 row_first;  /* OAM index of the first entry in grid row i */
     s32 obj_y;      /* attr0 Y coordinate of grid row i */
 
-    update_scene(arg0, flags, 0);
-    ime = irq_disable();
-    (*(volatile u16 *) REG_POWCNT1) |= POWCNT1_DISPLAY_SWAP;
+    /* pass 0 */
+    DS_GLOBAL(s32, data_027e02a4) = 0;
+    func_020ac6a8(DS_ADDR(data_027e0874), func_020aaea8() + 0x4cu);
+    if (DS_FIELD_R(u8, flags, 0u) != 0u) {
+        func_0205f168(arg0, 0);
+    }
+    func_0205f520((s32)arg0, 0);
+    func_020ac7bc(DS_ADDR(data_027e0874));
+    DS_MMIO_W32(REG_SWAP_BUFFERS,
+                1u | ((DS_FIELD_R(u8, func_020aaea8(), 0x1b0u) != 0u ? (u32)BUF_Z : (u32)BUF_W) << 1));
+    func_020ce878();
+
+    ime = (u8)DS_MMIO_R16(REG_IME);
+    DS_MMIO_W16(REG_IME, 0u);
+    powcnt = DS_MMIO_R16(REG_POWCNT1);
+    DS_MMIO_W16(REG_POWCNT1, (u16)(powcnt | POWCNT1_DISPLAY_SWAP));
     func_020ca724();
     GX_SetBankForSubOBJ(VRAM_SUB_OBJ_128_D);
-    (*(volatile u32 *) REG_DISPCAPCNT) = 0x80320010;  /* enable, 256x192, write block C, EVA 16 */
-    (*(volatile u32 *) REG_DB_DISPCNT) = 0x11025;     /* display on, OBJ on, bitmap OBJ 256 wide, mode 5 */
+    DS_MMIO_W32(REG_DISPCAPCNT, 0x80320010u);  /* enable, 256x192, write block C, EVA 16 */
+    DS_MMIO_W32(REG_DB_DISPCNT, 0x11025u);     /* display on, OBJ on, bitmap OBJ 256 wide, mode 5 */
     for (i = 0; i < 3; i++) {
         obj_y     = i * 64;
         row_first = i * 4;
         for (j = 0; j < 4; j++) {
+            ds_ptr entry_va = OAM_SUB + (u32)(row_first + j) * 8u;
             /* attr0: Y, bitmap OBJ mode (0x0c00); attr1: X = j * 64, size 64x64 (0xc000) */
-            ((OamEntry *) OAM_SUB + row_first)[j].attr01 = obj_y | ((j * 64) << 16) | 0xc0000c00;
-            /* attr2: tile = (y / 8) * 32 + x / 8, alpha 15 (0xf000; bit 16 is dropped by the u16 store) */
-            ((OamEntry *) OAM_SUB + row_first)[j].attr2 = (i * 0x100 + j * 8) | 0x1f000;
+            DS_FIELD_W(u32, entry_va, 0u,
+                       (u32)obj_y | ((u32)(j * 64) << 16) | 0xc0000c00u);
+            /* attr2: tile = (y / 8) * 32 + x / 8, alpha 15 (0xf000) */
+            DS_FIELD_W(u16, entry_va, 4u,
+                       (u16)((u32)(i * 0x100 + j * 8) | 0xf000u));
         }
     }
-    irq_restore(ime);
+    (void)DS_MMIO_R16(REG_IME);
+    DS_MMIO_W16(REG_IME, ime);
 
-    update_scene(arg0, flags, 1);
-    ime = irq_disable();
-    (*(volatile u16 *) REG_POWCNT1) &= ~POWCNT1_DISPLAY_SWAP;
+    /* pass 1 */
+    DS_GLOBAL(s32, data_027e02a4) = 1;
+    func_020ac6a8(DS_ADDR(data_027e0874), func_020aaea8() + 0x4cu);
+    if (DS_FIELD_R(u8, flags, 1u) != 0u) {
+        func_0205f168(arg0, 1);
+    }
+    func_0205f520((s32)arg0, 1);
+    func_020ac7bc(DS_ADDR(data_027e0874));
+    DS_MMIO_W32(REG_SWAP_BUFFERS,
+                1u | ((DS_FIELD_R(u8, func_020aaea8(), 0x1b0u) != 0u ? (u32)BUF_Z : (u32)BUF_W) << 1));
+    func_020ce878();
+
+    ime = (u8)DS_MMIO_R16(REG_IME);
+    DS_MMIO_W16(REG_IME, 0u);
+    powcnt = DS_MMIO_R16(REG_POWCNT1);
+    DS_MMIO_W16(REG_POWCNT1, (u16)(powcnt & (u16)~POWCNT1_DISPLAY_SWAP));
     func_020ca738();
     GX_SetBankForSubBG(VRAM_SUB_BG_128_C);
-    (*(volatile u32 *) REG_DISPCAPCNT) = 0x80330010;  /* enable, 256x192, write block D, EVA 16 */
-    (*(volatile u32 *) REG_DB_DISPCNT) = 0x10805;     /* display on, BG3 on, mode 5 */
-    (*(volatile u16 *) REG_DB_BG3PA)   = 0x100;
-    (*(volatile u16 *) REG_DB_BG3PB)   = 0;
-    (*(volatile u16 *) REG_DB_BG3PC)   = 0;
-    (*(volatile u16 *) REG_DB_BG3PD)   = 0x100;
-    (*(volatile u32 *) REG_DB_BG3X)    = 0;
-    (*(volatile u32 *) REG_DB_BG3Y)    = 0;
+    DS_MMIO_W32(REG_DISPCAPCNT, 0x80330010u);  /* enable, 256x192, write block D, EVA 16 */
+    DS_MMIO_W32(REG_DB_DISPCNT, 0x10805u);     /* display on, BG3 on, mode 5 */
+    DS_MMIO_W16(REG_DB_BG3PA, 0x100u);
+    DS_MMIO_W16(REG_DB_BG3PB, 0u);
+    DS_MMIO_W16(REG_DB_BG3PC, 0u);
+    DS_MMIO_W16(REG_DB_BG3PD, 0x100u);
+    DS_MMIO_W32(REG_DB_BG3X, 0u);
+    DS_MMIO_W32(REG_DB_BG3Y, 0u);
     /* keep priority and mosaic (0x43); 256x256 (0x4000) direct-colour bitmap (0x84) */
-    (*(volatile u16 *) REG_DB_BG3CNT) = ((*(volatile u16 *) REG_DB_BG3CNT) & 0x43) | 0x84 | 0x4000;
-    irq_restore(ime);
+    powcnt = DS_MMIO_R16(REG_DB_BG3CNT);
+    DS_MMIO_W16(REG_DB_BG3CNT, (u16)((powcnt & 0x43u) | 0x84u | 0x4000u));
+    (void)DS_MMIO_R16(REG_IME);
+    DS_MMIO_W16(REG_IME, ime);
 }

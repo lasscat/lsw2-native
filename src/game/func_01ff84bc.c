@@ -2,12 +2,13 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
+typedef struct Vec3 {
     s32 x;
     s32 y;
-    s32 z;} Vec3;
+    s32 z;
+} Vec3;
 
-typedef struct {
+typedef struct Shape {
     ds_ptr vptr;
     Vec3 pos;
     s32 f10;
@@ -19,10 +20,10 @@ typedef struct {
     s8 f27;
     s32 b0;
     s32 b1;
-    s32 b2;} Shape;
+    s32 b2;
+} Shape;
 
-typedef struct {
-    s32 v;} WordArg;
+DS_STATIC_ASSERT(sizeof(Shape) == 0x34, "Shape must be 52 bytes");
 
 static inline void vec_set(Vec3 *d, const Vec3 *s) {
     if (d != s) {
@@ -32,7 +33,11 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
     }
 }
 
-static inline void make_box(Shape *o, Shape *cyl, Vec3 *hp) {
+static inline void make_box(ds_ptr o_va, ds_ptr cyl_va, ds_ptr hp_va) {
+    Shape *o = DS_PTR(Shape, o_va);
+    const Shape *cyl = DS_PTR(const Shape, cyl_va);
+    Vec3 *hp = DS_PTR(Vec3, hp_va);
+
     o->vptr  = DS_ADDR(data_020fcd18);
     o->pos.x = 0;
     o->pos.y = 0;
@@ -42,7 +47,7 @@ static inline void make_box(Shape *o, Shape *cyl, Vec3 *hp) {
     o->a.y   = 0;
     o->a.z   = 0;
     o->sum   = 0;
-    func_0200af88(&o->f24, -1);
+    func_0200af88(o_va + 0x24u, -1);
     o->f26  = 0;
     o->vptr = DS_ADDR(data_020fe438);
     o->b0   = 0;
@@ -57,56 +62,64 @@ static inline void make_box(Shape *o, Shape *cyl, Vec3 *hp) {
         hp->y = y;
         hp->z = r;
     }
-    func_0204c594(o, hp);
+    func_0204c594(o_va, hp_va);
 }
 
 s32 func_01ff84bc(ds_ptr a_va, ds_ptr b_va) {
-    Shape *a = (a_va != 0u) ? DS_PTR(Shape, a_va) : NULL;
-    Shape *b = (b_va != 0u) ? DS_PTR(Shape, b_va) : NULL;
-    WordArg r;
-    r.v = a->sum + b->sum;
-    if (func_0200aef8(&a->pos, &b->pos, r) != 0) {
+    Shape *a = DS_PTR(Shape, a_va);
+    Shape *b = DS_PTR(Shape, b_va);
+    s32 r = a->sum + b->sum;
+
+    if (func_0200aef8(a_va + 4u, b_va + 4u, r) != 0) {
         switch (a->kind) {
             case 0:
                 switch (b->kind) {
                     case 0:
                         return 1;
                     case 3:
-                        return func_0204d3bc(a, b);
+                        return func_0204d3bc(a_va, b_va);
                     case 5:
-                        return func_01ff9e38(b, a);
+                        return func_01ff9e38(b_va, a_va);
                     case 11:
-                        return func_0204d784(b, a);
+                        return func_0204d784(b_va, a_va);
                 }
                 break;
             case 3:
                 switch (b->kind) {
                     case 0:
-                        return func_0204d3bc(b, a);
+                        return func_0204d3bc(b_va, a_va);
                     case 3:
-                        return func_0204d6d4(a, b);
+                        return func_0204d6d4(a_va, b_va);
                     case 5: {
-                        Shape o;
-                        Vec3 h;
-                        make_box(&o, a, &h);
-                        return func_01ff9d4c(&o, b);
+                        ds_ptr sp_mark = ds_stack_mark();
+                        ds_ptr o_va = ds_stack_alloc((u32)sizeof(Shape));
+                        ds_ptr h_va = ds_stack_alloc((u32)sizeof(Vec3));
+                        s32 ret;
+                        make_box(o_va, a_va, h_va);
+                        ret = func_01ff9d4c(o_va, b_va);
+                        ds_stack_restore(sp_mark);
+                        return ret;
                     }
                     case 11:
-                        return func_0204d904(b, a);
+                        return func_0204d904(b_va, a_va);
                 }
                 break;
             case 5:
                 switch (b->kind) {
                     case 0:
-                        return func_01ff9e38(a, b);
+                        return func_01ff9e38(a_va, b_va);
                     case 3: {
-                        Shape o;
-                        Vec3 h;
-                        make_box(&o, b, &h);
-                        return func_01ff9d4c(a, &o);
+                        ds_ptr sp_mark = ds_stack_mark();
+                        ds_ptr o_va = ds_stack_alloc((u32)sizeof(Shape));
+                        ds_ptr h_va = ds_stack_alloc((u32)sizeof(Vec3));
+                        s32 ret;
+                        make_box(o_va, b_va, h_va);
+                        ret = func_01ff9d4c(a_va, o_va);
+                        ds_stack_restore(sp_mark);
+                        return ret;
                     }
                     case 5:
-                        return func_01ff9d4c(a, b);
+                        return func_01ff9d4c(a_va, b_va);
                     case 11:
                         return 0;
                 }
@@ -114,9 +127,9 @@ s32 func_01ff84bc(ds_ptr a_va, ds_ptr b_va) {
             case 11:
                 switch (b->kind) {
                     case 0:
-                        return func_0204d784(a, b);
+                        return func_0204d784(a_va, b_va);
                     case 3:
-                        return func_0204d904(a, b);
+                        return func_0204d904(a_va, b_va);
                     case 5:
                         return 0;
                     case 11:

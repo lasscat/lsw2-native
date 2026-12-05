@@ -1,170 +1,136 @@
-/* Converted from lsw2-cpp (func_0203095c) for lsw2-native (32-bit NDS Virtual Arena). */
+/* Pure C11 conversion of func_0203095c verified against ARM9 (0x0203095c..0x02030d88). */
 #include "ds_compat.h"
 #include "game_protos.h"
 
+typedef struct {
+    s32 x;
+    s32 y;
+    s32 z;
+} Vec3;
+
+static inline f64 ds_f64_from_bits(u32 lo, u32 hi) {
+    union {
+        u64 u;
+        f64 d;
+    } cvt;
+    cvt.u = ((u64)hi << 32) | (u64)lo;
+    return cvt.d;
+}
+
 void func_0203095c(ds_ptr arg0, u32 arg1, s32 arg2) {
-    void *r5 = arg0;
-    void *r0 = *(void **)((u8 *)r5 + 4);
-    void *vt;
-    void (*fn)(void *, u32, u32, u32);
-    u32 sp0;
-    void *r1;
-    u16 r2h;
-    void *r1b;
-    u16 r1h2;
-    s32 r1b2;
-    u16 r1h3;
-    void *r0b;
-    void *r1c;
-    u16 r4h;
-    void *r3t;
+    ds_ptr ent_va = DS_FIELD_R(ds_ptr, arg0, 4u);
+    ds_ptr sp_mark;
+    ds_ptr sp4_va;
+    ds_ptr sp8_va;
+    ds_ptr spc_va;
+    ds_ptr sp10_va;
     u16 ang;
     s32 r1t;
     s32 idx;
-    s32 r6v;
-    s32 r4v;
-    s32 sp8 = 0;
-    s32 spc = 0;
-    u32 r7t = 0x3fd00000;
-    u32 r7t2 = 0x3fe80000;
-    s64 tmp6;
-    s32 r6r;
-    s64 tmp4;
-    s32 r4r;
+    const s16 *trig;
+    s16 s_val;
+    s16 c_val;
+    s32 vx;
+    s32 vz;
+    s32 saved_y;
+    s32 sc8;
+    s32 scc;
+    Vec3 tmp_v;
 
-    (void)arg1;
-
-    if (*(u8 *)((u8 *)r0 + 0x6bb) == 0x56) {
-        if (*(u16 *)((u8 *)r0 + 0x182) == 7) {
-            goto L_tail;
+    if (DS_FIELD_R(u8, ent_va, 0x6bbu) == 0x56u) {
+        if (DS_FIELD_R(u16, ent_va, 0x182u) != 7u) {
+            DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, s32, u32, u32, u32), ent_va, 7, 1u, 1u, 0u);
         }
-        {
-            sp0 = 1;
-            r0 = *(void **)((u8 *)r5 + 4);
-            vt = *(void **)r0;
-            fn = *(void (**)(void *, u32, u32, u32))((u8 *)vt + 0x24);
-            fn(r0, 7, 1, 1);
-            (void)sp0;
+    } else if (arg2 < 0) {
+        if (DS_FIELD_R(u16, ent_va, 0x182u) == 0x2fu &&
+            ((DS_FIELD_R(u16, ent_va, 0x14eu) >> 1) & 1u) != 1u) {
+            DS_FIELD_R(u16, ent_va, 0x14eu) |= 8u;
+            ent_va = DS_FIELD_R(ds_ptr, arg0, 4u);
+            DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, s32, u32, u32, u32), ent_va, 0x2f, 0u, 0u, 1u);
+        } else {
+            DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, s32, u32, u32, u32), ent_va, 0x30, 0u, 0u, 0u);
         }
-        goto L_tail;
-    }
-
-    if (arg2 < 0) {
-        r1 = (void *)((u8 *)r0 + 0x100);
-        if (*(u16 *)((u8 *)r1 + 0x82) == 0x2f) {
-            r2h = *(u16 *)((u8 *)r1 + 0x4e);
-            if (((r2h << 30) >> 31) != 1) {
-                *(u16 *)((u8 *)r1 + 0x4e) = r2h | 8;
-                {
-                    sp0 = 1;
-                    r0 = *(void **)((u8 *)r5 + 4);
-                    vt = *(void **)r0;
-                    fn = *(void (**)(void *, u32, u32, u32))((u8 *)vt + 0x24);
-                    fn(r0, *(u16 *)((u8 *)r0 + 0x182), 0, 0);
-                    (void)sp0;
-                }
-                goto L_tail;
-            }
-        }
-        {
-            sp0 = 0;
-            vt = *(void **)r0;
-            fn = *(void (**)(void *, u32, u32, u32))((u8 *)vt + 0x24);
-            fn(r0, 0x30, 0, 0);
-            (void)sp0;
-        }
-        goto L_tail;
     } else if (arg2 > 0) {
-        r1 = (void *)((u8 *)r0 + 0x100);
-        if (*(u16 *)((u8 *)r1 + 0x82) == 0x30) {
-            r2h = *(u16 *)((u8 *)r1 + 0x4e);
-            if (((r2h << 30) >> 31) != 1) {
-                *(u16 *)((u8 *)r1 + 0x4e) = r2h | 8;
-                {
-                    sp0 = 1;
-                    r0 = *(void **)((u8 *)r5 + 4);
-                    vt = *(void **)r0;
-                    fn = *(void (**)(void *, u32, u32, u32))((u8 *)vt + 0x24);
-                    fn(r0, 0x30, 0, 0);
-                    (void)sp0;
-                }
-                goto L_tail;
-            }
+        if (DS_FIELD_R(u16, ent_va, 0x182u) == 0x30u &&
+            ((DS_FIELD_R(u16, ent_va, 0x14eu) >> 1) & 1u) != 1u) {
+            DS_FIELD_R(u16, ent_va, 0x14eu) |= 8u;
+            ent_va = DS_FIELD_R(ds_ptr, arg0, 4u);
+            DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, s32, u32, u32, u32), ent_va, 0x30, 0u, 0u, 1u);
+        } else {
+            DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, s32, u32, u32, u32), ent_va, 0x2f, 0u, 0u, 0u);
         }
-        {
-            sp0 = 0;
-            r0 = *(void **)((u8 *)r5 + 4);
-            vt = *(void **)r0;
-            fn = *(void (**)(void *, u32, u32, u32))((u8 *)vt + 0x24);
-            fn(r0, 0x2f, 0, 0);
-            (void)sp0;
-        }
-        goto L_tail;
     } else {
-        r0b = *(void **)((u8 *)r5 + 4);
-        r1c = (void *)((u8 *)r0b + 0x100);
-        r4h = *(u16 *)((u8 *)r1c + 0x82);
-        if (r4h == 7) {
-            goto L_tail;
-        }
-        if (r4h == 0x2f || r4h == 0x30 || r4h == 0x32) {
-            {
-                sp0 = 0;
-                r0 = r0b;
-                vt = *(void **)r0;
-                fn = *(void (**)(void *, u32, u32, u32))((u8 *)vt + 0x24);
-                fn(r0, 6, 0, 0);
-                (void)sp0;
+        u16 state = DS_FIELD_R(u16, ent_va, 0x182u);
+        u16 f4e   = DS_FIELD_R(u16, ent_va, 0x14eu);
+        u32 b1    = (f4e >> 1) & 1u;
+        u32 b3    = (f4e >> 3) & 1u;
+
+        if ((state == 0x2fu || state == 0x30u) && !(b1 == 1u && b3 == 1u)) {
+            DS_FIELD_W(u16, ent_va, 0x14eu, (u16)(f4e | 8u));
+            ent_va = DS_FIELD_R(ds_ptr, arg0, 4u);
+            DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, s32, u32, u32, u32),
+                     ent_va, (s32)DS_FIELD_R(u16, ent_va, 0x182u), 0u, 0u, 1u);
+        } else if (arg1 != 0u) {
+            DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, s32, u32, u32, u32), ent_va, 6, 0u, 0u, 0u);
+            if (state == 0x2fu || state == 0x30u || state == 0x32u) {
+                func_0209f9d8(DS_FIELD_R(ds_ptr, arg0, 4u) + 0xd4u);
             }
-            func_0209f9d8((void *)((u8 *)r0b + 0xd4));
-            goto L_tail;
+        } else if (state == 0xbu && !(b1 == 1u && b3 == 1u)) {
+            DS_FIELD_W(u16, ent_va, 0x14eu, (u16)(f4e | 8u));
+            ent_va = DS_FIELD_R(ds_ptr, arg0, 4u);
+            DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, s32, u32, u32, u32),
+                     ent_va, (s32)DS_FIELD_R(u16, ent_va, 0x182u), 0u, 0u, 1u);
+        } else {
+            DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, s32, u32, u32, u32), ent_va, 0, 1u, 0u, 0u);
         }
-        if (r4h == 0xb) {
-            r1b = (void *)((u8 *)r0b + 0x100);
-            r1h2 = *(u16 *)((u8 *)r1b + 0x4e);
-            if (((r1h2 << 30) >> 31) != 1) {
-                r1b2 = (s32)r1h2 << 0x1c;
-                r1b2 = r1b2 >> 0x1f;
-                if (r1b2 != 1) {
-                    *(u16 *)((u8 *)r1b + 0x4e) = r1h2 | 8;
-                    {
-                        sp0 = 1;
-                        r0 = *(void **)((u8 *)r5 + 4);
-                        vt = *(void **)r0;
-                        fn = *(void (**)(void *, u32, u32, u32))((u8 *)vt + 0x24);
-                        r1h3 = *(u16 *)((u8 *)((u8 *)r0 + 0x100) + 0x82);
-                        fn(r0, r1h3, 1, 1);
-                        (void)sp0;
-                    }
-                    goto L_tail;
-                }
-            }
-        }
-        {
-            sp0 = 0;
-            r0 = r0b;
-            vt = *(void **)r0;
-            fn = *(void (**)(void *, u32, u32, u32))((u8 *)vt + 0x24);
-            fn(r0, 1, 0, 0);
-            (void)sp0;
-        }
-        goto L_tail;
     }
 
-L_tail:
-    r3t = *(void **)((u8 *)r5 + 4);
-    ang = *(u16 *)((u8 *)r3t + 0xca);
-    r1t = *(s32 *)((u8 *)r5 + 0x10);
-    idx = (s32)ang >> 4;
-    r6v = DS_ADDR(data_020f88c4)[idx * 2];
-    r4v = DS_ADDR(data_020f88c4)[idx * 2 + 1];
-    sp8 = 0;
-    spc = 0;
-    tmp6 = ((s64)r1t * (s64)r6v + 0x800) >> 12;
-    r6r = (s32)(tmp6 & 0xFFFFF) | ((s32)(tmp6 >> 32) << 20);
-    func_02007f24(0, &sp8, r6r, r7t);
-    tmp4 = ((s64)r1t * (s64)r4v + 0x800) >> 12;
-    r4r = (s32)(tmp4 & 0xFFFFF) | ((s32)(tmp4 >> 32) << 20);
-    func_02007f24(0, &spc, r4r, r7t2);
-    func_02030d88(r5);
+    sp_mark = ds_stack_mark();
+    sp4_va  = ds_stack_alloc(4u);
+    sp8_va  = ds_stack_alloc(4u);
+    spc_va  = ds_stack_alloc(4u);
+    sp10_va = ds_stack_alloc((u32)sizeof(Vec3));
+
+    ent_va  = DS_FIELD_R(ds_ptr, arg0, 4u);
+    ang     = DS_FIELD_R(u16, ent_va, 0xcau);
+    r1t     = DS_FIELD_R(s32, arg0, 0x10u);
+    idx     = (s32)ang >> 4;
+    trig    = DS_PTR(s16, DS_ADDR(data_020f88c4));
+    s_val   = trig[idx * 2];
+    c_val   = trig[idx * 2 + 1];
+    vz      = (s32)(((s64)r1t * (s64)s_val + 0x800) >> 12);
+    vx      = (s32)(((s64)r1t * (s64)c_val + 0x800) >> 12);
+    saved_y = DS_FIELD_R(s32, ent_va, 0x64u);
+
+    /* ARM: 0x3fd00000_00000000 (0.25) */
+    func_02007f24(sp8_va, ds_f64_from_bits(0x00000000u, 0x3fd00000u));
+    sc8 = DS_FIELD_R(s32, sp8_va, 0u);
+    vz  = (s32)(((s64)vz * (s64)sc8 + 0x800) >> 12);
+    vx  = (s32)(((s64)vx * (s64)sc8 + 0x800) >> 12);
+
+    /* ARM: 0x3fe80000_00000000 (0.75) */
+    func_02007f24(spc_va, ds_f64_from_bits(0x00000000u, 0x3fe80000u));
+
+    ent_va  = DS_FIELD_R(ds_ptr, arg0, 4u);
+    scc     = DS_FIELD_R(s32, spc_va, 0u);
+    tmp_v.x = (s32)(((s64)DS_FIELD_R(s32, ent_va, 0x60u) * (s64)scc + 0x800) >> 12) + vx;
+    tmp_v.y = (s32)(((s64)DS_FIELD_R(s32, ent_va, 0x64u) * (s64)scc + 0x800) >> 12);
+    tmp_v.z = (s32)(((s64)DS_FIELD_R(s32, ent_va, 0x68u) * (s64)scc + 0x800) >> 12) + vz;
+    if (ent_va + 0x60u != sp10_va) {
+        DS_FIELD_W(Vec3, ent_va, 0x60u, tmp_v);
+    }
+    DS_FIELD_W(Vec3, sp10_va, 0u, tmp_v);
+
+    ent_va = DS_FIELD_R(ds_ptr, arg0, 4u);
+    func_020111c4(sp4_va, ent_va + 0x60u);
+    if (DS_FIELD_R(s32, sp4_va, 0u) < 32) {
+        ent_va = DS_FIELD_R(ds_ptr, arg0, 4u);
+        if (ent_va + 0x60u != DS_ADDR(data_020ff9b4)) {
+            DS_FIELD_W(Vec3, ent_va, 0x60u, DS_GLOBAL(Vec3, data_020ff9b4));
+        }
+    }
+
+    DS_FIELD_W(s32, DS_FIELD_R(ds_ptr, arg0, 4u), 0x64u, saved_y);
+    ds_stack_restore(sp_mark);
+    func_02030d88(arg0);
 }

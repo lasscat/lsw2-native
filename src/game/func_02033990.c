@@ -2,77 +2,62 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    s32 x, y, z;} Vec3;
-
-typedef struct {
-    u8 pad0[4];
-    ds_ptr obj;} Owner;
-
-typedef struct {
-    u8 pad0[0x4c];
-    ds_ptr list;} Mgr;
-
-typedef struct {
-    s32 v;} Fx;
-
-static inline s32 fxmul(s32 x, s32 n) {
-    return (s32) (((s64) x * (s64) (n << 12) + 0x800) >> 12);
-}
-
 void func_02033990(ds_ptr self_va) {
-    Owner *self = (self_va != 0u) ? DS_PTR(Owner, self_va) : NULL;
-    u8 *list;
+    ds_ptr stack_mark;
+    ds_ptr frame;
+    ds_ptr c_va;
+    ds_ptr a_va;
+    ds_ptr b_va;
+    ds_ptr dist_va;
+    ds_ptr self_obj;
+    ds_ptr src;
+    ds_ptr list;
+    ds_ptr l;
+    ds_ptr dst;
     s32 idx;
-    Vec3 *src;
-    Fx rad;
-    s32 dist;
-    s32 b, a, c;
     s32 q;
-    s32 *pa, *pb;
+    s32 radius;
+    s32 ok;
 
-    int ok;
-    u8 *o2;
+    stack_mark = ds_stack_mark();
+    frame = ds_stack_alloc(0x14);
+    c_va = frame;
+    a_va = (ds_ptr) ((u32) frame + 4u);
+    b_va = (ds_ptr) ((u32) frame + 8u);
+    dist_va = (ds_ptr) ((u32) frame + 0x0cu);
 
-    src  = (Vec3 *) (self->obj + 0xb0);
-    list = DS_GLOBAL(Mgr, data_0210930c).list;
-    idx  = func_02093534(DS_ADDR(data_0210930c), self->obj);
-    o2   = self->obj;
-    if (o2[0x40] != 0) {
-        u8 *l = 0;
-        ok    = 0;
-        if (o2[0x40] != 0 && o2[0x41] != 0) {
-            l = *(u8 **) (o2 + 0x54);
-            if (l != 0) {
-                l = l - 4;
+    self_obj = DS_FIELD_R(ds_ptr, self_va, 4);
+    src = (ds_ptr) ((u32) self_obj + 0xb0u);
+    list = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4cu);
+    idx = (s32) func_02093534((s32) DS_ADDR(data_0210930c), (s32) self_obj);
+
+    if (DS_FIELD_R(u8, self_obj, 0x40u) != 0) {
+        ok = 0;
+        if (DS_FIELD_R(u8, self_obj, 0x41u) != 0) {
+            l = DS_FIELD_R(ds_ptr, self_obj, 0x54u);
+            if (l != 0u) {
+                l = (ds_ptr) ((u32) l - 4u);
             }
-            if (l != 0) {
+            if (l != 0u) {
                 ok = 1;
             }
         }
         if (ok == 0) {
-            Vec3 *dst = (Vec3 *) (o2 + 0x6a0);
+            dst = (ds_ptr) ((u32) self_obj + 0x6a0u);
             if (dst != src) {
-                dst->x = src->x;
-                dst->y = src->y;
-                dst->z = src->z;
+                DS_FIELD_W(s32, dst, 0, DS_FIELD_R(s32, src, 0));
+                DS_FIELD_W(s32, dst, 4, DS_FIELD_R(s32, src, 4));
+                DS_FIELD_W(s32, dst, 8, DS_FIELD_R(s32, src, 8));
             }
         }
     }
-    func_02007f24(&a, 12.0);
-    pa = &a;
-    q  = 0;
-    if (pa) {
-        q = fxmul(*pa, idx);
-    }
-    func_02007f24(&b, 4.0);
-    pb   = &b;
-    dist = 0;
-    if (pb) {
-        rad.v = *pb + q;
-    } else {
-        rad.v = q;
-    }
-    func_0200f5d0(src, list + 0xb0, rad, &dist);
-    func_02007f24(&c, 2.0);
+
+    func_02007f24(a_va, 12.0);
+    q = (s32) (((s64) DS_FIELD_R(s32, a_va, 0) * (s64) (s32) ((u32) idx << 12) + 0x800) >> 12);
+    func_02007f24(b_va, 4.0);
+    DS_FIELD_W(s32, dist_va, 0, 0);
+    radius = DS_FIELD_R(s32, b_va, 0) + q;
+    func_0200f5d0(src, (ds_ptr) ((u32) list + 0xb0u), radius, dist_va);
+    func_02007f24(c_va, 2.0);
+    ds_stack_restore(stack_mark);
 }

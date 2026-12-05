@@ -3,28 +3,34 @@
 #include "game_protos.h"
 
 typedef struct {
-    s32 v;} Fx32;
+    s32 v;
+} Fx32;
 
 typedef struct {
     u32 pad0;
-    u16 count;} AnimInfo;
+    u16 count;
+} AnimInfo;
+
 typedef struct {
     s32 first;
     u32 pad4;
-    ds_ptr info;} Anim;
+    ds_ptr info;
+} Anim;
 
 typedef struct Actor {
     ds_ptr vtable;
     u8 pad4[0x70];
     ds_ptr anim;
     u8 pad78[0x34];
-    u16 id;} Actor;
+    u16 id;
+} Actor;
 
 typedef struct {
     ds_ptr actor;
     u8 pad4[0xa];
     u8 hidden;
-    u8 padf[0x19];} Slot;
+    u8 padf[0x19];
+} Slot;
 
 typedef struct Obj {
     ds_ptr vtable;
@@ -37,7 +43,8 @@ typedef struct Obj {
     u8 level;
     u8 flags;
     u8 pad6c5[0x23];
-    u16 counts[8];} Obj;
+    u16 counts[8];
+} Obj;
 
 typedef struct {
     u8 pad0[3];
@@ -45,32 +52,33 @@ typedef struct {
     u8 pad4[8];
     ds_ptr tabC;
     ds_ptr tab10;
-    u8 pad14[0x10];} LevelInfo;
+    u8 pad14[0x10];
+} LevelInfo;
 
 typedef struct {
     u8 a;
-    u8 b;} BytePair;
+    u8 b;
+} BytePair;
 
 typedef struct {
     u8 pad0[0x1c];
     ds_ptr tab1c;
-    ds_ptr tab20;} Cfg;
+    ds_ptr tab20;
+} Cfg;
 
 typedef struct {
-    u8 data[8];} SndEnt;
+    u8 data[8];
+} SndEnt;
 
 typedef struct {
-    u16 v[5];} Key5;
+    u16 v[5];
+} Key5;
 
 enum {
-    FRAME_UNSET = -0x1000
-}; /* frame not yet taken from an actor's animation */
-enum {
-    FX32_SHIFT = 12
-};       /* fx32 fraction bits */
-enum {
-    FX32_ONE = 0x1000
-};     /* 1.0 in fx32 */
+    FRAME_UNSET = -0x1000, /* frame not yet taken from an actor's animation */
+    FX32_SHIFT  = 12,      /* fx32 fraction bits */
+    FX32_ONE    = 0x1000   /* 1.0 in fx32 */
+};
 
 /*
  * Vtable slot 0x24 override (data_020fccc8 / data_020fcf28; base func_020107c8).
@@ -83,130 +91,145 @@ enum {
  * runs with the key, and if a frame was taken it is also applied to self->sub.
  * a2/a3/a4 are passed through unchanged to every play() call.
  */
-void func_02005c44(ds_ptr self, s32 type, u16 a2, u16 a3, u8 a4) {
+void func_02005c44(ds_ptr self_va, s32 type, u16 a2, u16 a3, u8 a4) {
+    Obj *self = DS_PTR(Obj, self_va);
+    const LevelInfo *levels = DS_PTR(LevelInfo, DS_ADDR(data_020f6ba8));
+    const BytePair *pairs = DS_PTR(BytePair, DS_ADDR(data_020ee04c));
     s32 mode;
-    u16 *key = 0;
+    ds_ptr key_va = 0u;
     Fx32 frame;
     frame.v = FRAME_UNSET;
 
     switch (type) {
         case 6:
-            if (((self->flags & 2) && !(self->flags & 1)) || (u32) (self->level - 0x26) <= 1) {
+            if (((self->flags & 2u) && !(self->flags & 1u)) || (u32)(self->level - 0x26u) <= 1u) {
                 type = 11;
             }
             break;
         case 1:
-            if (((self->flags & 2) && !(self->flags & 1)) || (u32) (self->level - 0x26) <= 1) {
+            if (((self->flags & 2u) && !(self->flags & 1u)) || (u32)(self->level - 0x26u) <= 1u) {
                 type = 10;
             }
             break;
         case 0:
-            if (((self->flags & 2) && !(self->flags & 1)) || (u32) (self->level - 0x26) <= 1) {
+            if (((self->flags & 2u) && !(self->flags & 1u)) || (u32)(self->level - 0x26u) <= 1u) {
                 type = 9;
             }
             break;
     }
 
-    if (DS_ADDR(data_020f6ba8)[self->level].tab10 != 0) {
-        key = func_02010c0c(DS_ADDR(data_020f6ba8)[self->level].tab10, type);
+    if (levels[self->level].tab10 != 0u) {
+        key_va = (ds_ptr)func_02010c0c(levels[self->level].tab10, type);
     }
-    if (key == 0 && self->counts[DS_ADDR(data_020ee04c)[type].b] != 0xfa) {
-        Cfg *cfg = func_0208dad8();
-        if (cfg->tab1c != 0) {
-            key = func_02010c0c(cfg->tab1c, type);
-        }
-    }
-    if (key == 0 &DS_ADDR(data_020f6ba8)[self->level].tabC != 0) {
-        key = func_02010c0c(DS_ADDR(data_020f6ba8)[self->level].tabC, type);
-    }
-    if (key == 0) {
-        key = func_02010c0c(DS_ADDR(data_020eb7b8)[self->mode], type);
-    }
-
-    {
-        mode = self->mode;
-        if (mode == 8 || mode == 16 || mode == 20 || mode == 21) {
-            u8 kind = DS_ADDR(data_020f6ba8)[self->level].kind;
-            if (kind == 2 || kind == 0) {
-                key = func_02010c0c(DS_ADDR(data_020e9664), type);
-                if (key == 0) {
-                    key = func_02010c0c(DS_ADDR(data_020e9624), type);
-                }
-            } else {
-                key = func_02010c0c(DS_ADDR(data_020e9624), type);
-                if (key == 0) {
-                    key = func_02010c0c(DS_ADDR(data_020e9664), type);
-                }
+    if (key_va == 0u) {
+        u16 id = self->counts[pairs[type].b];
+        if (id != 0xfau) {
+            ds_ptr cfg_va = func_0208dad8((u32)id);
+            Cfg *cfg = DS_PTR(Cfg, cfg_va);
+            if (cfg->tab1c != 0u) {
+                key_va = (ds_ptr)func_02010c0c(cfg->tab1c, type);
             }
-        } else if (mode == 11) {
-            key = func_02010c0c(DS_ADDR(data_020e964c), type);
         }
+    }
+    if (key_va == 0u && levels[self->level].tabC != 0u) {
+        key_va = (ds_ptr)func_02010c0c(levels[self->level].tabC, type);
+    }
+    if (key_va == 0u) {
+        key_va = (ds_ptr)func_02010c0c(DS_ADDR(data_020eb7b8) + (u32)self->mode * (u32)sizeof(SndEnt), type);
+    }
 
-        if (key == 0) {
-            return;
+    mode = (s32)self->mode;
+    if (mode == 8 || mode == 16 || mode == 20 || mode == 21) {
+        u8 kind = levels[self->level].kind;
+        if (kind == 2u || kind == 0u) {
+            key_va = (ds_ptr)func_02010c0c(DS_ADDR(data_020e9664), type);
+            if (key_va == 0u) {
+                key_va = (ds_ptr)func_02010c0c(DS_ADDR(data_020e9624), type);
+            }
+        } else {
+            key_va = (ds_ptr)func_02010c0c(DS_ADDR(data_020e9624), type);
+            if (key_va == 0u) {
+                key_va = (ds_ptr)func_02010c0c(DS_ADDR(data_020e9664), type);
+            }
         }
+    } else if (mode == 11) {
+        key_va = (ds_ptr)func_02010c0c(DS_ADDR(data_020e964c), type);
+    }
 
-        if (mode == 0 || mode == 1 || mode == 5 || mode == 8 || mode == 11 || mode == 12 || mode == 14 || mode == 15 ||
-            mode == 16 || mode == 17 || mode == 20 || mode == 21 || mode == 4) {
-            Key5 out;
-            Key5 tmpl;
-            u32 i;
-            tmpl.v[0] = DS_ADDR(data_020e5c9c)[8];
-            tmpl.v[1] = DS_ADDR(data_020e5c9c)[9];
-            tmpl.v[2] = DS_ADDR(data_020e5c9c)[10];
-            tmpl.v[3] = DS_ADDR(data_020e5c9c)[11];
-            tmpl.v[4] = DS_ADDR(data_020e5c9c)[12];
-            for (i = 0; i < 12; i++) {
-                if (self->slots[i].actor != 0 && self->slots[i].hidden == 0) {
-                    u16 *use = func_02010c54(self->slots[i].actor->id, *key);
-                    if (i == 0 && self->counts[4] != 0xfa) {
-                        Cfg *cfg = func_0208dad8();
-                        if (cfg->tab20 != 0) {
-                            s32 found;
-                            out   = tmpl;
-                            found = func_020061bc(self, out.v, cfg, key);
-                            if (found) {
-                                use = out.v;
-                            }
-                            if (found) {
-                            } else if (DS_ADDR(data_020f6ba8)[self->level].kind == 1) {
-                                key = func_02010c0c(DS_ADDR(data_020e934c), type);
-                                if (key == 0) {
-                                    key = func_02010c0c(DS_ADDR(data_020eb7b8), type);
-                                    if (func_020061bc(self, out.v, cfg, key)) {
-                                        use = out.v;
-                                    }
-                                } else if (func_020061bc(self, out.v, cfg, key)) {
-                                    use = out.v;
+    if (key_va == 0u) {
+        return;
+    }
+
+    if (mode == 0 || mode == 1 || mode == 5 || mode == 8 || mode == 11 || mode == 12 || mode == 14 || mode == 15 ||
+        mode == 16 || mode == 17 || mode == 20 || mode == 21 || mode == 4) {
+        ds_ptr sp_mark = ds_stack_mark();
+        ds_ptr out_va  = ds_stack_alloc((u32)sizeof(Key5));
+        Key5 *out      = DS_PTR(Key5, out_va);
+        const u16 *src = DS_PTR(u16, DS_ADDR(data_020e5c9c));
+        Key5 tmpl;
+        u32 i;
+
+        tmpl.v[0] = src[8];
+        tmpl.v[1] = src[9];
+        tmpl.v[2] = src[10];
+        tmpl.v[3] = src[11];
+        tmpl.v[4] = src[12];
+        for (i = 0u; i < 12u; i++) {
+            ds_ptr actor_va = self->slots[i].actor;
+            if (actor_va != 0u && self->slots[i].hidden == 0u) {
+                Actor *actor  = DS_PTR(Actor, actor_va);
+                ds_ptr use_va = (ds_ptr)func_02010c54((s32)actor->id, (s32)DS_FIELD_R(u16, key_va, 0u));
+                if (i == 0u && self->counts[4] != 0xfau) {
+                    ds_ptr cfg_va = func_0208dad8((u32)self->counts[4]);
+                    Cfg *cfg      = DS_PTR(Cfg, cfg_va);
+                    if (cfg->tab20 != 0u) {
+                        s32 found;
+                        *out  = tmpl;
+                        found = func_020061bc((s32)self_va, out_va, (s32)cfg_va, (s32)key_va);
+                        if (found != 0) {
+                            use_va = out_va;
+                        } else if (levels[self->level].kind == 1u) {
+                            key_va = (ds_ptr)func_02010c0c(DS_ADDR(data_020e934c), type);
+                            if (key_va == 0u) {
+                                key_va = (ds_ptr)func_02010c0c(DS_ADDR(data_020eb7b8), type);
+                                if (func_020061bc((s32)self_va, out_va, (s32)cfg_va, (s32)key_va) != 0) {
+                                    use_va = out_va;
                                 }
-                            } else {
-                                key = func_02010c0c(DS_ADDR(data_020eb7b8), type);
-                                if (func_020061bc(self, out.v, cfg, key)) {
-                                    use = out.v;
-                                }
+                            } else if (func_020061bc((s32)self_va, out_va, (s32)cfg_va, (s32)key_va) != 0) {
+                                use_va = out_va;
                             }
-                        }
-                    }
-                    if (use != 0) {
-                        self->slots[i].DS_VCALL(actor, 0x08u, void (*)(ds_ptr, ds_ptr, u16, u16, u8), actor, use, a2, a3, a4);
-                        if (frame.v == FRAME_UNSET) {
-                            Anim *anim = self->slots[i].actor->anim;
-                            frame.v    = anim != 0 ? anim->first : 0;
                         } else {
-                            Anim *anim = self->slots[i].actor->anim;
-                            if (frame.v >= (anim != 0 ? anim->info->count << FX32_SHIFT : 0)) {
-                                frame.v = (anim != 0 ? anim->info->count << FX32_SHIFT : 0) - FX32_ONE;
+                            key_va = (ds_ptr)func_02010c0c(DS_ADDR(data_020eb7b8), type);
+                            if (func_020061bc((s32)self_va, out_va, (s32)cfg_va, (s32)key_va) != 0) {
+                                use_va = out_va;
                             }
-                            func_0209f948(self->slots[i].actor, frame);
                         }
+                    }
+                }
+                if (use_va != 0u) {
+                    DS_VCALL(actor_va, 0x08u, void (*)(ds_ptr, ds_ptr, u16, u16, u8),
+                             actor_va, use_va, a2, a3, a4);
+                    if (frame.v == FRAME_UNSET) {
+                        Anim *anim = (actor->anim != 0u) ? DS_PTR(Anim, actor->anim) : NULL;
+                        frame.v    = (anim != NULL) ? anim->first : 0;
+                    } else {
+                        Anim *anim = (actor->anim != 0u) ? DS_PTR(Anim, actor->anim) : NULL;
+                        s32 limit  = (anim != NULL)
+                            ? (s32)((u32)DS_PTR(AnimInfo, anim->info)->count << FX32_SHIFT)
+                            : 0;
+                        if (frame.v >= limit) {
+                            frame.v = limit - FX32_ONE;
+                        }
+                        func_0209f948(actor_va, frame.v);
                     }
                 }
             }
         }
+        ds_stack_restore(sp_mark);
     }
 
-    DS_VCALL(self, 0x28u, void (*)(ds_ptr, ds_ptr, u16, u16, u8), self, key, a2, a3, a4);
+    DS_VCALL(self_va, 0x28u, void (*)(ds_ptr, ds_ptr, u16, u16, u8), self_va, key_va, a2, a3, a4);
     if (frame.v != FRAME_UNSET) {
-        func_0209f948(self->sub, frame);
+        func_0209f948(self_va + 0xd4u, frame.v);
     }
 }

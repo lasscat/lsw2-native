@@ -2,222 +2,160 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u16 v;} HalfVal;
+enum {
+    SELF_ENT       = 0x04,
+    SELF_FC        = 0x0c,
+    SELF_STATE     = 0x0d,
+    SELF_IDX       = 0x0e,
+    SELF_COUNT     = 0x0f,
+    SELF_LIMIT     = 0x10,
+    SELF_LOOP      = 0x11,
+    SELF_F12       = 0x12,
+    SELF_LINK      = 0x14,
+    SELF_LINK_NEXT = 0x18,
 
-typedef struct {
-    u16 b0 : 1;
-    u16 b1 : 1;
-    u16 b2 : 1;
-    u16 b3 : 1;
-    u16 b4 : 1;
-    u16 b5 : 1;
-    u16 b6 : 1;
-    u16 b7 : 1;
-    u16 b8 : 1;} Flags;
+    OWNER_F8           = 0x08,
+    ENT_FLAGS14E       = 0x14e,
+    ENT_FLAGS186       = 0x186,
+    ENT_MASK1A8        = 0x1a8,
+    ENT_SUB            = 0x5ce,
+    ENT_SUB_F9         = 0x5d7,
+    ENT_TURN           = 0x6b4,
 
-struct Link;
-
-typedef struct ListHead {
-    ds_ptr first;} ListHead;
-
-typedef struct OwnerBase {
-    u32 f0;} OwnerBase;
-
-struct Owner : OwnerBase, ListHead {
-    u32 f8;
+    OWNER_DETACH_FLAGS = 0x802,
+    TURN_ARG           = 0xe38,
+    ROW_STRIDE         = 20,
+    CELL_STRIDE        = 8
 };
 
-struct Link {
-    ListHead *head;
-    Link *next;
-
-    Owner *owner() {
-        return static_cast<Owner *>(head);
-    }
-
-    void unlink() {
-        Link *cur;
-        Link **p;
-
-        p   = *(Link ***) this; // FAKE: re-read head through a cast so it is reloaded, not CSE'd
-        cur = *p;
-        if (cur != this) {
-            do {
-                p   = &cur->next;
-                cur = cur->next;
-            } while (cur != this);
-        }
-        *p = next;
-    }
-
-    void set(Owner *o) {
-        ListHead *nh = o;
-        if (head != (ListHead *) 0) {
-            unlink();
-        }
-        if (nh != (ListHead *) 0) {
-            head      = nh;
-            next      = nh->first;
-            nh->first = this;
-        } else {
-            head = (ListHead *) 0;
-            next = (Link *) 0;
-        }
-    }
-};
-
-typedef struct {
-    u8 pad0[9];
-    u8 f9;} Sub;
-
-class Entity {
-public:
-    virtual void unknown00();
-    virtual void unknown04();
-    virtual void unknown08();
-    virtual void unknown0c();
-    virtual void unknown10();
-    virtual void unknown14();
-    virtual void unknown18();
-    virtual void unknown1c();
-    virtual void unknown20();
-    virtual void unknown24(u32 anim, s32 a, s32 b, s32 c); // Slot 0x24.
-
-    u8 pad4[0x14a];
-    Flags flags14e;
-    u8 pad150[0x36];
-    Flags flags186;
-    u8 pad188[0x20];
-    u16 mask1a8;
-    u8 pad1aa[0x424];
-    Sub sub;
-    u8 pad5d8[0xdc];
-    HalfVal turn;
-
-    void setTurn(HalfVal a) {
-        turn = a;
-    }
-};
-
-typedef struct Obj {
-    ds_ptr vtable;
-    ds_ptr ent;
-    u8 pad8[4];
-    u8 fc;
+/*
+ * Update step, referenced from the pointer table data_020fe2d0. Steps:
+ * 1. If the linked owner has any OWNER_DETACH_FLAGS bit set, unlink from it.
+ * 2. STATE_INIT: start the entity animation picked from DS_ADDR(data_020f6af8) by idx and
+ *    f12 (virtual slot 0x24), call func_02006b24, take the next idx from
+ *    DS_ADDR(data_020f6afc), enter STATE_ACTIVE and clear f12.
+ * 3. STATE_ACTIVE: unless func_0204a880(&ent->sub) returns nonzero, store the
+ *    value func_0201811c computes into ent->turn, then pass ent->turn and 0xe38
+ *    to func_02018210.
+ * 4. Depending on entity flag bits and sub.f9, call func_0204a400 with mode 1
+ *    (count == 0) or 2 (idx != 9); then either advance count and call virtual
+ *    slot 0x08, or set fc bit 0, clear mask1a8 bit 8 and call func_0204a400
+ *    with mode 3 (and func_0204a544 when func_0204a530 says so).
+ * 5. Tail at 0x364: if entity flag bit 1 at +0x14e is set, return immediately;
+ *    otherwise set fc bit 0 and clear mask1a8 bit 8.
+ */
+void func_020454cc(ds_ptr self)
+{
+    ds_ptr head_va;
+    ds_ptr owner_va;
+    ds_ptr ent_va;
     u8 state;
-    u8 idx;
-    u8 count;
-    u8 limit;
-    u8 loop;
-    u8 f12;
-    u8 pad13;
-    Link link;} Obj;
+    u32 sel;
+    u32 anim;
+    u32 flags;
 
-typedef struct {
-    u32 v;
-    u32 pad;} Cell;
-
-typedef struct {
-    Cell c[2];
-    u32 pad;} Row;
-
-enum {
-    OWNER_DETACH_FLAGS = 0x802, // Owner flags that make this object drop its owner link.
-    TURN_ARG           = 0xe38, // Constant third argument of func_02018210.
-};
-
-enum {
-    STATE_INIT   = 0, // Play the start animation, then switch to STATE_ACTIVE.
-    STATE_ACTIVE = 1,
-};
-
-// Update step, referenced from the pointer table data_020fe2d0. Steps:
-// 1. If the linked owner has any OWNER_DETACH_FLAGS bit set, unlink from it.
-// 2. STATE_INIT: start the entity animation picked from DS_ADDR(data_020f6af8) by idx and
-//    f12 (virtual slot 0x24), call func_02006b24, take the next idx from
-//    DS_ADDR(data_020f6afc), enter STATE_ACTIVE and clear f12. Other states but
-//    STATE_ACTIVE do nothing.
-// 3. STATE_ACTIVE: unless func_0204a880(&ent->sub) returns nonzero, store the
-//    value func_0201811c computes towards the owner in ent->turn, then pass
-//    ent->turn to func_02018210.
-// 4. Depending on entity flag bits and sub.f9, call func_0204a400 with mode 1
-//    (count == 0) or 2 (idx != 9); then either advance count and call virtual
-//    slot 0x08, or set fc bit 0, clear mask1a8 bit 8 and call func_0204a400
-//    with mode 3 (and func_0204a544 when func_0204a530 says so).
-// 5. If entity flag bit 1 at +0x14e is set, set fc bit 0 and clear mask1a8 bit 8.
-void func_020454cc(ds_ptr self) {
-    HalfVal res;
-    HalfVal step;
-    Entity *ent;
-    s32 sel;
-
-    if (self->link.owner() != NULL && (self->link.owner()->f8 & OWNER_DETACH_FLAGS)) {
-        self->link.set((Owner *) 0);
-    }
-
-    switch (self->state) {
-        case STATE_INIT:
-            sel = 0;
-            if (self->f12 != 0) {
-                sel = 1;
+    head_va = DS_FIELD_R(ds_ptr, self, SELF_LINK);
+    owner_va = (head_va != 0u) ? (head_va - 4u) : 0u;
+    if (owner_va != 0u &&
+        (DS_FIELD_R(u32, owner_va, OWNER_F8) & (u32)OWNER_DETACH_FLAGS) != 0u) {
+        if (head_va != 0u) {
+            ds_ptr link_va = self + SELF_LINK;
+            ds_ptr cur = DS_FIELD_R(ds_ptr, head_va, 0);
+            ds_ptr next = DS_FIELD_R(ds_ptr, link_va, SELF_LINK_NEXT - SELF_LINK);
+            if (cur == link_va) {
+                DS_FIELD_W(ds_ptr, head_va, 0, next);
+            } else {
+                ds_ptr p;
+                do {
+                    p = cur + 4u;
+                    cur = DS_FIELD_R(ds_ptr, cur, 4);
+                } while (cur != link_va);
+                DS_FIELD_W(ds_ptr, p, 0, next);
             }
-            self->ent->unknown24(DS_ADDR(data_020f6af8)[self->idx].c[sel].v, 0, 1, 0);
-            func_02006b24(self->ent);
-            self->idx   = DS_ADDR(data_020f6afc)[self->idx].c[sel].v;
-            self->state = STATE_ACTIVE;
-            self->f12   = 0;
-            return;
-        case STATE_ACTIVE:
-            break;
-        default:
-            return;
-    }
-
-    if (!func_0204a880(&self->ent->sub) && self->link.owner() != NULL) {
-        func_0201811c(&res, self->ent, self->link.owner(), 0);
-        self->ent->setTurn(res);
-    }
-    ent    = self->ent;
-    step.v = TURN_ARG;
-    func_02018210(ent, ent->turn, step);
-
-    ent = self->ent;
-    if (ent->flags186.b8 && ent->sub.f9 != 1) {
-        if (self->count == 0) {
-            func_0204a400(&ent->sub, ent, 1);
-            self->f12 = 1;
-        } else if (self->idx != 9) {
-            func_0204a400(&ent->sub, ent, 2);
-            self->f12 = 1;
         }
-    } else if (ent->flags186.b2 && ent->sub.f9 != 1) {
-        if (self->count == 0) {
-            func_0204a400(&ent->sub, ent, 1);
-        } else if (self->idx != 9) {
-            func_0204a400(&ent->sub, ent, 2);
+        DS_FIELD_W(ds_ptr, self, SELF_LINK, 0u);
+        DS_FIELD_W(ds_ptr, self, SELF_LINK_NEXT, 0u);
+    }
+
+    state = DS_FIELD_R(u8, self, SELF_STATE);
+    if (state == 0u) {
+        u32 idx = (u32)DS_FIELD_R(u8, self, SELF_IDX);
+        sel = (DS_FIELD_R(u8, self, SELF_F12) != 0u) ? 1u : 0u;
+        anim = DS_FIELD_R(u32, DS_ADDR(data_020f6af8) + idx * (u32)ROW_STRIDE,
+                          sel * (u32)CELL_STRIDE);
+        ent_va = DS_FIELD_R(ds_ptr, self, SELF_ENT);
+        DS_VCALL(ent_va, 0x24u, void (*)(ds_ptr, u32, s32, s32, s32),
+                 ent_va, anim, 0, 1, 0);
+        func_02006b24(ent_va);
+        DS_FIELD_W(u8, self, SELF_IDX,
+                   (u8)DS_FIELD_R(u32, DS_ADDR(data_020f6afc) + idx * (u32)ROW_STRIDE,
+                                  sel * (u32)CELL_STRIDE));
+        DS_FIELD_W(u8, self, SELF_STATE, 1u);
+        DS_FIELD_W(u8, self, SELF_F12, 0u);
+        return;
+    }
+    if (state != 1u) {
+        return;
+    }
+
+    ent_va = DS_FIELD_R(ds_ptr, self, SELF_ENT);
+    if (func_0204a880(ent_va + ENT_SUB) == 0) {
+        head_va = DS_FIELD_R(ds_ptr, self, SELF_LINK);
+        owner_va = (head_va != 0u) ? (head_va - 4u) : 0u;
+        if (owner_va != 0u) {
+            ds_ptr mark = ds_stack_mark();
+            ds_ptr res_va = ds_stack_alloc(2u);
+            func_0201811c(res_va, ent_va, owner_va, 0);
+            DS_FIELD_W(u16, ent_va, ENT_TURN, DS_FIELD_R(u16, res_va, 0));
+            ds_stack_restore(mark);
+        }
+    }
+    func_02018210(ent_va, DS_FIELD_R(u16, ent_va, ENT_TURN), (u16)TURN_ARG);
+
+    flags = DS_FIELD_R(u16, ent_va, ENT_FLAGS186);
+    if ((flags & (1u << 8)) != 0u && DS_FIELD_R(u8, ent_va, ENT_SUB_F9) != 1u) {
+        if (DS_FIELD_R(u8, self, SELF_COUNT) == 0u) {
+            func_0204a400(ent_va + ENT_SUB, ent_va, 1);
+            DS_FIELD_W(u8, self, SELF_F12, 1u);
+        } else if (DS_FIELD_R(u8, self, SELF_IDX) != 9u) {
+            func_0204a400(ent_va + ENT_SUB, ent_va, 2);
+            DS_FIELD_W(u8, self, SELF_F12, 1u);
+        }
+    } else if ((flags & (1u << 2)) != 0u && DS_FIELD_R(u8, ent_va, ENT_SUB_F9) != 1u) {
+        if (DS_FIELD_R(u8, self, SELF_COUNT) == 0u) {
+            func_0204a400(ent_va + ENT_SUB, ent_va, 1);
+        } else if (DS_FIELD_R(u8, self, SELF_IDX) != 9u) {
+            func_0204a400(ent_va + ENT_SUB, ent_va, 2);
         }
     }
 
-    if (self->idx != 9 && self->ent->flags186.b3) {
-        if (self->ent->sub.f9 == 1 || self->loop != 0) {
-            self->count++;
-            if (self->loop != 0 && self->count >= self->limit - 1) {
-                self->loop = 0;
+    if (DS_FIELD_R(u8, self, SELF_IDX) != 9u &&
+        (DS_FIELD_R(u16, ent_va, ENT_FLAGS186) & (1u << 3)) != 0u) {
+        if (DS_FIELD_R(u8, ent_va, ENT_SUB_F9) == 1u ||
+            DS_FIELD_R(u8, self, SELF_LOOP) != 0u) {
+            u8 count = (u8)(DS_FIELD_R(u8, self, SELF_COUNT) + 1u);
+            DS_FIELD_W(u8, self, SELF_COUNT, count);
+            if (DS_FIELD_R(u8, self, SELF_LOOP) != 0u &&
+                (s32)count >= (s32)DS_FIELD_R(u8, self, SELF_LIMIT) - 1) {
+                DS_FIELD_W(u8, self, SELF_LOOP, 0u);
             }
-            DS_VCALL(self, 0x08u, void (*)(ds_ptr), self);
+            DS_VCALL(self, 0x8u, void (*)(ds_ptr), self);
         } else {
-            self->fc |= 1;
-            self->ent->mask1a8 &= ~0x100;
-            func_0204a400(&self->ent->sub, self->ent, 3);
-            if (func_0204a530(&self->ent->sub)) {
-                func_0204a544(&self->ent->sub, self->ent);
+            DS_FIELD_W(u8, self, SELF_FC,
+                       (u8)(DS_FIELD_R(u8, self, SELF_FC) | 1u));
+            DS_FIELD_W(u16, ent_va, ENT_MASK1A8,
+                       (u16)(DS_FIELD_R(u16, ent_va, ENT_MASK1A8) & ~0x100u));
+            func_0204a400(ent_va + ENT_SUB, ent_va, 3);
+            if (func_0204a530(ent_va + ENT_SUB) != 0) {
+                func_0204a544(ent_va + ENT_SUB, ent_va);
             }
         }
     }
 
-    if (self->ent->flags14e.b1 == 1) {
-        self->fc |= 1;
-        self->ent->mask1a8 &= ~0x100;
+    /* 0x364 tail: bit 1 set returns before fc/mask are touched. */
+    if ((DS_FIELD_R(u16, ent_va, ENT_FLAGS14E) & (1u << 1)) == 0u) {
+        DS_FIELD_W(u8, self, SELF_FC, (u8)(DS_FIELD_R(u8, self, SELF_FC) | 1u));
+        DS_FIELD_W(u16, ent_va, ENT_MASK1A8,
+                   (u16)(DS_FIELD_R(u16, ent_va, ENT_MASK1A8) & ~0x100u));
     }
 }

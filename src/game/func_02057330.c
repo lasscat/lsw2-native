@@ -30,6 +30,7 @@ typedef struct Tbl {
     u8 pad[0x430c];
     Key keys[4];
     u8 tags[4];} Tbl;
+
 static inline int pair_eq(const Key *x, const Key *y) {
     return x->a == y->a && x->b == y->b;
 }
@@ -45,12 +46,10 @@ static inline int key_eq(const Key *x, const Key *y) {
 }
 
 static inline int is_current(u8 i) {
-    const Key *k = DS_ADDR(data_02104d90).keys[i];
-    if (DS_GLOBAL(Tbl, data_02104d90).tags[i] == 0xff) {
-        if (pair_eq(DS_ADDR(data_020ff9b4), k)) {
-            if (DS_GLOBAL(Key, data_020ff9b4).c == k->c) {
-                return 1;
-            }
+    const Key *k = DS_PTR(const Key, DS_ADDR(data_02104d90) + (u32) i * 12u + 0x430cu);
+    if (DS_FIELD_R(u8, DS_ADDR(data_02104d90), 0x433cu + (u32) i) == 0xffu) {
+        if (key_eq(DS_PTR(const Key, DS_ADDR(data_020ff9b4)), k)) {
+            return 1;
         }
     }
     return 0;
@@ -58,45 +57,61 @@ static inline int is_current(u8 i) {
 
 void func_02057330(void) {
     u8 i;
+
     for (i = 0; i < 4; i++) {
-        Item *it;
-        Node *n;
-        Owner *owner = *(Owner **) (DS_ADDR(data_0210930c) + i * 4 + 0x4c);
+        ds_ptr owner = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c) + (u32) i * 4u, 0x4cu);
         u8 tag;
-        u32 ka, kb, kc;
-        u32 *pa, *pb, *pc;
-        u8 *tp;
-        if (owner == NULL) {
+        u32 pa, pb, pc;
+        ds_ptr tp;
+        ds_ptr n;
+
+        if (owner == 0u) {
             continue;
         }
-        if (*(u8 *) ((u8 *) func_020aaeb4() + 0x4a) == 0) {
+        if (DS_FIELD_R(u8, func_020aaeb4(), 0x4au) == 0u) {
             continue;
         }
-        if (*(u8 *) ((u8 *) func_020aaeb4() + 0x25c) != 0) {
+        if (DS_FIELD_R(u8, func_020aaeb4(), 0x25cu) != 0u) {
             continue;
         }
-        tp = DS_ADDR(data_02104d90) + i + 0x433c;
-        if (DS_GLOBAL(Tbl, data_02104d90).tags[i] == 0xff) {
-            if (key_eq(DS_ADDR(data_020ff9b4), DS_ADDR(data_02104d90).keys[i])) {
+        tp  = DS_ADDR(data_02104d90) + (u32) i + 0x433cu;
+        tag = DS_FIELD_R(u8, tp, 0u);
+        if (tag == 0xffu) {
+            if (is_current(i)) {
                 continue;
             }
         }
-        n = DS_GLOBAL(Globals, data_0210930c).list;
-        if (n != NULL) {
-            pa = (u32 *) (DS_ADDR(data_02104d90) + i * 12 + 0x430c);
-            pb = (u32 *) (DS_ADDR(data_02104d90) + i * 12 + 0x4310);
-            pc = (u32 *) (DS_ADDR(data_02104d90) + i * 12 + 0x4314);
+        n = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4u);
+        if (n != 0u) {
+            ds_ptr tab  = DS_ADDR(data_02104d90) + (u32) i * 12u;
+            ds_ptr p30c = tab + 0x30cu;
+            ds_ptr p310 = tab + 0x310u;
+            ds_ptr p314 = tab + 0x314u;
+            pa = DS_FIELD_R(u32, p30c, 0x4000u);
+            pb = DS_FIELD_R(u32, p310, 0x4000u);
+            pc = DS_FIELD_R(u32, p314, 0x4000u);
             do {
-                it = n->item;
-                if ((s32) it->kind >= 1 && (s32) it->kind <= 4 && *pa == it->key.a && *pb == it->key.b && *pc == it->key.c &&
-                    it->tag == *tp) {
-                    owner->sel = it;
+                ds_ptr it = DS_FIELD_R(ds_ptr, n, 0u);
+                u8 kind = DS_FIELD_R(u8, it, 0x1cu);
+                if (((s32) kind >= 1) && ((s32) kind <= 4) &&
+                    (pa == DS_FIELD_R(u32, it, 4u)) &&
+                    (pb == DS_FIELD_R(u32, it, 8u)) &&
+                    (pc == DS_FIELD_R(u32, it, 0xcu)) &&
+                    (tag == DS_FIELD_R(u8, it, 0x2du))) {
+                    ds_ptr p68;
+                    ds_ptr p38c;
+                    ds_ptr p4;
+
+                    DS_FIELD_W(ds_ptr, owner, 0x804u, it);
                     func_0200e738(owner, it);
-                    func_020675d8(*(u8 **) (*(u8 **) (*(u8 **) (DS_ADDR(data_0210930c) + 0x68) + 0x38c) + 4) + 0x28, it->val);
+                    p68  = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68u);
+                    p38c = DS_FIELD_R(ds_ptr, p68, 0x38cu);
+                    p4   = DS_FIELD_R(ds_ptr, p38c, 4u);
+                    func_020675d8(p4 + 0x28u, (s32) DS_FIELD_R(u8, it, 0x1eu));
                     break;
                 }
-                n = n->next;
-            } while (n != NULL);
+                n = DS_FIELD_R(ds_ptr, n, 4u);
+            } while (n != 0u);
         }
     }
 }

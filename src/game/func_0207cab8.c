@@ -4,32 +4,10 @@
 
 // Triple of 20.12 fixed-point values. Assignment skips a self copy, as the
 // original code checks the destination against the source before copying.
-class Vec3 {
-public:
+typedef struct {
     s32 x;
     s32 y;
-    s32 z;
-    Vec3() {}
-    Vec3(s32 ax, s32 ay, s32 az) {
-        x = ax;
-        y = ay;
-        z = az;
-    }
-    Vec3 &operator=(const Vec3 &other) {
-        if (this != &other) {
-            x = other.x;
-            y = other.y;
-            z = other.z;
-        }
-        return *this;
-    }
-    s32 operator!=(const Vec3 &other) const {
-        if (x != other.x || y != other.y || z != other.z) {
-            return true;
-        }
-        return false;
-    }
-};
+    s32 z;} Vec3;
 
 typedef struct Cfg {
     u8 pad[0x24];
@@ -42,44 +20,11 @@ typedef struct Cfg {
 // Object built by the constructor func_0200ff50 (it stores the vtable pointer
 // data_020fcf78 at offset 0). Only virtual slot 0x24 is used here; the other
 // virtuals are declarations that keep that slot position.
-class Widget {
-public:
-    virtual void unknown00();
-    virtual void unknown04();
-    virtual void unknown08();
-    virtual void unknown0c();
-    virtual void unknown10();
-    virtual void unknown14();
-    virtual void unknown18();
-    virtual void unknown1c();
-    virtual void unknown20();
-    virtual void unknown24(s32, s32, s32, s32);
-    u8 pad04[0xb0 - 4];
-    Vec3 v_b0;
-    Vec3 v_bc;
-    u8 padc8[9];
-    u8 dirty; // Set to 1 when either triple changes.
-
-    void set_bc(const Vec3 &v) {
-        if (v_bc != v) {
-            v_bc  = v;
-            dirty = 1;
-        }
-    }
-    void set_bc_uniform(s32 s) {
-        set_bc(Vec3(s, s, s));
-    }
-    void set_b0(const Vec3 &v) {
-        if (v_b0 != v) {
-            v_b0  = v;
-            dirty = 1;
-        }
-    }
-};
+// v_b0 +0xb0, v_bc +0xbc, dirty +0xd1 (all read/written with DS_FIELD_R/W).
 
 // Bit queried through func_0208c77c: func_0208c7b0 counts how many of its 16
 // entries are set and func_0208c7e8 reports whether all 16 are set.
-static inline s32 get_flag(void *p) {
+static inline s32 get_flag(ds_ptr p) {
     return func_0208c7e8(p);
 }
 
@@ -121,57 +66,92 @@ void func_0207cab8(ds_ptr owner) {
     s32 percent;
     s32 set_count;
     s32 all_set;
-    Widget *w;
+    ds_ptr w;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr cfg_va = ds_stack_alloc(sizeof(Cfg));
+    Cfg *cfg = DS_PTR(Cfg, cfg_va);
 
     s32 raw   = func_0208559c(DS_ADDR(data_02104d94));
-    percent   = raw * PERCENT_MAX / func_02094038(DS_FIELD_R(s32, owner, 0x2c));
-    set_count = func_0208c7b0(DS_ADDR(data_02104dc4));
+    s32 den   = func_02094038(DS_FIELD_R(s32, owner, 0x2c));
+    s32 numer = raw * PERCENT_MAX;
+    percent   = _s32_div_f(numer, den);
+    set_count = (s32) func_0208c7b0(DS_ADDR(data_02104dc4));
     all_set   = get_flag(DS_ADDR(data_02104dc4));
     if (all_set) {
         func_02086ea0(DS_ADDR(data_02104d90), ALL_SET_BIT);
         func_02086e1c(DS_ADDR(data_02104d90), ALL_SET_BIT);
     }
-    if (DS_GLOBAL(s32, data_027e02a8) & OVERRIDE_MASK) {
-        set_count = DS_ADDR(data_02106d90)[0x8d2];
-        all_set   = DS_ADDR(data_02106d90)[0x8d3] != 0;
+    if (DS_GLOBAL(u32, data_027e02a8) & OVERRIDE_MASK) {
+        // ARM reads byte 0x8d3 first (all-set) then 0x8d2 (count).
+        u8 all_byte = DS_PTR(u8, DS_ADDR(data_02106d90))[0x8d3];
+        set_count = DS_PTR(u8, DS_ADDR(data_02106d90))[0x8d2];
+        all_set   = all_byte != 0;
     }
     if (percent > PERCENT_MAX) {
         percent = PERCENT_MAX;
     }
     func_0206574c(owner + 0x40, 0xc, -1);
-    func_020661b4(owner + 0x40, percent);
-    DS_FIELD_W(s32, owner, 0xa0, func_02065be8(owner + 0x40, DS_FIELD_R(s32, owner, 0xa0), TEXT_X, TEXT_Y,
-                                                  (s32) func_02066708(STRING_ID), TEXT_CENTRED));
+    func_020661b4((s32)(owner + 0x40), percent);
+    {
+        s32 str_id = func_02066708(STRING_ID);
+        s32 text_x = func_02065be8(owner + 0x40, DS_FIELD_R(s32, owner, 0xa0), TEXT_X, TEXT_Y,
+                                   str_id, TEXT_CENTRED);
+        DS_FIELD_W(s32, owner, 0xa0, text_x);
+    }
     if (set_count <= 0) {
+        ds_stack_restore(mark);
         return;
     }
-    w = (Widget *) func_0205e80c(OBJECT_SIZE, 3, 4);
-    if (w != NULL) {
+    w = func_0205e80c(OBJECT_SIZE, 3, 4);
+    if (w != 0) {
         // Construction record: three zero words, then three words of 1.0
         // (0x1000 in 20.12 fixed point).
-        Cfg cfg;
-        cfg.f24 = 0;
-        cfg.f28 = 0;
-        cfg.f2c = 0;
-        cfg.f30 = FX_ONE;
-        cfg.f34 = FX_ONE;
-        cfg.f38 = FX_ONE;
-        cfg.f3c = 0;
-        cfg.f3e = 0;
-        cfg.f40 = 0;
-        cfg.f44 = 1;
-        cfg.f45 = 1;
-        w       = (Widget *) func_0200ff50(w, 4, OBJECT_TYPE, 0, &cfg);
+        cfg->f24 = 0;
+        cfg->f28 = 0;
+        cfg->f2c = 0;
+        cfg->f30 = FX_ONE;
+        cfg->f34 = FX_ONE;
+        cfg->f38 = FX_ONE;
+        cfg->f3c = 0;
+        cfg->f3e = 0;
+        cfg->f40 = 0;
+        cfg->f44 = 1;
+        cfg->f45 = 1;
+        w = func_0200ff50(w, 4, OBJECT_TYPE, 0, (s32)cfg_va);
     }
     DS_FIELD_W(ds_ptr, owner, 0xac, w);
     if (all_set) {
-        DS_FIELD_R(ds_ptr, owner, 0xac)->unknown24(ID_ALL_FIRST, 0, 1, 0);
-        DS_FIELD_R(ds_ptr, owner, 0xac)->unknown24(ID_ALL_SECOND, 0, 1, 0);
+        DS_VCALL(w, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), w, ID_ALL_FIRST, 0, 1, 0);
+        DS_VCALL(w, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), w, ID_ALL_SECOND, 0, 1, 0);
     } else {
-        DS_FIELD_R(ds_ptr, owner, 0xac)->unknown24(set_count + ID_COUNT_FIRST_BASE, 0, 1, 0);
-        DS_FIELD_R(ds_ptr, owner, 0xac)->unknown24(set_count + ID_COUNT_SECOND_BASE, 0, 1, 0);
+        DS_VCALL(w, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), w, set_count + ID_COUNT_FIRST_BASE, 0, 1, 0);
+        DS_VCALL(w, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), w, set_count + ID_COUNT_SECOND_BASE, 0, 1, 0);
     }
     // The table byte is an integer; << 12 converts it to fixed point.
-    DS_FIELD_R(ds_ptr, owner, 0xac)->set_bc_uniform(DS_ADDR(data_020ff16c)[0xf4] << 12);
-    DS_FIELD_R(ds_ptr, owner, 0xac)->set_b0(Vec3(0x78000, 0x78000 - 0xdc000, 0x78000 - 0x1a4000));
+    {
+        s32 s = (s32) DS_PTR(u8, DS_ADDR(data_020ff16c))[0xf4] << 12;
+        if (DS_FIELD_R(s32, w, 0xBC) != s ||
+            DS_FIELD_R(s32, w, 0xC0) != s ||
+            DS_FIELD_R(s32, w, 0xC4) != s) {
+            DS_FIELD_W(s32, w, 0xBC, s);
+            DS_FIELD_W(s32, w, 0xC0, s);
+            DS_FIELD_W(s32, w, 0xC4, s);
+            DS_FIELD_W(u8, w, 0xD1, 1);
+        }
+    }
+    {
+        Vec3 v;
+        v.x = 0x78000;
+        v.y = 0x78000 - 0xdc000;
+        v.z = 0x78000 - 0x1a4000;
+        if (DS_FIELD_R(s32, w, 0xB0) != v.x ||
+            DS_FIELD_R(s32, w, 0xB4) != v.y ||
+            DS_FIELD_R(s32, w, 0xB8) != v.z) {
+            DS_FIELD_W(s32, w, 0xB0, v.x);
+            DS_FIELD_W(s32, w, 0xB4, v.y);
+            DS_FIELD_W(s32, w, 0xB8, v.z);
+            DS_FIELD_W(u8, w, 0xD1, 1);
+        }
+    }
+    ds_stack_restore(mark);
 }

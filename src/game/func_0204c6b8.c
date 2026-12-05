@@ -6,7 +6,7 @@
  * Names and types are inferred from the binary.
  */
 
-ds_ptr func_0204c6b8(ds_ptr arg0, ds_ptr arg1, ds_ptr arg2) {
+ds_ptr func_0204c6b8(ds_ptr arg0, ds_ptr arg1) {
     u32 addr = (u32)arg0;
     u32 end = (u32)arg0 + 0x18u;
 

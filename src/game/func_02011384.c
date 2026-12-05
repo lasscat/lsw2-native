@@ -2,17 +2,16 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Base constructor of the entity class whose vtable is DS_GLOBAL(s32, data_020fcfb8): the derived
-// constructor func_0201e754 (src/auto/func_0201e754.cpp) calls it first and then
-// installs its own vtable. `type` indexes the 16-byte per-type tables at
-// DS_ADDR(data_020f03ac)..DS_ADDR(data_020f03b4); most of the body applies per-type overrides of
-// the state, callbacks and flags set up by the common prologue.
-
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-class Entity;
-
-typedef void (*EntityCallback)(ds_ptr);
+/* Base constructor of the entity class whose vtable is DS_GLOBAL(s32, data_020fcfb8): the derived
+ * constructor func_0201e754 (src/auto/func_0201e754.cpp) calls it first and then
+ * installs its own vtable. `type` indexes the 16-byte per-type tables at
+ * DS_ADDR(data_020f03ac)..DS_ADDR(data_020f03b4); most of the body applies per-type overrides of
+ * the state, callbacks and flags set up by the common prologue.
+ *
+ * All fields reachable from this unit are 32-bit DS values: callback fields hold DS function
+ * addresses (ds_ptr), never host function pointers, so the host struct keeps the ARM9 layout.
+ * The vtable itself stays in the ROM data and is only replaced at offset 0.
+ */
 
 typedef struct Link {
     ds_ptr head;
@@ -42,47 +41,47 @@ typedef struct Entity {
     u8 pad04[4];
     u32 flags;
     u8 pad0c[4];
-    EntityCallback cb10;
-    EntityCallback cb14;
-    EntityCallback cb18;
+    ds_ptr cb10;                  /* 0x10: DS address of callback */
+    ds_ptr cb14;                  /* 0x14 */
+    ds_ptr cb18;                  /* 0x18 */
     u8 pad1c[0x68];
-    u32 state;
+    u32 state;                    /* 0x84 */
     u8 pad88[0x4c];
-    u8 animctl[0x74];
-    ds_ptr anim;
+    u8 animctl[0x74];             /* 0xd4 */
+    ds_ptr anim;                  /* 0x148 */
     u8 pad14c[2];
-    u16 h14e;
+    u16 h14e;                     /* 0x14e */
     u8 pad150[0x36];
-    u16 h186;
+    u16 h186;                     /* 0x186 */
     u8 pad188[0xc];
-    u32 f194;
+    u32 f194;                     /* 0x194 */
     u8 pad198[0x12];
-    u16 h1aa;
-    u8 b1ac;
+    u16 h1aa;                     /* 0x1aa */
+    u8 b1ac;                      /* 0x1ac */
     u8 pad1ad[0xf];
-    u8 b1bc;
+    u8 b1bc;                      /* 0x1bc */
     u8 pad1bd;
-    u16 h1be;
-    u8 b1c0;
-    u8 b1c1;
+    u16 h1be;                     /* 0x1be */
+    u8 b1c0;                      /* 0x1c0 */
+    u8 b1c1;                      /* 0x1c1 */
     u8 pad1c2[2];
-    u32 f1c4;
-    u32 f1c8;
-    u32 f1cc;
-    Link link;
+    u32 f1c4;                     /* 0x1c4 */
+    u32 f1c8;                     /* 0x1c8 */
+    u32 f1cc;                     /* 0x1cc */
+    Link link;                    /* 0x1d0 head, 0x1d4 next */
     u8 b1d8;
     u8 b1d9;
     u8 b1da;
     u8 b1db;
     u8 b1dc;
     u8 pad1dd;
-    Pair slots[25];
-    u16 h210;
-    u16 type_id;
+    Pair slots[25];               /* 0x1de .. 0x210 */
+    u16 h210;                     /* 0x210 */
+    u16 type_id;                  /* 0x212 */
     u8 b214;
     u8 b215;} Entity;
 
-// One column of the 16-byte per-type rows (the other columns are not read here).
+/* One column of the 16-byte per-type rows (the other columns are not read here). */
 typedef struct {
     u16 v;
     u8 pad[14];} ColU16;
@@ -95,46 +94,57 @@ typedef struct {
     u32 v;
     u8 pad[12];} ColU32;
 
-// or just detaches it when `owner` is null. The `void *` intermediate stands in
-// for that file's NULL and keeps the C++ front end from propagating the null
-// head into the second test (the original tests it at run time).
-static inline void link_set(Link *l, Owner *owner) {
-    Link *cur;
-    Link **new_head;
-    Link **p;
+/* Detach l from its list and link it at the head owned by owner (or clear it
+ * when owner is null). All link fields are 32-bit DS addresses: p/cur hold DS
+ * addresses, and every read/write goes through DS_FIELD_* at the ARM offset. */
+static inline void link_set(ds_ptr l, ds_ptr owner) {
+    ds_ptr p;
+    ds_ptr cur;
+    ds_ptr new_head;
 
-    p        = l->head;
-    new_head = (Link **) (owner ? (void *) &owner->head : (void *) 0);
-    if (p != 0) {
-        cur = *p;
+    p        = DS_FIELD_R(ds_ptr, l, 0); /* l->head */
+    new_head = (owner != 0u) ? (ds_ptr)((u32)owner + 4u) : 0u; /* &owner->head */
+    if (p != 0u) {
+        cur = DS_FIELD_R(ds_ptr, p, 0); /* cur = *p */
         if (cur != l) {
             do {
-                p   = &cur->next;
-                cur = cur->next;
+                p   = (ds_ptr)((u32)cur + 4u);      /* &cur->next */
+                cur = DS_FIELD_R(ds_ptr, cur, 4);   /* cur = cur->next */
             } while (cur != l);
         }
-        *p = l->next;
+        DS_FIELD_W(ds_ptr, p, 0, DS_FIELD_R(ds_ptr, l, 4)); /* *p = l->next */
     }
-    if (new_head != 0) {
-        l->head   = new_head;
-        l->next   = *new_head;
-        *new_head = l;
+    if (new_head != 0u) {
+        DS_FIELD_W(ds_ptr, l, 0, new_head);
+        DS_FIELD_W(ds_ptr, l, 4, DS_FIELD_R(ds_ptr, new_head, 0));
+        DS_FIELD_W(ds_ptr, new_head, 0, l);
     } else {
-        l->head = 0;
-        l->next = 0;
+        DS_FIELD_W(ds_ptr, l, 0, 0);
+        DS_FIELD_W(ds_ptr, l, 4, 0);
     }
 }
 
-static inline Anim *entity_anim(ds_ptr self) {
-    return self->anim != 0 ? self->anim : 0;
+static inline ds_ptr entity_anim(ds_ptr self) {
+    ds_ptr a = DS_FIELD_R(ds_ptr, self, 0x148u); /* self->anim */
+    return a != 0u ? a : 0u;
 }
 
 static inline s32 anim_frame_count(ds_ptr self) {
-    Anim *anim = self->anim;
-    return (anim != 0 ? (s32) anim->def->frames << 12 : 0) >> 12;
+    ds_ptr a = DS_FIELD_R(ds_ptr, self, 0x148u); /* self->anim */
+    ds_ptr def;
+    if (a == 0u) {
+        return 0;
+    }
+    /* def is a DS address at Anim+8; frames is a u16 at AnimDef+4. */
+    def = DS_FIELD_R(ds_ptr, a, 8);
+    if (def == 0u) {
+        return 0;
+    }
+    return ((s32)DS_FIELD_R(u16, def, 4) << 12) >> 12;
 }
 
 ds_ptr func_02011384(ds_ptr self, u32 type, u32 attr, s32 arg3) {
+    Entity *e = DS_PTR(Entity, self);
     Pair *p;
     s32 last;
     UnkVal u;
@@ -142,147 +152,147 @@ ds_ptr func_02011384(ds_ptr self, u32 type, u32 attr, s32 arg3) {
     u16 h;
     u32 info;
 
-    func_0200fe94(self, 4, 0x276, attr, arg3);
-    DS_FIELD_W(u32, self, 0x0, DS_ADDR(data_020fcfb8)); // vtable
-    self->f1c8                  = 0;
-    self->f1cc                  = 0;
-    self->link.head             = 0;
-    self->link.next             = 0;
-    p                           = self->slots;
+    func_0200fe94(self, 4, 0x276, (s32)attr, arg3);
+    DS_FIELD_W(u32, self, 0x0, DS_ADDR(data_020fcfb8)); /* vtable */
+    e->f1c8                  = 0;
+    e->f1cc                  = 0;
+    e->link.head             = 0;
+    e->link.next             = 0;
+    p                        = e->slots;
     do {
         p->a = 0xff;
         p->b = 0;
         p++;
-    } while (p < self->slots + 25);
-    func_020101cc(self, DS_ADDR(data_020f03ac)[type].v);
-    link_set(&self->link, 0);
-    self->f1c4    = 0;
-    self->h1be    = 0;
-    self->b1bc    = 0;
-    self->b1d9    = 0;
-    self->b1c1    = 0;
-    self->b1c0    = 0;
-    self->b1dc    = 0;
-    self->b1d8    = 0;
-    self->b1da    = 0;
-    self->b1db    = 0;
-    info          = DS_ADDR(data_020f03b4)[type].v;
-    self->f194    = info;
-    self->type_id = type;
-    self->b215    = 0x56;
-    self->b214    = 0;
-    self->h210    = 0;
-    self->state   = 4;
-    self->flags |= 0x1000000;
+    } while (p < e->slots + 25);
+    func_020101cc((s32)self, DS_PTR(ColU16, DS_ADDR(data_020f03ac))[type].v);
+    link_set((ds_ptr)((u32)self + 0x1d0u), 0); /* &self->link */
+    e->f1c4    = 0;
+    e->h1be    = 0;
+    e->b1bc    = 0;
+    e->b1d9    = 0;
+    e->b1c1    = 0;
+    e->b1c0    = 0;
+    e->b1dc    = 0;
+    e->b1d8    = 0;
+    e->b1da    = 0;
+    e->b1db    = 0;
+    info       = DS_PTR(ColU32, DS_ADDR(data_020f03b4))[type].v;
+    e->f194    = info;
+    e->type_id = (u16)type;
+    e->b215    = 0x56;
+    e->b214    = 0;
+    e->h210    = 0;
+    e->state   = 4;
+    e->flags  |= 0x1000000;
     func_02001990(self, 1);
-    self->h186 &= ~2;
+    e->h186 &= ~2;
     DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0, 1, 1, 0);
-    if (self->type_id == 0xad || self->type_id == 0xb9 || self->type_id == 0x142 || self->type_id == 0x133 ||
-        self->type_id == 0x134 || self->type_id == 0x165 || self->type_id == 0xfc || self->type_id == 0x41 ||
-        self->type_id == 0x178 || self->type_id == 0xe9 || self->type_id == 0x172 || self->type_id == 0xee ||
-        self->type_id == 0xf7) {
+    if (e->type_id == 0xad || e->type_id == 0xb9 || e->type_id == 0x142 || e->type_id == 0x133 ||
+        e->type_id == 0x134 || e->type_id == 0x165 || e->type_id == 0xfc || e->type_id == 0x41 ||
+        e->type_id == 0x178 || e->type_id == 0xe9 || e->type_id == 0x172 || e->type_id == 0xee ||
+        e->type_id == 0xf7) {
         DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x8a, 1, 1, 0);
     }
-    if (self->type_id == 0x45 || self->type_id == 0x165) {
-        self->h14e &= ~4;
+    if (e->type_id == 0x45 || e->type_id == 0x165) {
+        e->h14e &= ~4;
     }
-    // Entities with more than three animation frames start on a frame chosen
-    // by func_02062a7c(0, last) (Q12 frame index into the animation control block).
-    if (entity_anim(self) != 0) {
+    /* Entities with more than three animation frames start on a frame chosen
+     * by func_02062a7c(0, last) (Q12 frame index into the animation control block). */
+    if (entity_anim(self) != 0u) {
         last = anim_frame_count(self) - 1;
         if (last > 2) {
-            u.v = func_02062a7c(0, last) << 12;
-            func_0209f948(self->animctl, u);
+            u.v = (s32)((u32)func_02062a7c(0, last) << 12);
+            func_0209f948((ds_ptr)((u32)self + 0xd4u), u.v);
         }
     }
-    if (self->type_id == 0x5d || self->type_id == 0x68 || self->type_id == 0xd6) {
+    if (e->type_id == 0x5d || e->type_id == 0x68 || e->type_id == 0xd6) {
         DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0, 0, 1, 0);
-        func_0209f9d8(self->animctl);
+        func_0209f9d8((ds_ptr)((u32)self + 0xd4u));
     }
-    b = DS_ADDR(data_020f03ae)[type].v;
+    b = DS_PTR(ColU8, DS_ADDR(data_020f03ae))[type].v;
     if (b != 0) {
-        self->b1c1 = b;
+        e->b1c1 = b;
         if (type != 1) {
-            self->h210 |= 1;
+            e->h210 |= 1;
         }
-        self->cb14  = func_020160f4;
-        self->state = 0x10;
-        if (self->type_id == 0xd6) {
-            self->state = 0xa;
+        e->cb14  = DS_ADDR(func_020160f4);
+        e->state = 0x10;
+        if (e->type_id == 0xd6) {
+            e->state = 0xa;
         }
-        if (self->type_id == 0x96) {
-            self->state = 3;
+        if (e->type_id == 0x96) {
+            e->state = 3;
         }
     } else if (info & 0x20000) {
-        self->state = 8;
-        self->cb18  = func_02016090;
+        e->state = 8;
+        e->cb18  = DS_ADDR(func_02016090);
     }
     if (type - 0x13c <= 1) {
-        self->h210 |= 1;
+        e->h210 |= 1;
     }
-    b = DS_ADDR(data_020f03af)[type].v;
+    b = DS_PTR(ColU8, DS_ADDR(data_020f03af))[type].v;
     if (b != 0) {
-        self->b1ac = b;
+        e->b1ac = b;
     }
-    h = DS_ADDR(data_020f03b0)[type].v;
+    h = DS_PTR(ColU16, DS_ADDR(data_020f03b0))[type].v;
     if (h != 0) {
-        self->h1aa = h;
+        e->h1aa = h;
     }
     if (type == 0x56 || type == 0x7d || type == 0x12f) {
-        self->state = 0x14;
+        e->state = 0x14;
     }
     if (type == 0xa9 || type == 0x8d) {
-        self->state = 0x15;
+        e->state = 0x15;
     }
     if (type == 0x7d || type == 0x12f) {
-        self->flags &= ~1;
+        e->flags &= ~1u;
     }
     if (type == 0x7b) {
-        self->h210 |= 1;
-        self->cb10  = func_02016154;
-        self->state = 0x17;
+        e->h210 |= 1;
+        e->cb10  = DS_ADDR(func_02016154);
+        e->state = 0x17;
     }
-    if (type == 0x173 || type == 0xf1 || self->type_id == 0x112) {
-        self->h210 |= 1;
-        self->cb18  = func_020161a8;
-        self->state = 0x1a;
+    if (type == 0x173 || type == 0xf1 || e->type_id == 0x112) {
+        e->h210 |= 1;
+        e->cb18  = DS_ADDR(func_020161a8);
+        e->state = 0x1a;
     }
     if (type == 0x9b) {
-        self->h210 |= 1;
+        e->h210 |= 1;
     }
     if (type == 0xe) {
-        self->flags |= 0x20;
+        e->flags |= 0x20;
     }
     if (type == 0x197 || type == 0x198 || type == 0x19d) {
-        self->state = 0xd;
-        self->flags &= ~0x221;
-        self->flags |= 0x1000000;
+        e->state = 0xd;
+        e->flags &= ~0x221u;
+        e->flags |= 0x1000000;
         func_02001990(self, 1);
-        self->cb10 = func_0201621c;
+        e->cb10 = DS_ADDR(func_0201621c);
     }
     if (type == 0x175 || (type >= 0x18c && type <= 0x196)) {
-        self->flags &= ~1;
+        e->flags &= ~1u;
         func_020140f8(self);
     }
     if (type == 0x1b3) {
         func_020140f8(self);
-        self->h210 |= 1;
+        e->h210 |= 1;
     }
-    if (self->type_id == 0x133) {
-        self->h1be = 5;
+    if (e->type_id == 0x133) {
+        e->h1be = 5;
     }
-    if (self->type_id == 0xf3) {
-        self->h1be = 0x258;
+    if (e->type_id == 0xf3) {
+        e->h1be = 0x258;
     }
     if (type == 0xd9 || type == 0xaa || type == 0x9c || type == 0x9b || type == 0x1a || type == 0x1c || type == 0x61 ||
         type == 0x6f || type == 0x8c || type == 0x1d || type == 0x8f || type == 0x11d) {
-        self->flags |= 0x4000000;
+        e->flags |= 0x4000000;
     }
-    if (self->type_id == 0x6f) {
-        self->flags &= ~0x1000000;
+    if (e->type_id == 0x6f) {
+        e->flags &= ~0x1000000u;
     }
-    if (self->type_id == 0xa6) {
-        self->state = 0x1c;
+    if (e->type_id == 0xa6) {
+        e->state = 0x1c;
     }
     return self;
 }

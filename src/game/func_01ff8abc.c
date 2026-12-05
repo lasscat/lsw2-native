@@ -3,13 +3,6 @@
 #include "game_protos.h"
 
 enum {
-    REG_DIVCNT      = 0x04000280,
-    REG_DIV_NUMER   = 0x04000290,
-    REG_DIV_DENOM   = 0x04000298,
-    REG_DIV_RESULT  = 0x040002a0,
-    REG_SQRTCNT     = 0x040002b0,
-    REG_SQRT_RESULT = 0x040002b4,
-    REG_SQRT_PARAM  = 0x040002b8,
     DIV_MODE_64_64  = 2,
     SQRT_MODE_64    = 1,
     MATH_BUSY       = 0x8000,
@@ -77,67 +70,52 @@ static inline s32 fx_mul(s32 a, s32 b) {
 }
 
 /* Q12 unit vector d = s / |s| via the hardware divider and square root:
- * (2^56 / t) * ds_sqrt(4t), scaled down by 2^45, with t = |s|^2. Same helper as
- * func_020a9a30.c and other matched files. The 64-bit DIV_RESULT read is a plain
- * u64 load, as in those files. */
+ * (2^56 / t) * ds_sqrt(4t), scaled down by 2^45, with t = |s|^2. */
 static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
     s64 t;
     s32 sqrt;
     s64 div;
+    u32 div_lo;
+    u32 div_hi;
 
     t = (s64) s->x * s->x;
     t += (s64) s->y * s->y;
     t += (s64) s->z * s->z;
 
-    (*(vu16 *) REG_DIVCNT)    = DIV_MODE_64_64;
-    (*(vu64 *) REG_DIV_NUMER) = 1LL << 56;
-    (*(vu64 *) REG_DIV_DENOM) = t;
+    DS_MMIO_W16(DS_REG_DIVCNT, DIV_MODE_64_64);
+    DS_MMIO_W32(DS_REG_DIV_NUMER, 0u);
+    DS_MMIO_W32(DS_REG_DIV_NUMER + 4u, 0x01000000u);
+    DS_MMIO_W32(DS_REG_DIV_DENOM, (u32) (u64) t);
+    DS_MMIO_W32(DS_REG_DIV_DENOM + 4u, (u32) ((u64) t >> 32));
 
-    (*(vu16 *) REG_SQRTCNT)   = SQRT_MODE_64;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
+    DS_MMIO_W16(DS_REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) ((u64) t << 2));
+    DS_MMIO_W32(DS_REG_SQRT_PARAM + 4u, (u32) (((u64) t << 2) >> 32));
 
-    while ((*(vu16 *) REG_SQRTCNT) & MATH_BUSY) {
+    while (DS_MMIO_R16(DS_REG_SQRTCNT) & MATH_BUSY) {
     }
-    sqrt = (s32) (*(vu32 *) REG_SQRT_RESULT);
+    sqrt = (s32) DS_MMIO_R32(DS_REG_SQRT_RESULT);
 
-    while ((*(vu16 *) REG_DIVCNT) & MATH_BUSY) {
+    while (DS_MMIO_R16(DS_REG_DIVCNT) & MATH_BUSY) {
     }
-    div = (s64) (*(u64 *) REG_DIV_RESULT);
+    div_lo = DS_MMIO_R32(DS_REG_DIV_RESULT);
+    div_hi = DS_MMIO_R32(DS_REG_DIV_RESULT + 4u);
+    div = (s64) (((u64) div_hi << 32) | div_lo);
 
     div *= sqrt;
 
-    d->x = (s32) ((div * s->x + (1LL << 44)) >> 45);
-    d->y = (s32) ((div * s->y + (1LL << 44)) >> 45);
-    d->z = (s32) ((div * s->z + (1LL << 44)) >> 45);
+    d->x = (s32) ((div * s->x + ((s64) 1 << 44)) >> 45);
+    d->y = (s32) ((div * s->y + ((s64) 1 << 44)) >> 45);
+    d->z = (s32) ((div * s->z + ((s64) 1 << 44)) >> 45);
 }
 
 /* Normalize v in place; a zero vector takes the fallback DS_GLOBAL(Vec3, data_020ff9b4) instead. */
 static inline void vec_unit_self(Vec3 *v) {
     if (v->x == 0 && v->y == 0 && v->z == 0) {
-        vec_set(v, DS_ADDR(data_020ff9b4));
+        vec_set(v, DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
     } else {
         vec_normalize(v, v);
     }
-}
-
-/* Temporary built by a constructor: its arguments (the z, y, x products) are
- * evaluated before any push store. */
-class FxVec {
-public:
-    s32 x;
-    s32 y;
-    s32 z;
-    FxVec(s32 ax, s32 ay, s32 az) {
-        x = ax;
-        y = ay;
-        z = az;
-    }
-};
-
-static inline void operator+=(Vec3 &a, const FxVec &b) {
-    a.x += b.x;
-    a.y += b.y;
-    a.z += b.z;
 }
 
 static inline s32 vec_dot3(const Vec3 *a, s32 x, s32 y, s32 z) {
@@ -153,18 +131,25 @@ static inline s32 vec_dot3(const Vec3 *a, s32 x, s32 y, s32 z) {
  * when the two shapes still overlap at rest (see the hit branch). Callers:
  * func_0200dafc passes force = 1, func_02022a3c passes 0.
  */
-void func_01ff8abc(ds_ptr self, s32 force) {
-    Vec3 probe;
-    Box box;
-    Iter it;
+void func_01ff8abc(ds_ptr self_va, s32 force) {
+    Actor *self = DS_PTR(Actor, self_va);
+    ds_ptr mark;
+    ds_ptr it_va;
+    ds_ptr box_va;
+    ds_ptr probe_va;
+    ds_ptr normal_va;
+    Box *box;
+    Vec3 *probe;
+    Vec3 *normal;
     Vec3 dir;
-    Vec3 normal;
-    ds_ptr shape;
+    ds_ptr shape_va;
+    Shape *shape;
     bool allow_b6bf;
-    Link *node;
-    ds_ptr other;
-    ds_ptr other_shape;
-    s32 *zp;
+    ds_ptr node_va;
+    ds_ptr other_va;
+    Actor *other;
+    ds_ptr other_shape_va;
+    Shape *other_shape;
 
     {
         bool still = self->vel.x == 0 && self->vel.y == 0 && self->vel.z == 0;
@@ -172,25 +157,38 @@ void func_01ff8abc(ds_ptr self, s32 force) {
             return;
         }
     }
-    shape = self->shape;
+
+    mark = ds_stack_mark();
+    it_va = ds_stack_alloc(sizeof(Iter));
+    box_va = ds_stack_alloc(sizeof(Box));
+    probe_va = ds_stack_alloc(sizeof(Vec3));
+    normal_va = ds_stack_alloc(sizeof(Vec3));
+    box = DS_PTR(Box, box_va);
+    probe = DS_PTR(Vec3, probe_va);
+    normal = DS_PTR(Vec3, normal_va);
+
+    shape_va = self->shape;
+    shape = DS_PTR(Shape, shape_va);
     /* Probe offset: 4x the velocity (Q12), applied to self's shape. */
     {
         s32 z   = fx_mul(self->vel.z, PROBE_SCALE);
         s32 y   = fx_mul(self->vel.y, PROBE_SCALE);
         s32 x   = fx_mul(self->vel.x, PROBE_SCALE);
-        probe.x = x;
-        probe.y = y;
-        probe.z = z;
+        probe->x = x;
+        probe->y = y;
+        probe->z = z;
     }
-    shape->pos.x += probe.x;
-    shape->pos.y += probe.y;
-    shape->pos.z += probe.z;
+    shape->pos.x += probe->x;
+    shape->pos.y += probe->y;
+    shape->pos.z += probe->z;
     /* Bounds of the probed shape: its virtual slot 0x04 fills the zeroed box. */
-    zp = box.v;
-    do {
-        *zp++ = 0;
-    } while (zp < box.v + 6);
-    DS_VCALL(shape, 0x04u, void (*)(ds_ptr, ds_ptr), shape, &box);
+    {
+        s32 *zp = box->v;
+        do {
+            *zp++ = 0;
+        } while (zp < box->v + 6);
+    }
+    DS_VCALL(shape_va, 0x04u, void (*)(ds_ptr, ds_ptr), shape_va, box_va);
     /* Actors with b6bf set are considered only when self has a MODE_MASK bit and
      * b6bf set. */
     allow_b6bf = false;
@@ -201,48 +199,56 @@ void func_01ff8abc(ds_ptr self, s32 force) {
     DS_GLOBAL(s32, data_021019d8)++;
     /* Walk the actor lists of the cells of a 16x16 wrapping grid under box words
      * 0-1 and 4-5 (presumably the X and Z ranges). */
-    func_020555c4(&it, DS_ADDR(data_021094ac), &box);
-    while (!func_02055684(&it)) {
-        for (node = (Link *) func_02055660(&it); node != NULL; node = node->next) {
-            other = node->obj;
+    func_020555c4(it_va, DS_ADDR(data_021094ac), box_va);
+    while (!func_02055684(it_va)) {
+        for (node_va = func_02055660(it_va); node_va != 0u; node_va = DS_PTR(Link, node_va)->next) {
+            Link *node = DS_PTR(Link, node_va);
+            other_va = node->obj;
+            other = DS_PTR(Actor, other_va);
             if (!(other->mode & MODE_MASK)) {
                 continue;
             }
             if (other->flags & EXCLUDE_FLAGS) {
                 continue;
             }
-            if (other == self || other->stamp == DS_GLOBAL(s32, data_021019d8)) {
+            if (other_va == self_va || other->stamp == DS_GLOBAL(s32, data_021019d8)) {
                 continue;
             }
             /* func_01ff84a8 tests (1 << the s32 at other+0x84) & 3: that value
              * must be 0 or 1. */
-            if (!func_01ff84a8(other)) {
+            if (!func_01ff84a8(other_va)) {
                 continue;
             }
             if (other->b6bf != 0 && !allow_b6bf) {
                 continue;
             }
             other->stamp = DS_GLOBAL(s32, data_021019d8);
-            other_shape  = other->shape;
-            if (other_shape == NULL || other_shape->enabled == 0) {
+            other_shape_va = other->shape;
+            if (other_shape_va == 0u) {
+                continue;
+            }
+            other_shape = DS_PTR(Shape, other_shape_va);
+            if (other_shape->enabled == 0) {
                 continue;
             }
             /* Shape-pair test at the probe position: func_0200aef8 on the
              * positions and the summed sum fields, then a per-kind test. */
-            if (!func_01ff84bc(shape, other_shape)) {
+            if (!func_01ff84bc(shape_va, other_shape_va)) {
                 continue;
             }
-            shape->pos.x -= probe.x;
-            shape->pos.y -= probe.y;
-            shape->pos.z -= probe.z;
-            if (force && func_01ff84bc(shape, other_shape)) {
+            shape->pos.x -= probe->x;
+            shape->pos.y -= probe->y;
+            shape->pos.z -= probe->z;
+            if (force && func_01ff84bc(shape_va, other_shape_va)) {
                 /* Still a hit at rest: push other along the X/Z separation from
                  * self, as a Q12 unit vector. Coincident X/Z positions use +Z or
                  * -Z, chosen by comparing the actors' virtual slot 0x08 results
                  * (self lower: +Z). */
                 vec_make(&dir, other_shape->pos.x - shape->pos.x, 0, other_shape->pos.z - shape->pos.z);
                 if (dir.z == 0 && dir.x == 0) {
-                    if (DS_VCALL(self, 0x08u, s32 (*)(ds_ptr), self) < DS_VCALL(other, 0x08u, s32 (*)(ds_ptr), other)) {
+                    s32 self_prio = DS_VCALL(self_va, 0x08u, s32 (*)(ds_ptr), self_va);
+                    s32 other_prio = DS_VCALL(other_va, 0x08u, s32 (*)(ds_ptr), other_va);
+                    if (self_prio < other_prio) {
                         dir.z = FX32_ONE;
                     } else {
                         dir.z = -FX32_ONE;
@@ -256,26 +262,37 @@ void func_01ff8abc(ds_ptr self, s32 force) {
                 /* Push other by normal * dot(self->vel, normal) (Q12), with the
                  * normal func_02008c44 returns for the shape pair and the probe
                  * offset (the velocity component along it if it has unit length;
-                 * not verified). */
+                 * not verified). The constructor/operator temporary of the C++
+                 * source is lowered to explicit sequential statements. */
                 s32 dot;
-                func_02008c44(&normal, shape, other_shape, &probe);
-                {
-                    s32 nx = normal.x;
-                    s32 ny = normal.y;
-                    s32 nz = normal.z;
-                    dot    = vec_dot3(&self->vel, nx, ny, nz);
-                    other->push += FxVec(fx_mul(nx, dot), fx_mul(ny, dot), fx_mul(nz, dot));
-                }
+                s32 nx;
+                s32 ny;
+                s32 nz;
+                s32 px;
+                s32 py;
+                s32 pz;
+                func_02008c44(normal_va, shape_va, other_shape_va, probe_va);
+                nx = normal->x;
+                ny = normal->y;
+                nz = normal->z;
+                dot = vec_dot3(&self->vel, nx, ny, nz);
+                px = fx_mul(nx, dot);
+                py = fx_mul(ny, dot);
+                pz = fx_mul(nz, dot);
+                other->push.x += px;
+                other->push.y += py;
+                other->push.z += pz;
             }
             /* Reapply the probe offset for the next candidate. */
-            shape->pos.x += probe.x;
-            shape->pos.y += probe.y;
-            shape->pos.z += probe.z;
+            shape->pos.x += probe->x;
+            shape->pos.y += probe->y;
+            shape->pos.z += probe->z;
         }
-        func_02055630(&it);
+        func_02055630(it_va);
     }
     /* Remove the probe offset. */
-    shape->pos.x -= probe.x;
-    shape->pos.y -= probe.y;
-    shape->pos.z -= probe.z;
+    shape->pos.x -= probe->x;
+    shape->pos.y -= probe->y;
+    shape->pos.z -= probe->z;
+    ds_stack_restore(mark);
 }

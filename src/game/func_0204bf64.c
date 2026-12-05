@@ -2,57 +2,57 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class Entity to DS_VCALL */
+/* Lowered decl-only C++ vtable class Entity to DS_VCALL (slot byte offset 0x24). */
 
-// The owner object keeps its entity in the word at offset 4.
-#define OWNER_ENTITY(o) (*(ds_ptr *) ((s8 *) (o) + 4))
-
-// Flag word of the entity; the original code tests bit 1 of it.
-typedef struct {
-    u16 bit0 : 1;
-    u16 bit1 : 1;} EntityFlags;
-
-#define ENTITY_FLAG1(e) (((EntityFlags *) &DS_FIELD_R(u16, e, 0x14e))->bit1)
-
-void func_0204bf64(ds_ptr o) {
+void func_0204bf64(ds_ptr o)
+{
+    ds_ptr ent;
     u32 flags;
+    ds_ptr rv;
 
-    switch (DS_FIELD_R(u8, o, 0xd)) {
-        case 0:
-            flags = DS_FIELD_R(u32, OWNER_ENTITY(o), 0x1b8);
-            if ((flags & 0x100) && (DS_FIELD_R(u32, o, 0x10) != 0)) {
-                func_020b95bc(0x4c, (s32) OWNER_ENTITY(o));
-                OWNER_ENTITY(o)->action(0x42, 0, 1, 0);
-                func_02004b78(DS_FIELD_R(u32, o, 0x10), 0x1f);
-                DS_FIELD_W(u8, o, 0xd, 1);
-                if (DS_FIELD_R(u8, OWNER_ENTITY(o), 0x5da) != DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a)) {
-                    return;
-                }
-                func_020aa8f0((s32) func_020aaeb4(), DS_FIELD_R(u32, o, 0x10) + 0xb0, 5, 0, 0xff, 0);
-            } else {
-                if ((flags & 0x1000) && (DS_FIELD_R(u32, o, 0x10) != 0)) {
-                    OWNER_ENTITY(o)->action(0x55, 0, 1, 0);
-                    DS_FIELD_W(u8, o, 0xd, 1);
-                    if (DS_FIELD_R(u8, OWNER_ENTITY(o), 0x5da) != DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a)) {
-                        return;
-                    }
-                    func_020aa8f0((s32) func_020aaeb4(), DS_FIELD_R(u32, o, 0x10) + 0xb0, 5, 0, 0xff, 0);
-                } else {
-                    DS_FIELD_W(u8, OWNER_ENTITY(o), 0x1ad, 0);
-                    DS_FIELD_W(u8, o, 0xc, DS_FIELD_R(u8, o, 0xc) | 1);
-                }
+    switch (DS_FIELD_R(u8, o, 0xD)) {
+    case 0:
+        ent = DS_FIELD_R(ds_ptr, o, 0x4);
+        flags = DS_FIELD_R(u32, ent, 0x1B8);
+        if ((flags & 0x100u) && DS_FIELD_R(ds_ptr, o, 0x10) != 0) {
+            func_020b95bc(0x4Cu, ent);
+            /* vcall: r0=ent, r1=0x42, r2=0, r3=1, [sp]=0 */
+            DS_VCALL(ent, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), ent, 0x42, 0, 1, 0);
+            func_02004b78(DS_FIELD_R(ds_ptr, o, 0x10), 0x1F);
+            DS_FIELD_W(u8, o, 0xD, 1);
+            if (DS_FIELD_R(u8, ent, 0x5DA) != DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A)) {
+                return;
             }
-            break;
-        case 1:
-            if (ENTITY_FLAG1(OWNER_ENTITY(o)) == 1) {
-                if (DS_FIELD_R(u32, OWNER_ENTITY(o), 0x1b8) & 0x1000) {
-                    func_02004b78(DS_FIELD_R(u32, o, 0x10), 0x1f);
-                }
-                DS_FIELD_W(u8, OWNER_ENTITY(o), 0x1ad, 0);
-                DS_FIELD_W(u8, o, 0xc, DS_FIELD_R(u8, o, 0xc) | 1);
+            rv = func_020aaeb4();
+            func_020aa8f0((s32)rv, (s32)(DS_FIELD_R(ds_ptr, o, 0x10) + (u32)0xB0u), 5, 0, 0xFF, 0);
+        } else if ((flags & 0x1000u) && DS_FIELD_R(ds_ptr, o, 0x10) != 0) {
+            /* vcall: r0=ent, r1=0x55, r2=0, r3=1, [sp]=0 */
+            DS_VCALL(ent, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), ent, 0x55, 0, 1, 0);
+            DS_FIELD_W(u8, o, 0xD, 1);
+            if (DS_FIELD_R(u8, ent, 0x5DA) != DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A)) {
+                return;
             }
-            break;
+            rv = func_020aaeb4();
+            func_020aa8f0((s32)rv, (s32)(DS_FIELD_R(ds_ptr, o, 0x10) + (u32)0xB0u), 5, 0, 0xFF, 0);
+        } else {
+            DS_FIELD_W(u8, ent, 0x1AD, 0);
+            DS_FIELD_W(u8, o, 0xC, DS_FIELD_R(u8, o, 0xC) | 1u);
+        }
+        break;
+    case 1:
+        ent = DS_FIELD_R(ds_ptr, o, 0x4);
+        /* ldrh [ent+0x14e]; lsl #30; lsr #31 -> bit 1 of that halfword.
+           ARM's non-matching epilogue is just skipping this body; keep the
+           guarded form so the source return count stays unchanged. */
+        if (((DS_FIELD_R(u16, ent, 0x14E) >> 1) & 1u) == 1u) {
+            if ((DS_FIELD_R(u32, ent, 0x1B8) & 0x1000u) != 0) {
+                func_02004b78(DS_FIELD_R(ds_ptr, o, 0x10), 0x1F);
+            }
+            DS_FIELD_W(u8, ent, 0x1AD, 0);
+            DS_FIELD_W(u8, o, 0xC, DS_FIELD_R(u8, o, 0xC) | 1u);
+        }
+        break;
+    default:
+        break;
     }
 }

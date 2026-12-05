@@ -82,18 +82,11 @@ static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
     return 0;
 }
 
-static inline int fx_ne(const UnkVal *a, const UnkVal *b) {
-    return a->v != b->v;
-}
-
-static inline void fx_set(UnkVal *d, const UnkVal *s) {
-    d->v = s->v;
-}
-
-static inline void obj_set_x(Obj *o, UnkVal x) {
-    if (fx_ne(&o->px, &x)) {
-        fx_set(&o->px, &x);
-        o->posDirty = 1;
+/* ARM: cmp r0,[r1,#0xb0] / strne r2,[r1,#0xb0] / strbne r0,[r1,#0xd1]. */
+static inline void obj_set_x(ds_ptr o_va, UnkVal x) {
+    if (DS_FIELD_R(s32, o_va, 0xB0u) != x.v) {
+        DS_FIELD_W(s32, o_va, 0xB0u, x.v);
+        DS_FIELD_W(u8, o_va, 0xD1u, 1u);
     }
 }
 
@@ -118,42 +111,65 @@ enum {
  * stack-slot order for the by-value copies. */
 void func_02073b68(ds_ptr self_va) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    Xform xf1;
-    Xform xf2;
+    /* Frozen ARM byte offsets: self+0x28 / +0x30 / +0x40 (no offsetof). */
+    ds_ptr f28_va = self_va + 0x28u;
+    ds_ptr f30_va = self_va + 0x30u;
+    ds_ptr f40_va = self_va + 0x40u;
+    ds_ptr mark;
+    ds_ptr eye_va;
+    ds_ptr out_va;
+    ds_ptr pair_va;
+    ds_ptr ofs_va;
+    ds_ptr xf1_va;
+    ds_ptr xf2_va;
+    Vec3 *eye;
+    ShortPair *pair;
+    Vec2 *ofs;
+    Xform *xf1;
+    Xform *xf2;
     Vec3 target;
-    Vec3 eye;
     UnkVal uv;
-    Byte8 out;
-    ShortPair pair;
     Byte4 bytes;
-    Vec2 ofs;
     UnkVal x1;
     UnkVal x2;
     const Vec3 *pv;
-    Camera *cam;
+    ds_ptr cam_va;
+
+    mark    = ds_stack_mark();
+    eye_va  = ds_stack_alloc((u32)sizeof(Vec3));
+    out_va  = ds_stack_alloc((u32)sizeof(Byte8));
+    pair_va = ds_stack_alloc((u32)sizeof(ShortPair));
+    ofs_va  = ds_stack_alloc((u32)sizeof(Vec2));
+    xf1_va  = ds_stack_alloc((u32)sizeof(Xform));
+    xf2_va  = ds_stack_alloc((u32)sizeof(Xform));
+    eye  = DS_PTR(Vec3, eye_va);
+    pair = DS_PTR(ShortPair, pair_va);
+    ofs  = DS_PTR(Vec2, ofs_va);
+    xf1  = DS_PTR(Xform, xf1_va);
+    xf2  = DS_PTR(Xform, xf2_va);
 
     func_020a99bc(func_020aaeb4(), 0);
     target.x = 0;
     target.y = 0;
     target.z = -0x1000;
     pv       = &target;
-    cam      = func_020aaeb4();
-    if (vec_ne(&cam->target, pv)) {
-        vec_set(&cam->target, pv);
-        cam->dirty = 1;
+    cam_va   = func_020aaeb4();
+    if (vec_ne(&DS_PTR(Camera, cam_va)->target, pv)) {
+        vec_set(&DS_PTR(Camera, cam_va)->target, pv);
+        DS_FIELD_W(u8, cam_va, 0x49u, 1u);
     }
-    eye.x = 0;
-    eye.y = 0;
-    eye.z = 0x1e000;
-    func_020a019c(func_020aaeb4(), &eye);
+    eye->x = 0;
+    eye->y = 0;
+    eye->z = 0x1e000;
+    func_020a019c(func_020aaeb4(), eye_va);
     uv.v = 0x1000;
-    func_020a0440(func_020aaeb4(), uv, DS_ADDR(data_021027f8)[0x2a]);
+    func_020a0440(func_020aaeb4(), uv.v, DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2Au));
 
-    func_020534f4(self->f30, 1, 2, *(HalfWord *) DS_ADDR(data_020ee020)[1]);
-    func_0205365c(self->f30, 0);
-    func_02065600(self->f40, 4);
-    func_02065658(self->f40, self->f30);
-    func_0206574c(self->f40, 3, -1);
+    func_020534f4(f30_va, 1, 2, DS_FIELD_R(u16, DS_ADDR(data_020ee020), 2u));
+    func_0205365c(f30_va, 0);
+    func_02065600(f40_va, 4);
+    func_02065658(f40_va, f30_va);
+    func_0206574c(f40_va, 3, -1);
     func_0206653c(1, 0, 1, 3, 7, 7, 0);
     func_02001688(1);
     func_02055a18(0x8f9, 4, 3, 3, 6, 15);
@@ -162,18 +178,19 @@ void func_02073b68(ds_ptr self_va) {
     if (self->f08 == 0) {
         func_020ac278(DS_ADDR(data_027e0874), 5, 0);
         G3X_SetClearColor(0, 0, 0x7fff, 0x3f, 0);
-        func_020534f4(self->f28, 0, 1, *(HalfWord *) DS_ADDR(data_020ee020)[0]);
-        func_0205365c(self->f28, 0);
-        pair.f00  = 0;
-        pair.f02  = 0;
+        func_020534f4(f28_va, 0, 1, DS_FIELD_R(u16, DS_ADDR(data_020ee020), 0u));
+        func_0205365c(f28_va, 0);
+        pair->f00  = 0;
+        pair->f02  = 0;
         bytes.f00 = 0;
         bytes.f01 = 0;
         bytes.f02 = 0;
         bytes.f03 = 0;
-        func_02054c80(&out, self->f28, 0x1399, 0, 1, 0x20, 0x20, 0xe0, &pair, bytes);
-        ofs.x = 0;
-        ofs.y = -0x20000;
-        func_020536ec(self->f28, &ofs);
+        DS_UNUSED(bytes);
+        func_02054c80(out_va, f28_va, 0x1399, 0, 1, 0x20, 0x20, 0xe0, pair_va, 0);
+        ofs->x = 0;
+        ofs->y = -0x20000;
+        func_020536ec((s32)f28_va, ofs_va);
         func_0206d6cc(self->f38);
         func_0206d7fc(self->f38, 1);
         func_0206d6cc(self->f3c);
@@ -182,39 +199,42 @@ void func_02073b68(ds_ptr self_va) {
     }
 
     self->fA9   = 1;
-    xf1.pos.x   = 0;
-    xf1.pos.y   = 0;
-    xf1.pos.z   = 0;
-    xf1.scale.x = 0x1000;
-    xf1.scale.y = 0x1000;
-    xf1.scale.z = 0x1000;
-    xf1.rot[0]  = 0;
-    xf1.rot[1]  = 0;
-    xf1.rot[2]  = 0;
-    xf1.f44     = 1;
-    xf1.f45     = 1;
-    self->f98   = func_02015138(OBJ_KIND_A, 0, &xf1);
+    xf1->pos.x   = 0;
+    xf1->pos.y   = 0;
+    xf1->pos.z   = 0;
+    xf1->scale.x = 0x1000;
+    xf1->scale.y = 0x1000;
+    xf1->scale.z = 0x1000;
+    xf1->rot[0]  = 0;
+    xf1->rot[1]  = 0;
+    xf1->rot[2]  = 0;
+    xf1->f44     = 1;
+    xf1->f45     = 1;
+    self->f98   = func_02015138(OBJ_KIND_A, 0, xf1_va);
     x1.v        = OBJ_POS_X;
     obj_set_x(self->f98, x1);
-    self->f98->flags &= ~OBJ_FLAGS_CLEAR;
+    DS_FIELD_W(u32, self->f98, 0x8u,
+               DS_FIELD_R(u32, self->f98, 0x8u) & ~OBJ_FLAGS_CLEAR);
     func_02001990(self->f98, 0);
 
-    xf2.pos.x   = 0;
-    xf2.pos.y   = 0;
-    xf2.pos.z   = 0;
-    xf2.scale.x = 0x1000;
-    xf2.scale.y = 0x1000;
-    xf2.scale.z = 0x1000;
-    xf2.rot[0]  = 0;
-    xf2.rot[1]  = 0;
-    xf2.rot[2]  = 0;
-    xf2.f44     = 1;
-    xf2.f45     = 1;
-    self->f9c   = func_02015138(OBJ_KIND_B, 0, &xf2);
+    xf2->pos.x   = 0;
+    xf2->pos.y   = 0;
+    xf2->pos.z   = 0;
+    xf2->scale.x = 0x1000;
+    xf2->scale.y = 0x1000;
+    xf2->scale.z = 0x1000;
+    xf2->rot[0]  = 0;
+    xf2->rot[1]  = 0;
+    xf2->rot[2]  = 0;
+    xf2->f44     = 1;
+    xf2->f45     = 1;
+    self->f9c   = func_02015138(OBJ_KIND_B, 0, xf2_va);
     x2.v        = OBJ_POS_X;
     obj_set_x(self->f9c, x2);
-    self->f9c->flags &= ~OBJ_FLAGS_CLEAR;
+    DS_FIELD_W(u32, self->f9c, 0x8u,
+               DS_FIELD_R(u32, self->f9c, 0x8u) & ~OBJ_FLAGS_CLEAR);
     func_02001990(self->f9c, 0);
 
-    func_02074704(self, 0);
+    func_02074704(self_va, 0);
+    ds_stack_restore(mark);
 }

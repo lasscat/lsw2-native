@@ -2,108 +2,99 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtables remain in the ROM data.
-/* Lowered decl-only C++ vtable class Entity to DS_VCALL */
+/* Lowered decl-only C++ vtable classes Entity/Node to DS_VCALL (slots 0x24/0x44/0x2c). */
 
-typedef struct Node {
-    ds_ptr f0;
-    ds_ptr f4;
-    s32 f8;
-    u32 fC;
-    u8 pad0[0x180 - 0x10];
-    u16 f180;
-    u8 pad2[0x5D6 - 0x182];
-    u8 f5D6;} Node;
+void func_02028398(ds_ptr arg0, ds_ptr arg1, ds_ptr arg2) {
+    ds_ptr link_va;
+    ds_ptr cur;
+    ds_ptr var_r2;
+    ds_ptr base;
 
-void func_02028398(ds_ptr arg0_va, ds_ptr arg1, ds_ptr arg2_va) {
-    Node *arg0 = (arg0_va != 0u) ? DS_PTR(Node, arg0_va) : NULL;
-    Node *arg2 = (arg2_va != 0u) ? DS_PTR(Node, arg2_va) : NULL;
-    u32 *link;
-    u32 *cur;
-    u32 *var_r2;
-    Node *base;
-
-    if ((arg2 == 0) || ((arg2->f8 & 0x800) == 0x800)) {
-        link = arg0->f0;
-        if (link != 0) {
+    if ((arg2 == 0) || ((DS_FIELD_R(s32, arg2, 0x8) & 0x800) == 0x800)) {
+        link_va = DS_FIELD_R(ds_ptr, arg0, 0x0);
+        if (link_va != 0) {
             var_r2 = 0;
-            cur    = (u32 *) link[0];
-            if (cur != (u32 *) arg0) {
+            cur = DS_FIELD_R(ds_ptr, link_va, 0x0);
+            if (cur != arg0) {
                 do {
-                    link = cur + 1;
-                    cur  = (u32 *) cur[1];
-                } while (cur != (u32 *) arg0);
+                    link_va = cur + 0x4;
+                    cur = DS_FIELD_R(ds_ptr, cur, 0x4);
+                } while (cur != arg0);
             }
-            link[0] = (u32) arg0->f4;
+            DS_FIELD_W(ds_ptr, link_va, 0x0, DS_FIELD_R(ds_ptr, arg0, 0x4));
         } else {
             var_r2 = 0;
         }
         if (var_r2 != 0) {
-            arg0->f0  = var_r2;
-            arg0->f4  = (u32 *) var_r2[0];
-            var_r2[0] = (u32) arg0;
+            DS_FIELD_W(ds_ptr, arg0, 0x0, var_r2);
+            DS_FIELD_W(ds_ptr, arg0, 0x4, DS_FIELD_R(ds_ptr, var_r2, 0x0));
+            DS_FIELD_W(ds_ptr, var_r2, 0x0, arg0);
         } else {
-            arg0->f0 = 0;
-            arg0->f4 = 0;
+            DS_FIELD_W(ds_ptr, arg0, 0x0, 0);
+            DS_FIELD_W(ds_ptr, arg0, 0x4, 0);
         }
         return;
     }
-    var_r2 = (u32 *) arg2;
-    if (var_r2 != 0) {
-        var_r2 = (u32 *) ((u8 *) var_r2 + 4);
-    }
-    link = arg0->f0;
-    if (link != 0) {
-        cur = (u32 *) link[0];
-        if (cur != (u32 *) arg0) {
+
+    var_r2 = (arg2 != 0) ? arg2 + 0x4 : 0;
+    link_va = DS_FIELD_R(ds_ptr, arg0, 0x0);
+    if (link_va != 0) {
+        cur = DS_FIELD_R(ds_ptr, link_va, 0x0);
+        if (cur != arg0) {
             do {
-                link = cur + 1;
-                cur  = (u32 *) cur[1];
-            } while (cur != (u32 *) arg0);
+                link_va = cur + 0x4;
+                cur = DS_FIELD_R(ds_ptr, cur, 0x4);
+            } while (cur != arg0);
         }
-        link[0] = (u32) arg0->f4;
+        DS_FIELD_W(ds_ptr, link_va, 0x0, DS_FIELD_R(ds_ptr, arg0, 0x4));
     }
     if (var_r2 != 0) {
-        arg0->f0  = var_r2;
-        arg0->f4  = (u32 *) var_r2[0];
-        var_r2[0] = (u32) arg0;
+        DS_FIELD_W(ds_ptr, arg0, 0x0, var_r2);
+        DS_FIELD_W(ds_ptr, arg0, 0x4, DS_FIELD_R(ds_ptr, var_r2, 0x0));
+        DS_FIELD_W(ds_ptr, var_r2, 0x0, arg0);
     } else {
-        arg0->f0 = 0;
-        arg0->f4 = 0;
+        DS_FIELD_W(ds_ptr, arg0, 0x0, 0);
+        DS_FIELD_W(ds_ptr, arg0, 0x4, 0);
     }
-    base = (Node *) arg0->f0;
-    if (arg0->f0 != 0) {
-        base = (Node *) ((u8 *) arg0->f0 - 4);
+
+    /* base = [arg0+0]; if non-zero, base -= 4 (recomputed at every ARM site). */
+    base = DS_FIELD_R(ds_ptr, arg0, 0x0);
+    if (base != 0) {
+        base -= 0x4;
     }
-    func_02029428(base);
-    base = (Node *) arg0->f0;
-    if (arg0->f0 != 0) {
-        base = (Node *) ((u8 *) arg0->f0 - 4);
+    func_02029428((s32) base);
+
+    base = DS_FIELD_R(ds_ptr, arg0, 0x0);
+    if (base != 0) {
+        base -= 0x4;
     }
-    base->f5D6 = 1;
-    base       = (Node *) arg0->f0;
-    if (arg0->f0 != 0) {
-        base = (Node *) ((u8 *) arg0->f0 - 4);
+    DS_FIELD_W(u8, base, 0x5d6, 1);
+
+    base = DS_FIELD_R(ds_ptr, arg0, 0x0);
+    if (base != 0) {
+        base -= 0x4;
     }
-    ((ds_ptr) base)->action(25, 0, 1, 0);
+    DS_VCALL(base, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), base, 25, 0, 1, 0);
+
     {
-        s32 v = arg1 ? DS_VCALL(arg1, 0x44u, s32 (*)(ds_ptr), arg1) : 1;
-        base  = (Node *) arg0->f0;
-        if (arg0->f0 != 0) {
-            base = (Node *) ((u8 *) arg0->f0 - 4);
+        s32 v = (arg1 != 0) ? DS_VCALL(arg1, 0x44u, s32 (*)(ds_ptr), arg1) : 1;
+        base = DS_FIELD_R(ds_ptr, arg0, 0x0);
+        if (base != 0) {
+            base -= 0x4;
         }
-        ((ds_ptr) base)->interact(arg1, v, 0);
+        DS_VCALL(base, 0x2cu, void (*)(ds_ptr, ds_ptr, s32, s32), base, arg1, v, 0);
     }
-    base = (Node *) arg0->f0;
-    if (arg0->f0 != 0) {
-        base = (Node *) ((u8 *) arg0->f0 - 4);
+
+    base = DS_FIELD_R(ds_ptr, arg0, 0x0);
+    if (base != 0) {
+        base -= 0x4;
     }
     func_02029488(base, 6);
-    base = (Node *) arg0->f0;
-    if (arg0->f0 != 0) {
-        base = (Node *) ((u8 *) arg0->f0 - 4);
+
+    base = DS_FIELD_R(ds_ptr, arg0, 0x0);
+    if (base != 0) {
+        base -= 0x4;
     }
-    arg0->fC = base->f180;
-    arg0->f8 = 2;
+    DS_FIELD_W(u32, arg0, 0xc, (u32)DS_FIELD_R(u16, base + 0x100, 0x80));
+    DS_FIELD_W(s32, arg0, 0x8, 2);
 }

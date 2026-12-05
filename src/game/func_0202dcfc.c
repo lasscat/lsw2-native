@@ -84,13 +84,13 @@ static inline void vec_scale(Vec3 *v, const Fixed *s) {
 }
 
 static inline void dir_u(Vec3 *v, s32 idx) {
-    s32 i0 = idx * 2;
-    s32 i1 = idx * 2 + 1;
+    u32 i0 = (u32)idx * 2u;
+    u32 i1 = (u32)idx * 2u + 1u;
     s64 s, c;
-    /* ARM LDRSH [table, r3] / [table, r1] with byte offsets idx*2 / idx*2+1. */
-    s    = (s64)DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)i0);
+    /* ARM LDRSH [table, r3, lsl #1] / [table, r1, lsl #1] (s16 pairs). */
+    s    = (s64)DS_PTR(const s16, DS_ADDR(data_020f88c4))[i0];
     s    = (s * FX_ONE + 0x800) >> 12;
-    c    = (s64)DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)i1);
+    c    = (s64)DS_PTR(const s16, DS_ADDR(data_020f88c4))[i1];
     c    = (c * FX_ONE + 0x800) >> 12;
     v->x = (s32) s;
     v->y = 0;
@@ -104,7 +104,7 @@ static inline s32 fxm(s32 a, Fixed b) {
     return (s32) r;
 }
 
-void func_0202dcfc(ds_ptr actor_va) {
+ds_ptr func_0202dcfc(ds_ptr actor_va) {
     Actor *actor = (actor_va != 0u) ? DS_PTR(Actor, actor_va) : NULL;
     ds_ptr mark;
     ds_ptr walker_va;
@@ -160,10 +160,10 @@ void func_0202dcfc(ds_ptr actor_va) {
                 DS_FIELD_R(u8, node, 0u) != 0) {
                 last = (s32) DS_FIELD_R(u8, node, 0u) - 1;
                 for (tries = 2; tries != 0; tries--) {
-                    u32 r = (u32) func_02062ae4(last);
-                    other = DS_FIELD_R(ds_ptr,
-                                       DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x3cu),
-                                       r * 4u);
+                    u32 r   = (u32) func_02062ae4(last);
+                    u32 idx = (u32) DS_FIELD_R(u8, node, 1u + (r << 1));
+                    ds_ptr nav = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x3cu);
+                    other = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, nav, 0u), idx * 4u);
                     if (func_02027098(walker_va,
                                       (s32)(node + 0x14u),
                                       (s32)(other + 0x14u),
@@ -176,11 +176,11 @@ void func_0202dcfc(ds_ptr actor_va) {
             p = func_0205e80c(0x28, 1, 4);
             if (p == 0u) {
                 ds_stack_restore(mark);
-                return;
+                return 0u;
             }
             func_02044b58(p, (s32)actor_va, pos_va, 1, 0);
             ds_stack_restore(mark);
-            return;
+            return p;
         }
     }
     angle      = angle_add(actor->rotation[1], deg_to_angle(func_02062a7c(-60, 60)));
@@ -201,7 +201,7 @@ void func_0202dcfc(ds_ptr actor_va) {
         p = func_0205e80c(0x40, 1, 4);
         if (p == 0u) {
             ds_stack_restore(mark);
-            return;
+            return 0u;
         }
         {
             Fixed speed;
@@ -211,18 +211,19 @@ void func_0202dcfc(ds_ptr actor_va) {
             func_02032b44(p, (s32)actor_va, dest_va, speed.value, 1, 0, 1, 0, limit.value);
         }
         ds_stack_restore(mark);
-        return;
+        return p;
     }
     p = func_0205e80c(0x40, 1, 4);
     if (p == 0u) {
         ds_stack_restore(mark);
-        return;
+        return 0u;
     }
     {
         Fixed speed;
         limit.value = -FX_ONE;
         speed.value = FX_ONE;
-        func_02032b44(p, (s32)actor_va, pos_va, speed.value, 1, 0, 1, 0, limit.value);
+        func_02032b44(p, (s32)actor_va, actor_va + 0xb0u, speed.value, 1, 0, 1, 0, limit.value);
     }
     ds_stack_restore(mark);
+    return p;
 }

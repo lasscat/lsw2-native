@@ -2,217 +2,146 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
+/* Lowered C++ classes to C11: every object/field lives in DS memory and is
+ * reached through ds_ptr + DS_FIELD_* at the exact ARM byte offsets. */
+
+typedef void (*FnEntUnknown24)(ds_ptr, s32, s32, s32, s32);
+
 static inline s32 fx_mul(s32 a, s32 b) {
-    return (s32) (((s64) a * (s64) b + 0x800) >> 12);
+    return (s32)(((s64)a * (s64)b + 0x800) >> 12);
 }
-
-// 20.12 fixed point.
-class Fx {
-public:
-    s32 v;
-    Fx() {}
-    Fx(double d) { func_02007f24(&v, d); }
-};
-
-// Binary angle: 0x10000 is a full turn.
-class Angle {
-public:
-    u16 v;
-    Angle() {}
-    Angle(u16 x) : v(x) {}
-    Angle operator+(Angle b) const { return Angle(v + b.v); }
-    bool operator==(Angle b) const { return v == b.v; }
-    bool operator!=(Angle b) const { return v != b.v; }
-};
-
-class Vec3 {
-public:
-    s32 x;
-    s32 y;
-    s32 z;
-    Vec3() {}
-    Vec3(s32 ax, s32 ay, s32 az) : x(ax), y(ay), z(az) {}
-    Vec3 &operator=(const Vec3 &b) {
-        if (this != &b) {
-            x = b.x;
-            y = b.y;
-            z = b.z;
-        }
-        return *this;
-    }
-    Vec3 operator*(const Fx &k) const { return Vec3(fx_mul(x, k.v), fx_mul(y, k.v), fx_mul(z, k.v)); }
-    Vec3 operator+(const Vec3 &b) const { return Vec3(x + b.x, y + b.y, z + b.z); }
-};
-
-typedef struct AnimData {
-    u8 pad0[4];
-    u16 frames;} AnimData;
-
-typedef struct AnimState {
-    Fx time;
-    u8 pad4[4];
-    ds_ptr data;} AnimState;
-
-typedef struct Bits {
-    u16 b0 : 1;
-    u16 b1 : 1;
-    u16 b2 : 1;
-    u16 rest : 13;} Bits;
-
-// Partial interface: unknown virtuals keep their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-class Ent {
-public:
-    virtual void unknown00();
-    virtual void unknown04();
-    virtual void unknown08();
-    virtual void unknown0c();
-    virtual void unknown10();
-    virtual void unknown14();
-    virtual void unknown18();
-    virtual void unknown1c();
-    virtual void unknown20();
-    virtual void unknown24(s32, s32, s32, s32); // Slot 0x24.
-
-    u8 pad4[8];
-    u16 fc;
-    u8 pade[0x52];
-    Vec3 pos;
-    u8 pad6c[0x5e];
-    Angle yaw;
-    u8 padcc[4];
-    u8 fd0;
-    u8 padd1[0x77];
-    AnimState *anim;
-    u8 pad14c[2];
-    Bits f14e;
-    u8 pad150[0x32];
-    u16 state;
-    u8 pad184[2];
-    Bits f186;
-    u8 pad188[0x20];
-    u16 f1a8;
-    u8 pad1aa[0x50a];
-    Angle f6b4;
-
-    void SetYaw(Angle a) { if (yaw != a) { yaw.v = a.v; fd0 = 1; } }
-    void SetF6b4(Angle a) { f6b4 = a; }
-    Fx AnimTime() const {
-        Fx t;
-        if (anim) {
-            t = anim->time;
-        } else {
-            t.v = 0;
-        }
-        return t;
-    }
-    s32 AnimLength() const {
-        if (anim) {
-            return anim->data->frames << 12;
-        }
-        return 0;
-    }
-};
-
-typedef struct Obj {
-    u8 pad0[4];
-    ds_ptr f4;
-    u8 pad8[8];
-    s32 speed;
-    s32 f14;
-    u8 pad18[2];
-    Angle f1a;
-    u8 f1c;
-    u8 f1d;
-    u8 f1e;
-} Obj;
-
-static inline s32 mulby(Fx b) { return b.v; }
-static inline s32 operator*(s32 a, const Fx &b) {
-    return fx_mul(a, b.v);
-}
-
-static inline s32 SinIdx(int idx) {
-    return DS_ADDR(data_020f88c4)[(idx >> 4) * 2];
-}
-
-static inline s32 CosIdx(int idx) {
-    return DS_ADDR(data_020f88c4)[(idx >> 4) * 2 + 1];
-}
-
-// Moves the entity along its yaw at the current speed, keeping its height.
-static inline void Glide(Obj *o) {
-    s32 y = o->f4->pos.y;
-    s32 dx = fx_mul(o->speed, SinIdx(o->f4->yaw.v));
-    s32 dz = fx_mul(o->speed, CosIdx(o->f4->yaw.v));
-    s32 q = Fx(0.25).v;
-    dz = fx_mul(dz, q);
-    dx = fx_mul(dx, q);
-    o->f4->pos = o->f4->pos * Fx(0.75) + Vec3(dx, 0, dz);
-    o->f4->pos.y = y;
-}
-
-static inline s32 Slow(s32 b, const Fx &k) { return fx_mul(b, mulby(k)); }
 
 void func_02030038(ds_ptr o_va) {
-    Obj *o = (o_va != 0u) ? DS_PTR(Obj, o_va) : NULL;
-    s32 base = fx_mul(o->f14, data_02101b70);
-    u16 state = o->f4->state;
+    ds_ptr mark;
+    ds_ptr q_va;
+    ds_ptr ent;
+    ds_ptr anim;
+    ds_ptr data;
+    s32 base;
+    s32 q;
+    s32 saved;
+    s32 t;
+    s32 length;
+    u16 state;
+    u16 yaw;
+    u16 nyaw;
+    u8 c;
+
+    mark = ds_stack_mark();
+    q_va = ds_stack_alloc(sizeof(s32));
+
+    ent  = DS_FIELD_R(ds_ptr, o_va, 4);
+    base = fx_mul(DS_FIELD_R(s32, o_va, 0x14), DS_GLOBAL(s32, data_02101b70));
+    state = DS_FIELD_R(u16, ent + 0x100, 0x82);
 
     if (state == 0x31) {
-        if (o->f4->f186.b2) {
-            o->speed = o->speed * Fx(0.5) + base * Fx(0.5);
+        if (DS_FIELD_R(u16, ent + 0x100, 0x86) & 4) {
+            func_02007f24(q_va, 0.5);
+            q     = DS_FIELD_R(s32, q_va, 0);
+            saved = fx_mul(base, q);
+            func_02007f24(q_va, 0.5);
+            q = DS_FIELD_R(s32, q_va, 0);
         } else {
-            o->speed = o->speed * Fx(0.5) + base * Fx(-0.5);
+            func_02007f24(q_va, -0.5);
+            q     = DS_FIELD_R(s32, q_va, 0);
+            saved = fx_mul(base, q);
+            func_02007f24(q_va, 0.5);
+            q = DS_FIELD_R(s32, q_va, 0);
         }
-        if (o->f4->AnimTime().v >= o->f4->AnimLength() - 0x1000) {
-            o->speed = -o->speed;
-            o->f1c = !o->f1c;
-            o->f4->SetYaw(o->f4->yaw + Angle(0x8000));
-            o->f4->f186.b1 = 0;
-            o->f4->unknown24(0x32, 0, 1, 0);
+        DS_FIELD_W(s32, o_va, 0x10, fx_mul(DS_FIELD_R(s32, o_va, 0x10), q) + saved);
+
+        anim   = DS_FIELD_R(ds_ptr, ent, 0x148);
+        t      = anim ? DS_FIELD_R(s32, anim, 0) : 0;
+        data   = anim ? DS_FIELD_R(ds_ptr, anim, 8) : 0;
+        length = data ? (s32)DS_FIELD_R(u16, data, 4) << 12 : 0;
+        if (t >= length - 0x1000) {
+            DS_FIELD_W(s32, o_va, 0x10, -DS_FIELD_R(s32, o_va, 0x10));
+            c = DS_FIELD_R(u8, o_va, 0x1C);
+            DS_FIELD_W(u8, o_va, 0x1C, c ? 0 : 1);
+
+            yaw  = DS_FIELD_R(u16, ent, 0xCA);
+            nyaw = (u16)(yaw + 0x8000);
+            if (yaw != nyaw) {
+                DS_FIELD_W(u16, ent, 0xCA, nyaw);
+                DS_FIELD_W(u8, ent, 0xD0, 1);
+            }
+            DS_FIELD_W(u16, ent + 0x100, 0x86, DS_FIELD_R(u16, ent + 0x100, 0x86) & ~2);
+            DS_VCALL(ent, 0x24, FnEntUnknown24, ent, 0x32, 0, 1, 0);
         }
     } else if (state == 0x32) {
-        base = Slow(base, Fx(0.9));
-        if (o->speed > base) {
-            o->speed -= Fx(0.1).v;
-            if (o->speed < base) {
-                o->speed = base;
+        func_02007f24(q_va, 0.9);
+        q    = DS_FIELD_R(s32, q_va, 0);
+        base = fx_mul(base, q);
+
+        func_02007f24(q_va, 0.1);
+        q = DS_FIELD_R(s32, q_va, 0);
+        if (DS_FIELD_R(s32, o_va, 0x10) > base) {
+            DS_FIELD_W(s32, o_va, 0x10, DS_FIELD_R(s32, o_va, 0x10) - q);
+            if (DS_FIELD_R(s32, o_va, 0x10) < base) {
+                DS_FIELD_W(s32, o_va, 0x10, base);
             }
-        } else if (o->speed < base) {
-            o->speed += Fx(0.1).v;
-            if (o->speed > base) {
-                o->speed = base;
+        } else if (DS_FIELD_R(s32, o_va, 0x10) < base) {
+            DS_FIELD_W(s32, o_va, 0x10, DS_FIELD_R(s32, o_va, 0x10) + q);
+            if (DS_FIELD_R(s32, o_va, 0x10) > base) {
+                DS_FIELD_W(s32, o_va, 0x10, base);
             }
         }
-        if (o->f4->f14e.b1 == 1) {
-            o->f1e &= ~2;
-            o->f4->f186.b1 = 1;
-            if (o->f4->fc == 1) {
-                o->f4->f1a8 &= ~0x10;
+        if ((DS_FIELD_R(u16, ent + 0x100, 0x4E) & 2) == 2) {
+            DS_FIELD_W(u8, o_va, 0x1E, DS_FIELD_R(u8, o_va, 0x1E) & ~2);
+            DS_FIELD_W(u16, ent + 0x100, 0x86, DS_FIELD_R(u16, ent + 0x100, 0x86) | 2);
+            if (DS_FIELD_R(u16, ent, 0xC) == 1) {
+                DS_FIELD_W(u16, ent + 0x100, 0xA8, DS_FIELD_R(u16, ent + 0x100, 0xA8) & ~0x10);
             }
         }
     } else {
-        if (o->speed > base) {
-            o->speed -= Fx(0.1).v;
-            if (o->speed < base) {
-                o->speed = base;
+        func_02007f24(q_va, 0.1);
+        q = DS_FIELD_R(s32, q_va, 0);
+        if (DS_FIELD_R(s32, o_va, 0x10) > base) {
+            DS_FIELD_W(s32, o_va, 0x10, DS_FIELD_R(s32, o_va, 0x10) - q);
+            if (DS_FIELD_R(s32, o_va, 0x10) < base) {
+                DS_FIELD_W(s32, o_va, 0x10, base);
             }
-        } else if (o->speed < base) {
-            o->speed += Fx(0.1).v;
-            if (o->speed > base) {
-                o->speed = base;
+        } else if (DS_FIELD_R(s32, o_va, 0x10) < base) {
+            DS_FIELD_W(s32, o_va, 0x10, DS_FIELD_R(s32, o_va, 0x10) + q);
+            if (DS_FIELD_R(s32, o_va, 0x10) > base) {
+                DS_FIELD_W(s32, o_va, 0x10, base);
             }
         }
-        func_02018210(o->f4, o->f1a, Angle(0x71c));
-        o->f4->SetF6b4(o->f4->yaw);
-        if (o->f4->yaw == o->f1a) {
-            o->f1e &= ~2;
-            if (o->f4->fc == 1) {
-                o->f4->f1a8 &= ~0x10;
+        func_02018210(ent, DS_FIELD_R(u16, o_va, 0x1A), 0x71Cu);
+        DS_FIELD_W(u16, ent + 0x600, 0xB4, DS_FIELD_R(u16, ent, 0xCA));
+        yaw = DS_FIELD_R(u16, ent, 0xCA);
+        if (yaw == DS_FIELD_R(u16, o_va, 0x1A)) {
+            DS_FIELD_W(u8, o_va, 0x1E, DS_FIELD_R(u8, o_va, 0x1E) & ~2);
+            if (DS_FIELD_R(u16, ent, 0xC) == 1) {
+                DS_FIELD_W(u16, ent + 0x100, 0xA8, DS_FIELD_R(u16, ent + 0x100, 0xA8) & ~0x10);
             }
         }
     }
-    Glide(o);
-    func_02030d88(o);
+
+    /* Inlined glide: move the entity along its yaw at current speed, keep height. */
+    {
+        ds_ptr i_ent   = DS_FIELD_R(ds_ptr, o_va, 4);
+        s32 i_y        = DS_FIELD_R(s32, i_ent, 0x64);
+        s32 i_yaw      = DS_FIELD_R(u16, i_ent, 0xCA);
+        s32 i_speed    = DS_FIELD_R(s32, o_va, 0x10);
+        s32 i_dx;
+        s32 i_dz;
+        s32 i_q;
+
+        func_02007f24(q_va, 0.25);
+        i_q  = DS_FIELD_R(s32, q_va, 0);
+        i_dz = fx_mul(i_speed, DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(i_yaw >> 4) * 4 + 2));
+        i_dx = fx_mul(i_speed, DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(i_yaw >> 4) * 4));
+        i_dz = fx_mul(i_dz, i_q);
+        i_dx = fx_mul(i_dx, i_q);
+
+        func_02007f24(q_va, 0.75);
+        i_q = DS_FIELD_R(s32, q_va, 0);
+        DS_FIELD_W(s32, i_ent, 0x60, fx_mul(DS_FIELD_R(s32, i_ent, 0x60), i_q) + i_dx);
+        DS_FIELD_W(s32, i_ent, 0x68, fx_mul(DS_FIELD_R(s32, i_ent, 0x68), i_q) + i_dz);
+        DS_FIELD_W(s32, i_ent, 0x64, i_y);
+    }
+
+    func_02030d88(o_va);
+    ds_stack_restore(mark);
 }

@@ -5,22 +5,27 @@
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} Vec;
+    s32 z;
+} Vec;
 
 typedef struct {
-    s32 v;} Fx;
+    s32 v;
+} Fx;
 
 typedef struct {
     u8 pad_00[0x26];
-    u8 field_26;} Sub2c;
+    u8 field_26;
+} Sub2c;
 
 typedef struct {
     u8 pad_00[9];
-    u8 kind;} Sub5fc;
+    u8 kind;
+} Sub5fc;
 
 typedef struct {
     u8 pad_00[8];
-    s32 field_8;} Sub604;
+    s32 field_8;
+} Sub604;
 
 typedef struct {
     u8 pad_000[8];
@@ -37,7 +42,8 @@ typedef struct {
     u8 pad_600[4];
     ds_ptr field_604;
     u8 pad_608[0x6bb - 0x608];
-    u8 field_6bb;} Obj;
+    u8 field_6bb;
+} Obj;
 
 typedef struct {
     u8 pad_00[4];
@@ -54,10 +60,8 @@ typedef struct {
     u16 timer;
     u8 pad_3a[2];
     u8 field_3c;
-    u8 field_3d;} Self;
-
-extern s32 FX_Div(Fx a,
-                  s32 b); // FAKE: numerator typed as one-word struct; by-value arg load gives add r0,sp,#0xc; ldr r0,[r0]
+    u8 field_3d;
+} Self;
 
 static inline void vec_sub(const Vec *a, const Vec *b, Vec *out) {
     s32 z  = a->z - b->z;
@@ -76,18 +80,7 @@ static inline void vec_set(Vec *d, const Vec *s) {
     }
 }
 
-/* DS hardware divider / square-root unit (I/O registers and control values). */
-enum {
-    REG_DIVCNT     = 0x04000280,
-    REG_DIV_NUMER  = 0x04000290,
-    REG_DIV_DENOM  = 0x04000298,
-    REG_DIV_RESULT = 0x040002A0
-};
-enum {
-    REG_SQRTCNT     = 0x040002B0,
-    REG_SQRT_RESULT = 0x040002B4,
-    REG_SQRT_PARAM  = 0x040002B8
-};
+/* DS hardware divider / square-root unit control values. */
 enum {
     DIV_MODE_64_64 = 2,
     SQRT_MODE_64   = 1,
@@ -97,39 +90,40 @@ enum {
 /* dst = src / |src| (fx 20.12 unit vector): 2^56 / |src|^2 times ds_sqrt(4 |src|^2), rounded >> 45. */
 static inline void vec_normalize(const Vec *src, Vec *dst) {
     s64 t;
-    s32 sqrt;
-    s64 div;
+    s32 sqrt_val;
+    s64 div_val;
 
-    t = (s64) src->x * src->x;
-    t += (s64) src->y * src->y;
-    t += (s64) src->z * src->z;
+    t = (s64)src->x * src->x;
+    t += (s64)src->y * src->y;
+    t += (s64)src->z * src->z;
 
-    (*(vu16 *) REG_DIVCNT)    = DIV_MODE_64_64;
-    (*(vu64 *) REG_DIV_NUMER) = 1LL << 56;
-    (*(vu64 *) REG_DIV_DENOM) = t;
+    DS_MMIO_W16(DS_REG_DIVCNT, DIV_MODE_64_64);
+    DS_MMIO_W64(DS_REG_DIV_NUMER, (u64)(1LL << 56));
+    DS_MMIO_W64(DS_REG_DIV_DENOM, (u64)t);
 
-    (*(vu16 *) REG_SQRTCNT)   = SQRT_MODE_64;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
+    DS_MMIO_W16(DS_REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W64(DS_REG_SQRT_PARAM, (u64)t << 2);
 
-    while ((*(vu16 *) REG_SQRTCNT) & HW_BUSY) {
+    while (DS_MMIO_R16(DS_REG_SQRTCNT) & HW_BUSY) {
     }
-    sqrt = (s32) (*(vu32 *) REG_SQRT_RESULT);
+    sqrt_val = (s32)DS_MMIO_R32(DS_REG_SQRT_RESULT);
 
-    while ((*(vu16 *) REG_DIVCNT) & HW_BUSY) {
+    while (DS_MMIO_R16(DS_REG_DIVCNT) & HW_BUSY) {
     }
-    div = (s64) (*(u64 *) REG_DIV_RESULT);
+    div_val = (s64)DS_MMIO_R64(DS_REG_DIV_RESULT);
 
-    div *= sqrt;
+    div_val *= sqrt_val;
 
-    dst->x = (s32) ((div * src->x + (1LL << 44)) >> 45);
-    dst->y = (s32) ((div * src->y + (1LL << 44)) >> 45);
-    dst->z = (s32) ((div * src->z + (1LL << 44)) >> 45);
+    dst->x = (s32)((div_val * src->x + (1LL << 44)) >> 45);
+    dst->y = (s32)((div_val * src->y + (1LL << 44)) >> 45);
+    dst->z = (s32)((div_val * src->z + (1LL << 44)) >> 45);
 }
 
 /* fx 20.12 multiply, rounded to nearest. */
 static inline s32 fx_mul(s32 a, Fx b) {
-    return (s32) (((s64) a * b.v + 0x800) >> 12);
+    return (s32)(((s64)a * b.v + 0x800) >> 12);
 }
+
 /* Scales each component of v by *len (one by-value Fx copy per component). */
 static inline void vec_scale(Vec *v, const Fx *len) {
     Fx x, y, z;
@@ -148,7 +142,8 @@ static inline void vec_scale(Vec *v, const Fx *len) {
  */
 void func_02032bd4(ds_ptr self_va) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    Obj *obj = self->obj;
+    ds_ptr obj_va = self->obj;
+    Obj *obj      = DS_PTR(Obj, obj_va);
     s32 hit;
     s32 special;
     s32 limit;
@@ -157,105 +152,121 @@ void func_02032bd4(ds_ptr self_va) {
     Fx val;
     s32 below;
 
-    if (obj->field_6bb == 0x54) {
+    if (obj->field_6bb == 0x54u) {
         Vec d;
         vec_sub(&self->pos, &obj->pos, &d);
         vec_set(&self->vel, &d);
-        if ((self->obj->flags & 0x20) == 0x20) {
+        if ((DS_PTR(Obj, self->obj)->flags & 0x20u) == 0x20u) {
             self->vel.y = 0;
         }
         if (self->vel.x == 0 && self->vel.y == 0 && self->vel.z == 0) {
-            vec_set(&self->vel, DS_ADDR(data_020ff9b4));
+            if (self_va + 0x20u != DS_ADDR(data_020ff9b4)) {
+                vec_set(&self->vel, DS_PTR(Vec, DS_ADDR(data_020ff9b4)));
+            }
         } else {
             vec_normalize(&self->vel, &self->vel);
         }
         vec_scale(&self->vel, &self->scale);
     }
 
-    func_0201812c(self->obj, &self->pos, 0);
+    func_0201812c(self->obj, self_va + 0x10u, 0);
     {
-        Obj *o   = self->obj;
-        s32 busy = 0;
-        if (o->field_2c != 0 && o->field_2c->field_26 != 0) {
+        ds_ptr o_va = self->obj;
+        Obj *o      = DS_PTR(Obj, o_va);
+        s32 busy    = 0;
+        if (o->field_2c != 0u && DS_PTR(Sub2c, o->field_2c)->field_26 != 0u) {
             busy = 1;
         }
         if (busy == 0) {
-            func_02017ee4(o, &self->vel, 0x4b);
+            func_02017ee4(o_va, self_va + 0x20u, 0x4b);
             if (self->vel.y != 0) {
-                self->obj->field_60.y = self->vel.y;
+                DS_PTR(Obj, self->obj)->field_60.y = self->vel.y;
             }
         }
     }
 
     {
-        Obj *o = self->obj;
+        ds_ptr o_va = self->obj;
+        Obj *o      = DS_PTR(Obj, o_va);
         s32 res;
         s32 done = 0;
-        if ((o->flags & 0x20) == 0x20) {
-            res = func_0201eec4(&o->pos, &self->pos, self->field_1c);
+        if ((o->flags & 0x20u) == 0x20u) {
+            res = func_0201eec4(o_va + 0xb0u, self_va + 0x10u, self->field_1c);
         } else {
-            res = func_0200aef8(&o->pos, &self->pos, self->field_1c);
+            res = func_0200aef8(o_va + 0xb0u, self_va + 0x10u, self->field_1c);
         }
         if (res != 0) {
             done = 1;
         }
-        if (self->timer-- == 0 || done != 0) {
-            if (self->field_3c != 0) {
-                func_020675d8((u8 *) *(void **) ((u8 *) *(void **) (*(u8 **) DS_ADDR(data_0210930c)[0x68] + 0x38c) + 4) + 0x28,
-                              self->field_3c);
+        if (self->timer-- == 0u || done != 0) {
+            if (self->field_3c != 0u) {
+                ds_ptr p = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68u);
+                p        = DS_FIELD_R(ds_ptr, p, 0x38cu);
+                p        = DS_FIELD_R(ds_ptr, p, 4u);
+                func_020675d8(p + 0x28u, (s32)self->field_3c);
             }
-            self->obj->flags |= 0x200;
-            func_02004b68(self->obj, 1, self->obj, 2);
-            self->field_c |= 1;
+            DS_PTR(Obj, self->obj)->flags |= 0x200u;
+            func_02004b68(self->obj, 1u, self->obj, 2);
+            self->field_c |= 1u;
             return;
         }
     }
 
-    if (self->field_3d == 0 || self->obj->field_5fc == 0) {
+    if (self->field_3d == 0u || DS_PTR(Obj, self->obj)->field_5fc == 0u) {
         return;
     }
-    if (func_0202cb44(self->obj->field_5e0) == 0) {
+    if (func_0202cb44(self->obj + 0x5e0u) == 0) {
         return;
     }
+
     {
-        Sub5fc *s = self->obj->field_5fc;
-        special   = 0;
-        limit     = self->obj->field_604->field_8;
+        ds_ptr sp_mark = ds_stack_mark();
+        ds_ptr tmp_va  = ds_stack_alloc(4u);
+        Obj *cur_obj   = DS_PTR(Obj, self->obj);
+        Sub5fc *s      = DS_PTR(Sub5fc, cur_obj->field_5fc);
+        special        = 0;
+        limit          = DS_PTR(Sub604, cur_obj->field_604)->field_8;
         {
-            u32 k = s->kind - 4;
-            if (k <= 16 && ((1 << k) & 0x18001)) {
+            u32 k = (u32)s->kind - 4u;
+            if (k <= 16u && ((1u << k) & 0x18001u) != 0u) {
                 special = 1;
             }
         }
         hit = 0;
-        func_0202cbd4(&cur, s);
-        if (limit > cur) {
-        } else if (special != 0) {
+        func_0202cbd4(tmp_va, cur_obj->field_5fc);
+        cur = DS_FIELD_R(s32, tmp_va, 0u);
+        if (limit <= cur && special != 0) {
             hit = 1;
         }
         if (hit == 0) {
             s32 res;
-            func_0202cbf4(&cur2, self->obj->field_5fc);
-            below = limit < cur2;
-            res   = func_0202c59c(self->obj->field_5e0, &self->field_30, &self->field_34);
-            if (below) {
+            func_0202cbf4(tmp_va, DS_PTR(Obj, self->obj)->field_5fc);
+            cur2  = DS_FIELD_R(s32, tmp_va, 0u);
+            below = (limit < cur2) ? 1 : 0;
+            res   = func_0202c59c(self->obj + 0x5e0u, (s32)(self_va + 0x30u), (s32)(self_va + 0x34u));
+            if (below != 0) {
                 if (res != 0) {
                     if (special != 0) {
                         hit = 1;
                     }
                 } else if (special != 0) {
-                    func_0202cbf4(&val.v, self->obj->field_5fc);
-                    if (FX_Div(val, 0x2000) - limit > 0) { // FAKE: struct-typed numerator, see FX_Div decl
+                    func_0202cbf4(tmp_va, DS_PTR(Obj, self->obj)->field_5fc);
+                    val.v = DS_FIELD_R(s32, tmp_va, 0u);
+                    if (FX_Div(val.v, 0x2000) - limit > 0) {
                         hit = 1;
                     }
                 }
             }
         }
+        ds_stack_restore(sp_mark);
     }
+
     if (hit == 0) {
         return;
     }
-    self->obj->flags |= 0x200;
-    self->field_c |= 1;
-    vec_set(&self->obj->field_60, DS_ADDR(data_020ff9b4));
+    DS_PTR(Obj, self->obj)->flags |= 0x200u;
+    self->field_c |= 1u;
+    if (self->obj + 0x60u != DS_ADDR(data_020ff9b4)) {
+        vec_set(&DS_PTR(Obj, self->obj)->field_60, DS_PTR(Vec, DS_ADDR(data_020ff9b4)));
+    }
 }

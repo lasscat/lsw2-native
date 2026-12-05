@@ -2,26 +2,19 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-struct UnkVal {
+typedef struct {
     u16 v;
-
-    UnkVal() {}
-    UnkVal(u16 x) :
-        v(x) {}
-
-    UnkVal &operator=(UnkVal o) {
-        v = o.v;
-        return *this;
-    }
-};
+} UnkVal;
 
 typedef struct {
-    s32 v;} Fx;
+    s32 v;
+} Fx;
 
 typedef struct {
     Fx x;
     Fx y;
-    Fx z;} Vec3;
+    Fx z;
+} Vec3;
 
 typedef struct Obj {
     ds_ptr vtable;
@@ -31,34 +24,40 @@ typedef struct Obj {
     u8 pad0e[0x76];
     s32 f84;
     u8 pad88[0x28];
-    Vec3 pos;} Obj;
+    Vec3 pos;
+} Obj;
 
 typedef struct Node {
     ds_ptr obj;
-    ds_ptr next;} Node;
+    ds_ptr next;
+} Node;
 
 typedef struct {
     u8 pad[4];
     ds_ptr head;
-    u8 pad08[0x30];} ListSlot;
+    u8 pad08[0x30];
+} ListSlot;
 
 enum {
-    REG_SQRTCNT          = 0x040002b0,
-    REG_SQRT_RESULT      = 0x040002b4,
-    REG_SQRT_PARAM       = 0x040002b8,
     SQRTCNT_64BIT        = 1,
     SQRTCNT_BUSY         = 0x8000,
     ACTOR_FLAGS_SKIP     = 0x802,
     ACTOR_KIND_STATEFUL  = 4,
     ACTOR_STATE_REQUIRED = 0x10,
     ANGLE_30_DEG         = 0x1555,
-    ANGLE_60_DEG         = 0x2aaa,
+    ANGLE_60_DEG         = 0x2aaa
 };
+
+static inline UnkVal make_unkval(u16 x) {
+    UnkVal u;
+    u.v = x;
+    return u;
+}
 
 /* Angle (0x10000 = full turn) of the horizontal offset (v->x, z). */
 static inline UnkVal ang_yaw2(Fx z, const Vec3 *v) {
     Fx x = v->x;
-    return UnkVal(func_020985d8(x.v, z.v));
+    return make_unkval((u16)func_020985d8(x.v, z.v));
 }
 
 /* Yaw of the offset v. */
@@ -71,7 +70,7 @@ static inline s32 iabs(s32 v) {
 }
 
 static inline u16 ang_absdiff(UnkVal a, UnkVal b) {
-    return iabs((s16) (u16) (a.v - b.v));
+    return (u16)iabs((s16)(u16)(a.v - b.v));
 }
 
 static inline bool ang_within(UnkVal ref, UnkVal a, UnkVal lim) {
@@ -80,7 +79,7 @@ static inline bool ang_within(UnkVal ref, UnkVal a, UnkVal lim) {
 
 /* Negated angle of y over the horizontal length h. */
 static inline UnkVal ang_elev(Fx y, s32 h) {
-    return UnkVal(-(u16) func_020985d8(y.v, h));
+    return make_unkval((u16)(-(u16)func_020985d8(y.v, h)));
 }
 
 static inline UnkVal ang_pitch(const Vec3 *v, s32 h) {
@@ -90,17 +89,17 @@ static inline UnkVal ang_pitch(const Vec3 *v, s32 h) {
 /* ds_sqrt(x*x + z*z) for fx32 x, z via the SQRT unit: the 64-bit square sum is
    shifted to 26 fraction bits, the 32-bit root rounded back to 12. */
 static inline s32 HorizontalLength(s32 x, s32 z) {
-    s64 t = (s64) x * x;
-    t += (s64) z * z;
-    *(volatile u16 *) REG_SQRTCNT = SQRTCNT_64BIT;
-    *(u64 *) REG_SQRT_PARAM       = t << 2;
-    while (*(volatile u16 *) REG_SQRTCNT & SQRTCNT_BUSY) {
+    s64 t = (s64)x * x;
+    t += (s64)z * z;
+    DS_MMIO_W16(DS_REG_SQRTCNT, SQRTCNT_64BIT);
+    DS_MMIO_W64(DS_REG_SQRT_PARAM, (u64)t << 2);
+    while (DS_MMIO_R16(DS_REG_SQRTCNT) & SQRTCNT_BUSY) {
     }
-    return (s32) (*(volatile u32 *) REG_SQRT_RESULT + 1) >> 1;
+    return (s32)(DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1u) >> 1;
 }
 
 static inline u16 ang_abs(UnkVal a) {
-    return iabs((s16) (u16) (0 - a.v));
+    return (u16)iabs((s16)(u16)(0u - a.v));
 }
 
 /*
@@ -114,23 +113,25 @@ static inline u16 ang_abs(UnkVal a) {
  * candidate is kept while no in-cone one was found. best3 replaces *out2 when
  * closer than 0x40 and *out2 is empty or out-of-cone.
  */
-void func_02007914(ds_ptr self, s32 facing, s32 a2, s32 a3, ds_ptr out1_va, ds_ptr out2_va, ds_ptr out3_va) {
-    s32 *out1 = (out1_va != 0u) ? DS_PTR(s32, out1_va) : NULL;
-    s32 *out2 = (out2_va != 0u) ? DS_PTR(s32, out2_va) : NULL;
-    s32 *out3 = (out3_va != 0u) ? DS_PTR(s32, out3_va) : NULL;
-    ds_ptr best0 = 0;
-    ds_ptr best1 = 0;
-    ds_ptr best2 = 0;
-    ds_ptr best3 = 0;
+void func_02007914(ds_ptr self_va, s32 facing, s32 a2, s32 a3, ds_ptr out1_va, ds_ptr out2_va, ds_ptr out3_va) {
+    Obj *self      = DS_PTR(Obj, self_va);
+    UnkVal face    = make_unkval((u16)facing);
+    ds_ptr *out1   = (out1_va != 0u) ? DS_PTR(ds_ptr, out1_va) : NULL;
+    ds_ptr *out2   = (out2_va != 0u) ? DS_PTR(ds_ptr, out2_va) : NULL;
+    ds_ptr *out3   = (out3_va != 0u) ? DS_PTR(ds_ptr, out3_va) : NULL;
+    ds_ptr best0   = 0u;
+    ds_ptr best1   = 0u;
+    ds_ptr best2   = 0u;
+    ds_ptr best3   = 0u;
     s32 dist0;
     s32 dist1;
     s32 dist2;
     s32 dist3;
     bool flag1;
     bool flag2;
-    Node *node;
+    ds_ptr node_va;
     s32 dsq;
-    ds_ptr o;
+    ds_ptr o_va;
     Vec3 d;
     u16 type;
 
@@ -138,37 +139,41 @@ void func_02007914(ds_ptr self, s32 facing, s32 a2, s32 a3, ds_ptr out1_va, ds_p
     dist3 = dist2;
     dist0 = 0x4c9;
     dist1 = 0x40;
-    if (DS_ADDR(data_02106d90)[0xad0 / 4][0x50] != 0) {
+    if (DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad0u), 0x50u) != 0u) {
         dist3 = dist2 * 4;
     }
-    flag1 = 1;
-    flag2 = 1;
+    flag1 = true;
+    flag2 = true;
 
-    for (node = ((ListSlot *) ((u8 *) DS_ADDR(data_021019f4) + DS_GLOBAL(s32, data_027e02a4) * 0x38))->head; node != 0; node = node->next) {
-        o    = node->obj;
+    for (node_va = DS_PTR(ListSlot, DS_ADDR(data_021019f4))[DS_GLOBAL(s32, data_027e02a4)].head;
+         node_va != 0u;
+         node_va = DS_PTR(Node, node_va)->next) {
+        Obj *o;
+        o_va = DS_PTR(Node, node_va)->obj;
+        o    = DS_PTR(Obj, o_va);
         type = o->type;
-        if ((type & 0x17) == 0) {
+        if ((type & 0x17u) == 0u) {
             continue;
         }
-        if (o->flags & ACTOR_FLAGS_SKIP) {
+        if ((o->flags & ACTOR_FLAGS_SKIP) != 0u) {
             continue;
         }
         d.z.v = o->pos.z.v - self->pos.z.v;
         d.y.v = o->pos.y.v - self->pos.y.v;
         d.x.v = o->pos.x.v - self->pos.x.v;
         dsq   = (d.x.v >> 12) * (d.x.v >> 12) + (d.y.v >> 12) * (d.y.v >> 12) + (d.z.v >> 12) * (d.z.v >> 12);
-        if (type == 0x10) {
+        if (type == 0x10u) {
             if (dsq < dist0) {
                 dist0 = dsq;
-                best0 = o;
+                best0 = o_va;
             }
             continue;
         }
-        if (type == 1) {
-            if (dsq < dist3 && o != self) {
-                if (ang_within(facing, ang_yaw(&d), UnkVal(ANGLE_60_DEG))) {
+        if (type == 1u) {
+            if (dsq < dist3 && o_va != self_va) {
+                if (ang_within(face, ang_yaw(&d), make_unkval(ANGLE_60_DEG))) {
                     dist3 = dsq;
-                    best3 = o;
+                    best3 = o_va;
                 }
             }
             continue;
@@ -176,23 +181,26 @@ void func_02007914(ds_ptr self, s32 facing, s32 a2, s32 a3, ds_ptr out1_va, ds_p
         if (type == ACTOR_KIND_STATEFUL && o->f84 != ACTOR_STATE_REQUIRED) {
             continue;
         }
-        if (dsq < dist1 && (a3 & type)) {
-            if (ang_within(facing, ang_yaw(&d), UnkVal(ANGLE_60_DEG))) {
-                flag1 = 0;
+        if (dsq < dist1 && (a3 & (s32)type) != 0) {
+            if (ang_within(face, ang_yaw(&d), make_unkval(ANGLE_60_DEG))) {
+                flag1 = false;
                 dist1 = dsq;
-                best1 = o;
-            } else if (a2 != 0 && flag1 != 0) {
-                flag1 = 1;
+                best1 = o_va;
+            } else if (a2 != 0 && flag1) {
+                flag1 = true;
                 dist1 = dsq;
-                best1 = o;
+                best1 = o_va;
             }
         }
-        if ((u32) (o->type - 1) <= 1) {
-            if (func_02095eb8(DS_ADDR(data_0210786c), DS_VCALL(self, 0x44u, s32 (*)(ds_ptr), self), DS_VCALL(o, 0x44u, s32 (*)(ds_ptr), o)) == 0) {
-                if (self->type != 1) {
+        if ((u32)(o->type - 1u) <= 1u) {
+            if (func_02095eb8(DS_ADDR(data_0210786c),
+                              DS_VCALL(self_va, 0x44u, s32 (*)(ds_ptr), self_va),
+                              DS_VCALL(o_va, 0x44u, s32 (*)(ds_ptr), o_va)) == 0) {
+                if (self->type != 1u) {
                     continue;
                 }
-                if (DS_VCALL(o, 0x44u, s32 (*)(ds_ptr), o) != 9 && DS_VCALL(o, 0x44u, s32 (*)(ds_ptr), o) != 8) {
+                if (DS_VCALL(o_va, 0x44u, s32 (*)(ds_ptr), o_va) != 9 &&
+                    DS_VCALL(o_va, 0x44u, s32 (*)(ds_ptr), o_va) != 8) {
                     continue;
                 }
             }
@@ -205,33 +213,39 @@ void func_02007914(ds_ptr self, s32 facing, s32 a2, s32 a3, ds_ptr out1_va, ds_p
             if (ok) {
                 UnkVal lim;
                 if (o->type == ACTOR_KIND_STATEFUL) {
-                    lim = UnkVal(ANGLE_30_DEG);
+                    lim = make_unkval(ANGLE_30_DEG);
                 } else {
-                    lim = UnkVal(ANGLE_60_DEG);
+                    lim = make_unkval(ANGLE_60_DEG);
                 }
-                if (ang_within(facing, ang_yaw(&d), lim)) {
+                if (ang_within(face, ang_yaw(&d), lim)) {
                     dist2 = dsq;
-                    best2 = o;
-                    flag2 = 0;
-                } else if (a2 != 0 && flag2 != 0) {
+                    best2 = o_va;
+                    flag2 = false;
+                } else if (a2 != 0 && flag2) {
                     dist2 = dsq;
-                    best2 = o;
-                    flag2 = 1;
+                    best2 = o_va;
+                    flag2 = true;
                 }
             }
         }
     }
 
-    if (best3 != 0) {
+    if (best3 != 0u) {
         if (dist3 < 0x40) {
-            if (best1 == 0 || flag1 == 1) {
+            if (best1 == 0u || flag1) {
                 best1 = best3;
             }
-        } else if (*out3 == 0) {
-            *out3 = (s32) best3;
+        } else if (out3 != NULL && *out3 == 0u) {
+            *out3 = best3;
         }
     }
-    *out1 = (s32) best0;
-    *out2 = (s32) best1;
-    *out3 = (s32) best2;
+    if (out1 != NULL) {
+        *out1 = best0;
+    }
+    if (out2 != NULL) {
+        *out2 = best1;
+    }
+    if (out3 != NULL) {
+        *out3 = best2;
+    }
 }

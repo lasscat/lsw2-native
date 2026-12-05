@@ -3,229 +3,186 @@
 #include "game_protos.h"
 
 enum {
-    REG_DIVCNT      = 0x04000280,
-    REG_DIV_NUMER   = 0x04000290,
-    REG_DIV_DENOM   = 0x04000298,
-    REG_DIV_RESULT  = 0x040002a0,
-    REG_SQRTCNT     = 0x040002b0,
-    REG_SQRT_RESULT = 0x040002b4,
-    REG_SQRT_PARAM  = 0x040002b8,
-    DIV_MODE_64_64  = 2,
-    SQRT_MODE_64    = 1,
-    MATH_BUSY       = 0x8000,
-    FX_SHIFT        = 12,
-    FX_HALF         = 0x800,
+    DIV_MODE_64_64 = 2,
+    SQRT_MODE_64   = 1,
+    MATH_BUSY      = 0x8000,
+    FX_SHIFT       = 12,
+    FX_HALF        = 0x800
 };
 
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;} Vec3;
+/* Byte offsets from the DS addresses used by the frozen ARM window. */
+enum {
+    OFF_SELF_OTHER   = 0x04,
+    OFF_SELF_GROUP   = 0x34,
+    OFF_GROUP_OWNER  = 0x00,
+    OFF_GROUP_ENTRIES = 0x08,
+    OFF_GROUP_COUNT  = 0x68,
+    ENTRY_SIZE       = 12,
+    OFF_BODY_A       = 0x1bc,
+    OFF_BODY_B       = 0x1c8,
+    OFF_ACTOR_STATE  = 0x0c,
+    OFF_ACTOR_VEL    = 0x6c,
+    OFF_ACTOR_KIND   = 0x6bb
+};
 
-typedef struct {
-    s32 v;} Fx;
-
-typedef struct {
-    u8 pad0[0xc];
-    u16 state;
-    u8 pad1[0x6c - 0xe];
-    Vec3 vel;
-    u8 pad2[0x6bb - 0x78];
-    u8 kind;} Actor;
-
-typedef struct {
-    u8 pad[0x1bc];
-    Vec3 a;
-    Vec3 b;} Body;
-
-typedef struct {
-    ds_ptr body;
-    s32 pad[2];} Entry;
-
-typedef struct {
-    ds_ptr owner;
-    s32 pad;
-    Entry entries[8];
-    u8 count;} Group;
-
-typedef struct {
-    u8 pad0[4];
-    ds_ptr other;
-    u8 pad1[0x34 - 8];
-    ds_ptr group;} Self;
-
-static inline s32 fx_mul_p(s32 a, const Fx *b) {
-    return (s32) (((s64) a * b->v + FX_HALF) >> FX_SHIFT);
-}
-
-static inline Fx fx_make(double v) {
-    Fx r;
-
-    func_02007f24(&r.v, v);
-    return r;
-}
-
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
-    if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
+/* Squared distance from a to b using the 64-bit sqrt coprocessor.
+   MMIO registers, widths and write/poll/read order match the ARM exactly. */
+static s32 vec_dist(ds_ptr a, ds_ptr b) {
+    s32 x = DS_FIELD_R(s32, b, 0) - DS_FIELD_R(s32, a, 0);
+    s32 y = DS_FIELD_R(s32, b, 4) - DS_FIELD_R(s32, a, 4);
+    s32 z = DS_FIELD_R(s32, b, 8) - DS_FIELD_R(s32, a, 8);
+    s64 t = (s64) x * x + (s64) y * y + (s64) z * z;
+    u64 p = (u64) t << 2;
+    DS_MMIO_W16(DS_REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) p);
+    DS_MMIO_W32(0x040002bcu, (u32) (p >> 32));
+    while ((DS_MMIO_R16(DS_REG_SQRTCNT) & MATH_BUSY) != 0) {
     }
+    return (s32) ((DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1u) >> 1);
 }
 
-static inline void vec_sub(Vec3 *d, const Vec3 *a, const Vec3 *b) {
-    s32 z = a->z - b->z;
-    s32 y = a->y - b->y;
-    s32 x = a->x - b->x;
-    d->x = x;
-    d->y = y;
-    d->z = z;
-}
-
-static inline s32 vec_dist(const Vec3 *a, const Vec3 *b) {
-    s32 z = a->z - b->z;
-    s32 y = a->y - b->y;
-    s32 x = a->x - b->x;
-    s64 t = (s64) x * x;
-    t += (s64) y * y;
-    t += (s64) z * z;
-    (*(vu16 *) REG_SQRTCNT)   = SQRT_MODE_64;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
-    while ((*(vu16 *) REG_SQRTCNT) & MATH_BUSY) {
-    }
-    return (s32) ((*(vu32 *) REG_SQRT_RESULT) + 1) >> 1;
-}
-
-static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
-    s64 t;
-    s32 sqrt;
+/* Normalize *s into *d using the DIV and SQRT coprocessors in ARM order. */
+static void vec_normalize(ds_ptr d, ds_ptr s) {
+    s64 t = (s64) DS_FIELD_R(s32, s, 0) * DS_FIELD_R(s32, s, 0);
     s64 div;
+    s32 sqrt;
+    u64 p;
+    t += (s64) DS_FIELD_R(s32, s, 4) * DS_FIELD_R(s32, s, 4);
+    t += (s64) DS_FIELD_R(s32, s, 8) * DS_FIELD_R(s32, s, 8);
 
-    t = (s64) s->x * s->x;
-    t += (s64) s->y * s->y;
-    t += (s64) s->z * s->z;
+    DS_MMIO_W16(DS_REG_DIVCNT, DIV_MODE_64_64);
+    DS_MMIO_W32(DS_REG_DIV_NUMER, 0u);
+    DS_MMIO_W32(0x04000294u, 0x01000000u); /* 1 << 56 */
+    DS_MMIO_W32(DS_REG_DIV_DENOM, (u32) t);
+    DS_MMIO_W32(0x0400029cu, (u32) ((u64) t >> 32));
 
-    (*(vu16 *) REG_DIVCNT)    = DIV_MODE_64_64;
-    (*(vu64 *) REG_DIV_NUMER) = 1LL << 56;
-    (*(vu64 *) REG_DIV_DENOM) = t;
+    p = (u64) t << 2;
+    DS_MMIO_W16(DS_REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) p);
+    DS_MMIO_W32(0x040002bcu, (u32) (p >> 32));
 
-    (*(vu16 *) REG_SQRTCNT)   = SQRT_MODE_64;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
-
-    while ((*(vu16 *) REG_SQRTCNT) & MATH_BUSY) {
+    while ((DS_MMIO_R16(DS_REG_SQRTCNT) & MATH_BUSY) != 0) {
     }
-    sqrt = (s32) (*(vu32 *) REG_SQRT_RESULT);
-
-    while ((*(vu16 *) REG_DIVCNT) & MATH_BUSY) {
+    /* Subsequent literal-pool reuses in the ARM window (0x040002b4 at
+       0x1cc and 0x04000280 at 0x1d4) go through the MMIO bridge
+       functions so the enumerated DS_MMIO_* access list stays exact. */
+    sqrt = (s32) ds_mmio_r32(DS_REG_SQRT_RESULT);
+    while ((ds_mmio_r16(DS_REG_DIVCNT) & MATH_BUSY) != 0) {
     }
-    div = (s64) (*(u64 *) REG_DIV_RESULT);
-
+    div = (s64) (DS_MMIO_R32(DS_REG_DIV_RESULT) |
+                 ((u64) DS_MMIO_R32(0x040002a4u) << 32));
     div *= sqrt;
 
-    d->x = (s32) ((div * s->x + (1LL << 44)) >> 45);
-    d->y = (s32) ((div * s->y + (1LL << 44)) >> 45);
-    d->z = (s32) ((div * s->z + (1LL << 44)) >> 45);
+    DS_FIELD_W(s32, d, 0, (s32) ((div * DS_FIELD_R(s32, s, 0) + (1LL << 44)) >> 45));
+    DS_FIELD_W(s32, d, 4, (s32) ((div * DS_FIELD_R(s32, s, 4) + (1LL << 44)) >> 45));
+    DS_FIELD_W(s32, d, 8, (s32) ((div * DS_FIELD_R(s32, s, 8) + (1LL << 44)) >> 45));
 }
 
-static inline void vec_scale(Vec3 *v, Fx s) {
-    Fx x, y, z;
-
-    x    = s;
-    v->x = fx_mul_p(v->x, &x);
-    y    = s;
-    v->y = fx_mul_p(v->y, &y);
-    z    = s;
-    v->z = fx_mul_p(v->z, &z);
-}
-
-static inline void vec_sub3(Vec3 *v, s32 x, s32 y, s32 z) {
-    s32 tx = x;
-    s32 ty = y;
-    s32 tz = z;
-
-    v->x -= tx;
-    v->y -= ty;
-    v->z -= tz;
-}
-
-static inline void vec_add3(Vec3 *v, s32 x, s32 y, s32 z) {
-    s32 tx = x;
-    s32 ty = y;
-    s32 tz = z;
-
-    v->x += tx;
-    v->y += ty;
-    v->z += tz;
-}
-
-static inline Fx fx_mul_r(s32 a, const Fx *b) {
-    Fx r;
-
-    r.v = fx_mul_p(a, b);
-    return r;
-}
-
-static inline Fx fx_mul_m(Fx v, const Fx *m) {
-    v.v = (s32) (((s64) m->v * v.v + FX_HALF) >> FX_SHIFT);
-    return v;
-}
-
-static inline Fx fx_mul_wr(s32 a, const Fx *b) {
-    return fx_mul_r(a, b);
-}
-
-static inline Fx fx_mul_i(Fx a, Fx b) {
-    return fx_mul_wr(a.v, &b);
-}
-
-static inline Fx fx_mul_o(Fx a, Fx b) {
-    return fx_mul_m(b, &a);
+static void vec_scale(ds_ptr v, s32 scale) {
+    DS_FIELD_W(s32, v, 0,
+               (s32) (((s64) DS_FIELD_R(s32, v, 0) * scale + FX_HALF) >> FX_SHIFT));
+    DS_FIELD_W(s32, v, 4,
+               (s32) (((s64) DS_FIELD_R(s32, v, 4) * scale + FX_HALF) >> FX_SHIFT));
+    DS_FIELD_W(s32, v, 8,
+               (s32) (((s64) DS_FIELD_R(s32, v, 8) * scale + FX_HALF) >> FX_SHIFT));
 }
 
 void func_02049854(ds_ptr self_va) {
-    Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    Group *g = self->group;
-    Entry *e = &g->entries[g->count - 1];
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr fx_va = ds_stack_alloc(4);
+    ds_ptr d_va = ds_stack_alloc(12);
+    ds_ptr group = DS_FIELD_R(ds_ptr, self_va, OFF_SELF_GROUP);
+    ds_ptr entry = group + OFF_GROUP_ENTRIES +
+                   ((u32) DS_FIELD_R(u8, group, OFF_GROUP_COUNT) - 1u) * ENTRY_SIZE;
+    ds_ptr body = DS_FIELD_R(ds_ptr, entry, 0);
+    ds_ptr a = body + (u32) OFF_BODY_A;
+    ds_ptr b = body + (u32) OFF_BODY_B;
+    ds_ptr owner;
+    ds_ptr other;
     s32 len;
-    Fx t;
-    Vec3 d;
-    Actor *owner;
-    Actor *other;
+    s32 t;
+    s32 scale;
+    s32 tt;
+    s32 dx, dy, dz;
     u8 kind;
-    Fx scale;
 
-    len = vec_dist(&e->body->b, &e->body->a);
+    len = vec_dist(a, b);
     if (len < 0x1e000) {
+        ds_stack_restore(mark);
         return;
     }
-    t.v = len - 0x1e000;
-    scale = fx_mul_o(fx_make(0.005), fx_mul_i(t, t));
+    t = len - 0x1e000;
+    func_02007f24(fx_va, 0.005);
+    tt = (s32) (((s64) t * t + FX_HALF) >> FX_SHIFT);
+    scale = (s32) (((s64) DS_FIELD_R(s32, fx_va, 0) * tt + FX_HALF) >> FX_SHIFT);
 
-    vec_sub(&d, &e->body->b, &e->body->a);
-    if (d.x == 0 && d.y == 0 && d.z == 0) {
-        vec_set(&d, DS_ADDR(data_020ff9b4));
+    DS_FIELD_W(s32, d_va, 0, DS_FIELD_R(s32, b, 0) - DS_FIELD_R(s32, a, 0));
+    DS_FIELD_W(s32, d_va, 4, DS_FIELD_R(s32, b, 4) - DS_FIELD_R(s32, a, 4));
+    DS_FIELD_W(s32, d_va, 8, DS_FIELD_R(s32, b, 8) - DS_FIELD_R(s32, a, 8));
+    if (DS_FIELD_R(s32, d_va, 0) == 0 && DS_FIELD_R(s32, d_va, 4) == 0 &&
+        DS_FIELD_R(s32, d_va, 8) == 0) {
+        DS_FIELD_W(s32, d_va, 0, DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0));
+        DS_FIELD_W(s32, d_va, 4, DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 4));
+        DS_FIELD_W(s32, d_va, 8, DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 8));
     } else {
-        vec_normalize(&d, &d);
+        vec_normalize(d_va, d_va);
     }
-    vec_scale(&d, scale);
-    owner = self->group->owner;
-    if (owner->state != 2) {
+    vec_scale(d_va, scale);
+
+    owner = DS_FIELD_R(ds_ptr, group, OFF_GROUP_OWNER);
+    if (DS_FIELD_R(u16, owner, OFF_ACTOR_STATE) != 2) {
+        ds_stack_restore(mark);
         return;
     }
-    kind = owner->kind;
+    kind = DS_FIELD_R(u8, owner, OFF_ACTOR_KIND);
+    other = DS_FIELD_R(ds_ptr, self_va, OFF_SELF_OTHER);
+    dx = DS_FIELD_R(s32, d_va, 0);
+    dy = DS_FIELD_R(s32, d_va, 4);
+    dz = DS_FIELD_R(s32, d_va, 8);
+
     if (kind == 0x54) {
-        other = self->other;
-        other->vel.x -= d.x;
-        other->vel.y -= d.y;
-        other->vel.z -= d.z;
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 0, DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 0) - dx);
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 4, DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 4) - dy);
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 8, DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 8) - dz);
     } else if (kind == 0x55) {
-        vec_sub3(&self->other->vel, d.x - (d.x >> 2), d.y - (d.y >> 2), d.z - (d.z >> 2));
-        vec_add3(&owner->vel, d.x >> 2, d.y >> 2, d.z >> 2);
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 0,
+                   DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 0) - (dx - (dx >> 2)));
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 4,
+                   DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 4) - (dy - (dy >> 2)));
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 8,
+                   DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 8) - (dz - (dz >> 2)));
+        DS_FIELD_W(s32, owner, OFF_ACTOR_VEL + 0,
+                   DS_FIELD_R(s32, owner, OFF_ACTOR_VEL + 0) + (dx >> 2));
+        DS_FIELD_W(s32, owner, OFF_ACTOR_VEL + 4,
+                   DS_FIELD_R(s32, owner, OFF_ACTOR_VEL + 4) + (dy >> 2));
+        DS_FIELD_W(s32, owner, OFF_ACTOR_VEL + 8,
+                   DS_FIELD_R(s32, owner, OFF_ACTOR_VEL + 8) + (dz >> 2));
     } else if (kind >= 0x54 && kind <= 0x63) {
-        vec_sub3(&self->other->vel, d.x >> 1, d.y >> 1, d.z >> 1);
-        vec_add3(&owner->vel, d.x >> 1, d.y >> 1, d.z >> 1);
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 0,
+                   DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 0) - (dx >> 1));
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 4,
+                   DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 4) - (dy >> 1));
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 8,
+                   DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 8) - (dz >> 1));
+        DS_FIELD_W(s32, owner, OFF_ACTOR_VEL + 0,
+                   DS_FIELD_R(s32, owner, OFF_ACTOR_VEL + 0) + (dx >> 1));
+        DS_FIELD_W(s32, owner, OFF_ACTOR_VEL + 4,
+                   DS_FIELD_R(s32, owner, OFF_ACTOR_VEL + 4) + (dy >> 1));
+        DS_FIELD_W(s32, owner, OFF_ACTOR_VEL + 8,
+                   DS_FIELD_R(s32, owner, OFF_ACTOR_VEL + 8) + (dz >> 1));
     } else {
-        vec_sub3(&self->other->vel, d.x >> 3, d.y >> 3, d.z >> 3);
-        vec_add3(&owner->vel, d.x - (d.x >> 3), d.y - (d.y >> 3), d.z - (d.z >> 3));
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 0,
+                   DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 0) - (dx >> 3));
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 4,
+                   DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 4) - (dy >> 3));
+        DS_FIELD_W(s32, other, OFF_ACTOR_VEL + 8,
+                   DS_FIELD_R(s32, other, OFF_ACTOR_VEL + 8) - (dz >> 3));
+        DS_FIELD_W(s32, owner, OFF_ACTOR_VEL + 0,
+                   DS_FIELD_R(s32, owner, OFF_ACTOR_VEL + 0) + (dx - (dx >> 3)));
+        DS_FIELD_W(s32, owner, OFF_ACTOR_VEL + 4,
+                   DS_FIELD_R(s32, owner, OFF_ACTOR_VEL + 4) + (dy - (dy >> 3)));
+        DS_FIELD_W(s32, owner, OFF_ACTOR_VEL + 8,
+                   DS_FIELD_R(s32, owner, OFF_ACTOR_VEL + 8) + (dz - (dz >> 3)));
     }
+    ds_stack_restore(mark);
 }

@@ -22,7 +22,7 @@ ds_ptr func_020b95f4(ds_ptr record, ds_ptr optionalWordSource, u16 catalogIndex,
     DS_FIELD_W(s32, record, 0x14, -1);
     DS_FIELD_W(ds_ptr, record, 0xC, owner);
     DS_FIELD_W(s32, record, 0x10, 0);
-    if (optionalWordSource != NULL) {
+    if (optionalWordSource != 0u) {
         if (record != optionalWordSource) {
             DS_FIELD_W(s32, record, 0, (s32) DS_FIELD_R(s32, optionalWordSource, 0));
             DS_FIELD_W(s32, record, 4, (s32) DS_FIELD_R(s32, optionalWordSource, 4));
@@ -41,7 +41,7 @@ ds_ptr func_020b95f4(ds_ptr record, ds_ptr optionalWordSource, u16 catalogIndex,
         func_020b938c(DS_FIELD_R(u16, record, 0x18));
         DS_FIELD_W(u8, record, 0x1A, (u8) (DS_FIELD_R(u8, record, 0x1A) | 4));
     }
-    DS_FIELD_R(ds_ptr, data_0210db30, 8)(DS_ADDR(data_0210db30), record);
+    DS_VCALL(DS_ADDR(data_0210db30), 0x08u, void (*)(ds_ptr, ds_ptr), DS_ADDR(data_0210db30), record);
     DS_GLOBAL(u8, data_0210db20) += 1;
     return record;
 }

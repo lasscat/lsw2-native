@@ -32,60 +32,60 @@
  */
 
 enum {
-    REG_DIVCNT      = 0x04000280,
-    REG_DIV_NUMER   = 0x04000290,
-    REG_DIV_DENOM   = 0x04000298,
-    REG_DIV_RESULT  = 0x040002a0,
-    REG_SQRTCNT     = 0x040002b0,
-    REG_SQRT_RESULT = 0x040002b4,
-    REG_SQRT_PARAM  = 0x040002b8,
-    DIV_MODE_64_64  = 2,
-    SQRT_MODE_64    = 1,
-    MATH_BUSY       = 0x8000,
+    DIV_MODE_64_64  = 2u,
+    SQRT_MODE_64    = 1u,
+    MATH_BUSY       = 0x8000u,
     FX_FRAC_BITS    = 12,
     FX_HALF         = 0x800,
     FX_ONE          = 0x1000,
     RES_DIST_LIMIT  = 0x2000,
-    ENTRY_SIZE      = 12,
-    OBJ_FLAG_PROBE  = 0x20,
-    ENT_FLAG_TOP    = 0x1000000,
+    ENTRY_SIZE      = 12u,
+    OBJ_FLAG_PROBE  = 0x20u,
+    ENT_FLAG_TOP    = 0x1000000u
 };
 
-typedef struct {
+typedef struct Vec3 {
     s32 x;
     s32 y;
-    s32 z;} Vec3;
+    s32 z;
+} Vec3;
 
-typedef struct {
+typedef struct Big {
     Vec3 a; /* 0x00 */
     s32 b;  /* 0x0c */
     s32 c;  /* 0x10: geometry index ptr, or Ent* | 0x80000000 */
     s32 d;  /* 0x14 */
     Vec3 e; /* 0x18: surface normal */
-    s32 f;  /* 0x24 */} Big;
+    s32 f;  /* 0x24 */
+} Big;
 
-typedef struct {
+typedef struct Hit {
     Vec3 a; /* 0x00 */
     s32 b;  /* 0x0c */
     s32 c;  /* 0x10 */
-    s32 d;  /* 0x14 */} Hit;
+    s32 d;  /* 0x14 */
+} Hit;
 
-typedef struct {
-    s32 v[3][2];} Box;
+typedef struct Box {
+    s32 v[3][2];
+} Box;
 
-typedef struct {
+typedef struct Plane {
     s32 d;
-    Vec3 n;} Plane;
+    Vec3 n;
+} Plane;
 
-typedef struct {
+typedef struct Res {
     ds_ptr idx;
-    s32 dist;} Res;
+    s32 dist;
+} Res;
 
-typedef struct {
+typedef struct Shape {
     u8 pad0[0x4];
-    Vec3 pos; /* 0x04 */} Shape;
+    Vec3 pos; /* 0x04 */
+} Shape;
 
-typedef struct {
+typedef struct Ent {
     u8 pad0[0x8];
     u32 flags;    /* 0x08 */
     u8 padc[0x14];
@@ -93,15 +93,22 @@ typedef struct {
     u8 pad24[0x40];
     s32 f64;      /* 0x64 */
     s32 f68;      /* 0x68 */
-    Vec3 vel;     /* 0x6c */} Ent;
+    Vec3 vel;     /* 0x6c */
+} Ent;
 
-typedef struct {
+typedef struct Table {
     u8 pad0[0x10];
-    s32 off; /* 0x10 */} Table;
+    s32 off; /* 0x10 */
+} Table;
 
-typedef struct {
+typedef struct Model {
     u8 pad0[0x4];
-    ds_ptr tab; /* 0x04 */} Model;
+    ds_ptr tab; /* 0x04 */
+} Model;
+
+DS_STATIC_ASSERT(sizeof(Box) == 0x18, "Box must be 24 bytes");
+DS_STATIC_ASSERT(sizeof(Plane) == 0x10, "Plane must be 16 bytes");
+DS_STATIC_ASSERT(sizeof(Res) == 0x08, "Res must be 8 bytes");
 
 static inline void vec_set(Vec3 *d, const Vec3 *s) {
     if (d != s) {
@@ -118,7 +125,7 @@ static inline Vec3 *vec_make(Vec3 *v, s32 x, s32 y, s32 z) {
     return v;
 }
 
-static inline s32 vec_is_zero(Vec3 *v) {
+static inline s32 vec_is_zero(const Vec3 *v) {
     s32 r  = 0;
     s32 xy = 0;
     if (v->x == 0 && v->y == 0) {
@@ -132,12 +139,12 @@ static inline s32 vec_is_zero(Vec3 *v) {
 
 /* Q12 fixed-point multiply with half-LSB rounding. */
 static inline s32 fx_mul(s32 a, s32 b) {
-    return (s32) (((s64) a * b + FX_HALF) >> FX_FRAC_BITS);
+    return (s32)(((s64)a * b + FX_HALF) >> FX_FRAC_BITS);
 }
 
-/* Adds (x, y, z) into *v; int parameters evaluated right-to-left match the
+/* Adds (x, y, z) into *v; s32 parameters evaluated right-to-left match the
  * z/y/x multiply schedule and r0/ip register coloring on v->x. */
-static inline void vec_add_xyz(Vec3 *v, int x, int y, int z) {
+static inline void vec_add_xyz(Vec3 *v, s32 x, s32 y, s32 z) {
     x    = v->x + x;
     v->x = x;
     y    = v->y + y;
@@ -146,10 +153,9 @@ static inline void vec_add_xyz(Vec3 *v, int x, int y, int z) {
     v->z = z;
 }
 
-// FAKE: always-true null test keeps &y2 in r1 so add r1,sp,#0xc; ldr r2,[r1,#0] matches
 static inline s32 deref_s32(const s32 *p) {
     const s32 *q = p;
-    s32 v;
+    s32 v = 0;
     if (q) {
         v = *q;
     }
@@ -157,64 +163,78 @@ static inline s32 deref_s32(const s32 *p) {
 }
 
 /* Normalizes a non-zero Q12 vector using the NDS hardware divider and sqrt. */
-static inline void vec_normalize(Vec3 *d, Vec3 *s) {
+static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
     s64 t;
-    s32 sqrt;
-    s64 div;
+    s32 sqrt_val;
+    s64 div_val;
 
-    t = (s64) s->x * s->x + (s64) s->y * s->y;
-    t += (s64) s->z * s->z;
+    t = (s64)s->x * s->x + (s64)s->y * s->y;
+    t += (s64)s->z * s->z;
 
-    (*(vu16 *) REG_DIVCNT)    = DIV_MODE_64_64;
-    (*(vu64 *) REG_DIV_NUMER) = 1LL << 56;
-    (*(vu64 *) REG_DIV_DENOM) = t;
+    DS_MMIO_W16(DS_REG_DIVCNT, DIV_MODE_64_64);
+    DS_MMIO_W64(DS_REG_DIV_NUMER, (u64)(1LL << 56));
+    DS_MMIO_W64(DS_REG_DIV_DENOM, (u64)t);
 
-    (*(vu16 *) REG_SQRTCNT)   = SQRT_MODE_64;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
+    DS_MMIO_W16(DS_REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W64(DS_REG_SQRT_PARAM, (u64)t << 2);
 
-    while ((*(vu16 *) REG_SQRTCNT) & MATH_BUSY) {
+    while (DS_MMIO_R16(DS_REG_SQRTCNT) & MATH_BUSY) {
     }
-    sqrt = (s32) (*(vu32 *) REG_SQRT_RESULT);
+    sqrt_val = (s32)DS_MMIO_R32(DS_REG_SQRT_RESULT);
 
-    while ((*(vu16 *) REG_DIVCNT) & MATH_BUSY) {
+    while (DS_MMIO_R16(DS_REG_DIVCNT) & MATH_BUSY) {
     }
-    div = (s64) (*(u64 *) REG_DIV_RESULT);
+    div_val = (s64)DS_MMIO_R64(DS_REG_DIV_RESULT);
 
-    div *= sqrt;
+    div_val *= sqrt_val;
 
-    d->x = (s32) ((div * s->x + (1LL << 44)) >> 45);
-    d->y = (s32) ((div * s->y + (1LL << 44)) >> 45);
-    d->z = (s32) ((div * s->z + (1LL << 44)) >> 45);
+    d->x = (s32)((div_val * s->x + (1LL << 44)) >> 45);
+    d->y = (s32)((div_val * s->y + (1LL << 44)) >> 45);
+    d->z = (s32)((div_val * s->z + (1LL << 44)) >> 45);
 }
 
 static inline void vec_unit_self(Vec3 *v) {
     if (v->x == 0 && v->y == 0 && v->z == 0) {
-        vec_set(v, DS_ADDR(data_020ff9b4));
+        vec_set(v, DS_PTR(const Vec3, DS_ADDR(data_020ff9b4)));
     } else {
         vec_normalize(v, v);
     }
 }
 
-void func_0204e66c(ds_ptr out_va, ds_ptr obj_va, ds_ptr place, ds_ptr model_va, s32 min_ny, s32 probe_dist, s32 push_scale, ds_ptr hit_va) {
-    Big *out = (out_va != 0u) ? DS_PTR(Big, out_va) : NULL;
-    Ent *obj = (obj_va != 0u) ? DS_PTR(Ent, obj_va) : NULL;
-    Model *model = (model_va != 0u) ? DS_PTR(Model, model_va) : NULL;
-    Hit *hit = (hit_va != 0u) ? DS_PTR(Hit, hit_va) : NULL;
-    Box box;
-    Vec3 probe_delta;
-    Plane pl1;
+void func_0204e66c(ds_ptr out_va, ds_ptr obj_va, ds_ptr place_va, ds_ptr model_va, s32 min_ny, s32 probe_dist, s32 push_scale, ds_ptr hit_va) {
+    Big *out         = DS_PTR(Big, out_va);
+    Ent *obj         = DS_PTR(Ent, obj_va);
+    const Model *model = DS_PTR(const Model, model_va);
+    const Hit *hit   = DS_PTR(const Hit, hit_va);
+
+    ds_ptr sp_mark        = ds_stack_mark();
+    ds_ptr box_va         = ds_stack_alloc((u32)sizeof(Box));
+    ds_ptr probe_delta_va = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr pl1_va         = ds_stack_alloc((u32)sizeof(Plane));
+    ds_ptr step_delta_va  = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr down_delta_va  = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr pl2_va         = ds_stack_alloc((u32)sizeof(Plane));
+    ds_ptr res1_va        = ds_stack_alloc((u32)sizeof(Res));
+    ds_ptr res2_va        = ds_stack_alloc((u32)sizeof(Res));
+    ds_ptr y1_va          = ds_stack_alloc((u32)sizeof(s32));
+    ds_ptr y2_va          = ds_stack_alloc((u32)sizeof(s32));
+
+    Box *box          = DS_PTR(Box, box_va);
+    Vec3 *probe_delta = DS_PTR(Vec3, probe_delta_va);
+    const Plane *pl1  = DS_PTR(const Plane, pl1_va);
+    Vec3 *step_delta  = DS_PTR(Vec3, step_delta_va);
+    Vec3 *down_delta  = DS_PTR(Vec3, down_delta_va);
+    const Res *res1   = DS_PTR(const Res, res1_va);
+    const Res *res2   = DS_PTR(const Res, res2_va);
+    const s32 *y1     = DS_PTR(const s32, y1_va);
+    const s32 *y2     = DS_PTR(const s32, y2_va);
+
     Vec3 dir;
-    Vec3 step_delta;
-    Vec3 down_delta;
-    Plane pl2;
     Vec3 up;
-    Res res1;
-    Res res2;
-    s32 y1;
-    s32 y2;
     s32 *p;
-    Ent *ent;
-    Shape *shape;
+    ds_ptr ent_va;
+    ds_ptr shape_va;
+    const Shape *shape;
     s32 best_y;
     s32 hit_flag;
     s32 dy;
@@ -235,68 +255,76 @@ void func_0204e66c(ds_ptr out_va, ds_ptr obj_va, ds_ptr place, ds_ptr model_va, 
     out->b = hit->b;
     out->f = hit->c;
 
-    p = (s32 *) &box;
+    p = (s32 *)box;
     do {
         *p++ = 0;
-    } while (p < (s32 *) (&box + 1));
+    } while (p < (s32 *)(box + 1));
 
-    func_0204c74c(place, hit, &box);
+    func_0204c74c(place_va, hit_va, box_va);
 
-    shape = obj->shape;
+    shape_va = obj->shape;
+    shape    = DS_PTR(const Shape, shape_va);
     if (obj->f64 < 0 && obj->f64 < hit->a.y) {
         dy = obj->f64;
         dy = dy - hit->a.y;
         dy = probe_dist - dy;
     }
     if ((obj->flags & OBJ_FLAG_PROBE) != OBJ_FLAG_PROBE) {
+        ds_stack_restore(sp_mark);
         return;
     }
 
     /* Downward geometry sweep and entity overlap probe. */
-    dy           = -dy;
-    down_delta.x = 0;
-    down_delta.y = dy;
-    down_delta.z = 0;
-    res1         = func_01ff9188(model, &box, &down_delta);
+    dy            = -dy;
+    down_delta->x = 0;
+    down_delta->y = dy;
+    down_delta->z = 0;
+    func_01ff9188(res1_va, model_va, box_va, down_delta_va);
 
-    probe_delta.x = hit->a.x;
-    probe_delta.y = hit->a.y;
-    probe_delta.z = hit->a.z;
-    probe_delta.y += dy;
-    ent = func_01ffa188(obj, shape, &probe_delta);
+    probe_delta->x = hit->a.x;
+    probe_delta->y = hit->a.y;
+    probe_delta->z = hit->a.z;
+    probe_delta->y += dy;
+    ent_va = func_01ffa188(obj_va, shape_va, probe_delta_va);
 
     best_y   = 0;
     hit_flag = 0;
-    if (res1.dist < RES_DIST_LIMIT) {
-        Table *tab = model->tab;
-        func_0204c7b0((s32 *) &pl1, (s32 *) ((u8 *) tab + tab->off + *res1.idx * ENTRY_SIZE));
-        if (pl1.n.y >= min_ny) {
-            Table *tab2 = model->tab;
-            func_0204c7b0((s32 *) &pl2, (s32 *) ((u8 *) tab2 + tab2->off + *res1.idx * ENTRY_SIZE));
-            func_0204e5a0(&y1, &box, &pl2);
-            best_y = y1;
-            out->c = (s32) res1.idx;
-            out->d = pl1.d;
-            vec_set(&out->e, &pl1.n);
+    if (res1->dist < RES_DIST_LIMIT) {
+        ds_ptr tab_va = model->tab;
+        const Table *tab = DS_PTR(const Table, tab_va);
+        u16 idx1 = DS_FIELD_R(u16, res1->idx, 0u);
+        func_0204c7b0(pl1_va, tab_va + (u32)tab->off + (u32)idx1 * ENTRY_SIZE);
+        if (pl1->n.y >= min_ny) {
+            ds_ptr tab2_va = model->tab;
+            const Table *tab2 = DS_PTR(const Table, tab2_va);
+            u16 idx2 = DS_FIELD_R(u16, res1->idx, 0u);
+            func_0204c7b0(pl2_va, tab2_va + (u32)tab2->off + (u32)idx2 * ENTRY_SIZE);
+            func_0204e5a0(y1_va, box_va, pl2_va);
+            best_y = *y1;
+            out->c = (s32)res1->idx;
+            out->d = pl1->d;
+            vec_set(&out->e, &pl1->n);
             hit_flag = 1;
         }
     }
 
-    if (ent != NULL) {
-        Shape *ent_shape = ent->shape;
+    if (ent_va != 0u) {
+        const Ent *ent = DS_PTR(const Ent, ent_va);
+        ds_ptr ent_shape_va = ent->shape;
+        const Shape *ent_shape = DS_PTR(const Shape, ent_shape_va);
         if (ent->flags & ENT_FLAG_TOP) {
             s32 y;
-            func_02007f60(&y2, shape, ent_shape);
-            y = deref_s32(&y2) - hit->a.y;
+            func_02007f60(y2_va, shape_va, ent_shape_va);
+            y = deref_s32(y2) - hit->a.y;
             y += DS_GLOBAL(s32, data_020fe498);
             if (hit_flag == 0 || y > best_y) {
-                out->c = (s32) ent | 0x80000000;
+                out->c = (s32)(ent_va | 0x80000000u);
                 out->d = 0;
                 best_y = y;
                 vec_set(&out->e, vec_make(&up, 0, FX_ONE, 0));
                 hit_flag = 1;
             }
-        } else if (func_01ff84bc(shape, ent_shape) == 0) {
+        } else if (func_01ff84bc(shape_va, ent_shape_va) == 0) {
             /* Non-overlapping entity: push obj horizontally away and halve f64. */
             {
                 s32 z = shape->pos.z - ent_shape->pos.z;
@@ -317,21 +345,24 @@ void func_0204e66c(ds_ptr out_va, ds_ptr obj_va, ds_ptr place, ds_ptr model_va, 
     }
 
     if (hit_flag == 0) {
+        ds_stack_restore(sp_mark);
         return;
     }
 
     /* Validate the candidate vertical adjustment against model geometry. */
-    step_delta.x = hit->a.x;
-    step_delta.y = hit->a.y;
-    step_delta.z = hit->a.z;
-    step_delta.y += best_y;
-    if (step_delta.x != 0 || step_delta.y != 0 || step_delta.z != 0) {
-        res2 = func_01ff9188(model, &box, &step_delta);
-        if (res2.dist < RES_DIST_LIMIT) {
+    step_delta->x = hit->a.x;
+    step_delta->y = hit->a.y;
+    step_delta->z = hit->a.z;
+    step_delta->y += best_y;
+    if (step_delta->x != 0 || step_delta->y != 0 || step_delta->z != 0) {
+        func_01ff9188(res2_va, model_va, box_va, step_delta_va);
+        if (res2->dist < RES_DIST_LIMIT) {
+            ds_stack_restore(sp_mark);
             return;
         }
-        vec_set(&out->a, &step_delta);
+        vec_set(&out->a, step_delta);
     } else {
-        vec_set(&out->a, DS_ADDR(data_020ff9b4));
+        vec_set(&out->a, DS_PTR(const Vec3, DS_ADDR(data_020ff9b4)));
     }
+    ds_stack_restore(sp_mark);
 }

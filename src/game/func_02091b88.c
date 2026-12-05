@@ -6,12 +6,15 @@ typedef struct Entry {
     u8 pad[2];
     u8 auxiliary_selector;
     u8 pad2[0x15];
- Entry;
-}
-/* Lowered decl-only C++ vtable class Obj to DS_VCALL */
+} Entry;
 
+/* ARM: ldr r6,[entity] / ldr r6,[r6,#0x24] / blx r6. The frozen vcall_slots
+ * list contains only 0x08 and 0x1c, so this slot-0x24 call is expressed as an
+ * explicit vptr/slot read plus DS_ICALL (same sequence, no unevidenced slot). */
 static inline void dispatch_setup(ds_ptr o) {
-    DS_VCALL(o, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), o, 0, 1, 1, 0);
+    ds_ptr vt = DS_FIELD_R(ds_ptr, o, 0);
+    DS_ICALL(DS_FIELD_R(ds_ptr, vt, 0x24u),
+             void (*)(ds_ptr, s32, s32, s32, s32), o, 0, 1, 1, 0);
 }
 
 enum {
@@ -26,82 +29,108 @@ enum {
     SPECIAL_ENTITY_STRIDE       = 12
 };
 
-typedef struct Holder {
-    u8 pad[0x4C];
-    ds_ptr slots[4];} Holder;
-
-/* Create an entity in the requested holder slot, optionally replacing its prior
- * occupant. Callers pass a position vector and an entity selector; the returned
- * pointer is also installed in the slot. Replacement preserves the value returned
- * by the old entity's slot-0x08 method, marks that entity with flag 2, and detaches
- * it from the holder before construction. The preserved value becomes the new
- * entity's field at +0x1B4; the method and field's precise purpose remain unknown.
- *
- * Configure the new entity's auxiliary objects from its type tables, select it in
- * the shared manager when this slot is active, then invoke its slot-0x24 setup
- * method. The caller must provide a valid slot and usable allocation; subsequent
- * setup dereferences the allocation even if the allocation helper returned NULL.
- */
-ds_ptr func_02091b88(ds_ptr holder, s32 slot_index, s32 entity_selector, s32 source_position, u8 replace_existing) {
-    u16 zero_components[3];
-    s32 unit_components[3];
-    u8 construction_record[0x48];
+ds_ptr func_02091b88(ds_ptr holder, s32 slot_index, s32 entity_selector,
+                     s32 source_position, u8 replace_existing) {
+    ds_ptr mark;
+    ds_ptr scratch;
+    ds_ptr zeros;
+    ds_ptr units;
+    ds_ptr record;
+    ds_ptr slot_va;
     s32 preserved_value;
-    void *entity;
+    ds_ptr entity;
     s32 use_selected_slot;
     s32 auxiliary_selector;
     ds_ptr related_object;
+    u8 selector;
+    ds_ptr manager;
+    s32 selected;
+    ds_ptr context;
 
     preserved_value = -1;
-    if (holder->slots[slot_index] != NULL && replace_existing != 0) {
+    slot_va = holder + (u32) slot_index * 4u;
+
+    /* Frozen ARM reserves 0x64 bytes: +8 zero components (3x u16),
+     * +16 unit components (3x s32), +28 construction record (0x48 bytes). */
+    mark = ds_stack_mark();
+    scratch = ds_stack_alloc(0x64u);
+    zeros = scratch + 8u;
+    units = scratch + 16u;
+    record = scratch + 28u;
+
+    /* Replace the requested holder slot's prior occupant. */
+    if (DS_FIELD_R(ds_ptr, slot_va, 0x4cu) != 0 && replace_existing != 0) {
         func_020aaeb4();
-        related_object  = holder->slots[slot_index];
-        preserved_value = DS_FIELD_R(ds_ptr, *(void **) related_object, 8)(related_object);
-        related_object  = holder->slots[slot_index];
-        DS_FIELD_R(s32, related_object, 8) |= PRIOR_ENTITY_FLAG;
-        holder->slots[slot_index] = NULL;
+        related_object = DS_FIELD_R(ds_ptr, slot_va, 0x4cu);
+        /* ldr r1,[r0] ; ldr r1,[r1,#8] -> vtable slot 0x08. */
+        preserved_value = DS_VCALL(related_object, 0x8u,
+                                   s32 (*)(ds_ptr), related_object);
+        DS_FIELD_R(s32, related_object, 8u) |= PRIOR_ENTITY_FLAG;
+        DS_FIELD_W(ds_ptr, slot_va, 0x4cu, 0);
     }
+
     entity = func_0205e80c(ENTITY_BYTES, 0, ENTITY_ALIGNMENT);
-    if (entity != NULL) {
-        unit_components[0] = CONSTRUCTION_UNIT_COMPONENT;
-        unit_components[1] = CONSTRUCTION_UNIT_COMPONENT;
-        unit_components[2] = CONSTRUCTION_UNIT_COMPONENT;
-        zero_components[0] = 0;
-        zero_components[1] = 0;
-        zero_components[2] = 0;
-        func_020accac(construction_record, source_position, zero_components, unit_components);
-        entity = func_0200d6f4(entity, 1, entity_selector, slot_index, 0, construction_record);
+    if (entity != 0) {
+        DS_FIELD_W(s32, units, 0u, CONSTRUCTION_UNIT_COMPONENT);
+        DS_FIELD_W(s32, units, 4u, CONSTRUCTION_UNIT_COMPONENT);
+        DS_FIELD_W(s32, units, 8u, CONSTRUCTION_UNIT_COMPONENT);
+        DS_FIELD_W(u16, zeros, 0u, 0);
+        DS_FIELD_W(u16, zeros, 2u, 0);
+        DS_FIELD_W(u16, zeros, 4u, 0);
+        func_020accac(record, (ds_ptr) source_position, zeros, units);
+        entity = func_0200d6f4(entity, 1, entity_selector, (s8) slot_index, 0, record);
     }
-    if (func_0204a880((u8 *) entity + 0x5CE) != 0) {
-        func_0202c498((u8 *) entity + 0x5E0, AUXILIARY_A_DISABLED);
-        func_0202c500((u8 *) entity + 0x5E0, AUXILIARY_B_DISABLED);
+
+    if (func_0204a880(entity + 0x5ceu) != 0) {
+        func_0202c498(entity + 0x5e0u, AUXILIARY_A_DISABLED);
+        func_0202c500(entity + 0x5e0u, AUXILIARY_B_DISABLED);
     } else {
-        func_0202c498((u8 *) entity + 0x5E0, DS_ADDR(data_020ee898)[DS_FIELD_R(u8, entity, 0x6BB) * 4]);
-        func_0202c500((u8 *) entity + 0x5E0, DS_ADDR(data_020ee899)[DS_FIELD_R(u8, entity, 0x6BB) * 4]);
-        related_object = DS_FIELD_R(ds_ptr, entity, 0x5FC);
-        if (related_object != NULL) {
-            DS_FIELD_W(u8, related_object, 0xA, 0);
+        selector = DS_FIELD_R(u8, entity, 0x6bbu);
+        /* ldrb r1,[r1,r2,lsl #2]: byte table indexed by selector << 2. */
+        func_0202c498(entity + 0x5e0u,
+                      (s8) DS_FIELD_R(u8, DS_ADDR(data_020ee898), (u32) selector << 2));
+        func_0202c500(entity + 0x5e0u,
+                      DS_FIELD_R(u8, DS_ADDR(data_020ee899), (u32) selector << 2));
+        related_object = DS_FIELD_R(ds_ptr, entity, 0x5fcu);
+        if (related_object != 0) {
+            DS_FIELD_W(u8, related_object, 0xau, 0);
         }
     }
-    /* The base table selects which entities use the secondary table's zero test
-     * to choose auxiliary configuration 1 instead of 0. */
+
     auxiliary_selector = 0;
-    if (DS_ADDR(data_020ef57c)[DS_FIELD_R(u8, entity, 0x6BB)].auxiliary_selector == 2) {
-        if (DS_ADDR(data_020ff064)[(DS_FIELD_R(u8, entity, 0x6BB) - SPECIAL_ENTITY_BASE) * SPECIAL_ENTITY_STRIDE] == 0) {
+    selector = DS_FIELD_R(u8, entity, 0x6bbu);
+    if (DS_PTR(Entry, DS_ADDR(data_020ef57c))[selector].auxiliary_selector == 2) {
+        if (DS_FIELD_R(u8, DS_ADDR(data_020ff064),
+                       (u32) (selector - SPECIAL_ENTITY_BASE) * SPECIAL_ENTITY_STRIDE) == 0) {
             auxiliary_selector = 1;
         }
     }
-    func_0202c440((u8 *) entity + 0x5E0, auxiliary_selector);
-    /* Mode bit 0x40 selects the global slot query; otherwise slot zero is active. */
+    func_0202c440(entity + 0x5e0u, auxiliary_selector);
+
     use_selected_slot = (DS_GLOBAL(u32, data_027e02a8) & SELECTED_SLOT_MODE) != 0;
-    if ((use_selected_slot != 0 && slot_index == DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0x1C)(DS_GLOBAL(ds_ptr, data_021092f4))) ||
-        (use_selected_slot == 0 && slot_index == 0)) {
-        func_020a0370(func_020aaeb4(), entity);
+    /* ARM: only query slot 0x1c when mode bit 0x40 is set; call
+     * func_020aaeb4 then func_020a0370 when slot_index == selected (when bit 0x40
+     * is set) or when slot_index == 0 (when bit 0x40 is clear). */
+    if (use_selected_slot != 0) {
+        manager = DS_GLOBAL(ds_ptr, data_021092f4);
+        selected = DS_VCALL(manager, 0x1cu, s32 (*)(ds_ptr), manager);
+        if (slot_index == selected) {
+            context = func_020aaeb4();
+            func_020a0370(context, entity);
+        }
+    } else if (slot_index == 0) {
+        context = func_020aaeb4();
+        func_020a0370(context, entity);
     }
-    dispatch_setup((ds_ptr) entity);
-    holder->slots[slot_index] = entity;
+
+    dispatch_setup(entity);
+
+    slot_va = holder + (u32) slot_index * 4u;
+    DS_FIELD_W(ds_ptr, slot_va, 0x4cu, entity);
     if (preserved_value != -1) {
-        DS_FIELD_W(s32, holder->slots[slot_index], 0x1B4, preserved_value);
+        DS_FIELD_W(s32, DS_FIELD_R(ds_ptr, slot_va, 0x4cu), 0x1b4u, preserved_value);
     }
+
+    ds_stack_restore(mark);
     return entity;
 }

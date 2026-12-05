@@ -4,66 +4,48 @@
 
 // Partial interface: unknown virtuals retain their observed vtable slots.
 // Declarations only: the original vtable remains in the ROM data.
-class C1c348Object;
-
-/* Lowered decl-only C++ vtable class C1c348Other to DS_VCALL */
-
-typedef struct C1c348Object {
-    ds_ptr vtable;
-    u8 pad[0x7c];
-    ds_ptr other;
-    s32 f84;
-    s32 f88;
-    s32 f8c;
-    s32 f90;
-    s32 f94;} C1c348Object;
-
-// 4-byte value passed by value.
-typedef struct C1c348Val {
-    s32 v;} C1c348Val;
-
-typedef struct C1c348Data {
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-    u8 pad[0x29];
-    u16 f2a;
-    u16 f2c;} C1c348Data;
+/* Lowered decl-only C++ vtable classes C1c348Object and C1c348Other to DS_VCALL */
 
 void func_0201c348(ds_ptr self, s32 arg1) {
-    if (DS_GLOBAL(C1c348Data, data_021044a4).b2) {
-        self->f8c = DS_GLOBAL(C1c348Data, data_021044a4).f2a << 12;
-        self->f90 = DS_GLOBAL(C1c348Data, data_021044a4).f2c << 12;
-        switch (self->f94) {
+    ds_ptr data_va = DS_ADDR(data_021044a4);
+    if ((DS_FIELD_R(u8, data_va, 0) & 0x04u) != 0u) {
+        DS_FIELD_W(s32, self, 0x8c, (s32)DS_FIELD_R(u16, data_va, 0x2a) << 12);
+        DS_FIELD_W(s32, self, 0x90, (s32)DS_FIELD_R(u16, data_va, 0x2c) << 12);
+        switch (DS_FIELD_R(s32, self, 0x94)) {
             case 1:
                 DS_VCALL(self, 0x20u, void (*)(ds_ptr), self);
                 break;
-            case 0:
-                if (self->other->unknown08(self, self->f8c, self->f90) == 0) {
-                    self->f94 = 2;
+            case 0: {
+                ds_ptr other = DS_FIELD_R(ds_ptr, self, 0x80);
+                s32 x = DS_FIELD_R(s32, self, 0x8c);
+                s32 y = DS_FIELD_R(s32, self, 0x90);
+                if (DS_VCALL(other, 0x08u, s32 (*)(ds_ptr, ds_ptr, s32, s32), other, self, x, y) == 0) {
+                    DS_FIELD_W(s32, self, 0x94, 2);
                 } else {
-                    self->f84 = self->f8c;
-                    self->f88 = self->f90;
+                    DS_FIELD_W(s32, self, 0x84, DS_FIELD_R(s32, self, 0x8c));
+                    DS_FIELD_W(s32, self, 0x88, DS_FIELD_R(s32, self, 0x90));
                     DS_VCALL(self, 0x1cu, void (*)(ds_ptr), self);
-                    self->f94 = 1;
+                    DS_FIELD_W(s32, self, 0x94, 1);
                 }
                 break;
+            }
             case 2:
                 break;
         }
     } else {
-        if (self->f94 == 1) {
+        if (DS_FIELD_R(s32, self, 0x94) == 1) {
+            ds_ptr other;
+            s32 x;
+            s32 y;
             DS_VCALL(self, 0x24u, void (*)(ds_ptr), self);
-            if (self->other->unknown08(self, self->f8c, self->f90) != 0) {
+            other = DS_FIELD_R(ds_ptr, self, 0x80);
+            x = DS_FIELD_R(s32, self, 0x8c);
+            y = DS_FIELD_R(s32, self, 0x90);
+            if (DS_VCALL(other, 0x08u, s32 (*)(ds_ptr, ds_ptr, s32, s32), other, self, x, y) != 0) {
                 DS_VCALL(self, 0x28u, void (*)(ds_ptr), self);
             }
         }
-        self->f94 = 0;
+        DS_FIELD_W(s32, self, 0x94, 0);
     }
     func_0201ae44(self, arg1);
 }

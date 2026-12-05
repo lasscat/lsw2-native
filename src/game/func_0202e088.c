@@ -85,7 +85,7 @@ enum {
  *    func_0202db74's value, func_02062a7c(20, 60), arg1 and 0x38E.
  *    Otherwise allocate 0x40 bytes and run func_02032b44 at self's position
  *    with 2.0 and -1.0. */
-void func_0202e088(ds_ptr self, s32 arg1) {
+ds_ptr func_0202e088(ds_ptr self, s32 arg1) {
     Vec3 dir;
     Fixed reach;
     Fixed speed;
@@ -117,11 +117,11 @@ void func_0202e088(ds_ptr self, s32 arg1) {
         p = func_0205e80c(0x28, 1, 4);
         if (p == 0) {
             ds_stack_restore(mark);
-            return;
+            return 0u;
         }
         func_02044b58(p, self, otherPos_va, 1, 0);
         ds_stack_restore(mark);
-        return;
+        return p;
     }
 
     dz    = DS_PTR(Vec3, other + ACTOR_POSITION)->z - DS_PTR(Vec3, self + ACTOR_POSITION)->z;
@@ -158,7 +158,7 @@ void func_0202e088(ds_ptr self, s32 arg1) {
         p = func_0205e80c(0x24, 1, 4);
         if (p == 0) {
             ds_stack_restore(mark);
-            return;
+            return 0u;
         }
         reach.v = DS_PTR(Fixed, reach_va)->v;
         h.v = 0x38E;
@@ -168,11 +168,12 @@ void func_0202e088(ds_ptr self, s32 arg1) {
         p = func_0205e80c(0x40, 1, 4);
         if (p == 0) {
             ds_stack_restore(mark);
-            return;
+            return 0u;
         }
         b.v = -0x1000;
         a.v = 0x2000;
         func_02032b44(p, self, self + ACTOR_POSITION, a.v, 1, 0, 1, 0, b.v);
     }
     ds_stack_restore(mark);
+    return p;
 }

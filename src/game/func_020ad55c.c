@@ -16,7 +16,7 @@ typedef struct Big {
 // Resets the wifi layer: zeroes the 0xC40-byte table, releases the handle (if any),
 // clears mode and field30 (names guessed from callers), then tail-calls func_020ae010.
 s32 func_020ad55c(void) {
-    __builtin__clear(DS_ADDR(data_0210bf40), sizeof(DS_GLOBAL(Big, data_0210bf40)));
+    ds_memset(DS_ADDR(data_0210bf40), 0, 0xC40u);
     if (DS_GLOBAL(State, data_0210b320).handle != 0) {
         func_020ad528(DS_ADDR(data_020ffe58));
         func_0205e860(DS_GLOBAL(State, data_0210b320).handle);

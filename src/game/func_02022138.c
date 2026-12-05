@@ -5,17 +5,7 @@
 /* Lowered decl-only C++ vtable class Entity to DS_VCALL */
 
 typedef struct {
-    s32 v;} UnkVal;
-
-typedef struct {
     s32 x, y, z;} Vec3;
-
-typedef struct {
-    u8 pad0[0xb0];
-    Vec3 pos;} Obj;
-
-typedef struct {
-    s16 x, y, z;} Vec3s;
 
 static inline s32 vec_ne(const Vec3 *a, const Vec3 *b) {
     s32 r;
@@ -35,58 +25,67 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
     }
 }
 
-ds_ptr func_02022138(ds_ptr self) {
-    u32 p148;
+ds_ptr func_02022138(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform) {
+    ds_ptr p148;
     s32 n;
     s32 half;
-    UnkVal a;
-    Vec3s rot;
-    UnkVal b;
-    Vec3 scale;
-    u8 out[0x48];
-    void *o;
-    void *o2;
+    ds_ptr sp_mark;
+    ds_ptr rot_va;
+    ds_ptr scale_va;
+    ds_ptr out_va;
+    ds_ptr o;
+    ds_ptr o2;
     Vec3 *src;
+    Vec3 *dst;
 
-    func_02011384(self);
-    DS_FIELD_W(ds_ptr, self, 0, DS_ADDR(data_020fd7a8));
-    DS_FIELD_W(u32, self, 0x22c, 0);
-    DS_FIELD_W(u16, self, 0x1be, 2);
-    DS_FIELD_W(u8, self, 0x1bc, 1);
-    DS_FIELD_W(u32, self, 0x220, 0);
-    DS_FIELD_W(u32, self, 0x224, 0);
-    DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x56, 0, 1, 0);
-    DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x8b, 0, 1, 0);
-    DS_FIELD_W(u16, self, 0x14e, DS_FIELD_R(u16, self, 0x14e) & ~1);
-    p148                          = DS_FIELD_R(u32, self, 0x148);
-    n                             = p148 != 0 ? (s32) (DS_FIELD_R(u16, DS_FIELD_R(u32, p148, 8), 4) << 12) : 0;
+    func_02011384(obj, kind, flags, (s32)transform);
+    DS_FIELD_W(ds_ptr, obj, 0, DS_ADDR(data_020fd7a8));
+    DS_FIELD_W(u32, obj, 0x22c, 0);
+    DS_FIELD_W(u16, obj, 0x1be, 2);
+    DS_FIELD_W(u8, obj, 0x1bc, 1);
+    DS_FIELD_W(u32, obj, 0x220, 0);
+    DS_FIELD_W(u32, obj, 0x224, 0);
+    DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0x56, 0, 1, 0);
+    DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0x8b, 0, 1, 0);
+    DS_FIELD_W(u16, obj, 0x14e, (u16)(DS_FIELD_R(u16, obj, 0x14e) & ~1u));
+    p148                          = DS_FIELD_R(ds_ptr, obj, 0x148);
+    n                             = p148 != 0u ? (s32) (DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, p148, 8), 4) << 12) : 0;
     n                             = (n >> 12) - 1;
     half                          = n / 2;
-    DS_FIELD_W(s32, self, 0x21c, n);
-    DS_FIELD_W(s32, self, 0x234, half);
-    DS_FIELD_W(s32, self, 0x218, half);
-    a.v                           = half << 12;
-    func_0209f948(self + 0xd4, a);
-    scale.x = 0x1000;
-    scale.y = 0x1000;
-    scale.z = 0x1000;
-    rot.x   = 0;
-    rot.y   = DS_FIELD_R(u16, self, 0xca);
-    rot.z   = 0;
-    func_020accac(out, (Vec3 *) (self + 0xb0), &rot, &scale);
-    o                               = func_02015138(0x14a, 0, out);
-    DS_FIELD_W(ds_ptr, self, 0x230, o);
-    src                             = &((Obj *) self)->pos;
-    if (vec_ne(&((Obj *) o)->pos, src)) {
-        vec_set(&((Obj *) o)->pos, src);
+    DS_FIELD_W(s32, obj, 0x21c, n);
+    DS_FIELD_W(s32, obj, 0x234, half);
+    DS_FIELD_W(s32, obj, 0x218, half);
+    func_0209f948(obj + 0xd4u, half << 12);
+
+    sp_mark = ds_stack_mark();
+    rot_va = ds_stack_alloc(8u);
+    scale_va = ds_stack_alloc(12u);
+    out_va = ds_stack_alloc(0x48u);
+
+    DS_FIELD_W(s32, scale_va, 0, 0x1000);
+    DS_FIELD_W(s32, scale_va, 4, 0x1000);
+    DS_FIELD_W(s32, scale_va, 8, 0x1000);
+    DS_FIELD_W(s16, rot_va, 0, 0);
+    DS_FIELD_W(s16, rot_va, 2, DS_FIELD_R(s16, obj, 0xca));
+    DS_FIELD_W(s16, rot_va, 4, 0);
+    func_020accac(out_va, obj + 0xb0u, rot_va, scale_va);
+    o = func_02015138(0x14au, 0u, out_va);
+    ds_stack_restore(sp_mark);
+
+    DS_FIELD_W(ds_ptr, obj, 0x230, o);
+    src = DS_PTR(Vec3, obj + 0xb0u);
+    dst = DS_PTR(Vec3, o + 0xb0u);
+    if (vec_ne(dst, src)) {
+        vec_set(dst, src);
         DS_FIELD_W(u8, o, 0xd1, 1);
     }
-    DS_FIELD_R(ds_ptr, self, 0x230)->action(0x56, 0, 1, 0);
-    DS_FIELD_R(ds_ptr, self, 0x230)->action(0x8b, 0, 1, 0);
-    o2                          = DS_FIELD_R(ds_ptr, self, 0x230);
-    DS_FIELD_W(u16, o2, 0x14e, DS_FIELD_R(u16, o2, 0x14e) & ~1);
-    b.v                         = DS_FIELD_R(s32, self, 0x218) << 12;
-    func_0209f948((u8 *) DS_FIELD_R(ds_ptr, self, 0x230) + 0xd4, b);
-    func_020223a0(self);
-    return self;
+    o2 = DS_FIELD_R(ds_ptr, obj, 0x230);
+    DS_VCALL(o2, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), o2, 0x56, 0, 1, 0);
+    o2 = DS_FIELD_R(ds_ptr, obj, 0x230);
+    DS_VCALL(o2, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), o2, 0x8b, 0, 1, 0);
+    o2 = DS_FIELD_R(ds_ptr, obj, 0x230);
+    DS_FIELD_W(u16, o2, 0x14e, (u16)(DS_FIELD_R(u16, o2, 0x14e) & ~1u));
+    func_0209f948(DS_FIELD_R(ds_ptr, obj, 0x230) + 0xd4u, DS_FIELD_R(s32, obj, 0x218) << 12);
+    func_020223a0(obj);
+    return obj;
 }

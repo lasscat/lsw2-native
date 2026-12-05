@@ -170,7 +170,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 368:
             obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
-                obj = func_020215a0(obj, kind);
+                obj = func_020215a0(obj, kind, flags, transform);
             }
             break;
         case 1:
@@ -195,7 +195,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 374:
             obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
-                obj = func_020207fc(obj);
+                obj = func_020207fc(obj, kind, flags, transform);
             }
             break;
         case 24:
@@ -258,7 +258,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 326:
             obj = func_0205e80c(0x218, 0, 4);
             if (obj != 0) {
-                obj = func_0201e2ec(obj, kind);
+                obj = func_0201e2ec(obj, kind, flags, transform);
             }
             break;
         case 129:
@@ -286,7 +286,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 383:
             obj = func_0205e80c(0x224, 0, 4);
             if (obj != 0) {
-                obj = func_02023870(obj, kind);
+                obj = func_02023870(obj, kind, flags, transform);
             }
             break;
         case 384:
@@ -300,7 +300,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
         case 332:
             obj = func_0205e80c(0x238, 0, 4);
             if (obj != 0) {
-                obj = func_02022138(obj);
+                obj = func_02022138(obj, kind, flags, transform);
             }
             break;
         case 259:

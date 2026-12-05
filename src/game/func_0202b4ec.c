@@ -2,48 +2,21 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-struct Fx {
+typedef struct {
     s32 v;
-    Fx() {}
-    operator s32() const {
-        return v;
-    }
-};
+} Fx;
 
 typedef struct {
-    s32 x, y, z;} Vec3;
+    s32 x, y, z;
+} Vec3;
 
-typedef struct Rider {
-    u8 pad0[0x26];
-    u8 busy;} Rider;
-
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-typedef struct Entity {
-    ds_ptr vtable;
-    u8 pad4[0x4];
-    u32 flags;
-    u8 padc[0x20];
-    ds_ptr rider;
-    u8 pad30[0x10];
-    u8 b40;
-    u8 b41;
-    u8 pad42[0x12];
-    s32 f54;
-    u8 pad58[0x58];
-    Vec3 pos;
-    u8 padbc[0x5e4];
-    Vec3 f6a0;} Entity;
-
-typedef struct Self {
+/* Partial interface: unknown virtuals retain their observed vtable slots. */
+typedef struct {
     u8 pad0[0x64];
     Vec3 target;
     u8 pad70[0x23];
-    u8 state;} Self;
-
-typedef struct Game {
-    u8 pad0[0x4c];
-    ds_ptr player;} Game;
+    u8 state;
+} Self;
 
 static inline void vec_set(Vec3 *d, const Vec3 *s) {
     if (d != s) {
@@ -64,18 +37,21 @@ static inline Fx fx_neg(const Fx *a) {
 }
 
 static inline s32 fx_mulf(s32 a, Fx b) {
-    Fx c = b;
-    return fx_mul(a, c.v);
+    return fx_mul(a, b.v);
 }
 
-static inline s32 fx_sqv(Fx a) {
-    Fx c = a;
-    return fx_mul(a.v, c.v);
+static inline Fx fx_sqv(Fx a) {
+    Fx r;
+    r.v = fx_mul(a.v, a.v);
+    return r;
 }
 
-// FAKE: empty sink; its arguments are expanded z, y, x (stack copies of s at
-// ascending addresses x, y, z) but evaluated x, y, z, as in the target.
-static inline void vec_sink3(s32 z, s32 y, s32 x) {}
+/* Empty sink matching argument evaluation order of the original Vec3 scale. */
+static inline void vec_sink3(s32 z, s32 y, s32 x) {
+    DS_UNUSED(z);
+    DS_UNUSED(y);
+    DS_UNUSED(x);
+}
 
 static inline void vec_scale(Vec3 *v, Fx s) {
     vec_sink3(v->z = fx_mulf(v->z, s), v->y = fx_mulf(v->y, s), v->x = fx_mulf(v->x, s));
@@ -83,8 +59,9 @@ static inline void vec_scale(Vec3 *v, Fx s) {
 
 static inline void vec_dir(Vec3 *d, const Vec3 *a, const Vec3 *b) {
     s64 t;
-    s32 sqrt;
+    s32 sqrt_val;
     s64 div;
+    u64 t4;
 
     s32 dz = a->z - b->z;
     s32 dy = a->y - b->y;
@@ -94,29 +71,34 @@ static inline void vec_dir(Vec3 *d, const Vec3 *a, const Vec3 *b) {
     d->y = dy;
     d->z = dz;
     if (dx == 0 && dy == 0 && dz == 0) {
-        vec_set(d, DS_ADDR(data_020ff9b4));
+        vec_set(d, DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
         return;
     }
     t = (s64) d->x * d->x;
     t += (s64) d->y * d->y;
     t += (s64) d->z * d->z;
 
-    DS_MMIO_W16(0x04000280u, 2);
-    DS_MMIO_W64(0x04000290u, 1LL << 56);
-    DS_MMIO_W64(0x04000298u, t);
+    DS_MMIO_W16(DS_REG_DIVCNT, 2u);
+    DS_MMIO_W32(DS_REG_DIV_NUMER, 0u);
+    DS_MMIO_W32(DS_REG_DIV_NUMER + 4u, 0x01000000u);
+    DS_MMIO_W32(DS_REG_DIV_DENOM, (u32)(u64)t);
+    DS_MMIO_W32(DS_REG_DIV_DENOM + 4u, (u32)((u64)t >> 32));
 
-    DS_MMIO_W16(0x040002B0u, 1);
-    DS_MMIO_W64(0x040002B8u, t << 2);
+    DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+    t4 = (u64)t << 2;
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32)t4);
+    DS_MMIO_W32(DS_REG_SQRT_PARAM + 4u, (u32)(t4 >> 32));
 
-    while (DS_MMIO_R16(0x040002B0u) & 0x8000) {
+    while ((DS_MMIO_R16(DS_REG_SQRTCNT) & 0x8000u) != 0u) {
     }
-    sqrt = (s32) DS_MMIO_R32(0x040002B4u);
+    sqrt_val = (s32) DS_MMIO_R32(DS_REG_SQRT_RESULT);
 
-    while (DS_MMIO_R16(0x04000280u) & 0x8000) {
+    while ((DS_MMIO_R16(DS_REG_DIVCNT) & 0x8000u) != 0u) {
     }
-    div = (s64) DS_MMIO_R64(0x040002A0u);
+    div = (s64) (((u64) DS_MMIO_R32(DS_REG_DIV_RESULT + 4u) << 32) |
+                 (u64) DS_MMIO_R32(DS_REG_DIV_RESULT));
 
-    div *= sqrt;
+    div *= (s64) sqrt_val;
 
     d->x = (s32) ((div * d->x + (1LL << 44)) >> 45);
     d->y = (s32) ((div * d->y + (1LL << 44)) >> 45);
@@ -125,8 +107,8 @@ static inline void vec_dir(Vec3 *d, const Vec3 *a, const Vec3 *b) {
 
 static inline s32 is_locked(ds_ptr e) {
     s32 r = 0;
-    if (e->b40 != 0 && e->b41 != 0) {
-        s32 m = e->f54;
+    if (DS_FIELD_R(u8, e, 0x40u) != 0 && DS_FIELD_R(u8, e, 0x41u) != 0) {
+        s32 m = DS_FIELD_R(s32, e, 0x54u);
         if (m != 0) {
             m -= 4;
         }
@@ -138,99 +120,120 @@ static inline s32 is_locked(ds_ptr e) {
 }
 
 static inline s32 is_riding(ds_ptr e) {
-    return e->rider != 0 && e->rider->busy != 0;
+    ds_ptr rider = DS_FIELD_R(ds_ptr, e, 0x2cu);
+    return rider != 0 && DS_FIELD_R(u8, rider, 0x26u) != 0;
 }
 
 enum {
-    ENTITY_FLAG_200 = 0x200, // e->flags bit: set on the non-moving paths, cleared after a move
-    BLEND_4B        = 0x4b,  // third argument of func_02017ee4
+    ENTITY_FLAG_200 = 0x200,
+    BLEND_4B        = 0x4b
 };
 
-// Three-state follower update for e against the player position (DS_GLOBAL(Game, data_0210930c) +0x4c, pos at +0xb0).
-// Range = 4.0 + 12.0 * level (level from func_02093534); near = func_0200f5d0 hit with dist < 2.0^2.
-// State 0: setAnim(0, 1, 1), remember the player position, go to state 1.
-// State 1: when near or out of range, move toward the player (away when near) at getSpeed(6), state 2.
-// State 2: when in range again (or the target test fails while not near), back to state 1; else move.
+/* Three-state follower update for e against the player position. */
 void func_0202b4ec(ds_ptr self_va, ds_ptr e) {
-    Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    Vec3 dir1;
-    Vec3 dir2;
-    Vec3 *ppos = DS_ADDR(data_0210930c).player->pos;
-    Vec3 *pos  = &e->pos;
-    Fx speed   = DS_VCALL(e, 0x3cu, s32 (*)(ds_ptr, s32), e, 6);
+    Self *self = DS_PTR(Self, self_va);
+    ds_ptr player  = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4cu);
+    ds_ptr ppos_va = player + (u32)0xb0u;
+    ds_ptr pos_va  = e + (u32)0xb0u;
+    ds_ptr f6a0_va = e + (u32)0x6a0u;
+    ds_ptr target_va = self_va + (u32)0x64u;
+    Vec3 *ppos = DS_PTR(Vec3, ppos_va);
+    Vec3 *pos  = DS_PTR(Vec3, pos_va);
+
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr speed_va = ds_stack_alloc((u32)sizeof(s32));
+    ds_ptr a12 = ds_stack_alloc((u32)sizeof(u32));
+    ds_ptr a4  = ds_stack_alloc((u32)sizeof(u32));
+    ds_ptr a2  = ds_stack_alloc((u32)sizeof(u32));
+    ds_ptr adist = ds_stack_alloc((u32)sizeof(u32));
+    ds_ptr dir1_va = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr dir2_va = ds_stack_alloc((u32)sizeof(Vec3));
+    Vec3 *dir1 = DS_PTR(Vec3, dir1_va);
+    Vec3 *dir2 = DS_PTR(Vec3, dir2_va);
+
+    Fx speed;
     Fx range;
-    Fx dist;
-    Fx four;
-    Fx twelve;
+    Fx lim;
+    Fx two;
+    s32 dist_val;
     s8 level;
     s32 hit;
     s32 near;
-    s32 lim;
 
-    level = func_02093534(DS_ADDR(data_0210930c), e);
-    if (e->b40 != 0 && !is_locked(e)) {
-        if (func_0204fa30(&e->b40) != 5) {
-            vec_set(&e->f6a0, pos);
+    /* ARM site 0x0202b51c: sret pointer in r0, e in r1, 6 in r2 via [vtable + 0x3c]. */
+    DS_VCALL(e, 0x3cu, void (*)(ds_ptr, ds_ptr, s32), speed_va, e, 6);
+    speed.v = DS_FIELD_R(s32, speed_va, 0u);
+    level = func_02093534((s32)DS_ADDR(data_0210930c), (s32)e);
+    if (DS_FIELD_R(u8, e, 0x40u) != 0 && !is_locked(e)) {
+        if (func_0204fa30(e + (u32)0x40u) != 5) {
+            vec_set(DS_PTR(Vec3, f6a0_va), pos);
         }
     }
-    range.v = func_02007f24(4.0) + fx_mul(func_02007f24(12.0), level << 12);
-    dist.v  = 0;
-    hit     = func_0200f5d0(pos, ppos, range.v, &dist);
-    lim     = fx_sqv(func_02007f24(2.0));
-    near    = 0;
-    if (hit != 0 && dist.v < lim) {
-        near = 1;
-    }
+    func_02007f24(a12, 12.0);
+    func_02007f24(a4, 4.0);
+    range.v = *DS_PTR(s32, a4) + fx_mul(*DS_PTR(s32, a12), (s32)((u32)(s32)level << 12));
+    hit = func_0200f5d0(pos_va, ppos_va, range.v, adist);
+    dist_val = *DS_PTR(s32, adist);
+    func_02007f24(a2, 2.0);
+    two.v = *DS_PTR(s32, a2);
+    lim = fx_sqv(two);
+    near = (hit != 0 && dist_val < lim.v) ? 1 : 0;
 
     switch (self->state) {
         case 0:
             DS_VCALL(e, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), e, 0, 1, 1, 0);
             vec_set(&self->target, ppos);
             self->state = 1;
-            e->flags |= ENTITY_FLAG_200;
+            DS_FIELD_W(u32, e, 0x8u, DS_FIELD_R(u32, e, 0x8u) | (u32) ENTITY_FLAG_200);
+            ds_stack_restore(mark);
             return;
         case 1:
             if (near || hit == 0) {
                 vec_set(&self->target, ppos);
-                vec_dir(&dir1, ppos, &e->pos);
+                vec_dir(dir1, ppos, pos);
                 if (near) {
-                    vec_scale(&dir1, fx_neg(&speed));
-                    func_0201812c(e, ppos, 1);
+                    vec_scale(dir1, fx_neg(&speed));
+                    func_0201812c(e, ppos_va, 1);
                 } else {
-                    vec_scale(&dir1, speed);
-                    func_0201812c(e, ppos, 0);
+                    vec_scale(dir1, speed);
+                    func_0201812c(e, ppos_va, 0);
                 }
                 DS_VCALL(e, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), e, 6, 1, 0, 0);
                 if (!is_riding(e)) {
-                    func_02017ee4(e, &dir1, BLEND_4B);
+                    func_02017ee4(e, dir1_va, BLEND_4B);
                 }
-                e->flags &= ~ENTITY_FLAG_200;
+                DS_FIELD_W(u32, e, 0x8u, DS_FIELD_R(u32, e, 0x8u) & ~(u32) ENTITY_FLAG_200);
                 self->state = 2;
+                ds_stack_restore(mark);
                 return;
             }
             DS_VCALL(e, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), e, 0, 1, 0, 0);
-            e->flags |= ENTITY_FLAG_200;
+            DS_FIELD_W(u32, e, 0x8u, DS_FIELD_R(u32, e, 0x8u) | (u32) ENTITY_FLAG_200);
+            ds_stack_restore(mark);
             return;
         case 2:
-            if (hit != 0 || (func_0200aef8(&e->pos, &self->target, range) != 0 && !near)) {
+            if (hit != 0 || (func_0200aef8(pos_va, target_va, range.v) != 0 && !near)) {
                 vec_set(&self->target, ppos);
                 self->state = 1;
-                e->flags |= ENTITY_FLAG_200;
+                DS_FIELD_W(u32, e, 0x8u, DS_FIELD_R(u32, e, 0x8u) | (u32) ENTITY_FLAG_200);
+                ds_stack_restore(mark);
                 return;
             }
             vec_set(&self->target, ppos);
-            vec_dir(&dir2, ppos, &e->pos);
+            vec_dir(dir2, ppos, pos);
             if (near) {
-                vec_scale(&dir2, fx_neg(&speed));
-                func_0201812c(e, ppos, 1);
+                vec_scale(dir2, fx_neg(&speed));
+                func_0201812c(e, ppos_va, 1);
             } else {
-                vec_scale(&dir2, speed);
-                func_0201812c(e, ppos, 0);
+                vec_scale(dir2, speed);
+                func_0201812c(e, ppos_va, 0);
             }
             if (!is_riding(e)) {
-                func_02017ee4(e, &dir2, BLEND_4B);
+                func_02017ee4(e, dir2_va, BLEND_4B);
             }
-            e->flags &= ~ENTITY_FLAG_200;
+            DS_FIELD_W(u32, e, 0x8u, DS_FIELD_R(u32, e, 0x8u) & ~(u32) ENTITY_FLAG_200);
+            ds_stack_restore(mark);
             return;
     }
+    ds_stack_restore(mark);
 }

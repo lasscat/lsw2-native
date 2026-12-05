@@ -17,47 +17,41 @@ typedef struct {
     s16 pad;} Vec3s;
 
 typedef struct {
+    u32 unk0;
+} UnkObj;
+
+typedef struct {
     u16 flag_a : 1;
     u16 flag_b : 1;
     u16 flag_c : 1;
-    u16 flag_d : 1;} UnkFlags;
+    u16 flag_d : 1;
+} UnkFlags;
 
 typedef struct {
     u16 v;
-    u8 pad[14];} ColU16;
+    u8 pad[14];
+} ColU16;
 
 typedef struct {
     u8 v;
-    u8 pad[15];} ColU8;
+    u8 pad[15];
+} ColU8;
 
 typedef struct {
     u32 v;
-    u8 pad[12];} ColU32;
+    u8 pad[12];
+} ColU32;
 
 typedef struct Link {
     ds_ptr head;
-    ds_ptr next;} Link;
-
-typedef struct Owner {
-    u32 f0;
-    ds_ptr head;} Owner;
-
-// The fixed-point camera path uses the observed NDS divider and square-root registers.
-enum {
-    DIV_CONTROL_ADDR     = 0x4000280,
-    DIV_NUMERATOR_ADDR   = 0x4000290,
-    DIV_DENOMINATOR_ADDR = 0x4000298,
-    DIV_RESULT_ADDR      = 0x40002a0,
-    SQRT_CONTROL_ADDR    = 0x40002b0,
-    SQRT_RESULT_ADDR     = 0x40002b4,
-    SQRT_PARAMETER_ADDR  = 0x40002b8,
-};
+    ds_ptr next;
+} Link;
 
 static inline s32 vec_ne(const Vec3 *a, const Vec3 *b) {
     s32 r;
     if (a->x != b->x || a->y != b->y || a->z != b->z) {
         r = 1;
- else {
+    } else {
         r = 0;
     }
     return r;
@@ -72,106 +66,77 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 }
 
 static inline void move_to(ds_ptr o, ds_ptr self) {
-    Vec3 *src = (Vec3 *) (self + 0xb0);
-    if (vec_ne((Vec3 *) ((u8 *) o + 0xb0), src)) {
-        vec_set((Vec3 *) ((u8 *) o + 0xb0), src);
+    const Vec3 *src = DS_PTR(const Vec3, self + 0xb0u);
+    Vec3 *dst = DS_PTR(Vec3, o + 0xb0u);
+    if (vec_ne(dst, src)) {
+        vec_set(dst, src);
         DS_FIELD_W(u8, o, 0xd1, 1);
     }
 }
 
-typedef struct OuterHead {
-    u32 unk0;} OuterHead;
-
-typedef struct OuterPart {
-    u32 unk0;} OuterPart;
-
-struct Outer : OuterHead, OuterPart {};
-
-static inline u8 *outer(void *p) {
-    return (u8 *) static_cast<Outer *>((OuterPart *) p);
+static inline ds_ptr outer(ds_ptr p) {
+    return (p != 0u) ? (p - 4u) : 0u;
 }
 
-static inline void link_set(Link *l, Owner *owner) {
-    Link *cur;
-    Link **new_head;
-    Link **p;
+static inline void link_set(ds_ptr l_va, ds_ptr owner_va) {
+    Link *l = DS_PTR(Link, l_va);
+    ds_ptr cur;
+    ds_ptr new_head = 0u;
+    ds_ptr p = l->head;
 
-    p        = l->head;
-    new_head = (Link **) owner;
-    if (owner != 0) {
-        new_head = &owner->head;
+    if (owner_va != 0u) {
+        new_head = owner_va + 4u;
     }
-    if (p != 0) {
-        cur = *p;
-        if (cur != l) {
+    if (p != 0u) {
+        cur = *DS_PTR(ds_ptr, p);
+        if (cur != l_va) {
             do {
-                p   = &cur->next;
-                cur = cur->next;
-            } while (cur != l);
+                p   = cur + 4u;
+                cur = DS_PTR(Link, cur)->next;
+            } while (cur != l_va);
         }
-        *p = l->next;
+        *DS_PTR(ds_ptr, p) = l->next;
     }
-    if (new_head != 0) {
-        l->head   = new_head;
-        l->next   = *new_head;
-        *new_head = l;
+    if (new_head != 0u) {
+        l->head = new_head;
+        l->next = *DS_PTR(ds_ptr, new_head);
+        *DS_PTR(ds_ptr, new_head) = l_va;
     } else {
-        l->head = 0;
-        l->next = 0;
+        l->head = 0u;
+        l->next = 0u;
     }
 }
 
 static inline void clear_1d0(ds_ptr self) {
     DS_FIELD_W(u32, self, 0x194, 0);
-    if (outer(DS_FIELD_R(ds_ptr, self, 0x1d0)) != 0) {
+    if (outer(DS_FIELD_R(ds_ptr, self, 0x1d0)) != 0u) {
         DS_FIELD_W(u8, outer(DS_FIELD_R(ds_ptr, self, 0x1d0)), 0x6ba, 0);
     }
 }
 
 static inline s32 flag_b(ds_ptr self) {
-    return ((UnkFlags *) (self + 0x14e))->flag_b;
+    return DS_FIELD_R(const UnkFlags, self, 0x14e).flag_b;
 }
 
 static inline void vec_normalize(const Vec3 *src, Vec3 *dst) {
     s64 t;
     s32 sq;
     s64 div;
-    t = (s64) ((const s32 *) src)[0] * ((const s32 *) src)[0];
-    t += (s64) ((const s32 *) src)[1] * ((const s32 *) src)[1];
-    t += (s64) ((const s32 *) src)[2] * ((const s32 *) src)[2];
-    *(volatile u16 *) DIV_CONTROL_ADDR     = 2; // FAKE: volatile MMIO access preserves hardware access ordering.
-    *(volatile u64 *) DIV_NUMERATOR_ADDR   = 1LL << 56; // FAKE: volatile MMIO access preserves hardware access ordering.
-    *(volatile u64 *) DIV_DENOMINATOR_ADDR = t; // FAKE: volatile MMIO access preserves hardware access ordering.
-    *(volatile u16 *) SQRT_CONTROL_ADDR    = 1; // FAKE: volatile MMIO access preserves hardware access ordering.
-    *(u64 *) SQRT_PARAMETER_ADDR           = t << 2;
-    while (*(volatile u16 *) SQRT_CONTROL_ADDR & 0x8000) { // FAKE: volatile MMIO access preserves hardware access ordering.
-    }
-    sq = (s32) (*(volatile u32 *) SQRT_RESULT_ADDR); // FAKE: volatile MMIO access preserves hardware access ordering.
-    while (*(volatile u16 *) DIV_CONTROL_ADDR & 0x8000) { // FAKE: volatile MMIO access preserves hardware access ordering.
-    }
-    div = (s64) (*(u64 *) DIV_RESULT_ADDR);
+    t = (s64)src->x * src->x + (s64)src->y * src->y + (s64)src->z * src->z;
+    div = ds_hw_div64(1LL << 56, t);
+    sq = (s32)ds_hw_sqrt64((u64)t << 2);
     div *= sq;
-    dst->x = (s32) ((div * src->x + (1LL << 44)) >> 45);
-    dst->y = (s32) ((div * src->y + (1LL << 44)) >> 45);
-    dst->z = (s32) ((div * src->z + (1LL << 44)) >> 45);
+    dst->x = (s32)((div * src->x + (1LL << 44)) >> 45);
+    dst->y = (s32)((div * src->y + (1LL << 44)) >> 45);
+    dst->z = (s32)((div * src->z + (1LL << 44)) >> 45);
 }
 
-static inline void get_val(UnkVal *r, const void *p) {
-    if (p != 0) {
-        r->v = *(const s32 *) p;
+static inline void get_val(UnkVal *r, ds_ptr p) {
+    if (p != 0u) {
+        r->v = *DS_PTR(const s32, p);
     } else {
         r->v = 0;
     }
-}
-
-static inline s32 fx_mul(s32 a, const UnkVal *b) {
-    UnkVal t = *b;
-    return (s32) (((s64) a * t.v + 0x800) >> 12);
-}
-
-static inline s32 fx_div(s32 a, const UnkVal *b) {
-    UnkVal t = *b;
-    return FX_Div(a, t.v);
 }
 
 static inline s32 fx_mulv(s32 a, UnkVal b) {
@@ -241,27 +206,23 @@ static inline void vec_step(Vec3 *next, const Vec3 *pos, const Vec3 *target, Unk
 }
 
 void func_02012744(ds_ptr self, s32 arg1, ...) {
+    const ColU8 *tab_ae = DS_PTR(const ColU8, DS_ADDR(data_020f03ae));
+    const ColU8 *tab_af = DS_PTR(const ColU8, DS_ADDR(data_020f03af));
+    const ColU16 *tab_b0 = DS_PTR(const ColU16, DS_ADDR(data_020f03b0));
+    const ColU32 *tab_b4 = DS_PTR(const ColU32, DS_ADDR(data_020f03b4));
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr out_va = ds_stack_alloc(0x48u);
+    ds_ptr rot_va = ds_stack_alloc((u32)sizeof(Vec3s));
+    ds_ptr scale_va = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr near_va = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr far_va = ds_stack_alloc((u32)sizeof(Vec3));
     u16 kind;
     ds_ptr o;
-    u8 out_181[0x48];
-    u8 out_110[0x48];
-    u8 out_12a[0x48];
-    u8 out_5c[0x48];
-    u8 out_19[0x48];
-    Vec3 near_pt;
-    Vec3 far_pt;
     Vec3 dir;
-    Vec3 scale;
     Vec3 next;
     UnkVal dist;
     UnkVal cur;
-    Vec3s rot_181;
-    Vec3s rot_110;
-    Vec3s rot_12a;
-    Vec3s rot_5c;
-    Vec3s rot_19;
-    UnkVal time;
-    Vec3 vel;
+    UnkVal time = {0};
 
     if (DS_FIELD_R(u16, self, 0x210) & 1) {
         switch (DS_FIELD_R(u8, self, 0x214)) {
@@ -273,10 +234,10 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                     if (t < 0) {
                         DS_FIELD_W(s16, self, 0x1be, 5);
                         DS_FIELD_W(s8, self, 0x1c1, DS_FIELD_R(s8, self, 0x1c1) + 1);
-                        if (DS_FIELD_R(s8, self, 0x1c1) > DS_ADDR(data_020f03ae)[DS_FIELD_R(u16, self, 0x212)].v) {
-                            DS_FIELD_W(s8, self, 0x1c1, DS_ADDR(data_020f03ae)[DS_FIELD_R(u16, self, 0x212)].v);
+                        if (DS_FIELD_R(s8, self, 0x1c1) > tab_ae[DS_FIELD_R(u16, self, 0x212)].v) {
+                            DS_FIELD_W(s8, self, 0x1c1, tab_ae[DS_FIELD_R(u16, self, 0x212)].v);
                         }
-                        DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, DS_ADDR(data_020f03ae)[DS_FIELD_R(u16, self, 0x212)].v - DS_FIELD_R(s8, self, 0x1c1) + 0x8a, 0,
+                        DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, tab_ae[DS_FIELD_R(u16, self, 0x212)].v - DS_FIELD_R(s8, self, 0x1c1) + 0x8a, 0,
                                      1, 0);
                     }
                 } else if (kind == 0xf3) {
@@ -287,7 +248,7 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                         DS_FIELD_W(s16, self, 0x1be, t - 1);
                         if (t <= 0) {
                             DS_FIELD_W(s16, self, 0x1be, 600);
-                            DS_FIELD_W(s8, self, 0x1c1, DS_ADDR(data_020f03ae)[DS_FIELD_R(u16, self, 0x212)].v);
+                            DS_FIELD_W(s8, self, 0x1c1, tab_ae[DS_FIELD_R(u16, self, 0x212)].v);
                             DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x8a, 1, 1, 0);
                             DS_FIELD_W(u8, self, 0x1c0, 0);
                         }
@@ -321,10 +282,11 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                     clear_1d0(self);
                     DS_FIELD_W(u8, self, 0x214, 6);
                     func_0201f58c(self, 1);
+                    ds_stack_restore(mark);
                     return;
                 }
                 DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x44, 0, 1, 0);
-                ((UnkFlags *) (self + 0x14e))->flag_d = 0;
+                DS_FIELD_PTR(UnkFlags, self, 0x14e)->flag_d = 0;
                 DS_FIELD_W(u8, self, 0x214, 6);
                 break;
             case 6:
@@ -332,7 +294,8 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                 if (kind == 0x165) {
                     DS_FIELD_W(u8, self, 0x214, 0);
                     DS_FIELD_W(u8, self, 0x1ad, 0);
-                    DS_FIELD_W(u32, self, 0x194, DS_ADDR(data_020f03b4)[DS_FIELD_R(u16, self, 0x212)].v);
+                    DS_FIELD_W(u32, self, 0x194, tab_b4[DS_FIELD_R(u16, self, 0x212)].v);
+                    ds_stack_restore(mark);
                     return;
                 }
                 if (flag_b(self) != 1) {
@@ -354,7 +317,7 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                 DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x45, 1, 1, 0);
                 kind = DS_FIELD_R(u16, self, 0x212);
                 if (kind == 0x45) {
-                    ((UnkFlags *) (self + 0x14e))->flag_c = 0;
+                    DS_FIELD_PTR(UnkFlags, self, 0x14e)->flag_c = 0;
                 } else if (kind == 0x13 || kind == 0x173) {
                     func_020140f8(self);
                 }
@@ -410,12 +373,12 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                 break;
             case 0x13: {
                 UnkVal *pc;
-                void *p148;
+                ds_ptr p148;
                 s32 n;
                 get_val(&cur, DS_FIELD_R(ds_ptr, self, 0x148));
                 pc   = &cur;
                 p148 = DS_FIELD_R(ds_ptr, self, 0x148);
-                n    = p148 != 0 ? (s32) (DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, p148, 8), 4) << 12) : 0;
+                n    = (p148 != 0u) ? (s32)((u32)DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, p148, 8), 4) << 12) : 0;
                 if (pc->v >> 12 == (n >> 12) - 12) {
                     clear_1d0(self);
                     func_02016248(self);
@@ -431,26 +394,28 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                     DS_FIELD_W(u16, DS_ADDR(data_02107890), 0xac, 0xb1);
                     DS_FIELD_W(u16, DS_ADDR(data_02107890), 0xae, 0xd4);
                     DS_FIELD_W(u16, DS_ADDR(data_02107890), 0xb0, 0x28);
-                    o                                      = func_0205e80c(0x6f8, 0, 4);
-                    if (o != 0) {
+                    o = func_0205e80c(0x6f8u, 0u, 4);
+                    if (o != 0u) {
                         s32 facing;
-                        rot_181.x = 0;
-                        rot_181.y = DS_FIELD_R(u16, self, 0xca);
-                        rot_181.z = 0;
-                        scale.x   = 0x1000;
-                        scale.y   = 0x1000;
-                        scale.z   = 0x1000;
-                        func_020accac(out_181, (Vec3 *) (self + 0xb0), &rot_181, &scale);
+                        Vec3s *rot = DS_PTR(Vec3s, rot_va);
+                        Vec3 *sc = DS_PTR(Vec3, scale_va);
+                        rot->x = 0;
+                        rot->y = (s16)DS_FIELD_R(u16, self, 0xca);
+                        rot->z = 0;
+                        sc->x  = 0x1000;
+                        sc->y  = 0x1000;
+                        sc->z  = 0x1000;
+                        func_020accac(out_va, self + 0xb0u, rot_va, scale_va);
                         facing = 1;
-                        if (DS_FIELD_R(u32, self, 8) & 0x80000000) {
+                        if (DS_FIELD_R(u32, self, 8) & 0x80000000u) {
                             facing = 0;
                         }
-                        o = (ds_ptr) func_020029c4(o, 2, 0x48, facing, out_181);
+                        o = func_020029c4(o, 2, 0x48u, facing, out_va);
                     }
-                    func_0202c498((u8 *) o + 0x5e0, 0xb);
+                    func_0202c498(o + 0x5e0u, 0xb);
                     DS_VCALL(o, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), o, 0x70, 1, 1, 0);
                     func_02003998(o, 10);
-                    DS_FIELD_R(u32, self, 8) &= ~1;
+                    DS_FIELD_R(u32, self, 8) &= ~1u;
                 }
                 DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x52, 0, 1, 0);
                 func_02091dc4(DS_ADDR(data_0210930c), DS_FIELD_R(u8, self, 0x1db), 1);
@@ -464,31 +429,35 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                 } else if (kind == 0x54) {
                     DS_FIELD_W(u32, self, 0x194, 0x100000);
                     DS_FIELD_W(u8, self, 0x1ad, 0);
-                    DS_FIELD_R(u16, self, 0x210) &= ~1;
+                    DS_FIELD_R(u16, self, 0x210) &= ~1u;
                     DS_VCALL(self, 0x40u, void (*)(ds_ptr), self);
                 } else if (kind == 0x110) {
-                    DS_FIELD_R(u32, self, 8) |= 2;
-                    scale.x   = 0x1000;
-                    scale.y   = 0x1000;
-                    scale.z   = 0x1000;
-                    rot_110.x = 0;
-                    rot_110.y = DS_FIELD_R(u16, self, 0xca);
-                    rot_110.z = 0;
-                    func_020accac(out_110, (Vec3 *) (self + 0xb0), &rot_110, &scale);
-                    o = func_02015138(0x131, 0, out_110);
+                    Vec3s *rot = DS_PTR(Vec3s, rot_va);
+                    Vec3 *sc = DS_PTR(Vec3, scale_va);
+                    DS_FIELD_R(u32, self, 8) |= 2u;
+                    sc->x  = 0x1000;
+                    sc->y  = 0x1000;
+                    sc->z  = 0x1000;
+                    rot->x = 0;
+                    rot->y = (s16)DS_FIELD_R(u16, self, 0xca);
+                    rot->z = 0;
+                    func_020accac(out_va, self + 0xb0u, rot_va, scale_va);
+                    o = func_02015138(0x131u, 0u, out_va);
                     move_to(o, self);
                     DS_FIELD_W(u8, o, 0x89, DS_FIELD_R(u8, self, 0x89));
                     DS_FIELD_W(u8, o, 0x88, DS_FIELD_R(u8, self, 0x88));
                 } else if (kind == 0x12a) {
-                    DS_FIELD_R(u32, self, 8) |= 2;
-                    scale.x   = 0x1000;
-                    scale.y   = 0x1000;
-                    scale.z   = 0x1000;
-                    rot_12a.x = 0;
-                    rot_12a.y = DS_FIELD_R(u16, self, 0xca);
-                    rot_12a.z = 0;
-                    func_020accac(out_12a, (Vec3 *) (self + 0xb0), &rot_12a, &scale);
-                    o = func_02015138(0x130, 0, out_12a);
+                    Vec3s *rot = DS_PTR(Vec3s, rot_va);
+                    Vec3 *sc = DS_PTR(Vec3, scale_va);
+                    DS_FIELD_R(u32, self, 8) |= 2u;
+                    sc->x  = 0x1000;
+                    sc->y  = 0x1000;
+                    sc->z  = 0x1000;
+                    rot->x = 0;
+                    rot->y = (s16)DS_FIELD_R(u16, self, 0xca);
+                    rot->z = 0;
+                    func_020accac(out_va, self + 0xb0u, rot_va, scale_va);
+                    o = func_02015138(0x130u, 0u, out_va);
                     move_to(o, self);
                     DS_FIELD_W(u8, o, 0x89, DS_FIELD_R(u8, self, 0x89));
                     DS_FIELD_W(u8, o, 0x88, DS_FIELD_R(u8, self, 0x88));
@@ -496,19 +465,21 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                     DS_VCALL(self, 0x40u, void (*)(ds_ptr), self);
                     DS_FIELD_W(u32, self, 0x194, 0);
                     DS_FIELD_W(u8, self, 0x1ad, 0);
-                    DS_FIELD_R(u16, self, 0x210) &= ~1;
+                    DS_FIELD_R(u16, self, 0x210) &= ~1u;
                 } else if (kind == 0x5c || kind == 0x67 || kind == 0xd5) {
-                    scale.x  = 0x1000;
-                    scale.y  = 0x1000;
-                    scale.z  = 0x1000;
-                    rot_5c.x = 0;
-                    rot_5c.y = DS_FIELD_R(u16, self, 0xca);
-                    rot_5c.z = 0;
-                    func_020accac(out_5c, (Vec3 *) (self + 0xb0), &rot_5c, &scale);
-                    o = func_02015138(DS_FIELD_R(u16, self, 0x212) + 1, 0, out_5c);
+                    Vec3s *rot = DS_PTR(Vec3s, rot_va);
+                    Vec3 *sc = DS_PTR(Vec3, scale_va);
+                    sc->x  = 0x1000;
+                    sc->y  = 0x1000;
+                    sc->z  = 0x1000;
+                    rot->x = 0;
+                    rot->y = (s16)DS_FIELD_R(u16, self, 0xca);
+                    rot->z = 0;
+                    func_020accac(out_va, self + 0xb0u, rot_va, scale_va);
+                    o = func_02015138((u32)DS_FIELD_R(u16, self, 0x212) + 1u, 0u, out_va);
                     move_to(o, self);
-                    link_set((Link *) ((u8 *) o + 0x1c8), (Owner *) self);
-                    DS_FIELD_R(u32, self, 8) &= ~1;
+                    link_set(o + 0x1c8u, self);
+                    DS_FIELD_R(u32, self, 8) &= ~1u;
                     func_02001990(self, 0);
                     DS_FIELD_W(u8, self, 0x214, 0x14);
                 } else if (kind == 0x41) {
@@ -517,22 +488,22 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                     DS_FIELD_W(u8, self, 0x1ad, 0);
                 } else if (kind == 0x98 || kind == 0x5b) {
                     DS_FIELD_W(u8, self, 0x1c1, 1);
-                    DS_FIELD_W(ds_ptr, self, 0x14, (void *) func_020160f4);
+                    DS_FIELD_W(ds_ptr, self, 0x14, DS_ADDR(func_020160f4));
                     DS_FIELD_W(u32, self, 0x84, 0x10);
                 } else if (kind == 0x6f) {
                     func_02017310(self);
-                    DS_FIELD_R(u32, self, 8) |= 0x1000000;
+                    DS_FIELD_R(u32, self, 8) |= 0x1000000u;
                 } else if (kind == 0x161) {
                     u8 b;
                     u16 h;
                     func_0202532c(self);
                     DS_FIELD_W(u32, self, 0x194, 0x600);
                     DS_FIELD_W(u8, self, 0x1ad, 0);
-                    b                             = DS_ADDR(data_020f03af)[DS_FIELD_R(u16, self, 0x212)].v;
+                    b                             = tab_af[DS_FIELD_R(u16, self, 0x212)].v;
                     if (b != 0) {
                         DS_FIELD_W(u8, self, 0x1ac, b);
                     }
-                    h = DS_ADDR(data_020f03b0)[DS_FIELD_R(u16, self, 0x212)].v;
+                    h = tab_b0[DS_FIELD_R(u16, self, 0x212)].v;
                     if (h != 0) {
                         DS_FIELD_W(u16, self, 0x1aa, h);
                     }
@@ -552,13 +523,12 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                 }
                 break;
             case 0xb:
-                ((UnkFlags *) (self + 0x14e))->flag_d = 1;
+                DS_FIELD_PTR(UnkFlags, self, 0x14e)->flag_d = 1;
                 DS_FIELD_W(u8, self, 0x214, 0xc);
                 break;
             case 0xc:
-                if (((volatile UnkFlags *) (self + 0x14e))->flag_b ==
-                    1) { // FAKE: forces the reload of 0x14e that the target does
-                    ((UnkFlags *) (self + 0x14e))->flag_d = 0;
+                if (DS_FIELD_PTR(UnkFlags, self, 0x14e)->flag_b == 1) {
+                    DS_FIELD_PTR(UnkFlags, self, 0x14e)->flag_d = 0;
                     kind                                         = DS_FIELD_R(u16, self, 0x212);
                     if (kind == 0x6e || kind == 0x74 || kind == 0x75) {
                         DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x35, 1, 1, 0);
@@ -579,20 +549,22 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
             case 0x19:
                 kind = DS_FIELD_R(u16, self, 0x212);
                 if (kind == 0x5d || kind == 0x68 || kind == 0xd6) {
-                    DS_FIELD_R(u32, self, 8) |= 2;
-                    if (outer(DS_FIELD_R(ds_ptr, self, 0x1c8)) != 0) {
-                        DS_FIELD_R(u32, outer(DS_FIELD_R(ds_ptr, self, 0x1c8)), 8) |= 2;
+                    Vec3s *rot = DS_PTR(Vec3s, rot_va);
+                    Vec3 *sc = DS_PTR(Vec3, scale_va);
+                    DS_FIELD_R(u32, self, 8) |= 2u;
+                    if (outer(DS_FIELD_R(ds_ptr, self, 0x1c8)) != 0u) {
+                        DS_FIELD_R(u32, outer(DS_FIELD_R(ds_ptr, self, 0x1c8)), 8) |= 2u;
                     }
-                    scale.x  = 0x1000;
-                    scale.y  = 0x1000;
-                    scale.z  = 0x1000;
-                    rot_19.x = 0;
-                    rot_19.y = DS_FIELD_R(u16, self, 0xca);
-                    rot_19.z = 0;
-                    func_020accac(out_19, (Vec3 *) (self + 0xb0), &rot_19, &scale);
-                    o = func_02015138(DS_FIELD_R(u16, self, 0x212) - 1, 0, out_19);
+                    sc->x  = 0x1000;
+                    sc->y  = 0x1000;
+                    sc->z  = 0x1000;
+                    rot->x = 0;
+                    rot->y = (s16)DS_FIELD_R(u16, self, 0xca);
+                    rot->z = 0;
+                    func_020accac(out_va, self + 0xb0u, rot_va, scale_va);
+                    o = func_02015138((u32)DS_FIELD_R(u16, self, 0x212) - 1u, 0u, out_va);
                     move_to(o, self);
-                    if (outer(DS_FIELD_R(ds_ptr, self, 0x1c8)) != 0) {
+                    if (outer(DS_FIELD_R(ds_ptr, self, 0x1c8)) != 0u) {
                         DS_FIELD_W(u8, o, 0x89, DS_FIELD_R(u8, outer(DS_FIELD_R(ds_ptr, self, 0x1c8)), 0x89));
                         DS_FIELD_W(u8, o, 0x88, DS_FIELD_R(u8, outer(DS_FIELD_R(ds_ptr, self, 0x1c8)), 0x88));
                     }
@@ -716,22 +688,24 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                 break;
         }
     } else if (DS_FIELD_R(u16, self, 0x210) & 2) {
-        void *cam;
+        Vec3 *near_pt = DS_PTR(Vec3, near_va);
+        Vec3 *far_pt = DS_PTR(Vec3, far_va);
+        ds_ptr cam;
         s64 d;
         s32 dx, dy, dz;
 
-        near_pt.x = 0;
-        near_pt.y = 0;
-        near_pt.z = 0;
-        far_pt.x  = 0;
-        far_pt.y  = 0;
-        far_pt.z  = 0;
-        NNS_G3dScrPosToWorldLine(0x18, 0x114, &near_pt, &far_pt);
-        dir.x = far_pt.x - near_pt.x;
-        dir.y = far_pt.y - near_pt.y;
-        dir.z = far_pt.z - near_pt.z;
+        near_pt->x = 0;
+        near_pt->y = 0;
+        near_pt->z = 0;
+        far_pt->x  = 0;
+        far_pt->y  = 0;
+        far_pt->z  = 0;
+        NNS_G3dScrPosToWorldLine(0x18, 0x114, near_va, far_va);
+        dir.x = far_pt->x - near_pt->x;
+        dir.y = far_pt->y - near_pt->y;
+        dir.z = far_pt->z - near_pt->z;
         if (dir.x == 0 && dir.y == 0 && dir.z == 0) {
-            vec_set(&dir, DS_ADDR(data_020ff9b4));
+            vec_set(&dir, DS_PTR(const Vec3, DS_ADDR(data_020ff9b4)));
         } else {
             vec_normalize(&dir, &dir);
         }
@@ -739,35 +713,28 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
         dy  = DS_FIELD_R(s32, self, 0xb4) - DS_FIELD_R(s32, cam, 0x2c);
         dx  = DS_FIELD_R(s32, self, 0xb0) - DS_FIELD_R(s32, cam, 0x28);
         dz  = DS_FIELD_R(s32, self, 0xb8) - DS_FIELD_R(s32, cam, 0x30);
-        d   = (s64) dx * dx + (s64) dy * dy;
-        d += (s64) dz * dz;
-        *(volatile u16 *) SQRT_CONTROL_ADDR   = 1; // FAKE: volatile MMIO access preserves hardware access ordering.
-        *(volatile s64 *) SQRT_PARAMETER_ADDR = d << 2; // FAKE: volatile MMIO access preserves hardware access ordering.
-        while (*(volatile u16 *) SQRT_CONTROL_ADDR &
-               0x8000) { // FAKE: volatile MMIO access preserves hardware access ordering.
-        }
-        dist.v =
-            (*(volatile s32 *) SQRT_RESULT_ADDR + 1) >> 1; // FAKE: volatile MMIO access preserves hardware access ordering.
+        d   = (s64)dx * dx + (s64)dy * dy + (s64)dz * dz;
+        dist.v = ((s32)ds_hw_sqrt64((u64)d << 2) + 1) >> 1;
         vec_scale(&dir, &dist);
-        vec_add2(&dir, &dir, &near_pt);
-        vec_step(&next, (Vec3 *) (self + 0xb0), &dir, &time, DS_FIELD_R(s16, self, 0x1be));
-        if (vec_ne((Vec3 *) (self + 0xb0), &next)) {
-            vec_set((Vec3 *) (self + 0xb0), &next);
+        vec_add2(&dir, &dir, near_pt);
+        vec_step(&next, DS_PTR(const Vec3, self + 0xb0u), &dir, &time, DS_FIELD_R(s16, self, 0x1be));
+        if (vec_ne(DS_PTR(const Vec3, self + 0xb0u), &next)) {
+            vec_set(DS_PTR(Vec3, self + 0xb0u), &next);
             DS_FIELD_W(u8, self, 0xd1, 1);
         }
         DS_FIELD_R(s16, self, 0x1be)--;
         if (DS_FIELD_R(s16, self, 0x1be) == 0) {
-            func_0208c638(DS_ADDR(data_02104dc4), DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x47a),
-                          DS_FIELD_R(u8, self, 0x1de));
-            DS_FIELD_R(u16, self, 0x210) &= ~2;
-            DS_FIELD_R(u32, self, 8) |= 2;
-            func_02060158(DS_ADDR(data_02102900), 1, 0x16, 0);
+            func_0208c638((s32)DS_ADDR(data_02104dc4),
+                          (s32)DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x47a),
+                          (s32)DS_FIELD_R(u8, self, 0x1de));
+            DS_FIELD_R(u16, self, 0x210) &= ~2u;
+            DS_FIELD_R(u32, self, 8) |= 2u;
+            func_02060158((s32)DS_ADDR(data_02102900), 1, 0x16, 0);
         }
     }
     if (DS_FIELD_R(u8, self, 0x1b2) == 1 && !(DS_FIELD_R(u16, self, 0x1a8) & 0x20)) {
-        DS_FIELD_R(u32, self, 8) |= 2;
+        DS_FIELD_R(u32, self, 8) |= 2u;
     }
+    ds_stack_restore(mark);
     func_02010384(self, arg1);
 }
-
-} //

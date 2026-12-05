@@ -52,19 +52,8 @@ typedef struct Hit {
     ds_ptr node;
     s32 t;} Hit;
 
-typedef struct Mode {
-    s32 value;} Mode;
-
 static inline s32 FX_MUL(s32 a, s32 b) {
     return (s32) (((s64) a * b + 0x800) >> 12);
-}
-
-static inline s32 dot_dir(const Vec3 *v, const Node *n) {
-    s64 acc;
-    acc = (s64) v->x * n->b.n.x;
-    acc += (s64) v->y * n->b.n.y;
-    acc += (s64) v->z * n->nz;
-    return (s32) ((acc + 0x800) >> 12);
 }
 
 static inline s32 dot_rel(const Node *n, const Vec3 *v) {
@@ -73,48 +62,6 @@ static inline s32 dot_rel(const Node *n, const Vec3 *v) {
     acc += (s64) n->b.n.y * v->y;
     acc += (s64) n->nz * v->z;
     return (s32) ((acc + 0x800) >> 12);
-}
-
-static inline s32 dot3(const Vec3 *v, s32 x, s32 y, s32 z) {
-    return (s32) (((s64) v->x * x + (s64) v->y * y + (s64) v->z * z + 0x800) >> 12);
-}
-
-static inline s32 dotn(const Vec3 *v, const Node *n) {
-    return (s32) (((s64) v->x * n->b.n.x + (s64) v->y * n->b.n.y + (s64) v->z * n->nz + 0x800) >> 12);
-}
-
-static inline s32 dotc(const Vec3 *v, const Node *n) {
-    return (s32) (((s64) v->x * (s32) n->b.n.x + (s64) v->y * (s32) n->b.n.y + (s64) v->z * (s32) n->nz + 0x800) >> 12);
-}
-
-static inline s32 dot6(s32 ax, s32 ay, s32 az, s32 bx, s32 by, s32 bz) {
-    return (s32) (((s64) ax * bx + (s64) ay * by + (s64) az * bz + 0x800) >> 12);
-}
-
-static inline void vec_sub(Vec3 *out, const Vec3 *a, const Vec3 *b) {
-    out->x = a->x - b->x;
-    out->y = a->y - b->y;
-    out->z = a->z - b->z;
-}
-
-static inline void entry_copy(StackEntry *dst, const StackEntry *src) {
-    u16 node = src->node;
-    u16 far  = src->far;
-    s16 t0   = src->t[0];
-    s16 t1   = src->t[1];
-    dst->node = node;
-    dst->far  = far;
-    dst->t[0] = t0;
-    dst->t[1] = t1;
-}
-
-static inline void vec_sub_t(Vec3 *out, const Vec3 *a, const Vec3 *b) {
-    s32 z = a->z - b->z;
-    s32 y = a->y - b->y;
-    s32 x = a->x - b->x;
-    out->x = x;
-    out->y = y;
-    out->z = z;
 }
 
 static inline const s16 *fx16_zero(s16 *r) {
@@ -127,23 +74,16 @@ static inline const s16 *fx16_clamp(s16 *r, s32 x) {
         *r = 0x1000;
         return r;
     }
-    *r = x;
+    *r = (s16)x;
     return r;
 }
 
-static inline s32 dotv(const Vec3 *a, const s16 *n) {
-    return (s32) (((s64) a->x * n[0] + (s64) a->y * n[1] + (s64) a->z * n[2] + 0x800) >> 12);
-}
-
-static inline s32 vec_eq(const Vec3 *a, const Vec3 *b) {
-    return a->x == b->x && a->y == b->y && a->z == b->z;
-}
-
 void func_01ff97c4(ds_ptr out_va, ds_ptr world_va, ds_ptr from_va, ds_ptr dir_va, s32 mode) {
-    Hit *out = (out_va != 0u) ? DS_PTR(Hit, out_va) : NULL;
-    World *world = (world_va != 0u) ? DS_PTR(World, world_va) : NULL;
-    Vec3 *from = (from_va != 0u) ? DS_PTR(Vec3, from_va) : NULL;
-    Vec3 *dir = (dir_va != 0u) ? DS_PTR(Vec3, dir_va) : NULL;
+    Hit *out = DS_PTR(Hit, out_va);
+    World *world = DS_PTR(World, world_va);
+    Vec3 *from = DS_PTR(Vec3, from_va);
+    Vec3 *dir = DS_PTR(Vec3, dir_va);
+    Tree *tree = DS_PTR(Tree, world->tree);
     StackEntry stack[40];
     Vec3 rel;
     Vec3 zero;
@@ -154,6 +94,7 @@ void func_01ff97c4(ds_ptr out_va, ds_ptr world_va, ds_ptr from_va, ds_ptr dir_va
     StackEntry *sp;
     Node *nodes;
     Node *node;
+    ds_ptr nodes_va;
     s32 dn;
     s32 dist;
     s32 side;
@@ -164,7 +105,7 @@ void func_01ff97c4(ds_ptr out_va, ds_ptr world_va, ds_ptr from_va, ds_ptr dir_va
     s32 farc;
     s32 nearc;
 
-    out->node = NULL;
+    out->node = 0;
     out->t    = 0x2000;
     zero.x    = 0;
     zero.y    = 0;
@@ -173,7 +114,8 @@ void func_01ff97c4(ds_ptr out_va, ds_ptr world_va, ds_ptr from_va, ds_ptr dir_va
         return;
     }
 
-    nodes = (Node *) ((u8 *) world->tree + world->tree->nodeOffset);
+    nodes_va = (ds_ptr)((u32)world->tree + (u32)tree->nodeOffset);
+    nodes = DS_PTR(Node, nodes_va);
     rel.z = from->z - world->origin.z;
     rel.y = from->y - world->origin.y;
     rel.x = from->x - world->origin.x;
@@ -204,24 +146,27 @@ void func_01ff97c4(ds_ptr out_va, ds_ptr world_va, ds_ptr from_va, ds_ptr dir_va
         }
         node = &nodes[cur.node];
         if (node->a.f.solid) {
-            if (mode.value == 1) {
+            if (mode == 1) {
                 continue;
             }
             if (cur.far != 0xffff) {
-                out->node = &nodes[cur.far];
+                out->node = (ds_ptr)(nodes_va + (u32)cur.far * 12u);
                 out->t    = cur.t[0];
                 return;
             }
         }
         dist = node->a.d;
         if (node->b.w >= 0x40000000) {
-            s32 axis = node->b.f.axis;
+            s32 axis = (s32)node->b.f.axis;
+            /* ARM: ldr r1,[r7,r0,lsl #2] / ldr r0,[r1,r0,lsl #2]
+             * (lines 116/119 and 123/124). Make the word (lsl #2) stride
+             * explicit instead of relying on C array-index scaling. */
             if (node->b.f.positive) {
-                dn = (&dir->x)[axis];
-                dist += (&rel.x)[axis];
+                dn = DS_FIELD_R(s32, dir_va, (u32)axis << 2);
+                dist += *(s32 *)((u8 *)&rel + ((u32)axis << 2));
             } else {
-                dn = -(&dir->x)[axis];
-                dist -= (&rel.x)[axis];
+                dn = -DS_FIELD_R(s32, dir_va, (u32)axis << 2);
+                dist -= *(s32 *)((u8 *)&rel + ((u32)axis << 2));
             }
         } else {
             s64 acc;
@@ -236,12 +181,12 @@ void func_01ff97c4(ds_ptr out_va, ds_ptr world_va, ds_ptr from_va, ds_ptr dir_va
         front = FX_MUL(dn, cur.t[side]) + dist >= -eps;
         if (FX_MUL(dn, cur.t[!side]) + dist > eps || !front) {
             if (!(node->a.d & (1 << front))) {
-                (++sp)->node = front ? (node->a.f.leaf0 ? cur.node + 1 : node->right) : cur.node + 1;
-            } else if (mode.value == front) {
+                (++sp)->node = (u16)(front ? (node->a.f.leaf0 ? cur.node + 1 : node->right) : cur.node + 1);
+            } else if (mode == front) {
                 if (cur.far == 0xffff) {
                     return;
                 }
-                out->node = &nodes[cur.far];
+                out->node = (ds_ptr)(nodes_va + (u32)cur.far * 12u);
                 out->t    = cur.t[0];
                 return;
             }
@@ -252,17 +197,17 @@ void func_01ff97c4(ds_ptr out_va, ds_ptr world_va, ds_ptr from_va, ds_ptr dir_va
             nearc = side ? c0 : c1;
             farc  = side ? c1 : c0;
             if (farc >= 0) {
-                (++sp)->node = farc;
+                (++sp)->node = (u16)farc;
                 sp->far      = cur.node;
                 if (dn != 0) {
                     sp->t[0] = ts;
                 }
-            } else if (side == mode.value) {
-                out->node = node;
+            } else if (side == mode) {
+                out->node = ds_host_to_va(node);
                 out->t    = ts;
             }
             if (nearc >= 0) {
-                (++sp)->node = nearc;
+                (++sp)->node = (u16)nearc;
                 sp->far      = cur.far;
                 sp->t[0]     = cur.t[0];
                 sp->t[1]     = *(dn != 0 ? &ts : &cur.t[1]);

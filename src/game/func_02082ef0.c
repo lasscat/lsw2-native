@@ -2,163 +2,124 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-struct Vec3 {
-    s32 x;
-    s32 y;
-    s32 z;
+/* Lowered C++ Node/Obj classes to C11. Vectors live in the DS arena; all field
+ * addresses are the exact byte offsets from the frozen ARM window. */
 
-    Vec3() {}
-    Vec3(s32 vx, s32 vy, s32 vz) {
-        x = vx;
-        y = vy;
-        z = vz;
-    }
-};
-typedef struct {
-    s16 a;
-    s16 b;} ShortPair;
-typedef struct {
-    u8 a;
-    u8 b;
-    u8 c;
-    u8 d;} Quad;
-typedef struct {
-    s32 a;
-    s32 b;} Pair32;
-typedef struct {
-    u8 pad[0x24];
-    Vec3 pos;
-    Vec3 scale;
-    s16 r0;
-    s16 r1;
-    s16 r2;
-    u8 gap[2];
-    u8 f44;
-    u8 f45;} Cfg;
+typedef void (*FnRelease)(ds_ptr);
+typedef void (*FnSlot24)(ds_ptr, s32, s32, s32, s32);
 
-static inline s32 vec_ne(const Vec3 *a, const Vec3 *b) {
-    return a->x != b->x || a->y != b->y || a->z != b->z;
+static inline s32 vec_ne(ds_ptr a, ds_ptr b) {
+    return DS_FIELD_R(s32, a, 0) != DS_FIELD_R(s32, b, 0) ||
+           DS_FIELD_R(s32, a, 4) != DS_FIELD_R(s32, b, 4) ||
+           DS_FIELD_R(s32, a, 8) != DS_FIELD_R(s32, b, 8);
 }
 
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
+static inline void vec_set(ds_ptr d, ds_ptr s) {
     if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
+        DS_FIELD_W(s32, d, 0, DS_FIELD_R(s32, s, 0));
+        DS_FIELD_W(s32, d, 4, DS_FIELD_R(s32, s, 4));
+        DS_FIELD_W(s32, d, 8, DS_FIELD_R(s32, s, 8));
     }
 }
 
-class Node02082ef0 {
-public:
-    virtual void unknown00();
-    virtual void release(); // Slot 0x04.
-    virtual void unknown08();
-    virtual void unknown0c();
-    virtual void unknown10();
-    virtual void unknown14();
-    virtual void unknown18();
-    virtual void unknown1c();
-    virtual void unknown20();
-    virtual void unknown24(s32, s32, s32, s32); // Slot 0x24.
-
-    u8 pad_04[0xac];
-    Vec3 pos;
-    Vec3 scale;
-    u8 pad_c8[9];
-    u8 dirty;
-
-    void SetPos(const Vec3 &v) {
-        if (vec_ne(&pos, &v)) {
-            vec_set(&pos, &v);
-            dirty = 1;
-        }
-    }
-    void SetScale(const Vec3 &v) {
-        if (vec_ne(&scale, &v)) {
-            vec_set(&scale, &v);
-            dirty = 1;
-        }
-    }
-};
-
-typedef struct Obj02082ef0 {
-    u8 pad_00[0x50];
-    u8 sub[0x98];
-    ds_ptr node;
-    u8 pad_ec[0x14];
-    s32 sel;} Obj02082ef0;
-
-static inline void node_set_pos(Node02082ef0 *n, const Vec3 *v) {
-    if (vec_ne(&n->pos, v)) {
-        vec_set(&n->pos, v);
-        n->dirty = 1;
+static inline void node_set_pos(ds_ptr n, ds_ptr v) {
+    if (vec_ne(n + 0xB0, v)) {
+        vec_set(n + 0xB0, v);
+        DS_FIELD_W(u8, n, 0xD1, 1);
     }
 }
 
-static inline void node_set_scale(Node02082ef0 *n, const Vec3 *v) {
-    if (vec_ne(&n->scale, v)) {
-        vec_set(&n->scale, v);
-        n->dirty = 1;
+static inline void node_set_scale(ds_ptr n, ds_ptr v) {
+    if (vec_ne(n + 0xBC, v)) {
+        vec_set(n + 0xBC, v);
+        DS_FIELD_W(u8, n, 0xD1, 1);
     }
 }
 
 void func_02082ef0(ds_ptr self_va, s32 sel) {
-    Obj02082ef0 *self = (self_va != 0u) ? DS_PTR(Obj02082ef0, self_va) : NULL;
-    if (self->sel == sel) {
+    ds_ptr node_va;
+    ds_ptr mem;
+    ds_ptr mark;
+    ds_ptr cfg_va;
+    ds_ptr v_va;
+    ds_ptr out_va;
+    ds_ptr pair_va;
+    ds_ptr q_va;
+    s32 id;
+
+    if (DS_FIELD_R(s32, self_va, 0x100) == sel) {
         return;
     }
-    self->sel = sel;
-    if (self->node != 0) {
-        self->node->release();
+    DS_FIELD_W(s32, self_va, 0x100, sel);
+    node_va = DS_FIELD_R(ds_ptr, self_va, 0xE8);
+    if (node_va != 0) {
+        DS_VCALL(node_va, 0x04, FnRelease, node_va);
     }
-    self->node = 0;
+    DS_FIELD_W(ds_ptr, self_va, 0xE8, 0);
+
     if (sel != -1) {
-        s32 id    = func_020833b0(self, sel);
-        void *mem = (void *) func_0205e80c(0x1bc, 3, 4);
-        Pair32 out;
-        ShortPair pair;
-        Quad q;
-        Cfg cfg;
+        id  = func_020833b0(self_va, sel);
+        mem = func_0205e80c(0x1BC, 3, 4);
 
-        if (mem != NULL) {
-            cfg.pos.x   = 0;
-            cfg.pos.y   = 0;
-            cfg.pos.z   = 0;
-            cfg.scale.x = 0x1000;
-            cfg.scale.y = 0x1000;
-            cfg.scale.z = 0x1000;
-            cfg.r0      = 0;
-            cfg.r1      = 0;
-            cfg.r2      = 0;
-            cfg.f44     = 1;
-            cfg.f45     = 1;
-            mem         = func_0200ff50(mem, 4, id, 1, &cfg);
+        if (mem != 0) {
+            mark   = ds_stack_mark();
+            cfg_va = ds_stack_alloc(0x48);
+            DS_FIELD_W(s32, cfg_va, 0x24, 0);
+            DS_FIELD_W(s32, cfg_va, 0x28, 0);
+            DS_FIELD_W(s32, cfg_va, 0x2C, 0);
+            DS_FIELD_W(s32, cfg_va, 0x30, 0x1000);
+            DS_FIELD_W(s32, cfg_va, 0x34, 0x1000);
+            DS_FIELD_W(s32, cfg_va, 0x38, 0x1000);
+            DS_FIELD_W(s16, cfg_va, 0x3C, 0);
+            DS_FIELD_W(s16, cfg_va, 0x3E, 0);
+            DS_FIELD_W(s16, cfg_va, 0x40, 0);
+            DS_FIELD_W(u8, cfg_va, 0x44, 1);
+            DS_FIELD_W(u8, cfg_va, 0x45, 1);
+            mem = func_0200ff50(mem, 4, id, 1, (s32)cfg_va);
+            ds_stack_restore(mark);
         }
-        self->node = (Node02082ef0 *) mem;
-        self->node->unknown24(0x62, 1, 1, 0);
+        DS_FIELD_W(ds_ptr, self_va, 0xE8, mem);
+        DS_VCALL(mem, 0x24, FnSlot24, mem, 0x62, 1, 1, 0);
 
-        self->node->SetPos(Vec3(0xe4000, 0x3e000, 0xe4000 - 0x1ac000));
-        Node02082ef0 *node = self->node;
-        node->SetScale(Vec3(0x6000, 0x6000, 0x6000));
+        mark = ds_stack_mark();
+        v_va = ds_stack_alloc(0x0C);
+        DS_FIELD_W(s32, v_va, 0, 0xE4000);
+        DS_FIELD_W(s32, v_va, 4, 0x3E000);
+        DS_FIELD_W(s32, v_va, 8, 0xE4000 - 0x1AC000);
+        node_set_pos(DS_FIELD_R(ds_ptr, self_va, 0xE8), v_va);
 
-        q.a    = 0xc;
-        q.b    = 0x24;
-        q.c    = 4;
-        q.d    = 6;
-        pair.a = 0x1b;
-        pair.b = 0xc;
-        func_02054c80(&out, (u8 *) self + 0x50, 0x59e, 0x10d, 1, 0x10, 0, 0, &pair, q);
+        DS_FIELD_W(s32, v_va, 0, 0x6000);
+        DS_FIELD_W(s32, v_va, 4, 0x6000);
+        DS_FIELD_W(s32, v_va, 8, 0x6000);
+        node_set_scale(DS_FIELD_R(ds_ptr, self_va, 0xE8), v_va);
+        ds_stack_restore(mark);
+
+        mark     = ds_stack_mark();
+        out_va   = ds_stack_alloc(8);
+        pair_va  = ds_stack_alloc(4);
+        q_va     = ds_stack_alloc(4);
+        DS_FIELD_W(s16, pair_va, 0, 0x1B);
+        DS_FIELD_W(s16, pair_va, 2, 0xC);
+        DS_FIELD_W(u8, q_va, 0, 0xC);
+        DS_FIELD_W(u8, q_va, 1, 0x24);
+        DS_FIELD_W(u8, q_va, 2, 4);
+        DS_FIELD_W(u8, q_va, 3, 6);
+        func_02054c80(out_va, self_va + 0x50, 0x59E, 0x10D, 1, 0x10, 0, 0,
+                      pair_va, DS_FIELD_R(s32, q_va, 0));
+        ds_stack_restore(mark);
     } else {
-        Pair32 out;
-        ShortPair pair;
-        Quad q;
-
-        pair.a = 0x1b;
-        pair.b = 0xc;
-        q.a    = 8;
-        q.b    = 0x24;
-        q.c    = 4;
-        q.d    = 6;
-        func_02054c80(&out, (u8 *) self + 0x50, 0x59e, 0x10d, 1, 0x10, 0, 0, &pair, q);
+        mark    = ds_stack_mark();
+        out_va  = ds_stack_alloc(8);
+        pair_va = ds_stack_alloc(4);
+        q_va    = ds_stack_alloc(4);
+        DS_FIELD_W(s16, pair_va, 0, 0x1B);
+        DS_FIELD_W(s16, pair_va, 2, 0xC);
+        DS_FIELD_W(u8, q_va, 0, 8);
+        DS_FIELD_W(u8, q_va, 1, 0x24);
+        DS_FIELD_W(u8, q_va, 2, 4);
+        DS_FIELD_W(u8, q_va, 3, 6);
+        func_02054c80(out_va, self_va + 0x50, 0x59E, 0x10D, 1, 0x10, 0, 0,
+                      pair_va, DS_FIELD_R(s32, q_va, 0));
+        ds_stack_restore(mark);
     }
 }

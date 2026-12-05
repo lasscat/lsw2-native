@@ -6,11 +6,12 @@ static inline s32 fxmul(s32 a, s32 b) {
     return (s32) (((s64) a * (s64) b + 0x800) >> 12);
 }
 
-void func_02017bcc(ds_ptr self_va) {
+void func_02017bcc(ds_ptr self_va, s32 arg1) {
     ds_ptr l;
     ds_ptr t;
     s32 dec;
     s32 has;
+    (void)arg1;
 
     if (DS_FIELD_R(u8, self_va, 0x40) != 0 && DS_FIELD_R(u8, self_va, 0x41) != 0) {
         l = DS_FIELD_R(ds_ptr, self_va, 0x54);

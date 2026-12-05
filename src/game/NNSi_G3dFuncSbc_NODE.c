@@ -2,38 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct NNSG3dRS NNSG3dRS;
-typedef void (*NNSG3dSbcCallBackFunc)(NNSG3dRS *rs);
-
-typedef struct NNSG3dVisAnmResult {
-    s32 isVisible;} NNSG3dVisAnmResult;
-
-typedef s32 (*NNSG3dFuncAnmBlendVis)(NNSG3dVisAnmResult *pResult, void *pAnmObj, u32 dataIdx);
-
-typedef struct NNSG3dRenderObj {
-    u32 flag;                         /* 0x00 */
-    ds_ptr resMdl; /* 0x04 */
-    ds_ptr anmMat; /* 0x08 */
-    ds_ptr funcBlendMat; /* 0x0C */
-    ds_ptr anmJnt; /* 0x10 */
-    ds_ptr funcBlendJnt; /* 0x14 */
-    ds_ptr anmVis; /* 0x18 */
-    NNSG3dFuncAnmBlendVis funcBlendVis; /* 0x1C */
-    u8 unk20[0x4C - 0x20];
-    u32 anmVisMask[1];                /* 0x4C */} NNSG3dRenderObj;
-
-typedef struct NNSG3dRS {
-    ds_ptr c; /* 0x00 */
-    ds_ptr pRenderObj; /* 0x04 */
-    u32 flag;                         /* 0x08 */
-    NNSG3dSbcCallBackFunc cbVecFunc[32]; /* 0x0C */
-    u8 cbVecTiming[32];               /* 0x8C */
-    u8 currentNode;                   /* 0xAC */
-    u8 unkAD[0xB8 - 0xAD];
-    ds_ptr pVisAnmResult; /* 0xB8 */
-    u8 unkBC[0x184 - 0xBC];
-    NNSG3dVisAnmResult tmpVisAnmResult; /* 0x184 */} NNSG3dRS;
-
 enum {
     NNS_G3D_RSFLAG_NODE_VISIBLE       = 0x00000001,
     NNS_G3D_RSFLAG_CURRENT_NODE_VALID = 0x00000004,
@@ -43,43 +11,16 @@ enum {
     NNS_G3D_SBC_CALLBACK_TIMING_NONE  = 0,
     NNS_G3D_SBC_CALLBACK_TIMING_A     = 1,
     NNS_G3D_SBC_CALLBACK_TIMING_B     = 2,
-    NNS_G3D_SBC_CALLBACK_TIMING_C     = 3,
+    NNS_G3D_SBC_CALLBACK_TIMING_C     = 3
 };
 
-static inline u32 GetCallBackTiming(NNSG3dRS *rs, u8 cmd) {
-    return rs->cbVecFunc[cmd] ? rs->cbVecTiming[cmd] : NNS_G3D_SBC_CALLBACK_TIMING_NONE;
-}
-
-static inline s32 CallBackCheck_A(NNSG3dRS *rs, u8 cmd, u32 *pTiming) {
-    *pTiming = GetCallBackTiming(rs, cmd);
-    if (*pTiming == NNS_G3D_SBC_CALLBACK_TIMING_A) {
-        rs->flag &= ~NNS_G3D_RSFLAG_SKIP;
-        (*rs->cbVecFunc[cmd])(rs);
-        *pTiming = GetCallBackTiming(rs, cmd);
-        return rs->flag & NNS_G3D_RSFLAG_SKIP;
-    }
-    return 0;
-}
-
-static inline s32 CallBackCheck_B(NNSG3dRS *rs, u8 cmd, u32 *pTiming) {
-    if (*pTiming == NNS_G3D_SBC_CALLBACK_TIMING_B) {
-        rs->flag &= ~NNS_G3D_RSFLAG_SKIP;
-        (*rs->cbVecFunc[cmd])(rs);
-        *pTiming = GetCallBackTiming(rs, cmd);
-        return rs->flag & NNS_G3D_RSFLAG_SKIP;
-    }
-    return 0;
-}
-
-static inline void CallBackCheck_C(NNSG3dRS *rs, u8 cmd, u32 timing) {
-    if (timing == NNS_G3D_SBC_CALLBACK_TIMING_C) {
-        rs->flag &= ~NNS_G3D_RSFLAG_SKIP;
-        (*rs->cbVecFunc[cmd])(rs);
-    }
-}
+/* RS layout: c +0x00, pRenderObj +0x04, flag +0x08, cbVecFunc +0x0C,
+   cbVecTiming +0x8C, currentNode +0xAC, pVisAnmResult +0xB8,
+   tmpVisAnmResult +0x184. RenderObj: anmVis +0x18, funcBlendVis +0x1C,
+   anmVisMask +0x4C. */
 
 /*
- * SBC (structure byte code) NODE command handler, 3 bytes: [op, nodeIdx, visFlag].
+ * SBC NODE command handler, 3 bytes: [op, nodeIdx, visFlag].
  * Unless drawing is skipped (flag 0x200): records the current node, points the
  * visibility result at the render state's scratch result, then
  *  - timing-A callback (may set SKIP to suppress the default work),
@@ -88,34 +29,98 @@ static inline void CallBackCheck_C(NNSG3dRS *rs, u8 cmd, u32 timing) {
  *  - timing-B callback, then copy the visibility into NODE_VISIBLE in rs->flag,
  *  - timing-C callback.
  * Always advances the command pointer past the 3-byte command; opt is unused.
+ * All four callback checks are inlined directly inside this function body.
  */
 void NNSi_G3dFuncSbc_NODE(ds_ptr rs_va, u32 opt) {
-    NNSG3dRS *rs = (rs_va != 0u) ? DS_PTR(NNSG3dRS, rs_va) : NULL;
-    if (!(rs->flag & NNS_G3D_RSFLAG_OPT_SKIP_SBCDRAW)) {
+    DS_UNUSED(opt);
+    if ((DS_FIELD_R(u32, rs_va, 0x08u) & (u32)NNS_G3D_RSFLAG_OPT_SKIP_SBCDRAW) == 0u) {
         u32 cbTiming;
-        u32 curNode = rs->c[1];
+        u8 cmd = (u8)NNS_G3D_SBC_NODE;
+        ds_ptr c_va = DS_FIELD_R(ds_ptr, rs_va, 0x00u);
+        u32 curNode = (u32)DS_FIELD_R(u8, c_va, 1u);
+        ds_ptr cb_fn;
+        s32 skip;
 
-        rs->currentNode = curNode;
-        rs->flag |= NNS_G3D_RSFLAG_CURRENT_NODE_VALID;
-        rs->pVisAnmResult = &rs->tmpVisAnmResult;
+        DS_FIELD_W(u8, rs_va, 0xacu, (u8)curNode);
+        DS_FIELD_W(u32, rs_va, 0x08u,
+                   DS_FIELD_R(u32, rs_va, 0x08u) |
+                   (u32)NNS_G3D_RSFLAG_CURRENT_NODE_VALID);
+        DS_FIELD_W(ds_ptr, rs_va, 0xb8u, rs_va + 0x184u);
 
-        if (!CallBackCheck_A(rs, NNS_G3D_SBC_NODE, &cbTiming)) {
-            NNSG3dRenderObj *ro = rs->pRenderObj;
-            if (!(ro->anmVis && (ro->anmVisMask[curNode >> 5] & (1 << (curNode & 31))) &&
-                  (*ro->funcBlendVis)(rs->pVisAnmResult, ro->anmVis, curNode))) {
-                rs->pVisAnmResult->isVisible = rs->c[2] & 1;
-            }
+        cb_fn = DS_FIELD_R(ds_ptr, rs_va, 0x0cu + (u32)cmd * 4u);
+        if (cb_fn == 0u) {
+            cbTiming = NNS_G3D_SBC_CALLBACK_TIMING_NONE;
+        } else {
+            cbTiming = (u32)DS_FIELD_R(u8, rs_va, 0x8cu + (u32)cmd);
         }
-
-        if (!CallBackCheck_B(rs, NNS_G3D_SBC_NODE, &cbTiming)) {
-            if (rs->pVisAnmResult->isVisible) {
-                rs->flag |= NNS_G3D_RSFLAG_NODE_VISIBLE;
+        skip = 0;
+        if (cbTiming == NNS_G3D_SBC_CALLBACK_TIMING_A) {
+            DS_FIELD_W(u32, rs_va, 0x08u,
+                       DS_FIELD_R(u32, rs_va, 0x08u) & ~(u32)NNS_G3D_RSFLAG_SKIP);
+            DS_ICALL(DS_FIELD_R(ds_ptr, rs_va, 0x0cu + (u32)cmd * 4u),
+                     void (*)(ds_ptr), rs_va);
+            cb_fn = DS_FIELD_R(ds_ptr, rs_va, 0x0cu + (u32)cmd * 4u);
+            if (cb_fn == 0u) {
+                cbTiming = NNS_G3D_SBC_CALLBACK_TIMING_NONE;
             } else {
-                rs->flag &= ~NNS_G3D_RSFLAG_NODE_VISIBLE;
+                cbTiming = (u32)DS_FIELD_R(u8, rs_va, 0x8cu + (u32)cmd);
+            }
+            skip = (s32)(DS_FIELD_R(u32, rs_va, 0x08u) &
+                         (u32)NNS_G3D_RSFLAG_SKIP);
+        }
+        if (skip == 0) {
+            ds_ptr ro_va = DS_FIELD_R(ds_ptr, rs_va, 0x04u);
+            ds_ptr anmVis = DS_FIELD_R(ds_ptr, ro_va, 0x18u);
+            s32 blended = 0;
+            if (anmVis != 0u) {
+                u32 anmVisMask = DS_FIELD_R(u32, ro_va,
+                                            0x4cu + ((curNode >> 5u) << 2u));
+                if ((anmVisMask & (1u << (curNode & 31u))) != 0u) {
+                    blended = DS_ICALL(DS_FIELD_R(ds_ptr, ro_va, 0x1cu),
+                                       s32 (*)(ds_ptr, ds_ptr, u32),
+                                       DS_FIELD_R(ds_ptr, rs_va, 0xb8u), anmVis, curNode);
+                }
+            }
+            if (blended == 0) {
+                DS_FIELD_W(s32, DS_FIELD_R(ds_ptr, rs_va, 0xb8u), 0,
+                           (s32)(DS_FIELD_R(u8, c_va, 2u) & 1u));
             }
         }
 
-        CallBackCheck_C(rs, NNS_G3D_SBC_NODE, cbTiming);
+        skip = 0;
+        if (cbTiming == NNS_G3D_SBC_CALLBACK_TIMING_B) {
+            DS_FIELD_W(u32, rs_va, 0x08u,
+                       DS_FIELD_R(u32, rs_va, 0x08u) & ~(u32)NNS_G3D_RSFLAG_SKIP);
+            DS_ICALL(DS_FIELD_R(ds_ptr, rs_va, 0x0cu + (u32)cmd * 4u),
+                     void (*)(ds_ptr), rs_va);
+            cb_fn = DS_FIELD_R(ds_ptr, rs_va, 0x0cu + (u32)cmd * 4u);
+            if (cb_fn == 0u) {
+                cbTiming = NNS_G3D_SBC_CALLBACK_TIMING_NONE;
+            } else {
+                cbTiming = (u32)DS_FIELD_R(u8, rs_va, 0x8cu + (u32)cmd);
+            }
+            skip = (s32)(DS_FIELD_R(u32, rs_va, 0x08u) &
+                         (u32)NNS_G3D_RSFLAG_SKIP);
+        }
+        if (skip == 0) {
+            if (DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, rs_va, 0xb8u), 0) != 0) {
+                DS_FIELD_W(u32, rs_va, 0x08u,
+                           DS_FIELD_R(u32, rs_va, 0x08u) |
+                           (u32)NNS_G3D_RSFLAG_NODE_VISIBLE);
+            } else {
+                DS_FIELD_W(u32, rs_va, 0x08u,
+                           DS_FIELD_R(u32, rs_va, 0x08u) &
+                           ~(u32)NNS_G3D_RSFLAG_NODE_VISIBLE);
+            }
+        }
+
+        if (cbTiming == NNS_G3D_SBC_CALLBACK_TIMING_C) {
+            DS_FIELD_W(u32, rs_va, 0x08u,
+                       DS_FIELD_R(u32, rs_va, 0x08u) & ~(u32)NNS_G3D_RSFLAG_SKIP);
+            DS_ICALL(DS_FIELD_R(ds_ptr, rs_va, 0x0cu + (u32)cmd * 4u),
+                     void (*)(ds_ptr), rs_va);
+        }
     }
-    rs->c += 3;
+    DS_FIELD_W(ds_ptr, rs_va, 0x00u,
+               (ds_ptr)((u32)DS_FIELD_R(ds_ptr, rs_va, 0x00u) + 3u));
 }

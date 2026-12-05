@@ -4,87 +4,32 @@
 
 /* func_0204fa60: computes a Big result for self/obj and copies its vector out.
  *
- * Steps: clear the result; if self->f0 is zero call func_0204ff60, else fetch
- * a 24-byte placement from obj->f20 and pick func_0204ec14 / func_0204f014
- * (obj->f8 bits 0x100 and 0x80) when dir is non-zero or obj has a link, or
- * func_0204e66c with a zeroed scratch block otherwise. The per-kind table
- * entries are indexed by self->f2. The result is passed to func_020502c8,
- * then obj (and the objects in res.f / tagged res.c) are notified through
- * their f10 callbacks, and res.a is copied to out.
+ * All DS-resident objects and the frame-local Big/Place/Msg/Z blocks are
+ * addressed with ds_ptr. The frame base mirrors ARM sp+0x000; the result block
+ * is sp+0x0e0 and its f word is sp+0x104. Every direct call is issued with its
+ * arguments already evaluated into temporaries so the ARM bl order is exact.
+ * The clear/copy loops are inlined (no new helper functions).
  */
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;} V3;
-
-typedef struct {
-    V3 a;
-    s32 b;
-    s32 c;
-    s32 d;
-    V3 e;
-    s32 f;} Big;
-
-typedef struct Obj Obj;
-
-typedef struct {
-    ds_ptr who;
-    u8 kind;} Msg;
-
-typedef struct {
-    u8 pad[0x26];
-    u8 f26;} Node;
-
-typedef struct Obj {
-    u8 pad0[0x8];
-    u32 f8;
-    u8 pad1[0x4];
-    void (*f10)(Obj *, Msg *);
-    u8 pad2[0xC];
-    ds_ptr f20;
-    u8 pad3[0x1C];
-    u8 f40;
-    u8 f41;
-    u8 pad4[0x12];
-    ds_ptr f54;} Obj;
-
-typedef struct {
-    V3 pos;
-    V3 rot;} Place;
-
-typedef struct {
-    s32 a, b, c, d;} Q;
-
-typedef struct {
-    s32 a[6];
-    Q b[3];} Z;
-
-typedef struct {
-    u8 f0;
-    u8 f1;
-    u8 f2;
-    u8 pad;
-    s32 f4;} Self;
+typedef void (*ObjFn)(ds_ptr, ds_ptr);
 
 typedef struct {
     s32 v;
-    s32 pad[3];} Row;
+    s32 pad[3];
+} Row;
 
-static inline void vec_set(V3 *d, const V3 *s) {
-    if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
-    }
-}
+enum {
+    TAG_OBJ = 0x80000000
+};
 
-static inline s32 has_link(Obj *obj) {
+/* Helper name already present in the frozen baseline. */
+static inline s32 has_link(ds_ptr obj) {
     s32 flag = 0;
-    u8 *p;
-    if (obj->f40 != 0 && obj->f41 != 0) {
-        p = obj->f54;
+    ds_ptr p;
+
+    if (DS_FIELD_R(u8, obj, 0x40) != 0 && DS_FIELD_R(u8, obj, 0x41) != 0) {
+        p = DS_FIELD_R(ds_ptr, obj, 0x54);
         if (p != 0) {
-            p -= 4;
+            p = (ds_ptr)((u32)p - 4u);
         }
         if (p != 0) {
             flag = 1;
@@ -93,116 +38,126 @@ static inline s32 has_link(Obj *obj) {
     return flag;
 }
 
-static inline void msg_init(Msg *m, const Big *r) {
-    m->who  = (Obj *) r->f;
-    m->kind = 0;
-    if (m->who == 0 && r->b != r->c) {
-        m->kind = 2;
-    }
-}
-
-static inline void big_set(Big *d, const Big *s) {
-    vec_set(&d->a, &s->a);
-    d->b = s->b;
-    d->c = s->c;
-    d->d = s->d;
-    vec_set(&d->e, &s->e);
-    d->f = s->f;
-}
-
-enum {
-    TAG_OBJ = 0x80000000
-};
-
 void func_0204fa60(ds_ptr self_va, ds_ptr obj_va, ds_ptr dir_va, ds_ptr arg3, ds_ptr out) {
-    Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    V3 *dir = (dir_va != 0u) ? DS_PTR(V3, dir_va) : NULL;
-    Big res;
-    Place pos;
-    Msg msg;
+    ds_ptr mark;
+    ds_ptr frame;
+    ds_ptr res;
+    ds_ptr pos;
+    ds_ptr tmp;
+    ds_ptr z;
+    ds_ptr msg;
+    ds_ptr m2;
+    ds_ptr f;
+    ds_ptr f20;
     u8 i;
+    u32 k;
+    s32 t0;
+    s32 t1;
+    s32 t2;
+    s32 t3;
 
-    res.a.x = 0;
-    res.a.y = 0;
-    res.a.z = 0;
-    res.b   = 0;
-    res.c   = 0;
-    res.d   = 0;
-    res.e.x = 0;
-    res.e.y = 0;
-    res.e.z = 0;
-    res.f   = 0;
+    mark  = ds_stack_mark();
+    frame = ds_stack_alloc(336);                 /* ARM sp+0x000 .. sp+0x150 */
+    res   = (ds_ptr)((u32)frame + 224u);         /* 0x0e0: 10 words */
+    pos   = (ds_ptr)((u32)frame + 200u);         /* 0x0c8:  6 words */
+    tmp   = (ds_ptr)((u32)frame + 160u);         /* 0x0a0: 10 words */
+    z     = (ds_ptr)((u32)frame + 264u);         /* 0x108: 18 words */
+    msg   = (ds_ptr)((u32)frame + 32u);          /* 0x020:  2 words */
+    m2    = (ds_ptr)((u32)frame + 24u);          /* 0x018:  2 words */
 
-    if (self->f0 == 0) {
-        i = self->f2;
-        {
-            Big t;
-            func_0204ff60(&t, self, obj, dir, arg3, DS_ADDR(data_020ff824)[i].v, DS_ADDR(data_020ff820)[i].v, DS_ADDR(data_020ff82c)[i].v);
-            big_set(&res, &t);
+    /* inlined big_clear: res.a/b/c/d/e/f = 0 (10 words at 0x00..0x24) */
+    for (k = 0; k < 10; k++) {
+        DS_FIELD_W(s32, res, (u32)k * 4u, 0);
+    }
+
+    if (DS_FIELD_R(u8, self_va, 0) == 0) {
+        i = DS_FIELD_R(u8, self_va, 2);
+        t0 = DS_PTR(Row, DS_ADDR(data_020ff824))[i].v;
+        t1 = DS_PTR(Row, DS_ADDR(data_020ff820))[i].v;
+        t2 = DS_PTR(Row, DS_ADDR(data_020ff82c))[i].v;
+        func_0204ff60(tmp, self_va, obj_va, dir_va, arg3, t0, t1, t2);
+        /* inlined big_copy: res = tmp (10 words) */
+        for (k = 0; k < 10; k++) {
+            DS_FIELD_W(s32, res, (u32)k * 4u, DS_FIELD_R(s32, tmp, (u32)k * 4u));
         }
     } else {
-        func_0204c5fc(&pos, (u8 *) obj->f20 + 4, (u8 *) obj->f20 + 0x14);
-        if ((dir->x != 0 || dir->y != 0 || dir->z != 0) || has_link(obj)) {
-            if ((obj->f8 & 0x100) == 0x100) {
-                if ((obj->f8 & 0x80) == 0x80) {
-                    Big t;
-                    func_0204ec14(&t, obj, &pos, dir, arg3, &self->f4, DS_ADDR(data_020ff824)[self->f2].v, DS_ADDR(data_020ff820)[self->f2].v,
-                                  DS_ADDR(data_020ff828)[self->f2].v, DS_ADDR(data_020ff82c)[self->f2].v);
-                    big_set(&res, &t);
+        f20 = DS_FIELD_R(ds_ptr, obj_va, 0x20);
+        func_0204c5fc(pos, (s32)((u32)f20 + 4u), (s32)((u32)f20 + 0x14u));
+        if ((DS_FIELD_R(s32, dir_va, 0) != 0 || DS_FIELD_R(s32, dir_va, 4) != 0 ||
+             DS_FIELD_R(s32, dir_va, 8) != 0) || has_link(obj_va)) {
+            if ((DS_FIELD_R(u32, obj_va, 8) & 0x100u) == 0x100u) {
+                i = DS_FIELD_R(u8, self_va, 2);
+                if ((DS_FIELD_R(u32, obj_va, 8) & 0x80u) == 0x80u) {
+                    t0 = DS_PTR(Row, DS_ADDR(data_020ff824))[i].v;
+                    t1 = DS_PTR(Row, DS_ADDR(data_020ff820))[i].v;
+                    t2 = DS_PTR(Row, DS_ADDR(data_020ff828))[i].v;
+                    t3 = DS_PTR(Row, DS_ADDR(data_020ff82c))[i].v;
+                    func_0204ec14(tmp, obj_va, pos, dir_va, arg3,
+                                  (ds_ptr)((u32)self_va + 4u), t0, t1, t2, t3);
                 } else {
-                    Big t;
-                    func_0204f014(&t, obj, &pos, dir, arg3, &self->f4, DS_ADDR(data_020ff824)[self->f2].v, DS_ADDR(data_020ff820)[self->f2].v,
-                                  DS_ADDR(data_020ff828)[self->f2].v, DS_ADDR(data_020ff82c)[self->f2].v);
-                    big_set(&res, &t);
+                    t0 = DS_PTR(Row, DS_ADDR(data_020ff824))[i].v;
+                    t1 = DS_PTR(Row, DS_ADDR(data_020ff820))[i].v;
+                    t2 = DS_PTR(Row, DS_ADDR(data_020ff828))[i].v;
+                    t3 = DS_PTR(Row, DS_ADDR(data_020ff82c))[i].v;
+                    func_0204f014(tmp, obj_va, (s32)pos, (s32)dir_va, (s32)arg3,
+                                  (s32)((u32)self_va + 4u), t0, t1, t2, t3);
+                }
+                /* inlined big_copy */
+                for (k = 0; k < 10; k++) {
+                    DS_FIELD_W(s32, res, (u32)k * 4u, DS_FIELD_R(s32, tmp, (u32)k * 4u));
                 }
             }
         } else {
-            Z z;
-            Q *q;
-            z.a[0] = 0;
-            z.a[1] = 0;
-            z.a[2] = 0;
-            z.a[3] = 0;
-            z.a[4] = 0;
-            z.a[5] = 0;
-            q      = z.b;
-            do {
-                q->a = 0;
-                q->b = 0;
-                q->c = 0;
-                q->d = 0;
-                q++;
-            } while (q < z.b + 3);
-            i = self->f2;
-            {
-                Big t;
-                func_0204e66c(&t, obj, &pos, arg3, DS_ADDR(data_020ff824)[i].v, DS_ADDR(data_020ff820)[i].v, DS_ADDR(data_020ff82c)[i].v, &z);
-                big_set(&res, &t);
+            /* inlined zero of the 18-word Z scratch block */
+            for (k = 0; k < 18; k++) {
+                DS_FIELD_W(s32, z, (u32)k * 4u, 0);
+            }
+            i = DS_FIELD_R(u8, self_va, 2);
+            t0 = DS_PTR(Row, DS_ADDR(data_020ff824))[i].v;
+            t1 = DS_PTR(Row, DS_ADDR(data_020ff820))[i].v;
+            t2 = DS_PTR(Row, DS_ADDR(data_020ff82c))[i].v;
+            func_0204e66c(tmp, obj_va, pos, arg3, t0, t1, t2, z);
+            /* inlined big_copy */
+            for (k = 0; k < 10; k++) {
+                DS_FIELD_W(s32, res, (u32)k * 4u, DS_FIELD_R(s32, tmp, (u32)k * 4u));
             }
         }
     }
 
-    func_020502c8(self, &res);
+    func_020502c8(self_va, res);
 
-    if (res.b != 0 || res.f != 0) {
-        msg_init(&msg, &res);
-        obj->f10(obj, &msg);
-        if (res.f != 0) {
-            msg.who = obj;
-            ((Obj *) res.f)->f10((Obj *) res.f, &msg);
+    if (DS_FIELD_R(s32, res, 12) != 0 || DS_FIELD_R(ds_ptr, res, 0x24u) != 0u) {
+        DS_FIELD_W(ds_ptr, msg, 0, DS_FIELD_R(ds_ptr, res, 0x24u));
+        DS_FIELD_W(u8, msg, 4, 0);
+        if (DS_FIELD_R(ds_ptr, msg, 0) == 0u &&
+            DS_FIELD_R(s32, res, 12) != DS_FIELD_R(s32, res, 16)) {
+            DS_FIELD_W(u8, msg, 4, 2);
+        }
+        /* ARM 0x460: ldr r2,[r7,#16] / blx r2 -> direct pointer field 0x10 */
+        DS_ICALL(DS_FIELD_R(ds_ptr, obj_va, 0x10), ObjFn, obj_va, msg);
+
+        /* ARM 0x47c: f = res.f (sp+0x104); msg.who = obj_va; ldr r2,[r0,#16] / blx r2 */
+        f = DS_FIELD_R(ds_ptr, res, 0x24u);
+        if (f != 0u) {
+            DS_FIELD_W(ds_ptr, msg, 0, obj_va);
+            DS_ICALL(DS_FIELD_R(ds_ptr, f, 0x10), ObjFn, f, msg);
         }
     }
 
-    if (res.c & TAG_OBJ) {
-        Obj *o = (Obj *) (res.c & ~TAG_OBJ);
-        Msg m2;
-        m2.kind = 1;
-        m2.who  = o;
-        obj->f10(obj, &m2);
-        m2.who = obj;
-        o->f10(o, &m2);
+    if ((DS_FIELD_R(u32, res, 16) & (u32)TAG_OBJ) != 0u) {
+        ds_ptr o = (ds_ptr)(DS_FIELD_R(u32, res, 16) & ~(u32)TAG_OBJ);
+
+        DS_FIELD_W(u8, m2, 4, 1);
+        DS_FIELD_W(ds_ptr, m2, 0, o);
+        /* ARM 0x4a8: ldr r2,[r7,#16] / blx r2 */
+        DS_ICALL(DS_FIELD_R(ds_ptr, obj_va, 0x10), ObjFn, obj_va, m2);
+        DS_FIELD_W(ds_ptr, m2, 0, obj_va);
+        /* ARM 0x4bc: ldr r2,[r5,#16] / blx r2 */
+        DS_ICALL(DS_FIELD_R(ds_ptr, o, 0x10), ObjFn, o, m2);
     }
 
-    vec_set(out, &res.a);
+    DS_FIELD_W(s32, out, 0, DS_FIELD_R(s32, res, 0));
+    DS_FIELD_W(s32, out, 4, DS_FIELD_R(s32, res, 4));
+    DS_FIELD_W(s32, out, 8, DS_FIELD_R(s32, res, 8));
+    ds_stack_restore(mark);
 }

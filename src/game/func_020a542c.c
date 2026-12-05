@@ -82,14 +82,15 @@ static inline void vec_set2(Vec3 *d, const Vec3 *s) {
 /* Stages either the path position or the current position and hands it to
  * func_020a9634 (which writes it to cur_pos and raises the flag at 0x49 when
  * it changed), then marks the object as placed. */
-static inline void apply_path_pos(Obj *self) {
-    if (self->use_path_pos) {
-        vec_set(&self->apply_pos, &self->path_pos);
+static inline void apply_path_pos(ds_ptr self, Obj *o) {
+    ds_ptr applyPosVa = (u32)self + 0x224u;
+    if (o->use_path_pos) {
+        vec_set(&o->apply_pos, &o->path_pos);
     } else {
-        vec_set(&self->apply_pos, get_cur_pos(self));
+        vec_set(&o->apply_pos, get_cur_pos(o));
     }
-    func_020a9634(self, &self->apply_pos);
-    self->placed = 1;
+    func_020a9634(self, applyPosVa);
+    o->placed = 1;
 }
 
 /* Per-frame path update.
@@ -103,120 +104,153 @@ static inline void apply_path_pos(Obj *self) {
  *    lo_idx/hi_idx, sample the segment on points (or alt_points when set),
  *    add path_offset, store the result in path_pos and place the object once. */
 void func_020a542c(ds_ptr self_va) {
-    Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Vec3 ref_pos;
-    Vec3 ref_pos2;
-    Vec3 seg_a;
-    Vec3 seg_b;
-    Vec3 seg_c;
-    Vec3 alt_c;
-    Vec3 alt_a;
-    Vec3 alt_b;
-    Vec3 result;
+    ds_ptr self = self_va;
+    Obj *o = DS_PTR(Obj, self);
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr ref_posVa = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr ref_pos2Va = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr segAVa = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr segBVa = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr segCVa = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr altAVa = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr altBVa = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr altCVa = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr resultVa = ds_stack_alloc((u32)sizeof(Vec3));
+    ds_ptr tVa = ds_stack_alloc((u32)sizeof(Fx));
+    ds_ptr rVa = ds_stack_alloc((u32)sizeof(Fx));
+    ds_ptr okVa = ds_stack_alloc((u32)sizeof(u8));
+
+    Vec3 *ref_pos = DS_PTR(Vec3, ref_posVa);
+    Vec3 *ref_pos2 = DS_PTR(Vec3, ref_pos2Va);
+    Vec3 *seg_a = DS_PTR(Vec3, segAVa);
+    Vec3 *seg_b = DS_PTR(Vec3, segBVa);
+    Vec3 *seg_c = DS_PTR(Vec3, segCVa);
+    Vec3 *alt_a = DS_PTR(Vec3, altAVa);
+    Vec3 *alt_b = DS_PTR(Vec3, altBVa);
+    Vec3 *alt_c = DS_PTR(Vec3, altCVa);
+    Vec3 *result = DS_PTR(Vec3, resultVa);
+    Fx *t = DS_PTR(Fx, tVa);
+    Fx *r = DS_PTR(Fx, rVa);
+    u8 *ok = DS_PTR(u8, okVa);
     Vec3 snap;
-    Fx t;
-    u8 ok;
     Vec3s *point;
 
-    func_020a3c80(self, &self->v29c, data_020ff9b4, self->s2a8, self->s2ac);
-    ref_pos.x = 0;
-    ref_pos.y = 0;
-    ref_pos.z = 0;
-    func_020aa794(self, &ref_pos);
-    if (self->placed) {
-        vec_set2(&self->apply_pos, &self->path_pos);
-        func_020a9634(self, &self->apply_pos);
+    ds_ptr applyPosVa = (u32)self + 0x224u;
+    ds_ptr v29cVa = (u32)self + 0x29cu;
+    ds_ptr nearIdxVa = (u32)self + 0x293u;
+    ds_ptr nextIdxVa = (u32)self + 0x294u;
+    ds_ptr loIdxVa = (u32)self + 0x295u;
+    ds_ptr hiIdxVa = (u32)self + 0x296u;
+
+    func_020a3c80(self, v29cVa, DS_GLOBAL(ds_vec3, data_020ff9b4), o->s2a8, o->s2ac);
+    ref_pos->x = 0;
+    ref_pos->y = 0;
+    ref_pos->z = 0;
+    func_020aa794(self, ref_posVa);
+    if (o->placed) {
+        vec_set2(&o->apply_pos, &o->path_pos);
+        func_020a9634(self, applyPosVa);
     }
-    if (self->near_valid == 0) {
-        self->near_idx   = func_020a9804(self, &ref_pos);
-        self->near_valid = 1;
+    if (o->near_valid == 0) {
+        o->near_idx   = (u8)func_020a9804((s32)self, (s32)ref_posVa);
+        o->near_valid = 1;
     }
-    if (self->next_valid == 0 && self->near_valid != 0) {
-        self->next_idx   = func_020a96c8(self, self->near_idx, &ref_pos);
-        self->next_valid = 1;
+    if (o->next_valid == 0 && o->near_valid != 0) {
+        o->next_idx   = (u8)func_020a96c8(self, (u32)o->near_idx, ref_posVa);
+        o->next_valid = 1;
     }
-    if (func_02067b54(self->points) <= 1) {
-        point            = func_02067b48(self->points, self->near_idx);
-        self->next_valid = 0;
-        if (self->placed) {
+    if (func_02067b54(o->points) <= 1) {
+        point            = DS_PTR(Vec3s, (ds_ptr)func_02067b48(o->points, (s32)o->near_idx));
+        o->next_valid = 0;
+        if (o->placed) {
+            ds_stack_restore(mark);
             return;
         }
-        vec_set(&self->path_pos, point_to_fx(&snap, point));
-        apply_path_pos(self);
+        vec_set(&o->path_pos, point_to_fx(&snap, point));
+        apply_path_pos(self, o);
+        ds_stack_restore(mark);
         return;
     }
-    func_020aa574(self, self->near_idx, self->next_idx, &self->near_idx, &self->next_idx);
-    self->lo_idx = self->near_idx;
-    self->hi_idx = self->next_idx;
-    if (self->lo_idx > self->hi_idx) {
-        u8 tmp       = self->lo_idx;
-        self->lo_idx = self->hi_idx;
-        self->hi_idx = tmp;
+    func_020aa574(self, o->near_idx, o->next_idx, nearIdxVa, nextIdxVa);
+    o->lo_idx = o->near_idx;
+    o->hi_idx = o->next_idx;
+    if (o->lo_idx > o->hi_idx) {
+        u8 tmp       = o->lo_idx;
+        o->lo_idx = o->hi_idx;
+        o->hi_idx = tmp;
     }
-    ref_pos2.x = 0;
-    ref_pos2.y = 0;
-    ref_pos2.z = 0;
-    func_020aa794(self, &ref_pos2);
-    t.v = 0;
-    if (self->b3d9) {
-        func_020a59dc(self, &self->lo_idx, &self->hi_idx, &t, &ref_pos2);
+    ref_pos2->x = 0;
+    ref_pos2->y = 0;
+    ref_pos2->z = 0;
+    func_020aa794(self, ref_pos2Va);
+    t->v = 0;
+    if (o->b3d9) {
+        func_020a59dc(self, (s32)loIdxVa, (s32)hiIdxVa, (s32)tVa, (s32)ref_pos2Va);
     }
-    seg_a.x = 0;
-    seg_a.y = 0;
-    seg_a.z = 0;
-    seg_b.x = 0;
-    seg_b.y = 0;
-    seg_b.z = 0;
-    seg_c.x = 0;
-    seg_c.y = 0;
-    seg_c.z = 0;
-    func_020a6bb4(self, self->points, &seg_a, &seg_b, &seg_c, self->lo_idx, self->hi_idx);
-    if (self->b3d9 == 0) {
-        Fx r;
-        func_020a6a9c(&r, self, &seg_a, &ref_pos2, &seg_c);
-        t = r;
+    seg_a->x = 0;
+    seg_a->y = 0;
+    seg_a->z = 0;
+    seg_b->x = 0;
+    seg_b->y = 0;
+    seg_b->z = 0;
+    seg_c->x = 0;
+    seg_c->y = 0;
+    seg_c->z = 0;
+    func_020a6bb4(self, o->points, segAVa, segBVa, segCVa, o->lo_idx, o->hi_idx);
+    if (o->b3d9 == 0) {
+        func_020a6a9c(rVa, self, segAVa, ref_pos2Va, segCVa);
+        *t = *r;
     }
-    alt_c.x = 0;
-    alt_c.y = 0;
-    alt_c.z = 0;
-    alt_a.x = 0;
-    alt_a.y = 0;
-    alt_a.z = 0;
-    alt_b.x = 0;
-    alt_b.y = 0;
-    alt_b.z = 0;
-    if (self->alt_points) {
-        func_020a6bb4(self, self->alt_points, &alt_a, &alt_b, &alt_c, self->lo_idx, self->hi_idx);
+    alt_c->x = 0;
+    alt_c->y = 0;
+    alt_c->z = 0;
+    alt_a->x = 0;
+    alt_a->y = 0;
+    alt_a->z = 0;
+    alt_b->x = 0;
+    alt_b->y = 0;
+    alt_b->z = 0;
+    if (o->alt_points) {
+        func_020a6bb4(self, o->alt_points, altAVa, altBVa, altCVa, o->lo_idx, o->hi_idx);
     }
-    result.x = 0;
-    result.y = 0;
-    result.z = 0;
-    if (self->alt_points == 0) {
-        func_020a6a18(self, &result, &seg_a, &seg_c, &t);
+    result->x = 0;
+    result->y = 0;
+    result->z = 0;
+    if (o->alt_points == 0) {
+        func_020a6a18(self, resultVa, segAVa, segCVa, tVa);
     } else {
-        func_020a6a18(self, &result, &alt_a, &alt_c, &t);
+        func_020a6a18(self, resultVa, altAVa, altCVa, tVa);
     }
-    ok = 1;
-    if (self->p374) {
-        if (self->alt_points == 0) {
-            func_020a5d88(self, self->points, &result, &ok, &seg_a, &seg_b, &t, &seg_c);
+    *ok = 1;
+    if (o->p374) {
+        if (o->alt_points == 0) {
+            func_020a5d88(self, o->points, resultVa, okVa, segAVa, segBVa, tVa, segCVa);
         } else {
-            func_020a5d88(self, self->alt_points, &result, &ok, &alt_a, &alt_b, &t, &alt_c);
+            func_020a5d88(self, o->alt_points, resultVa, okVa, altAVa, altBVa, tVa, altCVa);
         }
     }
-    if (self->b2d4 && ok) {
-        if (self->alt_points == 0) {
-            func_020a6cac(self, &result, t, seg_a, seg_b, self->points);
-        } else {
-            func_020a6cac(self, &result, t, alt_a, alt_b, self->alt_points);
-        }
+    if (o->b2d4 && *ok) {
+        ds_vec3 a;
+        ds_vec3 b;
+        Vec3 *src_a = (o->alt_points == 0) ? seg_a : alt_a;
+        Vec3 *src_b = (o->alt_points == 0) ? seg_b : alt_b;
+        a.x = src_a->x;
+        a.y = src_a->y;
+        a.z = src_a->z;
+        b.x = src_b->x;
+        b.y = src_b->y;
+        b.z = src_b->z;
+        func_020a6cac(self, resultVa, t->v, a, b,
+                      (o->alt_points == 0) ? o->points : o->alt_points);
     }
-    result.x += self->path_offset.x;
-    result.y += self->path_offset.y;
-    result.z += self->path_offset.z;
-    vec_set(&self->path_pos, &result);
-    if (self->placed) {
+    result->x += o->path_offset.x;
+    result->y += o->path_offset.y;
+    result->z += o->path_offset.z;
+    vec_set(&o->path_pos, result);
+    if (o->placed) {
+        ds_stack_restore(mark);
         return;
     }
-    apply_path_pos(self);
+    apply_path_pos(self, o);
+    ds_stack_restore(mark);
 }

@@ -47,13 +47,11 @@ static inline u16 ang_add_k(u16 a, u16 k) {
     return ang_add(a, (Ang){k});
 }
 
-static inline s32 fxmul(s32 a, s32 b) {
-    return (s32) (((s64) a * b + 0x800) >> 12);
-}
-
 void func_020a1a0c(ds_ptr obj_va) {
+    ds_ptr mark;
+    ds_ptr base_va;
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    Vec3 base;
+    Vec3 *base;
     Vec3 np;
     s32 s;
     s32 c;
@@ -63,26 +61,30 @@ void func_020a1a0c(ds_ptr obj_va) {
     s32 t;
     u16 ang;
 
-    base.x = 0;
-    base.y = 0;
-    base.z = 0;
-    func_020aa794(obj, &base);
-    ang = ang_add_k(obj->src->yaw, 0x8000);
+    mark = ds_stack_mark();
+    base_va = ds_stack_alloc(sizeof(Vec3));
+    base = DS_PTR(Vec3, base_va);
+    base->x = 0;
+    base->y = 0;
+    base->z = 0;
+    func_020aa794(obj_va, base_va);
+    ang = ang_add_k(DS_FIELD_R(u16, obj->src, 0xca), 0x8000);
     x = obj->off.x;
     z = obj->off.z;
-    s = DS_ADDR(data_020f88c4)[(ang >> 4) * 2];
-    c = DS_ADDR(data_020f88c4)[(ang >> 4) * 2 + 1];
-    np.y = base.y + obj->off.y;
+    s = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) (ang >> 4) * 4u);
+    c = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) (ang >> 4) * 4u + 2u);
+    np.y = base->y + obj->off.y;
     t = (s32) (((s64) z * s + 0x800) >> 12);
     nx = (s32) (((s64) x * c + 0x800) >> 12);
     nx += t;
     t = (s32) (((s64) x * s + 0x800) >> 12);
     t = (s32) (((s64) z * c + 0x800) >> 12) - t;
-    np.x = base.x + nx;
-    np.z = base.z + t;
+    np.x = base->x + nx;
+    np.z = base->z + t;
     if (vec_ne(&obj->pos, &np)) {
         vec_set(&obj->pos, &np);
         obj->f49 = 1;
     }
-    func_020a9634(obj, &obj->pos);
+    func_020a9634(obj_va, (ds_ptr) (obj_va + (u32) 0x28));
+    ds_stack_restore(mark);
 }

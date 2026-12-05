@@ -2,41 +2,42 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Inner {
-    u8 pad0[0x40];
-    u8 flag40;
-    u8 pad41[0x23];
-    s32 val64;} Inner;
-
-typedef struct Obj {
-    u8 pad0[4];
-    ds_ptr inner;
-    u8 pad8[5];
-    u8 flagD;
-    u8 pad0E[8];
-    u8 kind16;
-    u8 pad17[4];
-    u8 flag1B;} Obj;
+/* ARM frame: sp+0 = c, sp+4 = a, sp+8 = b (each s32, written by
+ * func_02007f24 from the f64 constants 1.55 / 1.4 / 1.55). */
 
 void func_02047008(ds_ptr obj_va, s32 arg1) {
-    Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
     if (arg1 == 0) {
         return;
     }
-    obj->flag1B = 0;
-    if (obj->kind16 == 14 || obj->kind16 == 8) {
-        s32 b, a;
-        obj->inner->flag40 = 0;
-        func_02007f24(&a, 1.4);
-        func_02007f24(&b, 1.55);
-        s32 *pb = &b;
-        if (pb) { // FAKE: always-true null test keeps &b in a register (unfolded add/ldr [r0])
-            obj->inner->val64 = (s32) (((s64) *pb * a + 0x800) >> 12);
-        }
-        obj->flagD = 1;
+
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr locals = ds_stack_alloc(12);
+    ds_ptr c_va = locals;
+    ds_ptr a_va = (ds_ptr)((u32)locals + 4u);
+    ds_ptr b_va = (ds_ptr)((u32)locals + 8u);
+
+    DS_FIELD_W(u8, obj_va, 0x1b, 0u);
+
+    u8 kind = DS_FIELD_R(u8, obj_va, 0x16);
+    if (kind == 14u || kind == 8u) {
+        ds_ptr inner = DS_FIELD_R(ds_ptr, obj_va, 0x4);
+        DS_FIELD_W(u8, inner, 0x40, 0u);
+
+        func_02007f24(a_va, 1.4);   /* 0x3ff6666666666666 */
+        func_02007f24(b_va, 1.55);  /* 0x3ff8cccccccccccd */
+
+        s32 a = DS_FIELD_R(s32, a_va, 0);
+        s32 b = DS_FIELD_R(s32, b_va, 0);
+        /* smull/adc + lsr #12/orr <<20 == ((s64)b * a + 0x800) >> 12.
+         * No non-ARM `if (pb)` branch: the unconditional store is at 0x60. */
+        DS_FIELD_W(s32, inner, 0x64,
+                   (s32)(((s64)b * (s64)a + 0x800) >> 12));
+        DS_FIELD_W(u8, obj_va, 0xd, 1u);
     } else {
-        s32 c;
-        func_02007f24(&c, 1.55);
-        obj->inner->val64 = c;
+        func_02007f24(c_va, 1.55);  /* 0x3ff8cccccccccccd */
+        ds_ptr inner = DS_FIELD_R(ds_ptr, obj_va, 0x4);
+        DS_FIELD_W(s32, inner, 0x64, DS_FIELD_R(s32, c_va, 0));
     }
+
+    ds_stack_restore(mark);
 }

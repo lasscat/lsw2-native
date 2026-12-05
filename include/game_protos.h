@@ -834,7 +834,7 @@ void func_01ff90f8(ds_ptr, ds_ptr, ds_ptr); /* 0x01ff90f8 */
 void func_01ff9188(ds_ptr, ds_ptr, ds_ptr, ds_ptr); /* 0x01ff9188 */
 void func_01ff97c4(ds_ptr, ds_ptr, ds_ptr, ds_ptr, s32); /* 0x01ff97c4 */
 s32 func_01ff9c88(ds_ptr, ds_ptr); /* 0x01ff9c88 */
-void func_01ff9d4c(ds_ptr, ds_ptr); /* 0x01ff9d4c */
+s32 func_01ff9d4c(ds_ptr arg0, ds_ptr arg1); /* 0x01ff9d4c */
 s32 func_01ff9e38(ds_ptr, ds_ptr); /* 0x01ff9e38 */
 void func_01ff9f20(ds_ptr, ds_ptr, ds_ptr, ds_ptr); /* 0x01ff9f20 */
 ds_ptr func_01ffa188(ds_ptr, ds_ptr, ds_ptr); /* 0x01ffa188 */
@@ -1148,7 +1148,7 @@ ds_ptr func_020179b4(ds_ptr, s32, s32, s32); /* 0x020179b4 */
 ds_ptr func_02017a5c(ds_ptr); /* 0x02017a5c */
 ds_ptr func_02017ad4(ds_ptr); /* 0x02017ad4 */
 ds_ptr func_02017b54(ds_ptr); /* 0x02017b54 */
-void func_02017bcc(ds_ptr); /* 0x02017bcc */
+void func_02017bcc(ds_ptr self, s32 arg1); /* 0x02017bcc */
 void func_02017d24(ds_ptr); /* 0x02017d24 */
 void func_02017e3c(ds_ptr); /* 0x02017e3c */
 void func_02017e88(void); /* 0x02017e88 */
@@ -1213,7 +1213,7 @@ ds_ptr func_0201aca8(ds_ptr); /* 0x0201aca8 */
 ds_ptr func_0201ad00(ds_ptr); /* 0x0201ad00 */
 void func_0201ad50(ds_ptr, ds_ptr, ds_ptr, s32, s32, u8, ds_ptr); /* 0x0201ad50 */
 void func_0201adc4(ds_ptr, s32, s32, s32, u32, u8, ...); /* 0x0201adc4 */
-void func_0201ae44(ds_ptr); /* 0x0201ae44 */
+void func_0201ae44(ds_ptr self, s32 arg1); /* 0x0201ae44 */
 void func_0201af8c(ds_ptr); /* 0x0201af8c */
 void func_0201b07c(ds_ptr); /* 0x0201b07c */
 void func_0201b1fc(ds_ptr); /* 0x0201b1fc */
@@ -1297,7 +1297,7 @@ ds_ptr func_0201dbdc(ds_ptr, u32, u32, ds_ptr); /* 0x0201dbdc */
 void func_0201dc58(ds_ptr, s32); /* 0x0201dc58 */
 s32 func_0201e2bc(s32); /* 0x0201e2bc */
 s32 func_0201e2d8(s32); /* 0x0201e2d8 */
-ds_ptr func_0201e2ec(ds_ptr, u32); /* 0x0201e2ec */
+ds_ptr func_0201e2ec(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform); /* 0x0201e2ec */
 s32 func_0201e3a8(s32); /* 0x0201e3a8 */
 s32 func_0201e3bc(s32); /* 0x0201e3bc */
 void func_0201e3d8(ds_ptr, s32, ...); /* 0x0201e3d8 */
@@ -1342,7 +1342,7 @@ s32 func_020202a0(s32); /* 0x020202a0 */
 void func_020202bc(ds_ptr); /* 0x020202bc */
 void func_020204c0(ds_ptr); /* 0x020204c0 */
 void func_0202052c(ds_ptr, s32, ...); /* 0x0202052c */
-ds_ptr func_020207fc(ds_ptr); /* 0x020207fc */
+ds_ptr func_020207fc(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform); /* 0x020207fc */
 void func_02020858(ds_ptr, s32); /* 0x02020858 */
 void func_02020a00(ds_ptr); /* 0x02020a00 */
 void func_02020a9c(ds_ptr); /* 0x02020a9c */
@@ -1363,7 +1363,7 @@ ds_ptr func_02021098(ds_ptr); /* 0x02021098 */
 ds_ptr func_020210d0(ds_ptr); /* 0x020210d0 */
 void func_02021110(ds_ptr, ds_ptr); /* 0x02021110 */
 void func_0202118c(ds_ptr, s32); /* 0x0202118c */
-ds_ptr func_020215a0(ds_ptr, s32); /* 0x020215a0 */
+ds_ptr func_020215a0(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform); /* 0x020215a0 */
 s32 func_020216b0(s32); /* 0x020216b0 */
 s32 func_020216c4(s32); /* 0x020216c4 */
 void func_020216e0(ds_ptr, s32); /* 0x020216e0 */
@@ -1381,7 +1381,7 @@ void func_02021f4c(ds_ptr); /* 0x02021f4c */
 void func_02021f60(void); /* 0x02021f60 */
 void func_02021f64(ds_ptr, s32); /* 0x02021f64 */
 u8 func_02022130(ds_ptr); /* 0x02022130 */
-ds_ptr func_02022138(ds_ptr); /* 0x02022138 */
+ds_ptr func_02022138(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform); /* 0x02022138 */
 ds_ptr func_02022338(ds_ptr); /* 0x02022338 */
 ds_ptr func_02022368(ds_ptr); /* 0x02022368 */
 void func_020223a0(ds_ptr); /* 0x020223a0 */
@@ -1399,7 +1399,7 @@ void func_02022fa0(ds_ptr); /* 0x02022fa0 */
 void func_020230b0(ds_ptr, ds_ptr); /* 0x020230b0 */
 void func_02023374(ds_ptr, ds_vec3); /* 0x02023374 */
 void func_02023830(s32); /* 0x02023830 */
-ds_ptr func_02023870(ds_ptr, s32); /* 0x02023870 */
+ds_ptr func_02023870(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform); /* 0x02023870 */
 s32 func_02023948(s32); /* 0x02023948 */
 s32 func_0202395c(s32); /* 0x0202395c */
 void func_02023978(ds_ptr, s32, ...); /* 0x02023978 */
@@ -1466,7 +1466,7 @@ void func_020263f4(ds_ptr, s32); /* 0x020263f4 */
 ds_ptr func_02026464(ds_ptr, u32, s32, ds_ptr); /* 0x02026464 */
 s32 func_020265b4(s32); /* 0x020265b4 */
 s32 func_020265c8(s32); /* 0x020265c8 */
-void func_020265e4(ds_ptr); /* 0x020265e4 */
+void func_020265e4(ds_ptr self, s32 arg1, ...); /* 0x020265e4 */
 void func_02026b48(ds_ptr, s32); /* 0x02026b48 */
 void func_02026d04(ds_ptr); /* 0x02026d04 */
 void func_02026e7c(ds_ptr, ds_ptr); /* 0x02026e7c */
@@ -1534,7 +1534,7 @@ s32 func_020299a0(ds_ptr, ds_ptr, u16); /* 0x020299a0 */
 void func_02029acc(ds_ptr, ds_ptr); /* 0x02029acc */
 void func_02029f34(ds_ptr, ds_ptr); /* 0x02029f34 */
 void func_0202aa7c(ds_ptr, ds_ptr); /* 0x0202aa7c */
-void func_0202abbc(ds_ptr); /* 0x0202abbc */
+void func_0202abbc(ds_ptr self, ds_ptr arg1); /* 0x0202abbc */
 void func_0202abc8(ds_ptr, ds_ptr); /* 0x0202abc8 */
 s32 func_0202aca4(ds_ptr, s32, ds_ptr, s32); /* 0x0202aca4 */
 s32 func_0202adf8(ds_ptr, s32); /* 0x0202adf8 */
@@ -1624,10 +1624,10 @@ void func_0202db74(ds_ptr, ds_ptr); /* 0x0202db74 */
 s32 func_0202db94(ds_ptr, ds_ptr); /* 0x0202db94 */
 s32 func_0202dbf4(s32, s32, s32); /* 0x0202dbf4 */
 ds_ptr func_0202dc70(s32 arg0, s32 arg1, s32 arg2); /* 0x0202dc70 */
-void func_0202dcfc(ds_ptr); /* 0x0202dcfc */
-void func_0202e088(ds_ptr, s32); /* 0x0202e088 */
-void func_0202e434(ds_ptr); /* 0x0202e434 */
-void func_0202e644(s32); /* 0x0202e644 */
+ds_ptr func_0202dcfc(ds_ptr arg0); /* 0x0202dcfc */
+ds_ptr func_0202e088(ds_ptr arg0, s32 arg1); /* 0x0202e088 */
+ds_ptr func_0202e434(ds_ptr arg0); /* 0x0202e434 */
+ds_ptr func_0202e644(ds_ptr arg0); /* 0x0202e644 */
 ds_ptr func_0202e6f8(s32 arg0); /* 0x0202e6f8 */
 ds_ptr func_0202e794(s32 arg0); /* 0x0202e794 */
 ds_ptr func_0202e838(s32 arg0); /* 0x0202e838 */
@@ -1843,7 +1843,7 @@ ds_ptr func_0203c110(ds_ptr); /* 0x0203c110 */
 void func_0203c17c(ds_ptr); /* 0x0203c17c */
 void func_0203fe38(ds_ptr, ds_ptr, ds_ptr); /* 0x0203fe38 */
 ds_ptr func_0203fecc(ds_ptr); /* 0x0203fecc */
-void func_0203ffbc(ds_ptr); /* 0x0203ffbc */
+ds_ptr func_0203ffbc(ds_ptr arg0); /* 0x0203ffbc */
 void func_0204003c(ds_ptr, ds_ptr); /* 0x0204003c */
 ds_ptr func_02040078(ds_ptr); /* 0x02040078 */
 ds_ptr func_020400a4(ds_ptr, ds_ptr, s32); /* 0x020400a4 */
@@ -1992,7 +1992,7 @@ void func_0204c514(ds_ptr, s32, s32, s32); /* 0x0204c514 */
 void func_0204c594(ds_ptr, ds_ptr); /* 0x0204c594 */
 ds_ptr func_0204c5fc(ds_ptr, s32, s32); /* 0x0204c5fc */
 void func_0204c654(ds_ptr, ds_ptr); /* 0x0204c654 */
-ds_ptr func_0204c6b8(ds_ptr, ds_ptr, ds_ptr); /* 0x0204c6b8 */
+ds_ptr func_0204c6b8(ds_ptr arg0, ds_ptr arg1); /* 0x0204c6b8 */
 void func_0204c6e8(ds_ptr, ds_ptr); /* 0x0204c6e8 */
 void func_0204c74c(ds_ptr, ds_ptr, ds_ptr); /* 0x0204c74c */
 void func_0204c7b0(ds_ptr, ds_ptr); /* 0x0204c7b0 */
@@ -2916,7 +2916,7 @@ s32 func_02067fa0(s32); /* 0x02067fa0 */
 s32 func_02067fb8(s32); /* 0x02067fb8 */
 void func_02067fd8(ds_ptr); /* 0x02067fd8 */
 void func_0206802c(ds_ptr); /* 0x0206802c */
-void func_02068060(void); /* 0x02068060 */
+void func_02068060(ds_ptr self); /* 0x02068060 */
 void func_020680d0(ds_ptr self); /* 0x020680d0 */
 void func_020680d4(ds_ptr); /* 0x020680d4 */
 void func_020680fc(ds_ptr); /* 0x020680fc */
@@ -3074,10 +3074,10 @@ void func_02070070(void); /* 0x02070070 */
 void func_0207009c(ds_ptr); /* 0x0207009c */
 void func_020701a0(ds_ptr); /* 0x020701a0 */
 void func_02070248(ds_ptr); /* 0x02070248 */
-void func_020707a4(void); /* 0x020707a4 */
+void func_020707a4(ds_ptr self); /* 0x020707a4 */
 void func_0207086c(ds_ptr self); /* 0x0207086c */
 void func_0207094c(ds_ptr, s32); /* 0x0207094c */
-void func_020709d4(void); /* 0x020709d4 */
+void func_020709d4(ds_ptr self); /* 0x020709d4 */
 ds_ptr func_02070a38(ds_ptr, s32, s32, s32, s32); /* 0x02070a38 */
 s32 func_02070ab8(s32); /* 0x02070ab8 */
 s32 func_02070ad8(s32); /* 0x02070ad8 */
@@ -3469,7 +3469,7 @@ void func_02087bf4(ds_ptr); /* 0x02087bf4 */
 void func_02087ce4(ds_ptr, s32, s32); /* 0x02087ce4 */
 void func_02087e14(ds_ptr); /* 0x02087e14 */
 s32 func_02088014(ds_ptr, u32, ds_ptr, ds_ptr); /* 0x02088014 */
-void func_0208816c(void); /* 0x0208816c */
+void func_0208816c(ds_ptr self); /* 0x0208816c */
 void func_02088198(ds_ptr self); /* 0x02088198 */
 void func_020881d0(void); /* 0x020881d0 */
 s32 func_02088264(s32); /* 0x02088264 */
@@ -3588,7 +3588,7 @@ u32 func_0208d710(u16); /* 0x0208d710 */
 u32 func_0208d788(s32); /* 0x0208d788 */
 s32 func_0208d7d4(s32, s32); /* 0x0208d7d4 */
 void func_0208d854(s32, s32); /* 0x0208d854 */
-void func_0208d874(s32, ds_ptr); /* 0x0208d874 */
+s32 func_0208d874(s32 arg0, ds_ptr arg1); /* 0x0208d874 */
 u32 func_0208d8cc(u16, u16); /* 0x0208d8cc */
 s32 func_0208da0c(s32, ds_ptr); /* 0x0208da0c */
 void func_0208da5c(s32, s32); /* 0x0208da5c */
@@ -4093,7 +4093,7 @@ void func_020ac680(ds_ptr self); /* 0x020ac680 */
 u32 func_020ac6a8(ds_ptr, s32); /* 0x020ac6a8 */
 void func_020ac7bc(ds_ptr); /* 0x020ac7bc */
 void func_020ac828(ds_ptr, u32, s8); /* 0x020ac828 */
-void func_020ac9ec(void); /* 0x020ac9ec */
+void func_020ac9ec(ds_ptr self); /* 0x020ac9ec */
 void func_020aca00(ds_ptr, s32); /* 0x020aca00 */
 void func_020aca80(s32); /* 0x020aca80 */
 void func_020acad0(s32, s32); /* 0x020acad0 */
@@ -4119,11 +4119,11 @@ void func_020ad13c(ds_ptr, ds_ptr, s32, ...); /* 0x020ad13c */
 ds_ptr func_020ad1a4(ds_ptr); /* 0x020ad1a4 */
 s32 func_020ad1c8(ds_ptr); /* 0x020ad1c8 */
 s32 func_020ad1f0(ds_ptr); /* 0x020ad1f0 */
-void func_020ad218(void); /* 0x020ad218 */
+void func_020ad218(ds_ptr self, s32 seed); /* 0x020ad218 */
 void func_020ad21c(ds_ptr); /* 0x020ad21c */
 s32 func_020ad2a8(ds_ptr, ds_ptr); /* 0x020ad2a8 */
 u16 func_020ad300(ds_ptr); /* 0x020ad300 */
-void func_020ad308(void); /* 0x020ad308 */
+void func_020ad308(ds_ptr self); /* 0x020ad308 */
 void func_020ad30c(void); /* 0x020ad30c */
 s32 func_020ad310(void); /* 0x020ad310 */
 void func_020ad320(void); /* 0x020ad320 */
@@ -4336,7 +4336,7 @@ void func_020b9248(void); /* 0x020b9248 */
 s32 func_020b9284(s32); /* 0x020b9284 */
 s32 func_020b9304(u32 handle); /* 0x020b9304 */
 s32 func_020b9310(s32); /* 0x020b9310 */
-void func_020b9360(s32); /* 0x020b9360 */
+s32 func_020b9360(s32 arg0); /* 0x020b9360 */
 void func_020b938c(s32); /* 0x020b938c */
 void func_020b93e0(s32); /* 0x020b93e0 */
 void func_020b9434(s32, s32, s32); /* 0x020b9434 */

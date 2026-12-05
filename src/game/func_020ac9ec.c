@@ -2,6 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020ac9ec(void) {
+void func_020ac9ec(ds_ptr self) {
+    (void)self;
     G3_Shininess(DS_ADDR(data_020f7940));
 }

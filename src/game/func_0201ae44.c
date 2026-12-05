@@ -2,9 +2,10 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0201ae44(ds_ptr arg0) {
+void func_0201ae44(ds_ptr arg0, s32 arg1) {
     s32 temp_r4;
     s32 var_r1;
+    (void)arg1;
 
     temp_r4 = DS_FIELD_R(s32, arg0, 8);
     if (temp_r4 & 0x10) {

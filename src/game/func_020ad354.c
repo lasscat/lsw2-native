@@ -20,7 +20,7 @@ ds_ptr func_020ad354(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
     self->vptr         = DS_ADDR(data_020ffd50);
     DS_GLOBAL(State, data_0210b320).flag = 0;
-    __builtin__clear(DS_ADDR(data_0210bf40), sizeof(DS_GLOBAL(Big, data_0210bf40)));
+    ds_memset(DS_ADDR(data_0210bf40), 0, 0xC40u);
     func_0205e624(DS_ADDR(data_0210b3e0), 0, CLEAR_TAIL_SIZE);
-    return self;
+    return self_va;
 }

@@ -18,7 +18,8 @@ typedef struct Obj Obj;
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} V3;
+    s32 z;
+} V3;
 
 typedef struct {
     V3 a;
@@ -26,11 +27,13 @@ typedef struct {
     s32 c;
     s32 d;
     V3 e;
-    s32 f;} Big;
+    s32 f;
+} Big;
 
 typedef struct {
     s32 s;
-    V3 v;} Pair;
+    V3 v;
+} Pair;
 
 typedef struct {
     V3 a;
@@ -45,35 +48,42 @@ typedef struct {
 
 typedef struct {
     ds_ptr who;
-    u8 kind;} Msg;
+    u8 kind;
+} Msg;
 
 typedef struct {
     u8 pad[0x26];
-    u8 f26;} Node;
+    u8 f26;
+} Node;
 
 typedef struct Obj {
     u8 pad0[0x8];
     u32 f8;
     u8 pad1[0x4];
-    void (*f10)(Obj *, Msg *);
+    ds_ptr f10;
     u8 pad2[0xC];
-    ds_ptr f20;} Obj;
+    ds_ptr f20;
+} Obj;
 
 typedef struct {
     V3 pos;
-    V3 rot;} Place;
+    V3 rot;
+} Place;
 
 typedef struct {
     u8 f0;
     u8 f1;
     u8 f2;
     u8 pad;
-    s32 f4;} Self;
+    s32 f4;
+} Self;
 
 enum {
     OBJ_BIT_80  = 0x80,
-    OBJ_BIT_100 = 0x100,
+    OBJ_BIT_100 = 0x100
 };
+
+typedef void (*F10Fn)(ds_ptr, ds_ptr);
 
 static inline void vec_set(V3 *d, const V3 *s) {
     if (d != s) {
@@ -101,63 +111,81 @@ void func_0204ff60(ds_ptr out_va, ds_ptr self_va, ds_ptr obj_va, ds_ptr dir_va, 
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
     V3 *dir = (dir_va != 0u) ? DS_PTR(V3, dir_va) : NULL;
-    Msg msg;
-    Place pos;
-    Hit hit;
+    ds_ptr mark;
+    ds_ptr ds_pos;
+    ds_ptr ds_hit;
+    ds_ptr ds_t;
+    ds_ptr ds_msg;
+    ds_ptr node_va;
+    ds_ptr who;
+    Place *pos;
+    Hit *hit;
+    Hit *t;
+    Msg *msg;
     s32 flag;
-    Node *node;
     Pair *p;
 
-    node = obj->f20;
-    func_0204c5fc(&pos, (u8 *) node + 4, (u8 *) node + 0x14);
-    hit.a.x = 0;
-    hit.a.y = 0;
-    hit.a.z = 0;
-    hit.b   = 0;
-    hit.u.c = 0;
-    hit.d   = 0;
-    p       = hit.p;
+    mark   = ds_stack_mark();
+    msg    = DS_PTR(Msg, ds_stack_alloc(sizeof(Msg)));
+    pos    = DS_PTR(Place, ds_stack_alloc(sizeof(Place)));
+    t      = DS_PTR(Hit, ds_stack_alloc(sizeof(Hit)));
+    hit    = DS_PTR(Hit, ds_stack_alloc(sizeof(Hit)));
+    ds_msg = ds_host_to_va(msg);
+    ds_pos = ds_host_to_va(pos);
+    ds_t   = ds_host_to_va(t);
+    ds_hit = ds_host_to_va(hit);
+
+    node_va = obj->f20;
+    func_0204c5fc(ds_pos, (s32) ((u32) node_va + 4), (s32) ((u32) node_va + 0x14));
+    hit->a.x = 0;
+    hit->a.y = 0;
+    hit->a.z = 0;
+    hit->b   = 0;
+    hit->u.c = 0;
+    hit->d   = 0;
+    p        = hit->p;
     do {
         p->s   = 0;
         p->v.x = 0;
         p->v.y = 0;
         p->v.z = 0;
         p++;
-    } while (p < hit.p + 3);
+    } while (p < hit->p + 3);
     flag = 0;
 
     if (dir->x != 0 || dir->y != 0 || dir->z != 0) {
         if ((obj->f8 & OBJ_BIT_80) == OBJ_BIT_80 && (obj->f8 & OBJ_BIT_100) == OBJ_BIT_100) {
-            Hit t;
-            func_0204dbd8(&t, obj, node, &pos, dir, arg3);
-            hit_set(&hit, &t);
+            func_0204dbd8(ds_t, obj_va, node_va, ds_pos, dir_va, arg3);
+            hit_set(hit, t);
         } else if ((obj->f8 & OBJ_BIT_100) == OBJ_BIT_100) {
-            Hit t;
-            func_0204f1ec(&t, obj, &pos, dir, arg3);
-            hit_set(&hit, &t);
+            func_0204f1ec(ds_t, obj_va, (s32) ds_pos, (s32) dir_va, (s32) arg3);
+            hit_set(hit, t);
         }
     }
 
-    func_0204e66c(out, obj, &pos, arg3, a, b, c, &hit);
+    func_0204e66c(out_va, obj_va, ds_pos, arg3, a, b, c, ds_hit);
     if (out->c != 0 && self->f0 == 0) {
         flag = 1;
     }
-    func_020502c8(self, out);
+    func_020502c8(self_va, out_va);
 
-    if (hit.b != 0 || hit.u.c != 0 || hit.u.obj != 0) { // FAKE: re-tests the same word as a pointer; the original reloads it
-        msg.who  = hit.u.obj;
-        msg.kind = 0;
-        if (msg.who == 0) {
+    if (hit->b != 0 || hit->u.c != 0 || hit->u.obj != 0u) { // FAKE: re-tests the same word as a pointer; the original reloads it
+        who       = hit->u.obj;
+        msg->who  = who;
+        msg->kind = 0;
+        if (msg->who == 0u) {
             if (flag) {
-                msg.kind = 1;
+                msg->kind = 1;
             } else {
-                msg.kind = 2;
+                msg->kind = 2;
             }
         }
-        obj->f10(obj, &msg);
-        if (hit.u.obj != 0) {
-            msg.who = obj;
-            hit.u.obj->f10(hit.u.obj, &msg);
+        DS_ICALL(DS_FIELD_R(ds_ptr, obj_va, 0x10), F10Fn, obj_va, ds_msg);
+        if (hit->u.obj != 0u) {
+            who      = hit->u.obj;
+            msg->who = obj_va;
+            DS_ICALL(DS_FIELD_R(ds_ptr, who, 0x10), F10Fn, who, ds_msg);
         }
     }
+    ds_stack_restore(mark);
 }

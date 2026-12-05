@@ -25,7 +25,7 @@ typedef struct {
 } Obj;
 
 /* Build a local shape object from two objects and pass it to func_01ff9c88. */
-void func_01ff9d4c(ds_ptr arg0_va, ds_ptr arg1_va) {
+s32 func_01ff9d4c(ds_ptr arg0_va, ds_ptr arg1_va) {
     Obj *arg0       = DS_PTR(Obj, arg0_va);
     Obj *arg1       = DS_PTR(Obj, arg1_va);
     ds_ptr sp_mark  = ds_stack_mark();
@@ -36,6 +36,7 @@ void func_01ff9d4c(ds_ptr arg0_va, ds_ptr arg1_va) {
     s32 sx;
     s32 sy;
     s32 sz;
+    s32 res;
 
     shape->vptr = DS_ADDR(data_020fcd18);
     shape->p0   = 0;
@@ -66,6 +67,7 @@ void func_01ff9d4c(ds_ptr arg0_va, ds_ptr arg1_va) {
     sum->y = sy;
     sum->z = sz;
     func_0204c594(shape_va, sum_va);
-    func_01ff9c88(shape_va, arg0_va + (u32)offsetof(Obj, p0));
+    res = func_01ff9c88(shape_va, arg0_va + (u32)offsetof(Obj, p0));
     ds_stack_restore(sp_mark);
+    return res;
 }

@@ -3,10 +3,12 @@
 #include "game_protos.h"
 
 typedef struct {
-    s32 x, y, z;} Vec3;
+    s32 x, y, z;
+} Vec3;
 
 typedef struct {
-    s32 v;} Fx;
+    s32 v;
+} Fx;
 
 /* 20.12 fixed point */
 enum {
@@ -16,15 +18,6 @@ enum {
 };
 
 /* NDS ARM9 divider / square-root unit */
-enum {
-    REG_DIVCNT      = 0x04000280,
-    REG_DIV_NUMER   = 0x04000290,
-    REG_DIV_DENOM   = 0x04000298,
-    REG_DIV_RESULT  = 0x040002a0,
-    REG_SQRTCNT     = 0x040002b0,
-    REG_SQRT_RESULT = 0x040002b4,
-    REG_SQRT_PARAM  = 0x040002b8
-};
 enum {
     DIVSQRT_BUSY = 0x8000
 };
@@ -49,11 +42,12 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 }
 
 static inline s32 sqrt_len(s64 t) {
-    (*(vu16 *) REG_SQRTCNT)   = 1;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
-    while ((*(vu16 *) REG_SQRTCNT) & DIVSQRT_BUSY) {
+    DS_MMIO_W16(DS_REG_SQRTCNT, 1);
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) ((u64) t << 2));
+    DS_MMIO_W32(DS_REG_SQRT_PARAM + 4u, (u32) (((u64) t << 2) >> 32));
+    while ((DS_MMIO_R16(DS_REG_SQRTCNT) & DIVSQRT_BUSY) != 0) {
     }
-    return (s32) ((*(vu32 *) REG_SQRT_RESULT) + 1) >> 1;
+    return (s32) (DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1u) >> 1;
 }
 
 static inline s32 vec_mag(const Vec3 *v) {
@@ -76,29 +70,36 @@ static inline s32 vec_dist(const Vec3 *p, const Vec3 *q) {
 
 static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
     s64 t;
-    s32 sqrt;
+    s32 sqrt_val;
     s64 div;
+    u32 div_lo;
+    u32 div_hi;
 
     t = (s64) s->x * s->x;
     t += (s64) s->y * s->y;
     t += (s64) s->z * s->z;
 
-    (*(vu16 *) REG_DIVCNT)    = 2;
-    (*(vu64 *) REG_DIV_NUMER) = 1LL << 56;
-    (*(vu64 *) REG_DIV_DENOM) = t;
+    DS_MMIO_W16(DS_REG_DIVCNT, 2);
+    DS_MMIO_W32(DS_REG_DIV_NUMER, (u32) (1ULL << 56));
+    DS_MMIO_W32(DS_REG_DIV_NUMER + 4u, (u32) ((1ULL << 56) >> 32));
+    DS_MMIO_W32(DS_REG_DIV_DENOM, (u32) t);
+    DS_MMIO_W32(DS_REG_DIV_DENOM + 4u, (u32) ((u64) t >> 32));
 
-    (*(vu16 *) REG_SQRTCNT)   = 1;
-    (*(u64 *) REG_SQRT_PARAM) = t << 2;
+    DS_MMIO_W16(DS_REG_SQRTCNT, 1);
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) ((u64) t << 2));
+    DS_MMIO_W32(DS_REG_SQRT_PARAM + 4u, (u32) (((u64) t << 2) >> 32));
 
-    while ((*(vu16 *) REG_SQRTCNT) & DIVSQRT_BUSY) {
+    while ((DS_MMIO_R16(DS_REG_SQRTCNT) & DIVSQRT_BUSY) != 0) {
     }
-    sqrt = (s32) (*(vu32 *) REG_SQRT_RESULT);
+    sqrt_val = (s32) DS_MMIO_R32(DS_REG_SQRT_RESULT);
 
-    while ((*(vu16 *) REG_DIVCNT) & DIVSQRT_BUSY) {
+    while ((DS_MMIO_R16(DS_REG_DIVCNT) & DIVSQRT_BUSY) != 0) {
     }
-    div = (s64) (*(u64 *) REG_DIV_RESULT);
+    div_lo = DS_MMIO_R32(DS_REG_DIV_RESULT);
+    div_hi = DS_MMIO_R32(DS_REG_DIV_RESULT + 4u);
+    div = (s64) ((u64) div_lo | ((u64) div_hi << 32));
 
-    div *= sqrt;
+    div *= sqrt_val;
 
     d->x = (s32) ((div * s->x + (1LL << 44)) >> 45);
     d->y = (s32) ((div * s->y + (1LL << 44)) >> 45);
@@ -119,7 +120,7 @@ static inline void vec_set_len(Vec3 *d, Fx len) {
     Fx tx, ty, tz;
 
     if (d->x == 0 && d->y == 0 && d->z == 0) {
-        vec_set(d, DS_ADDR(data_020ff9b4));
+        vec_set(d, DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
     } else {
         vec_normalize(d, d);
     }
@@ -158,10 +159,9 @@ void func_020a5d88(ds_ptr self, ds_ptr list, ds_ptr pos, ds_ptr moving_va, ds_pt
     Fx t1;
     Fx rem_b;
     Fx t3;
-    s32 res;
 
     step = DS_FIELD_R(Fx, self, 0x374);
-    t1.v = vec_dist(pos, a);
+    t1.v = vec_dist(DS_PTR(Vec3, pos), a);
     if (step.v > 0) {
         while (step.v > 0) {
             if (t1.v >= step.v) {
@@ -171,17 +171,17 @@ void func_020a5d88(ds_ptr self, ds_ptr list, ds_ptr pos, ds_ptr moving_va, ds_pt
                     rem_a -= step.v;
                     t1.v = rem_a;
                 }
-                vec_sub(&d_fwd1, pos, a);
+                vec_sub(&d_fwd1, DS_PTR(Vec3, pos), a);
                 vec_set_len(&d_fwd1, t1);
                 d_fwd1.x += a->x;
                 d_fwd1.y += a->y;
                 d_fwd1.z += a->z;
-                vec_set(pos, &d_fwd1);
+                vec_set(DS_PTR(Vec3, pos), &d_fwd1);
                 break;
             }
             if (DS_FIELD_R(u8, self, 0x295) != 0 || DS_FIELD_R(u8, self, 0x241) != 0) {
                 step.v -= t1.v;
-                vec_set(pos, a);
+                vec_set(DS_PTR(Vec3, pos), a);
                 DS_FIELD_R(u8, self, 0x295)--;
                 DS_FIELD_R(u8, self, 0x296)--;
                 if (DS_FIELD_R(u8, self, 0x295) >= func_02067b54(list)) {
@@ -190,15 +190,15 @@ void func_020a5d88(ds_ptr self, ds_ptr list, ds_ptr pos, ds_ptr moving_va, ds_pt
                 if (DS_FIELD_R(u8, self, 0x296) >= func_02067b54(list)) {
                     DS_FIELD_W(u8, self, 0x296, func_02067b54(list) - 1);
                 }
-                func_020a6bb4(self, list, a, b, dir, DS_FIELD_R(u8, self, 0x295), DS_FIELD_R(u8, self, 0x296));
-                t1.v = vec_mag(dir);
+                func_020a6bb4(self, list, a_va, b_va, dir, DS_FIELD_R(u8, self, 0x295), DS_FIELD_R(u8, self, 0x296));
+                t1.v = vec_mag(DS_PTR(Vec3, dir));
             } else {
                 *out = 0;
                 t1.v = step.v - t1.v;
                 vec_sub(&d_end1, b, a);
                 vec_set_len(&d_end1, t1);
                 vec_sub(&e_end1, a, &d_end1);
-                vec_set(pos, &e_end1);
+                vec_set(DS_PTR(Vec3, pos), &e_end1);
                 *moving = 0;
                 return;
             }
@@ -206,21 +206,21 @@ void func_020a5d88(ds_ptr self, ds_ptr list, ds_ptr pos, ds_ptr moving_va, ds_pt
     } else {
         t3.v = -FX_ONE;
         t1.v = fx_mul_v(step.v, t3);
-        t3.v = vec_dist(pos, b);
+        t3.v = vec_dist(DS_PTR(Vec3, pos), b);
         while (t1.v > 0) {
             if (t3.v >= t1.v) {
                 rem_b.v = t3.v - t1.v;
-                vec_sub(&d_fwd2, pos, b);
+                vec_sub(&d_fwd2, DS_PTR(Vec3, pos), b);
                 vec_set_len(&d_fwd2, rem_b);
                 d_fwd2.x += b->x;
                 d_fwd2.y += b->y;
                 d_fwd2.z += b->z;
-                vec_set(pos, &d_fwd2);
+                vec_set(DS_PTR(Vec3, pos), &d_fwd2);
                 break;
             }
             if (DS_FIELD_R(u8, self, 0x295) < (u32) (func_02067b54(list) - 1) || DS_FIELD_R(u8, self, 0x241) != 0) {
                 t1.v -= t3.v;
-                vec_set(pos, b);
+                vec_set(DS_PTR(Vec3, pos), b);
                 DS_FIELD_R(u8, self, 0x295)++;
                 DS_FIELD_R(u8, self, 0x296)++;
                 if (DS_FIELD_R(u8, self, 0x295) >= func_02067b54(list)) {
@@ -229,20 +229,26 @@ void func_020a5d88(ds_ptr self, ds_ptr list, ds_ptr pos, ds_ptr moving_va, ds_pt
                 if (DS_FIELD_R(u8, self, 0x296) >= func_02067b54(list)) {
                     DS_FIELD_W(u8, self, 0x296, 0);
                 }
-                func_020a6bb4(self, list, a, b, dir, DS_FIELD_R(u8, self, 0x295), DS_FIELD_R(u8, self, 0x296));
-                t3.v = vec_mag(dir);
+                func_020a6bb4(self, list, a_va, b_va, dir, DS_FIELD_R(u8, self, 0x295), DS_FIELD_R(u8, self, 0x296));
+                t3.v = vec_mag(DS_PTR(Vec3, dir));
             } else {
                 *out   = 0;
                 step.v = t1.v - t3.v;
                 vec_sub(&d_end2, b, a);
                 vec_set_len(&d_end2, step);
                 vec_sub(&e_end2, b, &d_end2);
-                vec_set(pos, &e_end2);
+                vec_set(DS_PTR(Vec3, pos), &e_end2);
                 *moving = 0;
                 return;
             }
         }
     }
-    func_020a6a9c(&res, self, a, pos, dir);
-    *out = res;
+    {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr res_va = ds_stack_alloc(sizeof(s32));
+
+        func_020a6a9c(res_va, self, a_va, pos, dir);
+        *out = DS_FIELD_R(s32, res_va, 0);
+        ds_stack_restore(mark);
+    }
 }

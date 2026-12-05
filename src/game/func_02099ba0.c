@@ -2,90 +2,68 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* Lowered decl-only C++ vtable class Manager099ba0 to DS_VCALL */
+/* Self layout: f2b04 (+0x2b04) f2b06 (+0x2b06) team[4] (+0x2b10) flag[4] (+0x2b14). */
+/* Player inside Game at data_02104d90: base +0x2240, stride 0x40, f08 at +8, f23 at +0x23. */
 
-typedef struct {
-    u8 slot;
-    s8 value;} SlotPair;
-
-typedef struct {
-    u8 pad00[8];
-    u16 f08;
-    u8 pad0a[0x23 - 0x0a];
-    u8 f23;
-    u8 pad24[0x40 - 0x24];} Player;
-
-typedef struct {
-    u8 pad[0x2240];
-    Player players[8];} Game;
-
-typedef struct {
-    u8 pad[0x2b04];
-    u16 f2b04;
-    u8 f2b06;
-    u8 pad2b07[0x2b10 - 0x2b07];
-    s8 team[4];
-    u8 flag[4];} Self;
-
-static inline u32 *data_02107654_ptr(void) {
-    return DS_ADDR(data_02107654);
-}
-
-static inline void copy2(void *dst, const void *src) {
-    u8 *d       = (u8 *) dst;
-    const u8 *s = (const u8 *) src;
-    u8 a        = s[0];
-    u8 b        = s[1];
-    d[0]        = a;
-    d[1]        = b;
-}
-
-static inline void refresh(Self *self) {
-    u8 i = 0;
-    if (func_02073034() > 0) {
-        do {
-            DS_GLOBAL(Game, data_02104d90).players[i].f08 = DS_ADDR(data_020ffa00)[self->team[i]];
-            DS_GLOBAL(Game, data_02104d90).players[i].f23 = 1;
-            i++;
-        } while (i < func_02073034());
-    }
-    func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0xf, *(u8 *) (*(u8 **) (DS_ADDR(data_02106d90) + 0xad0) + 0x40), 0);
-    func_0205ecc4(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
-}
-
-// arg1 is the payload kind (only 3 and 9 do anything); arg2 points at the payload bytes.
-// Kind 9: u8 slot at +0, s8 value at +1. Kind 3: u32 at +0, plus a u16 at +4 that is kept
-// only when the slot-0x1c call on *DS_GLOBAL(ds_ptr, data_021092f4) returns nonzero.
+/* arg1 is the payload kind (only 3 and 9 do anything); arg2 holds the payload bytes. */
 void func_02099ba0(ds_ptr arg0_va, s32 arg1, ds_ptr arg2) {
-    Self *arg0 = (arg0_va != 0u) ? DS_PTR(Self, arg0_va) : NULL;
-    SlotPair pair;
-    u32 *dst;
-    u32 v;
-
     func_02001688(1);
-    switch (arg1) {
-        case 9:
-            copy2(&pair, arg2);
-            arg0->team[pair.slot] = pair.value;
-            arg0->flag[pair.slot] = 1;
-            func_02099914(arg0);
-            arg0->f2b06++;
-            break;
-        case 3:
-            dst = data_02107654_ptr();
-        // FAKE: always-true null test keeps dst out of copy propagation (register colouring)
-            if (dst) {
-                v             = *(u32 *) arg2;
-                *dst          = v;
-                DS_GLOBAL(u32, data_02101ad4) = v;
+    /* ARM tests kind 9 first (0x1c..0x38) then kind 3 (0x80), so the two
+     * branches are kept in that exact textual/evaluation order. */
+    if (arg1 == 9) {
+        u8 slot = DS_FIELD_R(u8, arg2, 0);
+        s8 value = (s8) DS_FIELD_R(u8, arg2, 1);
+        DS_FIELD_W(s8, arg0_va, 0x2b10u + (u32) slot, value);
+        DS_FIELD_W(u8, arg0_va, 0x2b14u + (u32) slot, 1);
+        func_02099914(arg0_va);
+        DS_FIELD_W(u8, arg0_va, 0x2b06u,
+                   (u8) (DS_FIELD_R(u8, arg0_va, 0x2b06u) + 1));
+    } else if (arg1 == 3) {
+        u32 v = DS_FIELD_R(u32, arg2, 0);
+        u32 obj = DS_GLOBAL(ds_ptr, data_021092f4);
+        DS_GLOBAL(u32, data_02107654) = v;
+        DS_GLOBAL(u32, data_02101ad4) = v;
+        if (DS_VCALL(obj, 0x1cu, s32 (*)(ds_ptr), obj) != 0) {
+            /* refresh() inlined: ARM 0xcc..0x110 (then store u16 at 0x2b04). */
+            u8 i = 0;
+            if (func_02073034() > 0) {
+                do {
+                    s8 team = DS_FIELD_R(s8, arg0_va, 0x2b10u + (u32) i);
+                    /* ARM ldr r3,[r7,r0,lsl #2]: word index at team * 4. */
+                    u32 value = DS_FIELD_R(u32, DS_ADDR(data_020ffa00), (u32) (s32) team * 4u);
+                    u32 game_va = DS_ADDR(data_02104d90) + (u32) i * 0x40u;
+                    DS_FIELD_W(u16, game_va, 0x2248u, (u16) value);
+                    DS_FIELD_W(u8, game_va, 0x2263u, 1);
+                    i++;
+                } while (i < func_02073034());
             }
-            if (DS_GLOBAL(ds_ptr, data_021092f4)->unknown1c() != 0) {
-                refresh(arg0);
-                arg0->f2b04 = *(u16 *) (arg2 + 4);
-            } else {
-                refresh(arg0);
+            {
+                ds_ptr p = DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad0u);
+                u8 fv = DS_FIELD_R(u8, p, 0x40u);
+                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0xf, fv, 0);
             }
-            break;
+            func_0205ecc4(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
+            DS_FIELD_W(u16, arg0_va, 0x2b04u, DS_FIELD_R(u16, arg2, 4));
+        } else {
+            /* refresh() inlined: ARM 0x170..0x1a4 (no u16 store). */
+            u8 i = 0;
+            if (func_02073034() > 0) {
+                do {
+                    s8 team = DS_FIELD_R(s8, arg0_va, 0x2b10u + (u32) i);
+                    u32 value = DS_FIELD_R(u32, DS_ADDR(data_020ffa00), (u32) (s32) team * 4u);
+                    u32 game_va = DS_ADDR(data_02104d90) + (u32) i * 0x40u;
+                    DS_FIELD_W(u16, game_va, 0x2248u, (u16) value);
+                    DS_FIELD_W(u8, game_va, 0x2263u, 1);
+                    i++;
+                } while (i < func_02073034());
+            }
+            {
+                ds_ptr p = DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad0u);
+                u8 fv = DS_FIELD_R(u8, p, 0x40u);
+                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0xf, fv, 0);
+            }
+            func_0205ecc4(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
+        }
     }
     func_020016c0();
 }

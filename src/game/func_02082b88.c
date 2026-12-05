@@ -15,18 +15,10 @@ typedef struct {
 typedef struct {
     u8 f00[8];} Byte8;
 
-struct Vec3 {
+typedef struct {
     s32 x;
     s32 y;
-    s32 z;
-
-    Vec3() {}
-    Vec3(s32 vx, s32 vy, s32 vz) {
-        x = vx;
-        y = vy;
-        z = vz;
-    }
-};
+    s32 z;} Vec3;
 
 typedef struct {
     u8 pad[0x24];
@@ -39,58 +31,15 @@ typedef struct {
     u8 f44;
     u8 f45;} Cfg;
 
-static inline s32 vec_ne(const Vec3 *a, const Vec3 *b) {
-    if (a->x != b->x || a->y != b->y || a->z != b->z) {
-        return 1;
-    }
-    return 0;
-}
-
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
-    if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
-    }
-}
-
-class Model02082b88 {
-public:
-    virtual void unknown00();
-    virtual void unknown04();
-    virtual void unknown08();
-    virtual void unknown0c();
-    virtual void unknown10();
-    virtual void unknown14();
-    virtual void unknown18();
-    virtual void unknown1c();
-    virtual void unknown20();
-    virtual void unknown24(s32, s32, s32, s32);
-
+typedef struct Model02082b88 {
+    ds_ptr vtable;
     u8 pad_04[0xac];
     Vec3 pos;
     Vec3 scale;
     u8 pad_c8[9];
     u8 dirty;
     u8 pad_d2[6];
-    u8 fd8[1];
-
-    void SetPos(const Vec3 &v) {
-        if (vec_ne(&pos, &v)) {
-            vec_set(&pos, &v);
-            dirty = 1;
-        }
-    }
-    void SetScale(s32 s) {
-        SetScale(Vec3(s, s, s));
-    }
-    void SetScale(const Vec3 &v) {
-        if (vec_ne(&scale, &v)) {
-            vec_set(&scale, &v);
-            dirty = 1;
-        }
-    }
-};
+    u8 fd8[1];} Model02082b88;
 
 typedef struct Info {
     u8 pad00[4];
@@ -107,25 +56,6 @@ typedef struct Self {
     u8 pad131[3];
     ds_ptr tables[5];
     s32 count[5];} Self;
-
-static inline Model02082b88 *model_new(void *mem, u16 id) {
-    if (mem != (void *) 0) {
-        Cfg cfg;
-        cfg.pos.x   = 0;
-        cfg.pos.y   = 0;
-        cfg.pos.z   = 0;
-        cfg.scale.x = 0x1000;
-        cfg.scale.y = 0x1000;
-        cfg.scale.z = 0x1000;
-        cfg.r0      = 0;
-        cfg.r1      = 0;
-        cfg.r2      = 0;
-        cfg.f44     = 1;
-        cfg.f45     = 1;
-        mem         = func_0200ff50(mem, 4, id, 1, &cfg);
-    }
-    return (Model02082b88 *) mem;
-}
 
 /*
  * Selects entry idx for one of self's slots. idx at or past count[slot] means "none" (-1).
@@ -146,69 +76,114 @@ void func_02082b88(ds_ptr self_va, s32 slot, s32 idx) {
         MODEL_SIZE = 0x1bc,
         NO_VALUE   = 0xffff,
     };
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr locals = ds_stack_alloc(0xa4u);
+
     if (idx >= self->count[slot]) {
         idx = NO_ENTRY;
     }
     if (slot == MODEL_SLOT) {
-        Model02082b88 *model;
-        void *mem;
+        ds_ptr pair_va = locals + 0x2cu;
+        ds_ptr out_va = locals + 0x30u;
+        ds_ptr pos_va = locals + 0x44u;
+        ds_ptr values_va = locals + 0x50u;
+        ds_ptr scale_va = locals + 0x38u;
+        ds_ptr cfg_va = locals + 0x5cu;
+        ds_ptr model_va;
+        ds_ptr mem;
         Info *info;
         u16 id;
-        u16 values[6];
+        u16 anim_id;
 
         if (idx == self->cur[slot]) {
+            ds_stack_restore(mark);
             return;
         }
         self->cur[slot] = idx;
         self->dirty     = 1;
-        if (self->model != (Model02082b88 *) 0) {
-            self->model->unknown04();
+        model_va = self->model;
+        if (model_va != 0u) {
+            DS_VCALL(model_va, 0x4u, void (*)(ds_ptr), model_va);
         }
-        self->model = (Model02082b88 *) 0;
+        self->model = 0u;
         if (idx == NO_ENTRY) {
-            Byte8 out;
-            ShortPair pair;
-            Byte4 bytes;
-
-            bytes.f00 = 0;
-            bytes.f01 = 0x24;
-            bytes.f02 = 4;
-            bytes.f03 = 6;
-            pair.f00  = 0x1B;
-            pair.f02  = 5;
-            func_02054c80(&out, self->f50, 0x59E, 0x10D, 1, 0x10, 0, 0, &pair, bytes);
+            DS_PTR(ShortPair, pair_va)->f00 = 0x1b;
+            DS_PTR(ShortPair, pair_va)->f02 = 5;
+            /* ARM sp+0x14..0x17 bytes: 00 24 04 06 -> little-endian word 0x06042400. */
+            func_02054c80(out_va, self_va + 0x50u, 0x59eu, 0x10du, 1u, 0x10u, 0u, 0u,
+                          pair_va, (s32)0x06042400u);
+            ds_stack_restore(mark);
             return;
         }
-        {
-            Byte8 out;
-            ShortPair pair;
-            Byte4 bytes;
-
-            bytes.f00 = 4;
-            bytes.f01 = 0x24;
-            bytes.f02 = 4;
-            bytes.f03 = 6;
-            pair.f00  = 0x1B;
-            pair.f02  = 5;
-            func_02054c80(&out, self->f50, 0x59E, 0x10D, 1, 0x10, 0, 0, &pair, bytes);
-        }
-        info = func_0208dad8(self->tables[slot][idx]);
+        DS_PTR(ShortPair, pair_va)->f00 = 0x1b;
+        DS_PTR(ShortPair, pair_va)->f02 = 5;
+        /* ARM sp+0x14..0x17 bytes: 04 24 04 06 -> little-endian word 0x06042404. */
+        func_02054c80(out_va, self_va + 0x50u, 0x59eu, 0x10du, 1u, 0x10u, 0u, 0u,
+                      pair_va, (s32)0x06042404u);
+        info = DS_PTR(Info, func_0208dad8((u32) DS_FIELD_R(u8, self->tables[slot], (u32) idx)));
         id   = info->f04;
-        if (id == 0x276) {
-            id = 0x1D9;
+        if (id == 0x276u) {
+            id = 0x1d9u;
         }
-        mem         = func_0205e80c(MODEL_SIZE, 3, 4);
-        self->model = model_new(mem, id);
-        model       = self->model;
-        func_020ab40c(model->fd8, func_0201ca1c(id));
-        func_0201c778(values);
+        mem = func_0205e80c(MODEL_SIZE, 3u, 4);
+        if (mem != 0u) {
+            Cfg *cfg = DS_PTR(Cfg, cfg_va);
+            cfg->pos.x = 0;
+            cfg->pos.y = 0;
+            cfg->pos.z = 0;
+            cfg->scale.x = 0x1000;
+            cfg->scale.y = 0x1000;
+            cfg->scale.z = 0x1000;
+            cfg->r0 = 0;
+            cfg->r1 = 0;
+            cfg->r2 = 0;
+            cfg->f44 = 1;
+            cfg->f45 = 1;
+            model_va = func_0200ff50(mem, 4, (s32) id, 1, cfg_va);
+        } else {
+            model_va = mem;
+        }
+        self->model = model_va;
+
+        /* Two separate calls in the frozen ARM order (no nested evaluation). */
+        anim_id = func_0201ca1c(id);
+        func_020ab40c((s32) (model_va + 0xd8u), anim_id);
+        func_0201c778(values_va);
         if (info->f06 != NO_VALUE) {
-            func_0201c858(values, 0, info->f06);
+            func_0201c858(values_va, 0, info->f06);
         }
-        func_020ab574(self->model->fd8, values, 1);
-        self->model->unknown24(0x62, 1, 1, 0);
-        self->model->SetPos(Vec3(0xE8000, 0x70000, -0xC8000));
-        self->model->SetScale(0x6000);
+        func_020ab574(model_va + 0xd8u, values_va, 1);
+
+        DS_VCALL(model_va, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32),
+                 model_va, 0x62, 1, 1, 0);
+
+        DS_PTR(Vec3, pos_va)->x = 0xe8000;
+        DS_PTR(Vec3, pos_va)->y = 0x70000;
+        DS_PTR(Vec3, pos_va)->z = (s32) (0x70000u - 0x138000u);
+        if (DS_FIELD_R(s32, model_va, 0xb0) != 0xe8000 ||
+            DS_FIELD_R(s32, model_va, 0xb4) != 0x70000 ||
+            DS_FIELD_R(s32, model_va, 0xb8) != (s32) (0x70000u - 0x138000u)) {
+            if ((model_va + 0xb0u) != pos_va) {
+                DS_FIELD_W(s32, model_va, 0xb0, DS_FIELD_R(s32, pos_va, 0));
+                DS_FIELD_W(s32, model_va, 0xb4, DS_FIELD_R(s32, pos_va, 4));
+                DS_FIELD_W(s32, model_va, 0xb8, DS_FIELD_R(s32, pos_va, 8));
+            }
+            DS_FIELD_W(u8, model_va, 0xd1, 1);
+        }
+
+        DS_PTR(Vec3, scale_va)->x = 0x6000;
+        DS_PTR(Vec3, scale_va)->y = 0x6000;
+        DS_PTR(Vec3, scale_va)->z = 0x6000;
+        if (DS_FIELD_R(s32, model_va, 0xbc) != 0x6000 ||
+            DS_FIELD_R(s32, model_va, 0xc0) != 0x6000 ||
+            DS_FIELD_R(s32, model_va, 0xc4) != 0x6000) {
+            if ((model_va + 0xbcu) != scale_va) {
+                DS_FIELD_W(s32, model_va, 0xbc, DS_FIELD_R(s32, scale_va, 0));
+                DS_FIELD_W(s32, model_va, 0xc0, DS_FIELD_R(s32, scale_va, 4));
+                DS_FIELD_W(s32, model_va, 0xc4, DS_FIELD_R(s32, scale_va, 8));
+            }
+            DS_FIELD_W(u8, model_va, 0xd1, 1);
+        }
     } else {
         if (idx == NO_ENTRY) {
             idx = 0;
@@ -218,4 +193,5 @@ void func_02082b88(ds_ptr self_va, s32 slot, s32 idx) {
             self->dirty     = 1;
         }
     }
+    ds_stack_restore(mark);
 }

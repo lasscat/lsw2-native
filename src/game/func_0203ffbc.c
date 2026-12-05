@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0203ffbc(ds_ptr arg0) {
+ds_ptr func_0203ffbc(ds_ptr arg0) {
     ds_ptr base;
     ds_ptr mark;
     ds_ptr p;
@@ -37,4 +37,5 @@ void func_0203ffbc(ds_ptr arg0) {
     obj = func_02015138((u32) DS_FIELD_R(s32, q, q_off), 0, t);
     DS_FIELD_W(s32, obj, 0x84, 0x17);
     ds_stack_restore(mark);
+    return obj;
 }

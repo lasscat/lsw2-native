@@ -3,29 +3,17 @@
 #include "game_protos.h"
 
 typedef struct {
-    s16 x, y, z;} Pt16;
+    s16 x, y, z;
+} Pt16;
 
 typedef struct {
-    s32 v;} Fx;
+    s32 v;
+} Fx;
 
-/* hardware square-root unit registers */
 enum {
-    SQRTCNT     = 0x040002b0,
-    SQRT_RESULT = 0x040002b4,
-    SQRT_PARAM  = 0x040002b8
+    SQRTCNT_BUSY = 0x8000,
+    FX32_ONE     = 0x1000
 };
-enum {
-    SQRTCNT_BUSY = 0x8000
-};
-enum {
-    FX32_ONE = 0x1000
-};
-
-// FAKE: s64 return for an s32 value (stored back into s32); the extra conversion makes mwcc fold the prev shift as sub ...,
-// lsl #12
-static inline s64 fx64(s16 v) {
-    return v << 12;
-}
 
 static inline Fx fx(s32 v) {
     Fx r;
@@ -48,42 +36,41 @@ void func_020a5af8(ds_ptr self, ds_ptr out_start_va, ds_ptr out_end_va, ds_ptr o
     s32 *p2 = (p2_va != 0u) ? DS_PTR(s32, p2_va) : NULL;
     Pt16 *cur;
     u32 i;
+    u32 j;
     Pt16 *prev;
     s32 total;
-    u32 j;
     s32 acc;
     s64 sum;
+    u64 q;
     s32 dx, dy, dz;
     s32 len;
 
     total = (s32) (((s64) *p1 * *p2 + 0x800) >> 12);
     acc   = 0;
-    // FAKE: u8 counter kept in a u32 (i = (i + 1) & 0xff); a u8 i with i++ changes the loop code (+0x50, +0x15c)
-    for (i = 1; i < func_02067b54(DS_FIELD_R(ds_ptr, self, 0x21c)); i = (i + 1) & 0xff) {
-        j    = i - 1;
-        prev = func_02067b48(DS_FIELD_R(ds_ptr, self, 0x21c), j);
-        cur  = func_02067b48(DS_FIELD_R(ds_ptr, self, 0x21c), i);
-        dz   = fx64(cur->z);
-        dy   = fx64(cur->y);
-        dx   = fx64(cur->x);
-        dz -= prev->z << 12;
-        dy -= prev->y << 12;
-        dx -= prev->x << 12;
-        sum = (s64) dx * dx;
-        sum += (s64) dy * dy;
+    for (i = 1u; i < (u32) func_02067b54(DS_FIELD_R(ds_ptr, self, 0x21cu)); i = (i + 1u) & 0xffu) {
+        j    = i - 1u;
+        prev = DS_PTR(Pt16, (ds_ptr) func_02067b48(DS_FIELD_R(ds_ptr, self, 0x21cu), (s32) j));
+        cur  = DS_PTR(Pt16, (ds_ptr) func_02067b48(DS_FIELD_R(ds_ptr, self, 0x21cu), (s32) i));
+        dy   = (s32) ((u32) (s32) cur->y << 12) - (s32) ((u32) (s32) prev->y << 12);
+        dx   = (s32) ((u32) (s32) cur->x << 12) - (s32) ((u32) (s32) prev->x << 12);
+        dz   = (s32) ((u32) (s32) cur->z << 12) - (s32) ((u32) (s32) prev->z << 12);
+        sum  = (s64) dy * dy;
+        sum += (s64) dx * dx;
         sum += (s64) dz * dz;
-        *(volatile u16 *) SQRTCNT = 1;
-        *(u64 *) SQRT_PARAM       = sum << 2;
-        while (*(volatile u16 *) SQRTCNT & SQRTCNT_BUSY) {
+        q    = (u64) sum << 2;
+        DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+        DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) q);
+        DS_MMIO_W32(0x040002bcu, (u32) (q >> 32));
+        while (DS_MMIO_R16(DS_REG_SQRTCNT) & SQRTCNT_BUSY) {
         }
-        len = ((s32) * (volatile u32 *) SQRT_RESULT + 1) >> 1;
+        len = (s32) (DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1u) >> 1;
         if (len < 0) {
             len = fx_mul_fx(len, fx(-FX32_ONE));
         }
         acc += len;
         if (acc >= total) {
-            *out_start = j;
-            *out_end   = i;
+            *out_start = (u8) j;
+            *out_end   = (u8) i;
             *out_frac  = FX_Div(total - (acc - len), len);
             return;
         }

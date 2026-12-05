@@ -2,13 +2,32 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
+#define OBJ_ENT       0x04u
+#define OBJ_FLAGS     0x0cu
+#define OBJ_STATE     0x0du
+#define OBJ_TARGET    0x10u
+#define OBJ_RANGE     0x14u
+#define OBJ_SPEED     0x18u
+#define OBJ_TURN      0x1cu
+#define OBJ_TIMER     0x1eu
+#define OBJ_ANIM      0x20u
+
+#define ENT_LINK      0x2cu
+#define ENT_SUB40     0x40u
+#define ENT_POS_X     0xb0u
+#define ENT_POS_Y     0xb4u
+#define ENT_POS_Z     0xb8u
+#define ENT_YAW       0xcau
+
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} Vec3;
+    s32 z;
+} Vec3;
 
 typedef struct {
-    u16 v;} HalfVal;
+    u16 v;
+} HalfVal;
 
 typedef union {
     s32 v;
@@ -17,36 +36,13 @@ typedef union {
 typedef struct {
     HalfVal x;
     HalfVal y;
-    HalfVal z;} Rot;
+    HalfVal z;
+} Rot;
 
 typedef struct {
     s32 a;
-    s32 b;} Pair;
-
-typedef struct {
-    u8 pad0[0x26];
-    u8 b26;} Link;
-
-// Partial interface: only the slot used here (0x24) is called.
-typedef struct Entity {
-    ds_ptr vtable;
-    u8 pad4[0x28];
-    u8 pad30[0x10];
-    u8 padbc[0xe];} Entity;
-
-typedef struct {
-    u8 pad0[4];
-    ds_ptr ent;    /* +0x04 */
-    u8 pad8[4];
-    u8 flags;       /* +0x0c */
-    u8 state;       /* +0x0d */
-    u8 pade[2];
-    ds_ptr target; /* +0x10 */
-    s32 range;      /* +0x14 */
-    Fx speed;       /* +0x18 */
-    HalfVal turn;   /* +0x1c */
-    u16 timer;      /* +0x1e */
-    u16 anim;       /* +0x20 */} Obj;
+    s32 b;
+} Pair;
 
 static inline s32 fx_mul_p(s32 a, const Fx *b) {
     return (s32) (((s64) a * b->v + 0x800) >> 12);
@@ -69,29 +65,35 @@ static inline Vec3 *vec_init(Vec3 *v, s32 x, s32 y, s32 z) {
 
 static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
     s64 t;
-    s32 sqrt;
+    s32 sqrt_val;
     s64 div;
+    u64 t4;
 
     t = (s64) s->x * s->x;
     t += (s64) s->y * s->y;
     t += (s64) s->z * s->z;
 
-    DS_MMIO_W16(0x04000280u, 2);
-    DS_MMIO_W64(0x04000290u, 1LL << 56);
-    DS_MMIO_W64(0x04000298u, t);
+    DS_MMIO_W16(DS_REG_DIVCNT, 2u);
+    DS_MMIO_W32(DS_REG_DIV_NUMER, 0u);
+    DS_MMIO_W32(DS_REG_DIV_NUMER + 4u, 0x01000000u);
+    DS_MMIO_W32(DS_REG_DIV_DENOM, (u32)(u64)t);
+    DS_MMIO_W32(DS_REG_DIV_DENOM + 4u, (u32)((u64)t >> 32));
 
-    DS_MMIO_W16(0x040002B0u, 1);
-    DS_MMIO_W64(0x040002B8u, t << 2);
+    DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+    t4 = (u64)t << 2;
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32)t4);
+    DS_MMIO_W32(DS_REG_SQRT_PARAM + 4u, (u32)(t4 >> 32));
 
-    while (DS_MMIO_R16(0x040002B0u) & 0x8000) {
+    while ((DS_MMIO_R16(DS_REG_SQRTCNT) & 0x8000u) != 0u) {
     }
-    sqrt = (s32) DS_MMIO_R32(0x040002B4u);
+    sqrt_val = (s32) DS_MMIO_R32(DS_REG_SQRT_RESULT);
 
-    while (DS_MMIO_R16(0x04000280u) & 0x8000) {
+    while ((DS_MMIO_R16(DS_REG_DIVCNT) & 0x8000u) != 0u) {
     }
-    div = (s64) DS_MMIO_R64(0x040002A0u);
+    div = (s64) (((u64) DS_MMIO_R32(DS_REG_DIV_RESULT + 4u) << 32) |
+                 (u64) DS_MMIO_R32(DS_REG_DIV_RESULT));
 
-    div *= sqrt;
+    div *= (s64) sqrt_val;
 
     d->x = (s32) ((div * s->x + (1LL << 44)) >> 45);
     d->y = (s32) ((div * s->y + (1LL << 44)) >> 45);
@@ -100,8 +102,8 @@ static inline void vec_normalize(Vec3 *d, const Vec3 *s) {
 
 static inline void rot_y(Vec3 *v, u16 a) {
     s32 i = (a >> 4) * 2;
-    s32 s = *(s16 *) ((u8 *) DS_ADDR(data_020f88c4) + i * 2);
-    s32 c = *(s16 *) ((u8 *) DS_ADDR(data_020f88c4) + (i + 1) * 2);
+    s32 s = DS_FIELD_R(s16, (ds_ptr)DS_ADDR(data_020f88c4), (u32)(i * 2));
+    s32 c = DS_FIELD_R(s16, (ds_ptr)DS_ADDR(data_020f88c4), (u32)((i + 1) * 2));
     s32 x = v->x;
     s32 z = v->z;
     s32 nx;
@@ -116,11 +118,16 @@ static inline void rot_y(Vec3 *v, u16 a) {
 }
 
 void func_02031fb8(ds_ptr o) {
-    Vec3 d;
-    Vec3 hi;
-    Vec3 lo;
+    ds_ptr mark;
+    ds_ptr d_va;
+    ds_ptr hi_va;
+    ds_ptr lo_va;
+    ds_ptr hit_va;
+    Vec3 *d;
+    Vec3 *hi;
+    Vec3 *lo;
+    Pair *hit;
     Vec3 tmp;
-    Pair hit;
     Fx sz, sy, sx;
     Fx qz, qx;
     Rot rot;
@@ -128,85 +135,115 @@ void func_02031fb8(ds_ptr o) {
     ds_ptr ent;
     s32 x, y, z;
 
-    switch (o->state) {
+    mark   = ds_stack_mark();
+    d_va   = ds_stack_alloc(sizeof(Vec3));
+    hi_va  = ds_stack_alloc(sizeof(Vec3));
+    lo_va  = ds_stack_alloc(sizeof(Vec3));
+    hit_va = ds_stack_alloc(sizeof(Pair));
+    d      = DS_PTR(Vec3, d_va);
+    hi     = DS_PTR(Vec3, hi_va);
+    lo     = DS_PTR(Vec3, lo_va);
+    hit    = DS_PTR(Pair, hit_va);
+
+    switch (DS_FIELD_R(u8, o, OBJ_STATE)) {
     case 0:
-        DS_VCALL(o->ent, 0x24u, void (*)(ds_ptr, u16, s32, s32, s32), o->ent, o->anim, 1, 0, 0);
-        o->state = 1;
+        DS_VCALL(DS_FIELD_R(ds_ptr, o, OBJ_ENT), 0x24u,
+                 void (*)(ds_ptr, u16, s32, s32, s32),
+                 DS_FIELD_R(ds_ptr, o, OBJ_ENT), DS_FIELD_R(u16, o, OBJ_ANIM), 1, 0, 0);
+        DS_FIELD_W(u8, o, OBJ_STATE, 1);
     case 1:
         break;
     default:
+        ds_stack_restore(mark);
         return;
     }
 
-    if (func_0204fa30(o->ent->sub40) == 3) {
-        o->flags |= 1;
-        func_02004b78(o->ent, 0x12);
+    if (func_0204fa30((ds_ptr)((u32)DS_FIELD_R(ds_ptr, o, OBJ_ENT) + ENT_SUB40)) == 3) {
+        DS_FIELD_W(u8, o, OBJ_FLAGS, DS_FIELD_R(u8, o, OBJ_FLAGS) | 1u);
+        func_02004b78(DS_FIELD_R(ds_ptr, o, OBJ_ENT), 0x12);
+        ds_stack_restore(mark);
         return;
     }
 
-    target = o->target;
-    func_0201812c(o->ent, &target->pos, 0);
-    ent = o->ent;
-    if (func_0200aef8(&ent->pos, &target->pos, o->range) == 0) {
+    target = DS_FIELD_R(ds_ptr, o, OBJ_TARGET);
+    ent    = DS_FIELD_R(ds_ptr, o, OBJ_ENT);
+    func_0201812c(ent, (ds_ptr)((u32)target + ENT_POS_X), 0);
+    if (func_0200aef8((ds_ptr)((u32)ent + ENT_POS_X), (ds_ptr)((u32)target + ENT_POS_X),
+                      DS_FIELD_R(s32, o, OBJ_RANGE)) == 0) {
 
-    z   = target->pos.z;
-    z  -= ent->pos.z;
-    y   = target->pos.y - ent->pos.y;
-    x   = ent->pos.x;
-    x   = target->pos.x - x;
-    d.x = x;
-    d.y = y;
-    d.z = z;
+        z = DS_FIELD_R(s32, target, ENT_POS_Z) - DS_FIELD_R(s32, ent, ENT_POS_Z);
+        y = DS_FIELD_R(s32, target, ENT_POS_Y) - DS_FIELD_R(s32, ent, ENT_POS_Y);
+        x = DS_FIELD_R(s32, target, ENT_POS_X) - DS_FIELD_R(s32, ent, ENT_POS_X);
+        d->x = x;
+        d->y = y;
+        d->z = z;
 
-    rot.z.v = 0;
-    rot.x.v = 0;
-    if (o->turn.v == 0) {
-        if (x == 0 && y == 0 && z == 0) {
-            vec_set(&d, DS_ADDR(data_020ff9b4));
+        rot.z.v = 0;
+        rot.x.v = 0;
+        if (DS_FIELD_R(u16, o, OBJ_TURN) == 0) {
+            if (x == 0 && y == 0 && z == 0) {
+                vec_set(d, DS_PTR(Vec3, DS_ADDR(data_020ff9b4)));
+            } else {
+                vec_normalize(d, d);
+            }
+            sx.v   = DS_FIELD_R(s32, o, OBJ_SPEED);
+            d->x   = fx_mul_p(d->x, &sx);
+            sy.v   = DS_FIELD_R(s32, o, OBJ_SPEED);
+            d->y   = fx_mul_p(d->y, &sy);
+            sz.v   = DS_FIELD_R(s32, o, OBJ_SPEED);
+            d->z   = fx_mul_p(d->z, &sz);
         } else {
-            vec_normalize(&d, &d);
+            qz.v    = d->z;
+            qx.v    = d->x;
+            rot.y.v = (u16)func_020985d8(qx.v, qz.v);
+            func_02018210(ent, (u16)rot.y.v, DS_FIELD_R(u16, o, OBJ_TURN));
+            vec_set(d, vec_init(&tmp, 0, 0, DS_FIELD_R(s32, o, OBJ_SPEED)));
+            rot_y(d, DS_FIELD_R(u16, ent, ENT_YAW));
         }
-        sx  = o->speed;
-        d.x = fx_mul_p(d.x, &sx);
-        sy  = o->speed;
-        d.y = fx_mul_p(d.y, &sy);
-        sz  = o->speed;
-        d.z = fx_mul_p(d.z, &sz);
-    } else {
 
-        qz      = *(Fx *) &d.z;
-        qx      = *(Fx *) &d.x;
-        rot.y.v = func_020985d8(qx.v, qz.v);
-        func_02018210(o->ent, rot.y, o->turn);
-        vec_set(&d, vec_init(&tmp, 0, 0, o->speed.v));
-        rot_y(&d, o->ent->yaw);
-    }
-
-{ s32 hz = ent->pos.z + d.z; s32 hy = ent->pos.y + d.y; s32 hx = ent->pos.x + d.x; hi.x = hx; hi.y = hy + 0x3000; hi.z = hz; lo.x = hi.x; lo.y = hi.y - 0xf000; lo.z = hi.z; }
-    func_0204f9bc(&hit, *(void **) (*(u8 **) (DS_ADDR(data_0210930c) + 0x68) + 0x384), &lo, &hi, 1);
-    if (hit.b >= 0x2000) {
-        func_02032468(o);
-        return;
-    }
-
-    {
-        ds_ptr e   = o->ent;
-        s32 blocked = 0;
-        if (e->link != 0 && e->link->b26 != 0) {
-            blocked = 1;
+        {
+            s32 hz = DS_FIELD_R(s32, ent, ENT_POS_Z) + d->z;
+            s32 hy = DS_FIELD_R(s32, ent, ENT_POS_Y) + d->y;
+            s32 hx = DS_FIELD_R(s32, ent, ENT_POS_X) + d->x;
+            hi->x = hx;
+            hi->y = hy + 0x3000;
+            hi->z = hz;
+            lo->x = hi->x;
+            lo->y = hi->y - 0xf000;
+            lo->z = hi->z;
         }
-        if (!blocked) {
-            func_02017ee4(e, &d, 0x4b);
+        {
+            ds_ptr cb = DS_FIELD_R(ds_ptr,
+                                   DS_FIELD_R(ds_ptr, (ds_ptr)DS_ADDR(data_0210930c), 0x68u),
+                                   0x384u);
+            func_0204f9bc(hit_va, cb, lo_va, hi_va, 1);
         }
-    }
-
-    if (o->timer != 0) {
-        o->timer--;
-        if (o->timer == 0) {
+        if (hit->b >= 0x2000) {
             func_02032468(o);
+            ds_stack_restore(mark);
+            return;
         }
-    }
-    return;
+
+        {
+            ds_ptr link   = DS_FIELD_R(ds_ptr, ent, ENT_LINK);
+            s32 blocked = 0;
+            if (link != 0u && DS_FIELD_R(u8, link, 0x26u) != 0) {
+                blocked = 1;
+            }
+            if (!blocked) {
+                func_02017ee4(ent, d_va, 0x4b);
+            }
+        }
+
+        if (DS_FIELD_R(u16, o, OBJ_TIMER) != 0) {
+            DS_FIELD_W(u16, o, OBJ_TIMER, DS_FIELD_R(u16, o, OBJ_TIMER) - 1);
+            if (DS_FIELD_R(u16, o, OBJ_TIMER) == 0) {
+                func_02032468(o);
+            }
+        }
+        ds_stack_restore(mark);
+        return;
     }
     func_02032468(o);
+    ds_stack_restore(mark);
 }

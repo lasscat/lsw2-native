@@ -159,12 +159,6 @@ static inline void set_yaw_inner(Entity *e, Angle a) {
     }
 }
 
-static inline Angle angle(u16 v) {
-    Angle a;
-    a.v = v;
-    return a;
-}
-
 static inline void angle_set(Angle *d, Angle s) {
     d->v = s.v;
 }
@@ -175,15 +169,10 @@ static inline Angle angle_ptr(Angle *s) {
     return a;
 }
 
-static inline Angle *angle_init(Angle *d, u16 v) {
-    d->v = v;
-    return d;
-}
-
-static inline void set_yaw_value(Entity **slot, u16 v) {
+static inline void set_yaw_value(ds_ptr *slot, u16 v) {
     Angle a;
     a.v = v;
-    set_yaw_inner(*slot, angle_ptr(&a));
+    set_yaw_inner(DS_PTR(Entity, *slot), angle_ptr(&a));
 }
 
 static inline void set_dir(Angle *d, u16 v) {
@@ -236,21 +225,16 @@ static inline u16 angle_to(const Vec3 *from, const Vec3 *to) {
     return a.v;
 }
 
-static inline Entity *entity_of(void *p) {
-    if (p != 0) {
-        p = (u8 *) p - 4;
-    }
-    return (Entity *) p;
-}
-
 void func_0200dafc(ds_ptr self_va, s32 arg, ...) {
     Entity *self = (self_va != 0u) ? DS_PTR(Entity, self_va) : NULL;
     Vec3 pos;
-    Angle dir;
+    ds_ptr dir_mark;
+    ds_ptr dir_va;
+    Angle *dir;
     s32 changed;
     u16 keys;
 
-    func_0200e4ec(self);
+    func_0200e4ec(self_va);
 
     if (self->f60 != 0 || self->f64 != 0 || self->f68 != 0) {
         u32 i;
@@ -260,7 +244,7 @@ void func_0200dafc(ds_ptr self_va, s32 arg, ...) {
         Box *b;
         s32 x;
         u32 n;
-        w      = DS_GLOBAL(Game, data_0210930c).world;
+        w      = DS_PTR(World, DS_GLOBAL(Game, data_0210930c).world);
         mask   = 0;
         i      = 0;
         n      = w->count;
@@ -284,127 +268,138 @@ void func_0200dafc(ds_ptr self_va, s32 arg, ...) {
 
     if (self->f830 != 0) {
         if (--self->f830 == 0) {
-            func_0200ee24(self);
+            func_0200ee24(self_va);
         } else {
+            ds_ptr e_va;
             Entity *e;
             pos.x = self->pos.x;
             pos.z = self->pos.z;
             pos.y = self->pos.y + 0xc000;
-            e     = (Entity *) self->f820;
-            if (e != 0) {
-                e = (Entity *) ((u8 *) e - 4);
+            e_va  = self->f820;
+            if (e_va != 0u) {
+                e_va -= 4u;
             }
+            e = DS_PTR(Entity, e_va);
             set_pos(e, &pos);
-            e = (Entity *) self->f828;
-            if (e != 0) {
-                e = (Entity *) ((u8 *) e - 4);
+            e_va = self->f828;
+            if (e_va != 0u) {
+                e_va -= 4u;
             }
+            e = DS_PTR(Entity, e_va);
             set_pos(e, &pos);
         }
     }
 
     /* func_0204a620 clears pad+0xd; func_0204a5f8 sets it and stores *dir at pad+0xe */
-    func_0204a620(&self->pad);
-    func_02059e64(&self->pad, func_0205d140(DS_ADDR(data_021027f8), self->player));
+    func_0204a620(ds_host_to_va(&self->pad));
+    func_02059e64(ds_host_to_va(&self->pad), func_0205d140(DS_ADDR(data_021027f8), self->player));
+
+    dir_mark = ds_stack_mark();
+    dir_va   = ds_stack_alloc(sizeof(Angle));
+    dir      = DS_PTR(Angle, dir_va);
 
     changed = 0;
-    dir.v   = 0;
+    dir->v  = 0;
     keys    = self->pad.keys;
     if (keys & KEY_UP) {
         if (keys & KEY_LEFT) {
-            set_dir_k2(&dir, DIR_UP_LEFT);
+            set_dir_k2(dir,DIR_UP_LEFT);
         } else if (keys & KEY_RIGHT) {
-            set_dir_k2(&dir, DIR_UP_RIGHT);
+            set_dir_k2(dir,DIR_UP_RIGHT);
         } else {
-            set_dir_k2(&dir, DIR_UP);
+            set_dir_k2(dir,DIR_UP);
         }
         changed = 1;
     } else if (keys & KEY_DOWN) {
         if (keys & KEY_LEFT) {
-            set_dir_k2(&dir, DIR_DOWN_LEFT);
+            set_dir_k2(dir,DIR_DOWN_LEFT);
         } else if (keys & KEY_RIGHT) {
-            set_dir_k2(&dir, DIR_DOWN_RIGHT);
+            set_dir_k2(dir,DIR_DOWN_RIGHT);
         } else {
-            set_dir(&dir, DIR_DOWN);
+            set_dir(dir, DIR_DOWN);
         }
         changed = 1;
     } else if (keys & KEY_LEFT) {
-        set_dir_k2(&dir, DIR_LEFT);
+        set_dir_k2(dir,DIR_LEFT);
         changed = 1;
     } else if (keys & KEY_RIGHT) {
-        set_dir_k2(&dir, DIR_RIGHT);
+        set_dir_k2(dir,DIR_RIGHT);
         changed = 1;
     }
     if (changed) {
-        func_0204a5f8(&self->pad, &dir);
+        func_0204a5f8(ds_host_to_va(&self->pad), dir_va);
     }
 
-    func_02004034(self, arg);
+    func_02004034(self_va, arg);
 
-    if (self->f814 != NULL) {
-        Entity *t   = self->f814;
-        Entity *ref = DS_GLOBAL(Cfg, data_021027f8).f2a == 0 ? DS_GLOBAL(Game, data_0210930c).f50 : DS_GLOBAL(Game, data_0210930c).f4c;
-        Vec3 *p     = &self->pos;
+    if (self->f814 != 0u) {
+        Entity *t     = DS_PTR(Entity, self->f814);
+        ds_ptr ref_va = DS_GLOBAL(Cfg, data_021027f8).f2a == 0 ? DS_GLOBAL(Game, data_0210930c).f50 : DS_GLOBAL(Game, data_0210930c).f4c;
+        Vec3 *p       = &self->pos;
         set_pos(t, p);
-        if (ref != NULL) {
+        if (ref_va != 0u) {
+            Entity *ref = DS_PTR(Entity, ref_va);
             set_yaw_value(&self->f814, angle_to(&self->pos, &ref->pos));
         } else {
             set_yaw_value(&self->f814, 0);
         }
-        set_pos_y(self->f814, *(Fx *) &self->pos.y);
+        set_pos_y(DS_PTR(Entity, self->f814), *(Fx *) &self->pos.y);
     }
 
-    if (self->f818 != NULL) {
+    if (self->f818 != 0u) {
         Entity *e;
         Fx radius;
-        s32 dist;
+        s32 *dist;
+        ds_ptr dist_va;
         Thing *o;
         Thing *best;
-        ListNode *node;
+        ds_ptr node_va;
         s32 best_dist;
         Vec3 *p;
 
         if (self->f81c > 0) {
             self->f81c--;
         }
-        e = self->f818;
+        e = DS_PTR(Entity, self->f818);
         p = &self->pos;
         set_pos(e, p);
 
         best     = NULL;
         radius.v = best_dist = 0x7fffffff;
-        dist                 = 0;
-        node                 = DS_GLOBAL(Game, data_0210930c).head;
-        if (node != NULL) {
-            do {
-                o = node->obj;
-                if (o->kind == 0xb && func_0208c6ac(DS_ADDR(data_02104dc4), data_0210930c.world->f47a, o->f2c) == 0) {
-                    dist = 0;
-                    if (func_0200f5d0(&self->pos, &o->pos, radius, &dist) != 0) {
-                        if (best == NULL || dist < best_dist) {
-                            best_dist = dist;
-                            best      = o;
-                        }
+        dist_va  = ds_stack_alloc(sizeof(s32));
+        dist     = DS_PTR(s32, dist_va);
+        *dist    = 0;
+        node_va  = DS_GLOBAL(Game, data_0210930c).head;
+        while (node_va != 0u) {
+            ListNode *node = DS_PTR(ListNode, node_va);
+            o = DS_PTR(Thing, node->obj);
+            if (o->kind == 0xb && func_0208c6ac(DS_ADDR(data_02104dc4), DS_PTR(World, DS_GLOBAL(Game, data_0210930c).world)->f47a, o->f2c) == 0) {
+                *dist = 0;
+                if (func_0200f5d0(ds_host_to_va(&self->pos), ds_host_to_va(&o->pos), radius.v, dist_va) != 0) {
+                    if (best == NULL || *dist < best_dist) {
+                        best_dist = *dist;
+                        best      = o;
                     }
                 }
-                node = node->next;
-            } while (node != NULL);
+            }
+            node_va = node->next;
         }
         if (best != NULL) {
-            self->f818->flags |= 1;
+            DS_PTR(Entity, self->f818)->flags |= 1;
             set_yaw_value(&self->f818, angle_to(&self->pos, &best->pos));
             if (self->f81c == 0) {
-                func_020b9584(0x6a, &best->pos);
+                func_020b9584(0x6a, ds_host_to_va(&best->pos));
                 self->f81c = 0x1e;
             }
         } else {
-            self->f818->flags &= ~1;
+            DS_PTR(Entity, self->f818)->flags &= ~1;
         }
     }
     if ((self->flags & 0x802) == 0 && (self->flags & 1) == 1) {
-        func_01ff8abc(self, 1);
+        func_01ff8abc(self_va, 1);
         if (self->f6bb == 0x55) {
-            func_0200f274(self);
+            func_0200f274(self_va);
         }
     }
+    ds_stack_restore(dir_mark);
 }

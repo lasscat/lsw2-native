@@ -2,146 +2,83 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* With flags bit 0 set, walks the item list of one 16x16 grid cell (list heads at grid+0x94; each cell index is the
- * x or z coordinate >> (func_0201aaec() + GRID_SHIFT), low 4 bits) and keeps the item with the lowest func_020111c4 value for
- * (item->pos - pos); that item goes to func_0206205c(item, 3, &p), with p = pos raised by 0x4000 in y. If bit 1 of
- * DS_GLOBAL(u32, data_02104d90) is set or func_020867ec(DS_ADDR(data_02104d90), 2) is nonzero, only func_02061a9c(grid, 3) runs. With no item,
- * light 3 of DS_GLOBAL(Data874, data_027e0874) gets colour 0 and the direction (k, k, -0.9), k = DS_GLOBAL(s32, data_020ff9a8) (0.9 with 12 fraction
- * bits, the fill direction of func_020932e8 negated in z).
- *
- * Matching notes: DS_GLOBAL(Data874, data_027e0874) is declared as a struct (as in func_020932e8); an extern Light array forwards the
- * direction stores into the copy. The copy source is the pointer vec_init returns, which keeps the [r3] loads and
- * the pool order. */
+/* All DS-resident structures are addressed with ds_ptr and DS_FIELD_R/W at the
+ * frozen ARM byte offsets. sp-local scalars/vectors are ds_stack buffers whose
+ * ds_ptr is passed to the callees. */
 enum {
     GRID_MASK    = 0xF,
     GRID_SHIFT   = 5,
     POS_Y_OFFSET = 0x4000,
-    LIGHT_INDEX  = 3,
+    LIGHT_INDEX  = 3
 };
 
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;} Vec3;
-
-typedef struct {
-    u16 v;} Color;
-
-typedef struct {
-    Vec3 dir;
-    Color color;
-    u16 pad;} Light;
-
-typedef struct {
-    Light lights[4];
-    u8 pad40[0x18];} Data874;
-
-typedef struct {
-    u8 pad[0x1C];
-    Vec3 pos;} Item;
-
-typedef struct Node {
-    ds_ptr item;
-    ds_ptr next;} Node;
-
-typedef struct {
-    u8 pad[0x94];
-    Node *cells[16][16];} Grid;
-
-typedef struct {
-    s32 v;} Fixed;
-
-static inline void vec_sub(Vec3 *d, const Vec3 *a, const Vec3 *b) {
-    s32 z = a->z - b->z;
-    s32 y = a->y - b->y;
-    s32 x = a->x - b->x;
-    d->x  = x;
-    d->y  = y;
-    d->z  = z;
-}
-
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
-    if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
-    }
-}
-
-static inline s32 negp(Fixed *a) {
-    s32 r    = a->v;
-    Fixed *p = a; // FAKE: local copy + always-true null test keeps the add rX,sp / ldr form (see func_020ac130)
-    if (p) {
-        r = -p->v;
-    }
-    return r;
-}
-
-static inline Vec3 *vec_init(Vec3 *v, s32 x, s32 y, s32 z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
-    return v;
-}
-
-static inline void light_set(s32 i, const Vec3 *dir, Color c) {
-    DS_GLOBAL(Data874, data_027e0874).lights[i].color = c;
-    vec_set(DS_ADDR(data_027e0874).lights[i].dir, dir);
-}
-
-static inline int fx_lt(const Fixed *a, const Fixed *b) {
-    return a->v < b->v;
-}
-static inline void fx_set(Fixed *d, const Fixed *s) {
-    d->v = s->v;
-}
-
 void func_01ffa520(ds_ptr grid_va, ds_ptr pos_va, s32 flags) {
-    Grid *grid = (grid_va != 0u) ? DS_PTR(Grid, grid_va) : NULL;
-    Vec3 *pos = (pos_va != 0u) ? DS_PTR(Vec3, pos_va) : NULL;
-    Item *best;
-    Vec3 p;
-    Fixed bestDist;
-    Fixed dist;
-    Vec3 d;
-    Node *n;
-    Fixed scale;
-    Vec3 dir;
+    ds_ptr mark;
+    ds_ptr p;
+    ds_ptr bestDist;
+    ds_ptr dist;
+    ds_ptr d;
+    ds_ptr dir;
+    ds_ptr scale;
+    ds_ptr color;
+    ds_ptr best;
+    ds_ptr n;
     s32 zi;
     s32 xi;
+    s32 k;
 
-    if ((DS_GLOBAL(u32, data_02104d90) & 2) || func_020867ec(DS_ADDR(data_02104d90), 2)) {
-        func_02061a9c(grid, 3);
+    mark     = ds_stack_mark();
+    p        = ds_stack_alloc(12);
+    bestDist = ds_stack_alloc(4);
+    dist     = ds_stack_alloc(4);
+    d        = ds_stack_alloc(12);
+    dir      = ds_stack_alloc(12);
+    scale    = ds_stack_alloc(4);
+    color    = ds_stack_alloc(2);
+
+    if ((DS_GLOBAL(u32, data_02104d90) & 2) || func_020867ec((s32)DS_ADDR(data_02104d90), 2) != 0) {
+        func_02061a9c(grid_va, 3);
+        ds_stack_restore(mark);
         return;
     }
-    best = NULL;
-    p.x  = pos->x;
-    p.y  = pos->y;
-    p.z  = pos->z;
-    p.y += POS_Y_OFFSET;
-    func_02007f24(&bestDist, 2147483647.0);
+    best = 0;
+    DS_FIELD_W(s32, p, 0, DS_FIELD_R(s32, pos_va, 0));
+    DS_FIELD_W(s32, p, 4, DS_FIELD_R(s32, pos_va, 4));
+    DS_FIELD_W(s32, p, 8, DS_FIELD_R(s32, pos_va, 8));
+    DS_FIELD_W(s32, p, 4, DS_FIELD_R(s32, p, 4) + POS_Y_OFFSET);
+    func_02007f24(bestDist, 2147483647.0);
     if (flags & 1) {
-        zi = p.z >> (func_0201aaec() + GRID_SHIFT);
-        xi = p.x >> (func_0201aaec() + GRID_SHIFT);
-        for (n = grid->cells[xi & GRID_MASK][zi & GRID_MASK]; n != NULL; n = n->next) {
-            Item *item = n->item;
-            vec_sub(&d, &item->pos, pos);
-            func_020111c4(&dist, &d);
-            if (fx_lt(&dist, &bestDist)) {
-                fx_set(&bestDist, &dist);
+        zi = DS_FIELD_R(s32, p, 8) >> (func_0201aaec() + GRID_SHIFT);
+        xi = DS_FIELD_R(s32, p, 0) >> (func_0201aaec() + GRID_SHIFT);
+        n = DS_FIELD_R(ds_ptr, grid_va, 0x94 + (u32)(xi & GRID_MASK) * 64 + (u32)(zi & GRID_MASK) * 4);
+        while (n != 0) {
+            ds_ptr item = DS_FIELD_R(ds_ptr, n, 0);
+
+            DS_FIELD_W(s32, d, 0, DS_FIELD_R(s32, item, 0x1C) - DS_FIELD_R(s32, pos_va, 0));
+            DS_FIELD_W(s32, d, 4, DS_FIELD_R(s32, item, 0x20) - DS_FIELD_R(s32, pos_va, 4));
+            DS_FIELD_W(s32, d, 8, DS_FIELD_R(s32, item, 0x24) - DS_FIELD_R(s32, pos_va, 8));
+            func_020111c4(dist, d);
+            if (DS_FIELD_R(s32, dist, 0) < DS_FIELD_R(s32, bestDist, 0)) {
+                DS_FIELD_W(s32, bestDist, 0, DS_FIELD_R(s32, dist, 0));
                 best = item;
             }
+            n = DS_FIELD_R(ds_ptr, n, 4);
         }
     }
-    if (best != NULL) {
-        func_0206205c(best, 3, &p);
+    if (best != 0) {
+        func_0206205c(best, 3, p);
+        ds_stack_restore(mark);
         return;
     }
-    func_02007f24(&scale, 0.9);
-    {
-        const Vec3 *src = vec_init(&dir, data_020ff9a8, data_020ff9a8, negp(&scale));
-        Color col;
-        col.v = 0;
-        light_set(LIGHT_INDEX, src, col);
-    }
+    func_02007f24(scale, 0.9);
+    k = DS_GLOBAL(s32, data_020ff9a8);
+    DS_FIELD_W(s32, dir, 0, k);
+    DS_FIELD_W(s32, dir, 4, k);
+    DS_FIELD_W(s32, dir, 8, -DS_FIELD_R(s32, scale, 0));
+    DS_FIELD_W(u16, color, 0, 0);
+    DS_FIELD_W(u16, DS_ADDR(data_027e0874), 0x3C, DS_FIELD_R(u16, color, 0));
+    DS_FIELD_W(s32, DS_ADDR(data_027e0874), 0x30, DS_FIELD_R(s32, dir, 0));
+    DS_FIELD_W(s32, DS_ADDR(data_027e0874), 0x34, DS_FIELD_R(s32, dir, 4));
+    DS_FIELD_W(s32, DS_ADDR(data_027e0874), 0x38, DS_FIELD_R(s32, dir, 8));
+    ds_stack_restore(mark);
 }

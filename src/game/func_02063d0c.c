@@ -9,22 +9,24 @@
 /* Lowered decl-only C++ vtable class Manager63D0C to DS_VCALL */
 
 ds_ptr func_02063d0c(ds_ptr selfp, ds_ptr a, ds_ptr b, u8 c, ds_ptr d, s32 e) {
-    u32 mask                      = (u32) e;
-    DS_FIELD_W(u32, selfp, 0x0, 0);
-    DS_FIELD_W(u32, selfp, 0x4, a[0]);
-    DS_FIELD_W(u32, selfp, 0x8, a[1]);
-    DS_FIELD_W(u32, selfp, 0xc, a[2]);
-    DS_FIELD_W(u32, selfp, 0x10, b[0]);
-    DS_FIELD_W(u32, selfp, 0x14, b[1]);
-    DS_FIELD_W(u32, selfp, 0x18, b[2]);
-    DS_FIELD_W(u8, selfp, 0x1c, c);
-    DS_FIELD_W(u8, selfp, 0x1d, mask);
-    if (mask != 0) {
-        DS_FIELD_W(u32, selfp, 0x0, (u32) func_02063c54(DS_ADDR(data_02104434), mask, d));
+    u32 mask = (u32)e;
+    ds_ptr m;
+    DS_FIELD_W(u32, selfp, 0x0u, 0u);
+    DS_FIELD_W(u32, selfp, 0x4u, DS_FIELD_R(u32, a, 0x0u));
+    DS_FIELD_W(u32, selfp, 0x8u, DS_FIELD_R(u32, a, 0x4u));
+    DS_FIELD_W(u32, selfp, 0xcu, DS_FIELD_R(u32, a, 0x8u));
+    DS_FIELD_W(u32, selfp, 0x10u, DS_FIELD_R(u32, b, 0x0u));
+    DS_FIELD_W(u32, selfp, 0x14u, DS_FIELD_R(u32, b, 0x4u));
+    DS_FIELD_W(u32, selfp, 0x18u, DS_FIELD_R(u32, b, 0x8u));
+    DS_FIELD_W(u8, selfp, 0x1cu, c);
+    DS_FIELD_W(u8, selfp, 0x1du, (u8)mask);
+    if (mask != 0u) {
+        DS_FIELD_W(ds_ptr, selfp, 0x0u, (ds_ptr)func_02063c54(DS_ADDR(data_02104434), (s32)mask, (s32)d));
     } else {
-        DS_FIELD_W(u32, selfp, 0x0, (u32) func_020b9584(d));
+        /* ARM leaves r1 holding `a` when calling func_020b9584(d, a). */
+        DS_FIELD_W(ds_ptr, selfp, 0x0u, func_020b9584((u16)d, a));
     }
-    ds_ptr m = DS_ADDR(data_02104434);
+    m = DS_ADDR(data_02104434);
     DS_VCALL(m, 0x08u, void (*)(ds_ptr, ds_ptr), m, selfp);
     return selfp;
 }

@@ -7,10 +7,11 @@
 /* Lowered decl-only C++ vtable class Entity to DS_VCALL */
 
 void func_0202958c(ds_ptr self, ds_ptr arg1) {
-    func_0204a620(arg1 + 0x5ce, arg1 + 0xce);
-    func_02059e64(arg1 + 0x5ce, 0);
-    ds_ptr e = *(ds_ptr *) (self + 0x88);
-    if (e != 0 && !(DS_FIELD_R(u8, e, 0xc) & 2)) {
+    ds_ptr e;
+    func_0204a620(arg1 + 0x5ceu);
+    func_02059e64(arg1 + 0x5ceu, 0);
+    e = DS_FIELD_R(ds_ptr, self, 0x88);
+    if (e != 0u && !(DS_FIELD_R(u8, e, 0xc) & 2u)) {
         DS_VCALL(e, 0x0cu, void (*)(ds_ptr), e);
     }
     if (DS_FIELD_R(u8, arg1, 0x5d6) != 0) {

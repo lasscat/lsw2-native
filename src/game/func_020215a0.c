@@ -8,31 +8,31 @@
 
 // The class vtable of this object type; it stays in the ROM data.
 
-ds_ptr func_020215a0(ds_ptr obj, s32 arg1) {
-    func_02011384(obj, arg1);
-    DS_FIELD_W(ds_ptr, obj, 0, (void *) DS_ADDR(data_020fd6d8));
+ds_ptr func_020215a0(ds_ptr obj, u32 kind, u32 flags, ds_ptr transform) {
+    func_02011384(obj, kind, flags, (s32)transform);
+    DS_FIELD_W(ds_ptr, obj, 0, DS_ADDR(data_020fd6d8));
     DS_FIELD_W(u8, obj, 0x1bc, 0);
     DS_FIELD_W(u16, obj, 0x1be, 0x96);
     DS_FIELD_W(u8, obj, 0x216, 1);
 
-    if (arg1 == 0x73 || arg1 == 0xa9 || arg1 == 0x8d || arg1 == 0x141 || arg1 == 0x143) {
+    if (kind == 0x73u || kind == 0xa9u || kind == 0x8du || kind == 0x141u || kind == 0x143u) {
         DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0x8a, 1, 1, 0);
     }
 
-    if (arg1 == 0xb4) {
+    if (kind == 0xb4u) {
         DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0x59, 0, 1, 0);
     }
 
-    if (arg1 == 0x16c || arg1 == 0x16d || arg1 == 0x16e || arg1 == 0x16f || arg1 == 0x14e) {
+    if (kind == 0x16cu || kind == 0x16du || kind == 0x16eu || kind == 0x16fu || kind == 0x14eu) {
         DS_FIELD_W(u32, obj, 0x84, 0x1b);
-        DS_FIELD_W(u32, obj, 0x18, (u32) (void *) func_02021b6c);
+        DS_FIELD_W(ds_ptr, obj, 0x18, DS_ADDR(func_02021b6c));
     }
 
-    if (arg1 == 0x72) {
-        DS_FIELD_R(u32, obj, 8) &= ~0x1000000;
+    if (kind == 0x72u) {
+        DS_FIELD_R(u32, obj, 8) &= ~0x1000000u;
     }
 
-    if (arg1 == 0x136) {
+    if (kind == 0x136u) {
         DS_FIELD_W(u32, obj, 0x84, 0x1c);
     }
 

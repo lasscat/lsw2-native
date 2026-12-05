@@ -36,12 +36,13 @@ typedef struct {
     u32 pad3;
     s32 count;} Ctl;
 
+/* ARM: ldr r5,[r4,#8]; cmp r5,#0; subne r5,r5,#4 (link slot, -4 when nonzero). */
 static inline Ent *linked(Ctl *c) {
-    Ent *e = (Ent *) c->link;
-    if (e) {
-        e = (Ent *) ((u8 *) e - 4);
+    ds_ptr e = c->link;
+    if (e != 0u) {
+        e -= 4u;
     }
-    return e;
+    return DS_PTR(Ent, e);
 }
 
 static inline void set_yaw(State *s, H y) {
@@ -66,25 +67,6 @@ static inline Vec3 *vec_sub(Vec3 *o, const Vec3 *p, const Vec3 *q) {
     o->y.v = y;
     o->z.v = z;
     return o;
-}
-
-/* NDS hardware square-root unit. */
-enum {
-    REG_SQRTCNT        = 0x040002b0,
-    REG_SQRT_RESULT    = 0x040002b4,
-    REG_SQRT_PARAM     = 0x040002b8,
-    SQRTCNT_MODE_64BIT = 1,
-    SQRTCNT_BUSY       = 0x8000
-};
-
-/* Square root of v on the hardware unit: 64-bit input v << 2, waits for the
- * busy bit to clear, then rounds the result with (r + 1) >> 1. */
-static inline s32 fx_sqrt(s64 v) {
-    *(vu16 *) REG_SQRTCNT   = SQRTCNT_MODE_64BIT;
-    *(u64 *) REG_SQRT_PARAM = v << 2;
-    while (*(vu16 *) REG_SQRTCNT & SQRTCNT_BUSY) {
-    }
-    return ((s32) * (vu32 *) REG_SQRT_RESULT + 1) >> 1;
 }
 
 static inline s16 atan2fx(Fx y, s32 x) {
@@ -116,9 +98,11 @@ static inline H *ang_abs(H *out, H a) {
     return ang_set(out, a.v);
 }
 
-static inline H *yaw_to(H *out, Ent *from, Ent *to) {
-    func_020290e0(out, from, to);
-    return out;
+/* ARM: r0=&tmp (sp+12), r1=link-4, r2=c->a. The out buffer is a local DS
+ * address, so it stays a ds_ptr until the callee translates it. */
+static inline ds_ptr yaw_to(ds_ptr out_va, ds_ptr from, ds_ptr to) {
+    func_020290e0(out_va, (s32)from, (s32)to);
+    return out_va;
 }
 
 static inline void ang_sub(H *out, const H *a, H b) {
@@ -127,15 +111,9 @@ static inline void ang_sub(H *out, const H *a, H b) {
     }
 }
 
-static inline void face_diff(H *out, H *tmp, Ctl *c) {
+static inline void face_diff(H *out, ds_ptr tmp_va, Ctl *c) {
     H y = linked(c)->yaw;
-    ang_sub(out, yaw_to(tmp, linked(c), c->a), y);
-}
-
-static inline void calc_pitch(H *out, const Vec3 *v) {
-    s64 t = (s64) v->x.v * v->x.v;
-    t += (s64) v->z.v * v->z.v;
-    out->v = -(u16) atan2fx(v->y, fx_sqrt(t));
+    ang_sub(out, DS_PTR(H, yaw_to(tmp_va, ds_host_to_va(linked(c)), c->a)), y);
 }
 
 /*
@@ -149,26 +127,45 @@ static inline void calc_pitch(H *out, const Vec3 *v) {
  *   func_02028f04(c), then func_02028ea8(c, linked(c), c->a).
  */
 void func_02028be8(ds_ptr c_va) {
-    Ctl *c = (c_va != 0u) ? DS_PTR(Ctl, c_va) : NULL;
+    Ctl *c = DS_PTR(Ctl, c_va);
     Vec3 d;
     H pitch;
     H ad;
     H diff;
-    H tmp;
+    ds_ptr tmp_mark;
+    ds_ptr tmp_va;
+    s64 t;
+    s32 root;
 
     if (c->st == 0) {
-        func_02028db8(c);
+        func_02028db8(c_va);
     }
-    set_yaw(c->st, linked(c)->yaw);
-    calc_pitch(&pitch, vec_sub(&d, &c->a->pos, &linked(c)->pos));
-    set_pitch(c->st, pitch);
+    set_yaw(DS_PTR(State, c->st), linked(c)->yaw);
+    vec_sub(&d, &DS_PTR(Ent, c->a)->pos, &linked(c)->pos);
+    t  = (s64) d.x.v * d.x.v;
+    t += (s64) d.z.v * d.z.v;
+    /* ARM literal 0x040002b0 (SQRTCNT): strh #1, then two word writes of
+     * (u64)t << 2 to 0x040002b8/0x040002bc, poll halfword busy at 0x040002b0,
+     * then read the rounded result as a word from 0x040002b4. */
+    DS_MMIO_W16(0x040002B0, 1);
+    DS_MMIO_W32(0x040002B8, (u32) ((u64) t << 2));
+    DS_MMIO_W32(0x040002BC, (u32) (((u64) t << 2) >> 32));
+    while (DS_MMIO_R16(0x040002B0) & 0x8000) {
+    }
+    root    = ((s32) DS_MMIO_R32(0x040002B4) + 1) >> 1;
+    pitch.v = -(u16) atan2fx(d.y, root);
+    set_pitch(DS_PTR(State, c->st), pitch);
     if (c->count > 0) {
         return;
     }
-    face_diff(&diff, &tmp, c);
+    tmp_mark = ds_stack_mark();
+    tmp_va   = ds_stack_alloc((u32)sizeof(H));
+    face_diff(&diff, tmp_va, c);
     if (ang_abs(&ad, diff)->v > DS_GLOBAL(H, data_020fdbb0).v) {
+        ds_stack_restore(tmp_mark);
         return;
     }
-    func_02028f04(c);
-    func_02028ea8(c, linked(c), c->a);
+    ds_stack_restore(tmp_mark);
+    func_02028f04(c_va);
+    func_02028ea8(c_va, (s32)ds_host_to_va(linked(c)), (s32)c->a);
 }

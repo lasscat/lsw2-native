@@ -55,34 +55,12 @@ typedef struct {
     u8 pad22c0[0x2a28 - 0x22c0];
     u8 buf[8][8];} Owner;
 
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
-    if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
-    }
-}
-
 static inline int half_eq(const HalfVal *a, HalfVal b) {
     return a->v == b.v;
 }
 
 static inline void put_half(HalfVal *d, HalfVal v) {
     d->v = v.v;
-}
-
-static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
-    if (a->x != b->x || a->y != b->y || a->z != b->z) {
-        return 1;
-    }
-    return 0;
-}
-
-static inline void set_pos(Ent *e, const Vec3 *p) {
-    if (vec_ne(&e->pos, p)) {
-        vec_set(&e->pos, p);
-        e->f_d1 = 1;
-    }
 }
 
 static inline void sync_ang(Ent *o, Owner *s, u32 i) {
@@ -113,17 +91,19 @@ void func_02089c88(ds_ptr self_va) {
     Owner *self = (self_va != 0u) ? DS_PTR(Owner, self_va) : NULL;
     u8 i;
     Ent *e;
+    ds_ptr e_va;
     Vec3 *s;
     s32 x;
     u32 j;
     int ne;
 
     for (i = 0; i < BUF_COUNT; i++) {
-        func_02090858(DS_GLOBAL(Globals, data_0210930c).f_68, i, self->buf[i]);
+        func_02090858(DS_GLOBAL(Globals, data_0210930c).f_68, i, self_va + 0x2a28u + ((u32) i << 3));
     }
-    func_02089e60(self);
+    func_02089e60(self_va);
     for (j = 0; j < SLOT_COUNT; j = (u8) (j + 1)) {
-        e = DS_GLOBAL(Globals, data_0210930c).slots[j];
+        e_va = DS_GLOBAL(Globals, data_0210930c).slots[j];
+        e = (e_va != 0u) ? DS_PTR(Ent, e_va) : NULL;
         if (e != NULL && self->src[j].mode != MODE_SENTINEL) {
             // FAKE: cast row spelling builds (self + j*64) + 0x21c0 so the row base is shared with the compares
             s = &((Owner *) ((u8 *) self + j * 0x40))->src[0].pos;

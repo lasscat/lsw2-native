@@ -2,191 +2,161 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Link {
-    ds_ptr head;
-    ds_ptr next;} Link;
-
-typedef struct {
-    s32 x, y, z;} Vec3;
-
-typedef struct {
-    s32 v;} UnkVal;
-
-typedef struct {
-    u8 pad[0x39c];
-    u8 b39c;} Marker;
-
-// Partial interface: unknown virtuals keep their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-typedef struct Entity {
-    ds_ptr vtable;
-    u8 pad04[4];
-    u32 flags;
-    u8 pad0c[0xa4];
-    Vec3 pos;
-    u8 padbc[0x92];
-    u16 h14e;
-    u8 pad150[0x6c];
-    u8 b1bc;
-    u8 pad1bd[0x13];
-    Link link;
-    u8 pad1d8[0x3e];
-    u8 b216;
-    u8 pad217;
-    ds_ptr marker;} Entity;
-
-typedef struct {
-    u8 pad[0x29];
-    u8 count;} Game;
-
-typedef struct {
-    u8 pad[0x4c];
-    ds_ptr players[1];} PlayerTable;
+/* Lowered C++ structs/methods to C11: all objects live in DS memory and are
+ * reached through ds_ptr + DS_FIELD_* at the exact ARM byte offsets. */
 
 enum {
-    PROXIMITY_RADIUS = 0x1e000, // radius handed to the XZ distance test func_0201eec4
-    STATUS_MASK      = 0x802,   // bits tested in the linked object's word 0x08 (as in func_0201e95c)
-;
+    PROXIMITY_RADIUS = 0x1E000,
+    STATUS_MASK      = 0x802
+};
+
+typedef void (*FnSlot24)(ds_ptr, s32, s32, s32, s32);
+
+/* [self+0x1D0] is a pointer to the previous link's head slot; the owning
+ * object starts four bytes before it (ARM: subne r0, head, #4). */
 static inline ds_ptr link_owner(ds_ptr self) {
-    Link **h = self->link.head;
-    ds_ptr o = (ds_ptr)h;
-    if (h != 0) {
-        o = (ds_ptr) ((u8 *) h - 4);
-    }
-    return o;
-}
+    ds_ptr head = DS_FIELD_R(ds_ptr, self, 0x1D0);
 
-typedef struct Owner {
-    u32 f0;
-    ds_ptr head;} Owner;
-
-static inline void link_set(Link *l, Owner *owner) {
-    Link *cur;
-    Link **new_head;
-    Link **p;
-
-    new_head = (Link **) (owner ? (void *) &owner->head : (void *) 0);
-    if (l->head != 0) {
-        p   = *(Link ***) l; // FAKE: same-field read through a cast so the walk reloads the head (the test reuses the caller's load)
-        cur = *p;
-        if (cur != l) {
-            do {
-                p   = &cur->next;
-                cur = cur->next;
-            } while (cur != l);
-        }
-        *p = l->next;
-    }
-    if (new_head != 0) {
-        l->head   = new_head;
-        l->next   = *new_head;
-        *new_head = l;
-    } else {
-        l->head = 0;
-        l->next = 0;
-    }
+    return head != 0 ? head - 4 : 0;
 }
 
 static inline u32 flag_bit1(ds_ptr e) {
-    return ((u32) e->h14e << 30) >> 31;
+    return ((u32)DS_FIELD_R(u16, e + 0x100, 0x4E) << 30) >> 31;
 }
 
-// Per-frame update for an object driven by a small state machine in byte 0x1bc
-// (states 0, 1, 2 and 4 handled). Every path ends in the shared update tail
-// func_02010384 with the forwarded argument.
-//  - any nonzero state: if the object linked at 0x1d0 has a STATUS_MASK bit set
-//    in word 0x08, unlink from it.
-//  - state 0: for each entry of the object table (count at DS_GLOBAL(Game, data_021027f8)+0x29,
-//    entries at DS_GLOBAL(PlayerTable, data_0210930c)+0x4c), set byte 0x39c of the object at 0x218 to 1
-//    if the entry's position (+0xb0) lies within PROXIMITY_RADIUS of ours in the
-//    XZ plane (func_0201eec4 compares squared x/z distance with radius squared),
-//    else to 0.
-//  - state 1: clear that byte, fire virtual slot 0x24 with 0x56 on ourselves and
-//    with 0x53 on the linked object, go to state 2 and set byte 0x216.
-//  - state 2: when bit 1 of halfword 0x14e is set, call func_020063d4 (id
-//    0xe1/0xe2, or a byte from DS_ADDR(data_020eebbb)) or func_02006a50 on the linked
-//    object, chosen by func_0200c8c4; fire slot 0x24 with 0x56 and go to state 4;
-//    then,
-//    if the linked object's bit 1 of 0x14e is set, fire its slot 0x24.
-//  - state 4: when bit 1 of 0x14e is set, fire slot 0x24, go to state 0, unlink
-//    and clear byte 0x216.
+/* Per-frame update for an object driven by a small state machine in byte 0x1bc.
+ * Every path ends in the shared update tail func_02010384 with the argument. */
 void func_0202118c(ds_ptr self, s32 arg) {
-    UnkVal radius;
+    ds_ptr mark;
+    ds_ptr vec_va;
     ds_ptr owner;
-    u32 i;
+    ds_ptr marker;
+    ds_ptr player;
+    ds_ptr players;
+    s32 i;
+    s32 r;
+    u8 count;
+    u8 anim2;
+    u8 state;
 
-    radius.v = PROXIMITY_RADIUS;
-    if (self->b1bc != 0) {
-        if (link_owner(self) != 0 && (link_owner(self)->flags & STATUS_MASK)) {
-            link_set(&self->link, 0);
+    mark   = ds_stack_mark();
+    vec_va = ds_stack_alloc(sizeof(s32) * 3);
+
+    state = DS_FIELD_R(u8, self, 0x1BC);
+    if (state != 0) {
+        owner = link_owner(self);
+        if (owner != 0 && (DS_FIELD_R(u32, owner, 8) & STATUS_MASK)) {
+            /* Unlink self (frozen ARM 0x02021204..0x02021240):
+             * r1 = [self+0x1D0]; walk prev until cur == self+0x1D0,
+             * then cur->next = [self+0x1D4]; clear both head fields. */
+            ds_ptr head = DS_FIELD_R(ds_ptr, self, 0x1D0);
+            ds_ptr p;
+            ds_ptr cur;
+
+            if (head != 0) {
+                p   = head;
+                cur = DS_FIELD_R(ds_ptr, p, 0);
+                if (cur != self + 0x1D0) {
+                    do {
+                        p   = cur + 4;
+                        cur = DS_FIELD_R(ds_ptr, cur, 4);
+                    } while (cur != self + 0x1D0);
+                }
+                DS_FIELD_W(ds_ptr, p, 0, DS_FIELD_R(ds_ptr, self, 0x1D4));
+            }
+            DS_FIELD_W(ds_ptr, self, 0x1D0, 0);
+            DS_FIELD_W(ds_ptr, self, 0x1D4, 0);
         }
     }
 
-    switch (self->b1bc) {
-        case 0: {
-            for (i = 0; i < DS_GLOBAL(Game, data_021027f8).count; i++) {
-                ds_ptr player = DS_GLOBAL(PlayerTable, data_0210930c).players[i];
+    switch (state) {
+        case 0:
+            count   = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x29);
+            players = DS_ADDR(data_0210930c);
+            for (i = 0; (u32)i < count; i++) {
+                player = DS_FIELD_R(ds_ptr, players, (u32)i * 4 + 0x4C);
                 if (player != 0) {
-                    Vec3 v;
-                    v.x = player->pos.x;
-                    v.y = player->pos.y;
-                    v.z = player->pos.z;
-                    if (func_0201eec4(&self->pos, &v, radius)) {
-                        if (self->marker != 0) {
-                            self->marker->b39c = 1;
-                        }
-                    } else {
-                        if (self->marker != 0) {
-                            self->marker->b39c = 0;
-                        }
+                    DS_FIELD_W(s32, vec_va, 0, DS_FIELD_R(s32, player, 0xB0));
+                    DS_FIELD_W(s32, vec_va, 4, DS_FIELD_R(s32, player, 0xB4));
+                    DS_FIELD_W(s32, vec_va, 8, DS_FIELD_R(s32, player, 0xB8));
+                    r      = func_0201eec4(self + 0xB0, vec_va, PROXIMITY_RADIUS);
+                    marker = DS_FIELD_R(ds_ptr, self, 0x218);
+                    if (marker != 0) {
+                        DS_FIELD_W(u8, marker, 0x39C, r != 0 ? 1 : 0);
                     }
                 }
             }
             break;
-        }
         case 1:
-            self->marker->b39c = 0;
-            DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x56, 0, 1, 0);
-            if (link_owner(self) != 0) {
-                link_owner(self)->action(0x53, 0, 1, 0);
+            marker = DS_FIELD_R(ds_ptr, self, 0x218);
+            DS_FIELD_W(u8, marker, 0x39C, 0);
+            DS_VCALL(self, 0x24, FnSlot24, self, 0x56, 0, 0, 1);
+            owner = link_owner(self);
+            if (owner != 0) {
+                DS_VCALL(owner, 0x24, FnSlot24, owner, 0x53, 0, 0, 1);
             }
-            self->b1bc = 2;
-            self->b216 = 1;
+            DS_FIELD_W(u8, self, 0x1BC, 2);
+            DS_FIELD_W(u8, self, 0x216, 1);
             break;
         case 2:
             if (flag_bit1(self) == 1) {
-                if (link_owner(self) != 0) {
-                    if (func_0200c8c4(link_owner(self), 2) != 0x1b8) {
-                        s32 anim = 0xe1;
-                        if (DS_FIELD_R(u16, link_owner(self), 0x6e8) == 0x17) {
-                            anim = 0xe2;
+                owner = link_owner(self);
+                if (owner != 0) {
+                    if (func_0200c8c4((s32)owner, 2) != 0x1B8) {
+                        s32 anim = 0xE1;
+
+                        if (DS_FIELD_R(u16, owner, 0x6E8) == 0x17) {
+                            anim = 0xE2;
                         }
-                        func_020063d4(link_owner(self), anim, 0);
+                        func_020063d4(owner, (u16)anim, 0);
                     } else {
-                        u8 anim2 = DS_ADDR(data_020eebbb)[DS_FIELD_R(u8, link_owner(self), 0x6bb) * 5];
-                        if (anim2 != 0xfa) {
-                            func_020063d4(link_owner(self), anim2, 0);
+                        anim2 = DS_FIELD_R(u8, DS_ADDR(data_020eebbb),
+                                           (u32)DS_FIELD_R(u8, owner, 0x6BB) * 5);
+                        if (anim2 != 0xFA) {
+                            func_020063d4(owner, anim2, 0);
                         } else {
-                            func_02006a50(link_owner(self), 3);
+                            func_02006a50((s32)owner, 3);
                         }
                     }
                 }
-                DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x56, 0, 0, 1);
-                self->b1bc = 4;
+                DS_VCALL(self, 0x24, FnSlot24, self, 0x56, 0, 0, 1);
+                DS_FIELD_W(u8, self, 0x1BC, 4);
             }
-            if (link_owner(self) != 0 && flag_bit1(link_owner(self)) == 1) {
-                link_owner(self)->action(0, 1, 1, 0);
+            owner = link_owner(self);
+            if (owner != 0 && flag_bit1(owner) == 1) {
+                DS_VCALL(owner, 0x24, FnSlot24, owner, 0, 1, 1, 0);
             }
             break;
         case 4:
             if (flag_bit1(self) == 1) {
-                DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0, 1, 1, 0);
-                self->b1bc = 0;
-                link_set(&self->link, 0);
-                self->b216 = 0;
+                DS_VCALL(self, 0x24, FnSlot24, self, 0, 1, 1, 0);
+                DS_FIELD_W(u8, self, 0x1BC, 0);
+                /* Unlink self (frozen ARM 0x02021528..0x02021564). */
+                {
+                    ds_ptr head = DS_FIELD_R(ds_ptr, self, 0x1D0);
+                    ds_ptr p;
+                    ds_ptr cur;
+
+                    if (head != 0) {
+                        p   = head;
+                        cur = DS_FIELD_R(ds_ptr, p, 0);
+                        if (cur != self + 0x1D0) {
+                            do {
+                                p   = cur + 4;
+                                cur = DS_FIELD_R(ds_ptr, cur, 4);
+                            } while (cur != self + 0x1D0);
+                        }
+                        DS_FIELD_W(ds_ptr, p, 0, DS_FIELD_R(ds_ptr, self, 0x1D4));
+                    }
+                    DS_FIELD_W(ds_ptr, self, 0x1D0, 0);
+                    DS_FIELD_W(ds_ptr, self, 0x1D4, 0);
+                }
+                DS_FIELD_W(u8, self, 0x216, 0);
             }
+            break;
+        default:
             break;
     }
     func_02010384(self, arg);
-}
+    ds_stack_restore(mark);
 }

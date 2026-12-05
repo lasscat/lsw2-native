@@ -15,32 +15,33 @@ enum {
 };
 
 typedef struct {
-    s32 v;} Fx;
+    s32 v;
+} Fx;
 
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} Vec3;
+    s32 z;
+} Vec3;
 
 typedef struct {
-    s32 x;
-    s32 z;} XZ;
-
-typedef struct {
-    u16 v;} Ang;
+    u16 v;
+} Ang;
 
 typedef struct {
     Ang v;
     u8 f2;
     u8 f3;
     u8 f4;
-    u8 f5;} Key;
+    u8 f5;
+} Key;
 
 typedef struct {
     s32 pad0;
     Vec3 c;         /* +0x04 */
     Vec3 e;         /* +0x10 */
-    u8 kind;        /* +0x1c */} Bounds;
+    u8 kind;        /* +0x1c */
+} Bounds;
 
 typedef struct {
     u8 pad0[8];
@@ -52,18 +53,20 @@ typedef struct {
     u8 padbc[0xca - 0xbc];
     Ang yaw;        /* +0xca */
     u8 padcc[0x6b0 - 0xcc];
-    ds_ptr f6b0; /* +0x6b0 */} Ent;
+    ds_ptr f6b0;    /* +0x6b0 */
+} Ent;
 
 typedef struct {
     u8 pad0[4];
-    ds_ptr f4; /* +0x04: controlled entity */
+    ds_ptr f4;      /* +0x04: controlled entity */
     u8 pad8[0x1e - 8];
     u8 f1e;         /* +0x1e */
     u8 pad1f[0x54 - 0x1f];
-    ds_ptr f54; /* +0x54: target entity */
+    ds_ptr f54;     /* +0x54: target entity */
     u16 f58;        /* +0x58: direction-toggle countdown timer */
     u8 f5a;         /* +0x5a: chase (1) vs retreat (0) toggle */
-    u8 f5b;         /* +0x5b: returning to bounds flag */} Obj;
+    u8 f5b;         /* +0x5b: returning to bounds flag */
+} Obj;
 
 static inline u16 ang_get(Ang a) {
     return a.v;
@@ -91,18 +94,10 @@ static inline u16 ang_val_d2(const Ang *p) {
 }
 
 static inline void ang_set_opp(Ang *dst, const Ang *src, u16 step) {
-    Ang d;
     Ang r;
     half_set(&r, src->v + step);
-    *(u16 *) &d = step;
     ang_keep2_wrap(step);
     dst->v = ang_val(&r);
-}
-
-static inline Ang ang_add(u16 base, const Ang *d) {
-    Ang a;
-    a.v = base + ang_val(d);
-    return a;
 }
 
 static inline s32 ang_diff(Ang a, Ang b) {
@@ -113,13 +108,14 @@ static inline s32 ang_diff_u16(u16 a, Ang b) {
     return (s16) (u16) (a - b.v);
 }
 
-static inline s32 ang_to_check(Ang *dst, Obj *self) {
-    Ang a;
+/* func_0201807c takes DS addresses: output angle, entity va and bounds+4. */
+static inline s32 ang_to_check(Ang *dst, ds_ptr f4_va, ds_ptr bounds_va, ds_ptr ang_va) {
+    Ang *a = DS_PTR(Ang, ang_va);
     u16 v;
     s32 d;
-    func_0201807c(&a, self->f4, &self->f4->f6b0->c, 0);
-    v      = ang_get(a);
-    d      = ang_diff_u16(v, self->f4->yaw);
+    func_0201807c((s32) ang_va, (s32) f4_va, bounds_va + 4u, 0);
+    v      = a->v;
+    d      = ang_diff_u16(v, DS_PTR(Ent, f4_va)->yaw);
     dst->v = v;
     if (d < 0) {
         d = -d;
@@ -131,7 +127,7 @@ static inline s32 ang_set_check_obj_val(Obj *self, Ang *dst, Ang val) {
     s32 d;
     self->f5a = 1;
     self->f58 = STUCK_TIMER_FRAMES;
-    d         = ang_diff(val, self->f4->yaw);
+    d         = ang_diff(val, DS_PTR(Ent, self->f4)->yaw);
     *dst      = val;
     if (d < 0) {
         d = -d;
@@ -153,9 +149,6 @@ static inline s32 fx_val(const Fx *p) {
 }
 
 static inline s16 ang_atan2_vec(const Vec3 *d) {
-    XZ q;
-    ((s32 *) &q)[1] = d->z;
-    ((s32 *) &q)[0] = d->x;
     return func_020985d8(d->x, d->z);
 }
 
@@ -193,99 +186,122 @@ static inline void vec_add(Vec3 *v, const Vec3 *a, const Vec3 *b) {
  * and applies movement via func_02030540.
  */
 void func_020357c8(ds_ptr self_va) {
-    Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Key steer_keys[2];
-    Vec3 target_dir;
-    Vec3 reflect_pos;
-    Key out_key;
+    ds_ptr mark = ds_stack_mark();
+    Obj *self = DS_PTR(Obj, self_va);
+    ds_ptr target_va = self->f54;
+    ds_ptr f4_va;
+    ds_ptr bounds_va;
+
+    ds_ptr keys_va = ds_stack_alloc((u32) sizeof(Key) * 2u);
+    ds_ptr desired_key_va = ds_stack_alloc((u32) sizeof(Key));
+    ds_ptr avoid_key_va = ds_stack_alloc((u32) sizeof(Key));
+    ds_ptr blended_key_va = ds_stack_alloc((u32) sizeof(Key));
+    ds_ptr out_key_va = ds_stack_alloc((u32) sizeof(Key));
+    Key *out_key = DS_PTR(Key, out_key_va);
+    ds_ptr weights_va = ds_stack_alloc(2u);
+    u8 *weights = DS_PTR(u8, weights_va);
+    ds_ptr target_dir_va = ds_stack_alloc((u32) sizeof(Vec3));
+    Vec3 *target_dir = DS_PTR(Vec3, target_dir_va);
+    ds_ptr reflect_pos_va = ds_stack_alloc((u32) sizeof(Vec3));
+    Vec3 *reflect_pos = DS_PTR(Vec3, reflect_pos_va);
+    ds_ptr ang_va = ds_stack_alloc((u32) sizeof(Ang));
+    ds_ptr thresh_va = ds_stack_alloc((u32) sizeof(Fx));
+    ds_ptr vel_sq_va = ds_stack_alloc((u32) sizeof(Fx));
+    Fx *vel_sq = DS_PTR(Fx, vel_sq_va);
+    ds_ptr dist_sq_va = ds_stack_alloc((u32) sizeof(s32));
+
     Fx range;
     s32 dist_sq;
-    Fx vel_sq;
-    Fx thresh;
-    Key key_desired;
-    Key key_avoid;
-    Key blended_key;
-    u8 weights[2];
     Ang target_yaw;
     Ang desired_yaw;
     s32 turn_flag;
 
-    if (self->f54 == NULL || (self->f54->flags & TARGET_INVALID_FLAGS) != 0) {
-        func_02034bd0(self, 1);
-        func_02034c68(self);
+    if (target_va == 0u || (DS_FIELD_R(u32, target_va, 8u) & TARGET_INVALID_FLAGS) != 0u) {
+        func_02034bd0(self_va, 1);
+        func_02034c68(self_va);
+        ds_stack_restore(mark);
         return;
     }
-    func_02034978(self);
-    func_020344f0(self, 0);
-    if (self->f1e & STOP_STEER_FLAG) {
-        func_02030038(self);
+    func_02034978(self_va);
+    func_020344f0(self_va, 0);
+    if ((self->f1e & STOP_STEER_FLAG) != 0u) {
+        func_02030038(self_va);
+        ds_stack_restore(mark);
         return;
     }
-    weights[1] = DS_ADDR(data_020ed284)[5];
-    weights[0] = DS_ADDR(data_020ed284)[4];
-    func_0202732c(&steer_keys[0]);
-    func_0202732c(&steer_keys[1]);
-    func_0202732c(&out_key);
-    vec_sub(&target_dir, &self->f54->pos, &self->f4->pos);
+    f4_va = self->f4;
+    bounds_va = DS_PTR(Ent, f4_va)->f6b0;
+    weights[1] = DS_FIELD_R(u8, DS_ADDR(data_020ed284), 5u);
+    weights[0] = DS_FIELD_R(u8, DS_ADDR(data_020ed284), 4u);
+    func_0202732c(keys_va);
+    func_0202732c(keys_va + (u32) sizeof(Key));
+    func_0202732c(out_key_va);
+    vec_sub(target_dir, DS_FIELD_PTR(Vec3, target_va, 0xb0u), DS_FIELD_PTR(Vec3, f4_va, 0xb0u));
     turn_flag    = 0;
-    target_yaw.v = ang_atan2_vec(&target_dir);
+    target_yaw.v = (u16) ang_atan2_vec(target_dir);
 
     /* Clear return-to-bounds mode once 2*pos - center re-enters bounds. */
-    if (self->f5b != 0) {
-        vec_double(&reflect_pos, &self->f4->pos, &self->f4->f6b0->c);
-        vec_add(&reflect_pos, &self->f4->f6b0->c, &reflect_pos);
-        if (func_020835fc(self->f4->f6b0, &reflect_pos) != 0) {
+    if (self->f5b != 0u) {
+        vec_double(reflect_pos, DS_FIELD_PTR(Vec3, f4_va, 0xb0u), DS_FIELD_PTR(Vec3, bounds_va, 4u));
+        vec_add(reflect_pos, DS_FIELD_PTR(Vec3, bounds_va, 4u), reflect_pos);
+        if (func_020835fc(bounds_va, reflect_pos_va) != 0) {
             self->f5b = 0;
         }
     }
-    if (self->f5b != 0 || (self->f4->f6b0 != NULL && func_020835fc(self->f4->f6b0, &self->f4->pos) == 0)) {
+    if (self->f5b != 0u ||
+        (bounds_va != 0u && func_020835fc(bounds_va, f4_va + 0xb0u) == 0)) {
         self->f5b = 1;
-        if (ang_to_check(&desired_yaw, self) > TURN_THRESH_ANG) {
+        if (ang_to_check(&desired_yaw, f4_va, bounds_va, ang_va) > TURN_THRESH_ANG) {
             if (func_02062b3c(CHANCE_IN_BOUNDS) != 0) {
                 turn_flag = 1;
             }
         }
     } else {
         range.v = RANGE_100_FX;
-        func_02007f24(&thresh.v, 0.25);
-        func_020111c4(&vel_sq.v, &self->f4->f78);
-        if (fx_val(&vel_sq) >= thresh.v) {
+        func_02007f24(thresh_va, 0.25);
+        func_020111c4(vel_sq_va, f4_va + 0x78u);
+        if (fx_val(vel_sq) >= DS_FIELD_R(s32, thresh_va, 0u)) {
             self->f58 = STUCK_TIMER_FRAMES;
         }
         self->f58--;
-        if (self->f58 == 0) {
-            if (self->f5a == 0) {
+        if (self->f58 == 0u) {
+            if (self->f5a == 0u) {
                 self->f5a = 1;
             } else {
                 self->f5a = 0;
             }
             self->f58 = STUCK_TIMER_FRAMES;
         }
-        dist_sq = 0;
-        if (func_0200f5d0(&self->f54->pos, &self->f4->pos, range, &dist_sq) == 0) {
+        DS_FIELD_W(s32, dist_sq_va, 0u, 0);
+        if (func_0200f5d0(target_va + 0xb0u, f4_va + 0xb0u, range.v, dist_sq_va) == 0) {
             if (ang_set_check_obj(self, &desired_yaw, &target_yaw) > TURN_THRESH_ANG) {
                 if (func_02062b3c(CHANCE_CHASE) != 0) {
                     turn_flag = 1;
                 }
             }
-        } else if (dist_sq < DIST_SQ_30_FX) {
-            ang_set_opp(&desired_yaw, &target_yaw, OPP_ANGLE);
-            self->f5a = 0;
-            self->f58 = STUCK_TIMER_FRAMES;
-        } else if (self->f5a != 0) {
-            desired_yaw.v = ang_val_d2(&target_yaw);
         } else {
-            ang_set_opp(&desired_yaw, &target_yaw, OPP_ANGLE);
+            dist_sq = DS_FIELD_R(s32, dist_sq_va, 0u);
+            if (dist_sq < DIST_SQ_30_FX) {
+                ang_set_opp(&desired_yaw, &target_yaw, OPP_ANGLE);
+                self->f5a = 0;
+                self->f58 = STUCK_TIMER_FRAMES;
+            } else if (self->f5a != 0u) {
+                desired_yaw.v = ang_val_d2(&target_yaw);
+            } else {
+                ang_set_opp(&desired_yaw, &target_yaw, OPP_ANGLE);
+            }
         }
     }
-    func_02027470(&key_desired, self->f4, desired_yaw);
-    func_02027348(&steer_keys[0], &key_desired);
-    func_020278ac(&key_avoid, self->f4);
-    func_02027348(&steer_keys[1], &key_avoid);
-    func_02027388(&blended_key, steer_keys, weights, 2);
-    func_02027348(&out_key, &blended_key);
-    func_02030540(self, out_key.f2, ang_add(self->f4->yaw.v, &out_key.v));
-    if (out_key.f3 != 0 || turn_flag != 0) {
-        func_0202ff38(self);
+    func_02027470(desired_key_va, f4_va, desired_yaw.v);
+    func_02027348(keys_va, desired_key_va);
+    func_020278ac(avoid_key_va, f4_va);
+    func_02027348(keys_va + (u32) sizeof(Key), avoid_key_va);
+    func_02027388(blended_key_va, keys_va, weights_va, 2u);
+    func_02027348(out_key_va, blended_key_va);
+    func_02030540(self_va, (u32) out_key->f2,
+                  (u16) (DS_PTR(Ent, f4_va)->yaw.v + out_key->v.v));
+    if (out_key->f3 != 0u || turn_flag != 0) {
+        func_0202ff38(self_va);
     }
+    ds_stack_restore(mark);
 }

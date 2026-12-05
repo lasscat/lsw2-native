@@ -31,7 +31,7 @@ s32 func_020ad5dc(ds_ptr self) {
         func_020ad528(DS_ADDR(data_020ffe88));
         return 0;
     }
-    __builtin__clear(DS_ADDR(data_0210bf40), sizeof(DS_GLOBAL(Big, data_0210bf40)));
+    ds_memset(DS_ADDR(data_0210bf40), 0, 0xC40u);
     if (DS_GLOBAL(State, data_0210b320).handle != 0) {
         func_020ad528(DS_ADDR(data_020ffe58));
         func_0205e860(DS_GLOBAL(State, data_0210b320).handle);
@@ -41,7 +41,7 @@ s32 func_020ad5dc(ds_ptr self) {
         func_020ad528(DS_ADDR(data_020ffea4));
         return DS_VCALL(self, 0x44u, s32 (*)(ds_ptr), self);
     }
-    if (DS_GLOBAL(State, data_0210b320).mode != MODE_ACTIVE_C &DS_ADDR(data_0210b320).mode != MODE_ACTIVE_B &DS_ADDR(data_0210b320).mode != MODE_ACTIVE_A) {
+    if (DS_GLOBAL(State, data_0210b320).mode != MODE_ACTIVE_C && DS_GLOBAL(State, data_0210b320).mode != MODE_ACTIVE_B && DS_GLOBAL(State, data_0210b320).mode != MODE_ACTIVE_A) {
         func_020ad528(DS_ADDR(data_020ffec4));
         return DS_VCALL(self, 0x08u, s32 (*)(ds_ptr), self);
     }

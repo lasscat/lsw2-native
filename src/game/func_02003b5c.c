@@ -2,77 +2,67 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-enum {
-    VOICE_SLOTS           = 5,
-    VOICE_NONE            = 0xFA,
-    COORD_NONE            = 0xFFFF,
-    MSG_KIND_PLAY         = 0x65,
-    LISTENER_STRIDE       = 0x28,
-    LISTENERS_OFFSET      = 0x1D0,
-    LISTENER_DIRTY_OFFSET = 0x1DE,
-    VOICE_IDS_OFFSET      = 0x6E8,
-};
+typedef void (*ListenerFn)(ds_ptr, ds_ptr, s32, s32, s32);
 
-typedef struct MsgBuf {
-    u16 v[5];} MsgBuf;
-
-typedef struct Voice {
-    u8 pad0[8];
-    u8 kind;
-    u8 slot;
-    u8 pad1[0x18];
-    u16 x;
-    u16 y;
-    u8 pad2[1];
-    u8 mode;} Voice;
-
-typedef struct Listener Listener;
-typedef struct Listener {
-    void (**vtbl)(Listener *, void *, int, int, int);} Listener;
-
-/* Scans the 5 voice ids of an object for a position source (kind 0) and a target (kind 3), then
- * sends the position message to the target's listener (virtual slot 2). Names guessed from callers. */
+/* Scans the 5 voice ids of an object for a position source (kind 0) and a
+ * target (kind 3), then sends the position message to the target's listener
+ * (virtual slot 2). */
 void func_02003b5c(ds_ptr arg0_va) {
-    u8 *arg0 = (arg0_va != 0u) ? DS_PTR(u8, arg0_va) : NULL;
-    MsgBuf buf;
-    MsgBuf init;
-    u16 y, x;
-    Voice *target;
+    u16 v0 = DS_FIELD_R(u16, DS_ADDR(data_020e5c9c), 0x1a);
+    u16 v2 = DS_FIELD_R(u16, DS_ADDR(data_020e5c9c), 0x1e);
+    u16 v3 = DS_FIELD_R(u16, DS_ADDR(data_020e5c9c), 0x20);
+    u16 v4 = DS_FIELD_R(u16, DS_ADDR(data_020e5c9c), 0x22);
+    ds_ptr target = 0;
+    u16 x = 0xffffu;
+    u16 y = 0xffffu;
     u8 i;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr buf_va = ds_stack_alloc(0xau); /* 5 halfwords at sp+0x1a in ARM */
 
-    init.v[0] = DS_ADDR(data_020e5c9c)[0x1a / 2];
-    init.v[1] = DS_ADDR(data_020e5c9c)[0x1c / 2];
-    init.v[2] = DS_ADDR(data_020e5c9c)[0x1e / 2];
-    init.v[3] = DS_ADDR(data_020e5c9c)[0x20 / 2];
-    init.v[4] = DS_ADDR(data_020e5c9c)[0x22 / 2];
-    target    = 0;
-    x = y = COORD_NONE;
-    for (i = 0; i < VOICE_SLOTS; i++) {
-        u16 id = *(u16 *) (arg0 + VOICE_IDS_OFFSET + i * 2);
-        if (id != VOICE_NONE) {
-            Voice *v = func_0208dad8(id);
-            if (v->kind == 0) {
-                x = v->x;
-                y = v->y;
-            } else if (v->kind == 3) {
-                target = v;
+    for (i = 0; i < 5; i++) {
+        /* arg0 + (i<<1) + 0x600 + 0xe8 = arg0 + (i<<1) + 0x6e8 */
+        u32 id = DS_FIELD_R(u16, (ds_ptr)((u32)arg0_va + ((u32)i << 1) + 0x600u), 0xe8);
+        if (id != 0xfau) {
+            ds_ptr voice = func_0208dad8(id);
+            u8 kind = DS_FIELD_R(u8, voice, 0x8);
+            if (kind == 0u) {
+                x = DS_FIELD_R(u16, voice, 0x22);
+                y = DS_FIELD_R(u16, voice, 0x24);
+            } else if (kind == 3u) {
+                target = voice;
             }
         }
-        if ((x != COORD_NONE || y != COORD_NONE) && target != 0) {
-            Listener *sink;
-            buf      = init;
-            buf.v[1] = x;
-            if (target->mode == 2 || target->mode == 0) {
-                buf.v[1] = x;
-            } else if (target->mode == 1) {
-                buf.v[0] = MSG_KIND_PLAY;
-                buf.v[1] = y;
+
+        /* ARM: two sequential beq branches to the loop increment. */
+        if (x == 0xffffu && y == 0xffffu) {
+            continue;
+        }
+        if (target == 0u) {
+            continue;
+        }
+        {
+            u8 mode = DS_FIELD_R(u8, target, 0x27);
+            u8 slot = DS_FIELD_R(u8, target, 0x9);
+            ds_ptr sink;
+
+            DS_FIELD_W(u16, buf_va, 0x0, v0);
+            DS_FIELD_W(u16, buf_va, 0x2, x);
+            DS_FIELD_W(u16, buf_va, 0x4, v2);
+            DS_FIELD_W(u16, buf_va, 0x6, v3);
+            DS_FIELD_W(u16, buf_va, 0x8, v4);
+            if (mode == 2u || mode == 0u) {
+                DS_FIELD_W(u16, buf_va, 0x2, x);
+            } else if (mode == 1u) {
+                DS_FIELD_W(u16, buf_va, 0x0, 0x65u);
+                DS_FIELD_W(u16, buf_va, 0x2, y);
             }
-            sink = *(Listener **) (arg0 + target->slot * LISTENER_STRIDE + LISTENERS_OFFSET);
-            if (sink != 0) {
-                sink->vtbl[2](sink, &buf, 0, 1, 0);
-                arg0[target->slot * LISTENER_STRIDE + LISTENER_DIRTY_OFFSET] = 1;
+
+            sink = DS_FIELD_R(u32, (ds_ptr)((u32)arg0_va + (u32)slot * 0x28u), 0x1d0);
+            if (sink != 0u) {
+                DS_VCALL(sink, 0x8, ListenerFn, sink, buf_va, 0, 1, 0);
+                DS_FIELD_W(u8, (ds_ptr)((u32)arg0_va + (u32)slot * 0x28u), 0x1de, 1u);
             }
         }
     }
+    ds_stack_restore(mark);
 }

@@ -2,11 +2,12 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020709d4(void) {
+void func_020709d4(ds_ptr self) {
     s32 temp_r0;
     s32 temp_r2;
     s32 temp_r3;
     s32 var_ip;
+    (void)self;
 
     if (DS_ICALL(DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_GLOBAL(ds_ptr, data_0210b348), 0), 0x5C), s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_0210b348)) == 0) {
         return;

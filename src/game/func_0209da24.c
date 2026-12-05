@@ -2,51 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u8 pad0[0x34];
-    s32 f34;
-    s32 pad38;
-    s32 f3c;
-    u8 f40;} Mgr;
-
-typedef struct {
-    u16 v;} HalfWord;
-
-typedef struct {
-    s32 v;} UnkVal;
-
-typedef struct {
-    s32 x;
-    UnkVal y;} Pos;
-
-typedef struct {
-    u8 pad0[0x28];
-    u8 f28[0x8];
-    u8 f30[0x8];
-    u8 f38[0x30];
-    u8 f68[0x2c];
-    ds_ptr f94[3];
-    ds_ptr fa0[3];
-    u8 fac;
-    u8 padad[3];
-    s32 fb0;
-    u8 fb4;
-    u8 fb5;} Obj;
-
-typedef struct {
-    s16 a;
-    s16 b;} Pair;
-
-typedef struct {
-    u8 a;
-    u8 b;
-    u8 c;
-    u8 d;} Desc;
-
-typedef struct {
-    u32 a;
-    u32 b;} Out;
-
 /* Mode values of the manager byte at 0x40 and the resource ids started for them on the
  * sub-object at 0x30 (same switch as func_0209dd64), plus the 20.12 fixed point shift used
  * for the by-value word positions handed to func_0201ad50 (see func_02072f30). */
@@ -56,31 +11,42 @@ enum {
     RES_ID_MODE_4 = 0xbb2,
     RES_ID_MODE_5 = 0xebe,
     RES_FLAGS     = 0x100,
-    FX32_SHIFT    = 12,
+    FX32_SHIFT    = 12
 };
 
-/* Sets up the widget: resets the two objects at DS_GLOBAL(s32, data_02101b98) / DS_GLOBAL(s32, data_02101b78) (scale 0x1000),
- * reinitialises the screen block at DS_GLOBAL(s32, data_027e0874), prepares the sub-objects at 0x28, 0x30, 0x38
- * and 0x68, starts the mode's resource on 0x30 when the manager mode (byte 0x40) is 4 or 5,
- * creates two objects per row for three rows (stored in 0x94[i] and 0xa0[i]; the first
- * position word is 32 or 199, the second 31 + 40 * i, both in 20.12 fixed point), then caches
- * the manager state (0x3c -> 0xb0, 0x34 -> 0xb4, 0x40 -> 0xb5), clears 0xac and redraws the
- * text block through func_0209e1ac. */
+/* Sets up the widget: resets the two objects at DS_GLOBAL(s32, data_02101b98) /
+ * DS_GLOBAL(s32, data_02101b78) (scale 0x1000), reinitialises the screen block at
+ * DS_GLOBAL(s32, data_027e0874), prepares the sub-objects at 0x28, 0x30, 0x38 and
+ * 0x68, starts the mode's resource on 0x30 when the manager byte 0x40 is 4 or 5,
+ * creates two objects per row for three rows (0x94[i] and 0xa0[i]; the first word
+ * is 0x20000 or 0xc7000, the second 31 + 40*i, both 20.12 fixed point), then
+ * caches the manager state (0x3c -> 0xb0, 0x34 -> 0xb4, 0x40 -> 0xb5), clears
+ * 0xac and redraws the text block through func_0209e1ac.
+ * All field addresses are the exact byte offsets from the frozen ARM window. */
 void func_0209da24(ds_ptr self_va) {
-    Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Out out5;
-    Pair pair5;
-    Desc desc5;
-    Out out4;
-    Pair pair4;
-    Desc desc4;
-    UnkVal firstA;
-    UnkVal secondA;
-    UnkVal firstB;
-    UnkVal secondB;
-    u8 i;
+    ds_ptr f28_va = self_va + 0x28;
+    ds_ptr f30_va = self_va + 0x30;
+    ds_ptr f38_va = self_va + 0x38;
+    ds_ptr f68_va = self_va + 0x68;
+    ds_ptr mark;
+    ds_ptr out5_va;
+    ds_ptr pair5_va;
+    ds_ptr out4_va;
+    ds_ptr pair4_va;
+    ds_ptr pp;
+    ds_ptr mgr;
+    s32 desc5;
+    s32 desc4;
     s32 secondFx;
-    Mgr **pp;
+    s32 firstA;
+    s32 firstB;
+    u8 i;
+
+    mark     = ds_stack_mark();
+    out5_va  = ds_stack_alloc(8);
+    pair5_va = ds_stack_alloc(4);
+    out4_va  = ds_stack_alloc(8);
+    pair4_va = ds_stack_alloc(4);
 
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
@@ -89,52 +55,54 @@ void func_0209da24(ds_ptr self_va) {
     func_02001688(0);
     func_020ac278(DS_ADDR(data_027e0874), 4, 0);
     func_020016c0();
-    func_020534f4(self->f28, 1, 0, DS_ADDR(data_020f7794)[1]);
-    func_0205365c(self->f28, 0);
-    func_02065600(self->f38, 4);
-    func_02065658(self->f38, self->f28);
-    func_0206574c(self->f38, 3, -1);
+    func_020534f4(f28_va, 1, 0, DS_FIELD_R(u16, DS_ADDR(data_020f7794), 2));
+    func_0205365c(f28_va, 0);
+    func_02065600(f38_va, 4);
+    func_02065658(f38_va, f28_va);
+    func_0206574c(f38_va, 3, -1);
     func_0206653c(1, 0, 1, 3, 7, 7, 0);
-    func_020534f4(self->f30, 0, 1, DS_ADDR(data_020f7794)[0]);
-    func_0205365c(self->f30, 0);
-    pp = DS_ADDR(data_02107860); // FAKE: manager pointer address held across the loop; spilled, so its literal is reloaded at each use
-                         // (3x in the epilogue)
-    switch ((*pp)->f40) {
+    func_020534f4(f30_va, 0, 1, DS_FIELD_R(u16, DS_ADDR(data_020f7794), 0));
+    func_0205365c(f30_va, 0);
+
+    pp  = DS_ADDR(data_02107860);
+    mgr = DS_FIELD_R(ds_ptr, pp, 0);
+    switch (DS_FIELD_R(u8, mgr, 0x40)) {
         case MGR_MODE_5:
-            pair5.a = 0;
-            pair5.b = 0;
-            desc5.a = 0;
-            desc5.b = 0;
-            desc5.c = 0;
-            desc5.d = 0;
-            func_02054c80(&out5, self->f30, RES_ID_MODE_5, 0, 0, 0, 0, RES_FLAGS, &pair5, desc5);
+            DS_FIELD_W(s16, pair5_va, 0, 0);
+            DS_FIELD_W(s16, pair5_va, 2, 0);
+            desc5 = 0;
+            func_02054c80(out5_va, f30_va, RES_ID_MODE_5, 0, 0, 0, 0,
+                          RES_FLAGS, pair5_va, desc5);
             break;
         case MGR_MODE_4:
-            pair4.a = 0;
-            pair4.b = 0;
-            desc4.a = 0;
-            desc4.b = 0;
-            desc4.c = 0;
-            desc4.d = 0;
-            func_02054c80(&out4, self->f30, RES_ID_MODE_4, 0, 0, 0, 0, RES_FLAGS, &pair4, desc4);
+            DS_FIELD_W(s16, pair4_va, 0, 0);
+            DS_FIELD_W(s16, pair4_va, 2, 0);
+            desc4 = 0;
+            func_02054c80(out4_va, f30_va, RES_ID_MODE_4, 0, 0, 0, 0,
+                          RES_FLAGS, pair4_va, desc4);
+            break;
+        default:
             break;
     }
     func_02055a18(0x8f9, 4, 3, 3, 6, 0xf);
-    func_0206d6cc(self->f68);
-    func_0206d7fc(self->f68, 1);
-    func_02072f30(DS_GLOBAL(s32, data_027e02a4), 0xd9, 0x9f, 0);
+    func_0206d6cc(f68_va);
+    func_0206d7fc(f68_va, 1);
+    func_02072f30((ds_ptr)DS_GLOBAL(s32, data_027e02a4), 0xd9, 0x9f, 0);
+
     for (i = 0; i < 3; i++) {
-        secondFx  = (i * 0x28 + 0x1f) << FX32_SHIFT;
-        firstA.v  = 0x20000;
-        secondA.v = secondFx;
-        func_0201ad50(&self->f94[i], 1, DS_ADDR(data_020f7798), firstA, secondA, 0, data_027e02a4);
-        firstB.v  = 0xc7000;
-        secondB.v = secondFx;
-        func_0201ad50(&self->fa0[i], 1, DS_ADDR(data_020f7798) + 6, firstB, secondB, 0, data_027e02a4);
+        secondFx = ((s32)i * 0x28 + 0x1f) << FX32_SHIFT;
+        firstA   = 0x20000;
+        func_0201ad50(self_va + 0x94 + (u32)i * 4, 1, DS_ADDR(data_020f7798),
+                      firstA, secondFx, 0, (ds_ptr)DS_GLOBAL(s32, data_027e02a4));
+        firstB = 0xc7000;
+        func_0201ad50(self_va + 0xA0 + (u32)i * 4, 1, DS_ADDR(data_020f7798) + 6,
+                      firstB, secondFx, 0, (ds_ptr)DS_GLOBAL(s32, data_027e02a4));
     }
-    self->fb0 = (*pp)->f3c;
-    self->fb4 = (*pp)->f34;
-    self->fb5 = (*pp)->f40;
-    self->fac = 0;
-    func_0209e1ac(self);
+
+    DS_FIELD_W(s32, self_va, 0xB0, DS_FIELD_R(s32, mgr, 0x3C));
+    DS_FIELD_W(u8, self_va, 0xB4, DS_FIELD_R(s32, mgr, 0x34));
+    DS_FIELD_W(u8, self_va, 0xB5, DS_FIELD_R(u8, mgr, 0x40));
+    DS_FIELD_W(u8, self_va, 0xAC, 0);
+    func_0209e1ac(self_va);
+    ds_stack_restore(mark);
 }

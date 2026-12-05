@@ -2,18 +2,21 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u16 v;} HalfVal;
+typedef struct HalfVal {
+    u16 v;
+} HalfVal;
 
-typedef struct {
-    s32 v;} Fx;
+typedef struct Fx {
+    s32 v;
+} Fx;
 
-typedef struct {
+typedef struct Vec3 {
     Fx x;
     Fx y;
-    Fx z;} Vec3;
+    Fx z;
+} Vec3;
 
-typedef struct {
+typedef struct Entity {
     u8 pad0[0x40];
     u8 state;
     u8 pad41[3];
@@ -24,15 +27,17 @@ typedef struct {
     Vec3 goal;
     u8 padbc[0x512];
     u8 path[0xe6];
-    HalfVal turn;} Entity;
+    HalfVal turn;
+} Entity;
 
-typedef struct {
+typedef struct Follower {
     u8 pad0[0x24];
     Vec3 target;
     u8 pad30[0x15];
-    u8 dirty;} Follower;
+    u8 dirty;
+} Follower;
 
-typedef struct {
+typedef struct Obj {
     u8 pad0[4];
     ds_ptr ent;
     u8 pad8[4];
@@ -41,10 +46,9 @@ typedef struct {
     Vec3 target;
     u8 timer;
     u8 pad1d[3];
-    ds_ptr follower;} Obj;
+    ds_ptr follower;
+} Obj;
 
-extern s32 FX_Div(Fx a,
-                  s32 b); // FAKE: numerator typed as one-word struct; by-value arg load gives add r0,sp,#0x40; ldr r0,[r0]
 static inline s32 vec_ne(const Vec3 *a, const Vec3 *b) {
     if (!(a->x.v == b->x.v && a->y.v == b->y.v && a->z.v == b->z.v)) {
         return 1;
@@ -81,7 +85,7 @@ static inline s32 fx_get(const Fx *p) {
 }
 
 static inline s32 fx_mul(s32 a, s32 b) {
-    return (s32) (((s64) a * b + 0x800) >> 12);
+    return (s32)(((s64)a * b + 0x800) >> 12);
 }
 
 static inline HalfVal ang_get(const HalfVal *p) {
@@ -90,12 +94,12 @@ static inline HalfVal ang_get(const HalfVal *p) {
 
 static inline u16 ang_add_v(const HalfVal *a, HalfVal b) {
     HalfVal r;
-    r.v = a->v + b.v;
+    r.v = (u16)(a->v + b.v);
     return ang_get(&r).v;
 }
 
 static inline void ang_diff(HalfVal *d, const HalfVal *a, HalfVal b) {
-    d->v = a->v - b.v;
+    d->v = (u16)(a->v - b.v);
 }
 
 static inline void vec_setv(Vec3 *d, const Vec3 *s) {
@@ -113,31 +117,29 @@ static inline void vec_mul3(Vec3 *v, Fx a, Fx b, Fx c) {
 }
 
 static inline void follow_set(Follower *f, const Vec3 *g) {
-    if (vec_ne(&f->target, g)) {
+    if (vec_ne(&f->target, g) != 0) {
         vec_setv(&f->target, g);
-        f->dirty = 1;
+        f->dirty = 1u;
     }
 }
+
 /* NDS hardware square-root unit. */
 enum {
-    REG_SQRTCNT    = 0x040002B0,
-    REG_SQRT_RES   = 0x040002B4,
-    REG_SQRT_PARAM = 0x040002B8,
-    SQRT_MODE_64   = 1,
-    SQRT_BUSY      = 0x8000
+    SQRT_MODE_64 = 1,
+    SQRT_BUSY    = 0x8000
 };
 
 /* Length of v in fx 20.12: ds_sqrt(x*x + y*y + z*z), rounded. */
 static inline s32 vec_mag(const Vec3 *v) {
     s64 t;
-    t = (s64) v->x.v * v->x.v;
-    t += (s64) v->y.v * v->y.v;
-    t += (s64) v->z.v * v->z.v;
-    *(volatile u16 *) REG_SQRTCNT = SQRT_MODE_64;
-    *(u64 *) REG_SQRT_PARAM       = t << 2;
-    while (*(volatile u16 *) REG_SQRTCNT & SQRT_BUSY) {
+    t = (s64)v->x.v * v->x.v;
+    t += (s64)v->y.v * v->y.v;
+    t += (s64)v->z.v * v->z.v;
+    DS_MMIO_W16(DS_REG_SQRTCNT, SQRT_MODE_64);
+    DS_MMIO_W64(DS_REG_SQRT_PARAM, (u64)(t << 2));
+    while ((DS_MMIO_R16(DS_REG_SQRTCNT) & SQRT_BUSY) != 0u) {
     }
-    return ((s32) * (volatile u32 *) REG_SQRT_RES + 1) >> 1;
+    return ((s32)DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1) >> 1;
 }
 
 static inline void vec_addv(Vec3 *d, const Vec3 *a, const Vec3 *b) {
@@ -145,12 +147,14 @@ static inline void vec_addv(Vec3 *d, const Vec3 *a, const Vec3 *b) {
     d->y.v = a->y.v + b->y.v;
     d->z.v = a->z.v + b->z.v;
 }
+
 /* fx 20.12 multiply with rounding. */
 static inline s32 fm5(s32 a, s32 b) {
     s64 t = b;
-    t     = (a * t + 0x800) >> 12;
-    return t;
+    t = (a * t + 0x800) >> 12;
+    return (s32)t;
 }
+
 /* Angles are 16-bit binary angles (0x10000 per turn). */
 enum {
     ANGLE_10_DEG  = 0x71c,
@@ -173,13 +177,13 @@ enum {
  */
 void func_02048294(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Vec3 flat;
-    Fx m;
-    Fx zero;
-    Fx spd;
-    Fx max;
+    ds_ptr sp_mark;
+    ds_ptr flat_va;
+    ds_ptr m_va;
+    ds_ptr a_va;
+    ds_ptr b_va;
+    ds_ptr fx_va;
     Fx s;
-    Fx t;
     Fx hz;
     Fx hx;
     HalfVal a;
@@ -193,47 +197,55 @@ void func_02048294(ds_ptr self_va) {
     HalfVal step2;
     s32 len;
     Entity *e;
-    Fx *pm;
 
-    e = self->ent;
-    if (e->state != 0 && func_0204fa30(&e->state) == 3) {
-        vec_set(&self->target, &self->ent->pos);
+    e = DS_PTR(Entity, self->ent);
+    if (e->state != 0u && func_0204fa30(self->ent + 0x40u) == 3u) {
+        vec_set(&self->target, &e->pos);
         self->timer = TIMER_START;
-    } else if (self->ent->state != 0 || --self->timer == 0) {
-        self->flags |= 1;
+    } else if (e->state != 0u || --self->timer == 0u) {
+        self->flags |= 1u;
         return;
     }
 
-    if (self->follower != NULL) {
-        follow_set(self->follower, &self->ent->goal);
+    if (self->follower != 0u) {
+        follow_set(DS_PTR(Follower, self->follower), &e->goal);
     }
 
-    fx_init(&zero, 0);
-    func_0200d6d0(&flat, &self->ent->pos, zero);
-    func_020111c4(&m, &flat);
-    pm = &m;
-    if (pm && pm->v < LEN_LIMIT) { // FAKE: always-true null test keeps &m in a register (add r0,sp,#0x54; ldr r0,[r0])
-        if (func_0204a590(self->ent->path, &a)) {
-            func_0204a5bc(&b1, self->ent->path);
+    sp_mark = ds_stack_mark();
+    flat_va = ds_stack_alloc(12u);
+    m_va = ds_stack_alloc(4u);
+    a_va = ds_stack_alloc(4u);
+    b_va = ds_stack_alloc(4u);
+    fx_va = ds_stack_alloc(4u);
+
+    func_0200d6d0((s32)flat_va, (s32)(self->ent + 0x44u), 0);
+    func_020111c4(m_va, flat_va);
+    if (DS_FIELD_R(s32, m_va, 0u) < LEN_LIMIT) {
+        if (func_0204a590(self->ent + 0x5ceu, a_va) != 0u) {
+            a.v = DS_FIELD_R(u16, a_va, 0u);
+            func_0204a5bc(b_va, self->ent + 0x5ceu);
+            b1.v = DS_FIELD_R(u16, b_va, 0u);
             a.v = ang_add_v(&a, b1);
             ang_init(&step1, ANGLE_10_DEG);
-            func_02018210(self->ent, a, step1);
+            func_02018210(self->ent, a.v, step1.v);
         }
     } else {
         hz = self->target.z;
         hx = self->target.x;
-        ang_init(&dir, heading(hz, hx));
-        ang_set(&self->ent->turn, dir);
-        if (func_0204a590(self->ent->path, &a)) {
-            func_0204a5bc(&b2, self->ent->path);
+        ang_init(&dir, (u16)heading(hz, hx));
+        ang_set(&e->turn, dir);
+        if (func_0204a590(self->ent + 0x5ceu, a_va) != 0u) {
+            a.v = DS_FIELD_R(u16, a_va, 0u);
+            func_0204a5bc(b_va, self->ent + 0x5ceu);
+            b2.v = DS_FIELD_R(u16, b_va, 0u);
             a.v = ang_add_v(&a, b2);
-            e   = self->ent;
+            e = DS_PTR(Entity, self->ent);
             ang_diff(&diff, &a, e->turn);
-            if (((s16) diff.v < 0 ? -(s16) diff.v : (s16) diff.v) < ANGLE_120_DEG) {
-                if ((s16) diff.v < -ANGLE_60_DEG) {
-                    ang_init(&lo, -ANGLE_60_DEG);
+            if (((s16)diff.v < 0 ? -(s16)diff.v : (s16)diff.v) < ANGLE_120_DEG) {
+                if ((s16)diff.v < -ANGLE_60_DEG) {
+                    ang_init(&lo, (u16)(-ANGLE_60_DEG));
                     ang_set(&diff, lo);
-                } else if ((s16) diff.v > ANGLE_60_DEG) {
+                } else if ((s16)diff.v > ANGLE_60_DEG) {
                     ang_init(&hi, ANGLE_60_DEG);
                     ang_set(&diff, hi);
                 }
@@ -241,28 +253,31 @@ void func_02048294(ds_ptr self_va) {
             }
         }
         ang_init(&step2, ANGLE_10_DEG);
-        func_02018210(self->ent, self->ent->turn, step2);
+        func_02018210(self->ent, e->turn.v, step2.v);
     }
 
-    func_02007f24(&spd, 0.2);
+    func_02007f24(fx_va, 0.2);
     {
         /* d = spd along the heading (sin, cos table) in the xz plane. */
         Vec3 d;
-        s32 sn = DS_ADDR(data_020f88c4)[(self->ent->turn.v >> 4) * 2];
-        s32 cs = DS_ADDR(data_020f88c4)[(self->ent->turn.v >> 4) * 2 + 1];
-        d.x.v  = fm5(spd.v, sn);
-        d.y.v  = 0;
-        d.z.v  = fm5(spd.v, cs);
-        e      = self->ent;
+        s32 spd_v = DS_FIELD_R(s32, fx_va, 0u);
+        s32 sn = DS_PTR(const s16, DS_ADDR(data_020f88c4))[(e->turn.v >> 4) * 2];
+        s32 cs = DS_PTR(const s16, DS_ADDR(data_020f88c4))[(e->turn.v >> 4) * 2 + 1];
+        d.x.v = fm5(spd_v, sn);
+        d.y.v = 0;
+        d.z.v = fm5(spd_v, cs);
+        e = DS_PTR(Entity, self->ent);
         vec_addv(&e->vel, &e->vel, &d);
     }
-    len = vec_mag(&self->ent->vel);
-    func_02007f24(&max, 1.25);
-    if (fx_get(&max) > len) {
+    len = vec_mag(&e->vel);
+    func_02007f24(fx_va, 1.25);
+    if (fx_get(DS_PTR(Fx, fx_va)) > len) {
+        ds_stack_restore(sp_mark);
         return;
     }
-    func_02007f24(&t, 1.25);
-    fx_init(&s, FX_Div(t, len));
-    e = self->ent;
+    func_02007f24(fx_va, 1.25);
+    fx_init(&s, FX_Div(DS_FIELD_R(s32, fx_va, 0u), len));
+    e = DS_PTR(Entity, self->ent);
     vec_mul3(&e->vel, s, s, s);
+    ds_stack_restore(sp_mark);
 }

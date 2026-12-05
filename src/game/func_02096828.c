@@ -2,129 +2,102 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Position triple.  The assignment operator carries the self check that the
-// original code performs before it copies the triple.
-class V3 {
-public:
-    s32 x;
-    s32 y;
-    s32 z;
-    V3 &operator=(const V3 &other) {
-        if (this != &other) {
-            x = other.x;
-            y = other.y;
-            z = other.z;
-        }
-        return *this;
-    }
-};
-
-// Partial interface: the object lives in the ROM data area, only its address
-// is taken here.
-class Object {
-public:
-    u32 vptr; // 0x00, set by the constructor
-    V3 v1;   // 0x04
-    V3 v2;   // 0x10
-    u8 type; // 0x1c
-    u8 pad1D[3];
-    u8 a;    // 0x20
-    u8 b;    // 0x21
-};
-
-// Partial interface of the factory; slot 0x08 is the only one used here.
-/* Lowered decl-only C++ vtable class Factory to DS_VCALL */
-
-ds_ptr func_02096828(ds_ptr factory, s32 v1, s32 v2, s32 type, u8 a, u8 b) {
-    Object *obj;
+ds_ptr func_02096828(ds_ptr factory, ds_vec3 v1, ds_vec3 v2, u32 type, u8 a, u8 b) {
+    ds_ptr obj;
 
     switch (type) {
-        case 1:
-            obj = (Object *) func_0205e80c(0x30, 0, 4);
-            if (obj) {
-                obj = (Object *) func_02096b78();
+        case 1u:
+            obj = func_0205e80c(0x30u, 0u, 4);
+            if (obj != 0) {
+                obj = func_02096b78(obj);
             }
             break;
-        case 2:
-            obj = (Object *) func_0205e80c(0x34, 0, 4);
-            if (obj) {
-                obj = (Object *) func_020974b4();
+        case 2u:
+            obj = func_0205e80c(0x34u, 0u, 4);
+            if (obj != 0) {
+                obj = func_020974b4(obj);
             }
             break;
-        case 3:
-            obj = (Object *) func_0205e80c(0x40, 0, 4);
-            if (obj) {
-                obj = (Object *) func_02097524();
+        case 3u:
+            obj = func_0205e80c(0x40u, 0u, 4);
+            if (obj != 0) {
+                obj = func_02097524(obj);
             }
             break;
-        case 4:
-            obj = (Object *) func_0205e80c(0x34, 0, 4);
-            if (obj) {
-                obj = (Object *) func_02097590();
+        case 4u:
+            obj = func_0205e80c(0x34u, 0u, 4);
+            if (obj != 0) {
+                obj = func_02097590(obj);
             }
             break;
-        case 5:
-            obj = (Object *) func_0205e80c(0x3c, 0, 4);
-            if (obj) {
-                obj = (Object *) func_02097640();
+        case 5u:
+            obj = func_0205e80c(0x3Cu, 0u, 4);
+            if (obj != 0) {
+                obj = func_02097640(obj);
             }
             break;
-        case 6:
-            obj = (Object *) func_0205e80c(0x40, 0, 4);
-            if (obj) {
-                obj = (Object *) func_02097b28();
+        case 6u:
+            obj = func_0205e80c(0x40u, 0u, 4);
+            if (obj != 0) {
+                obj = func_02097b28(obj);
             }
             break;
-        case 7:
-            obj = (Object *) func_0205e80c(0x40, 0, 4);
-            if (obj) {
-                obj = (Object *) func_020982a0();
+        case 7u:
+            obj = func_0205e80c(0x40u, 0u, 4);
+            if (obj != 0) {
+                obj = func_020982a0(obj);
             }
             break;
-        case 12:
-            obj = (Object *) func_0205e80c(0x34, 0, 4);
-            if (obj) {
-                obj = (Object *) func_020981ac();
+        case 8u:
+            obj = func_0205e80c(0x3Cu, 0u, 4);
+            if (obj != 0) {
+                obj = func_02096018(obj);
             }
             break;
-        case 9:
-            obj = (Object *) func_0205e80c(0x3c, 0, 4);
-            if (obj) {
-                obj = (Object *) func_02098344();
+        case 9u:
+            obj = func_0205e80c(0x3Cu, 0u, 4);
+            if (obj != 0) {
+                obj = func_02098344(obj);
             }
             break;
-        case 8:
-            obj = (Object *) func_0205e80c(0x3c, 0, 4);
-            if (obj) {
-                obj = (Object *) func_02096018();
+        case 10u:
+            obj = func_0205e80c(0x3Cu, 0u, 4);
+            if (obj != 0) {
+                obj = func_02097944(obj);
             }
             break;
-        case 11:
-            obj = (Object *) func_0205e80c(0x30, 0, 4);
-            if (obj) {
-                obj = (Object *) func_02098240();
+        case 11u:
+            obj = func_0205e80c(0x30u, 0u, 4);
+            if (obj != 0) {
+                obj = func_02098240(obj);
             }
             break;
-        case 10:
-            obj = (Object *) func_0205e80c(0x3c, 0, 4);
-            if (obj) {
-                obj = (Object *) func_02097944();
+        case 12u:
+            obj = func_0205e80c(0x34u, 0u, 4);
+            if (obj != 0) {
+                obj = func_020981ac(obj);
             }
             break;
         default:
-            obj = (Object *) func_0205e80c(0x2c, 0, 4);
-            if (obj) {
-                obj = (Object *) func_020962e8();
+            obj = func_0205e80c(0x2Cu, 0u, 4);
+            if (obj != 0) {
+                func_020962e8(obj);
             }
             break;
     }
+
     if (obj != 0) {
-        obj->type = (u8) type;
-        obj->v1   = v1;
-        obj->v2   = v2;
-        obj->b    = b;
-        obj->a    = a;
+        DS_FIELD_W(u8, obj, 0x1C, (u8)type);
+        DS_FIELD_W(s32, obj, 0x04, v1.x);
+        DS_FIELD_W(s32, obj, 0x08, v1.y);
+        DS_FIELD_W(s32, obj, 0x0C, v1.z);
+        DS_FIELD_W(s32, obj, 0x10, v2.x);
+        DS_FIELD_W(s32, obj, 0x14, v2.y);
+        DS_FIELD_W(s32, obj, 0x18, v2.z);
+        DS_FIELD_W(u8, obj, 0x21, b);
+        DS_FIELD_W(u8, obj, 0x20, a);
         DS_VCALL(factory, 0x08u, void (*)(ds_ptr, ds_ptr), factory, obj);
     }
+
     return obj;
 }

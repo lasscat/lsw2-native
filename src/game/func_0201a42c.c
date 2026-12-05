@@ -5,18 +5,18 @@
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} Vec;
+    s32 z;
+} Vec;
 
 typedef struct {
-    s32 value;} Fixed;
-
-typedef struct {
-    s32 v;} WordArg;
+    s32 value;
+} Fixed;
 
 typedef struct {
     s16 x;
     s16 y;
-    s16 z;} SVec;
+    s16 z;
+} SVec;
 
 typedef struct {
     u8 pad0[0x60];
@@ -32,21 +32,22 @@ typedef struct {
     u8 path;
     u8 node;
     u8 mode;
-    u8 forward;} Obj;
+    u8 forward;
+} Obj;
 
 static inline void VecSub(const Vec *a, const Vec *b, Vec *out) {
-    s32 z  = a->z - b->z;
-    s32 y  = a->y - b->y;
-    s32 x  = a->x - b->x;
+    s32 z = a->z - b->z;
+    s32 y = a->y - b->y;
+    s32 x = a->x - b->x;
     out->x = x;
     out->y = y;
     out->z = z;
 }
 
 static inline void VecAdd(const Vec *a, const Vec *b, Vec *out) {
-    s32 z  = a->z + b->z;
-    s32 y  = a->y + b->y;
-    s32 x  = a->x + b->x;
+    s32 z = a->z + b->z;
+    s32 y = a->y + b->y;
+    s32 x = a->x + b->x;
     out->x = x;
     out->y = y;
     out->z = z;
@@ -81,135 +82,156 @@ static inline s32 multiplyFixed(s32 value, Fixed scale) {
 
 static inline void scaleVector(Vec *v, const Fixed *s) {
     Fixed x = *s;
-    v->x    = multiplyFixed(v->x, x);
-    {
-        Fixed y = *s;
-        v->y    = multiplyFixed(v->y, y);
-        {
-            Fixed z = *s;
-            v->z    = multiplyFixed(v->z, z);
-        }
-    }
+    Fixed y = *s;
+    Fixed z = *s;
+    v->x = multiplyFixed(v->x, x);
+    v->y = multiplyFixed(v->y, y);
+    v->z = multiplyFixed(v->z, z);
 }
 
+/* Exact 13-op ARM MMIO sequence (DIVCNT/DIV_NUMER/DIV_DENOM/SQRTCNT/SQRT_PARAM,
+   SQRTCNT busy poll, SQRT_RESULT, DIVCNT busy poll, DIV_RESULT lo/hi). */
 static inline void VecNormalize(Vec *v) {
     s64 t;
     s32 sqrt;
     s64 div;
+    u32 div_lo;
+    u32 div_hi;
 
-    if (v->x == 0 && v->y == 0 && v->z == 0) {
-        VecCopy(DS_ADDR(data_020ff9b4), v);
+    if ((v->x == 0) && (v->y == 0) && (v->z == 0)) {
+        VecCopy(DS_PTR(Vec, DS_ADDR(data_020ff9b4)), v);
         return;
     }
     t = VecDot64(v, v);
 
-    DS_MMIO_W16(0x04000280u, 2);
-    DS_MMIO_W64(0x04000290u, 1LL << 56);
-    DS_MMIO_W64(0x04000298u, t);
+    DS_MMIO_W16(DS_REG_DIVCNT, 2u);
+    DS_MMIO_W32(DS_REG_DIV_NUMER, 0u);
+    DS_MMIO_W32(DS_REG_DIV_NUMER + 4u, 0x01000000u);
+    DS_MMIO_W32(DS_REG_DIV_DENOM, (u32) (u64) t);
+    DS_MMIO_W32(DS_REG_DIV_DENOM + 4u, (u32) ((u64) t >> 32));
 
-    DS_MMIO_W16(0x040002B0u, 1);
-    DS_MMIO_W64(0x040002B8u, t << 2);
+    DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+    DS_MMIO_W32(DS_REG_SQRT_PARAM, (u32) ((u64) t << 2));
+    DS_MMIO_W32(DS_REG_SQRT_PARAM + 4u, (u32) (((u64) t << 2) >> 32));
 
-    while (DS_MMIO_R16(0x040002B0u) & 0x8000) {
+    while ((DS_MMIO_R16(DS_REG_SQRTCNT) & 0x8000u) != 0u) {
     }
-    sqrt = (s32) DS_MMIO_R32(0x040002B4u);
+    sqrt = (s32) DS_MMIO_R32(DS_REG_SQRT_RESULT);
 
-    while (DS_MMIO_R16(0x04000280u) & 0x8000) {
+    while ((DS_MMIO_R16(DS_REG_DIVCNT) & 0x8000u) != 0u) {
     }
-    div = (s64) DS_MMIO_R64(0x040002A0u);
+    div_lo = DS_MMIO_R32(DS_REG_DIV_RESULT);
+    div_hi = DS_MMIO_R32(DS_REG_DIV_RESULT + 4u);
+    div    = (s64) (((u64) div_hi << 32) | div_lo);
 
     div *= sqrt;
 
-    v->x = (s32) ((div * v->x + (1LL << 44)) >> 45);
-    v->y = (s32) ((div * v->y + (1LL << 44)) >> 45);
-    v->z = (s32) ((div * v->z + (1LL << 44)) >> 45);
+    v->x = (s32) ((div * v->x + ((s64) 1 << 44)) >> 45);
+    v->y = (s32) ((div * v->y + ((s64) 1 << 44)) >> 45);
+    v->z = (s32) ((div * v->z + ((s64) 1 << 44)) >> 45);
 }
 
 enum {
-    ARRIVE_RADIUS = 0xa000, /* 10.0 in 20.12 fixed point, passed as the radius to func_0200aef8 */
+    ARRIVE_RADIUS = 0xa000
 };
 
-/* Path follower update. Looks up the current node of path `path` (u8 at 0xdc) in the level's path
- * table, converts its s16 coordinates to 20.12 fixed point and, while `moving` is set, steps `pos`
- * towards it by `speed` along the normalised direction (marking `dirty` if pos changed). Once pos
- * is within ARRIVE_RADIUS of the node, `node` advances according to `mode`:
- *   0/3: wrap around the ends, 1/4: stop at the ends, 2/5: reverse direction at the ends.
- * Finally runs the common object update func_02017bcc. */
 void func_0201a42c(ds_ptr self, s32 arg1, ...) {
-    WordArg radius;
-    Vec target;
-    Vec dir;
-    Vec next;
-    void *path;
+    Obj *o = DS_PTR(Obj, self);
+    ds_ptr mark, target_va, dir_va, next_va;
+    Vec *target, *dir, *next;
+    ds_ptr path_va, pt_va;
     SVec *pt;
 
-    radius.v = ARRIVE_RADIUS;
-    path = (u8 *) DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x38c), 4), 0x34) +
-           self->path * 8;
-    pt = func_02067b0c(path, self->node);
+    mark = ds_stack_mark();
+    target_va = ds_stack_alloc((u32) sizeof(Vec));
+    dir_va = ds_stack_alloc((u32) sizeof(Vec));
+    next_va = ds_stack_alloc((u32) sizeof(Vec));
+    target = DS_PTR(Vec, target_va);
+    dir = DS_PTR(Vec, dir_va);
+    next = DS_PTR(Vec, next_va);
+
+    path_va = DS_FIELD_R(ds_ptr,
+                          DS_FIELD_R(ds_ptr,
+                                     DS_FIELD_R(ds_ptr,
+                                                DS_FIELD_R(ds_ptr,
+                                                           DS_ADDR(data_0210930c),
+                                                           0x68),
+                                                0x38c),
+                                    4),
+                          0x34);
+    /* ARM: add sl, r2, r0, lsl #3 - the path index is an explicit u32 x8. */
+    path_va = (ds_ptr)((u32) path_va + ((u32) o->path) * 8u);
+    pt_va = (ds_ptr) func_02067b0c(path_va, (s32) o->node);
+    pt = DS_PTR(SVec, pt_va);
     {
-        s32 z    = pt->z << 12;
-        s32 y    = pt->y << 12;
-        s32 x    = pt->x << 12;
-        target.x = x;
-        target.y = y;
-        target.z = z;
+        s32 z = (s32) pt->z << 12;
+        s32 y = (s32) pt->y << 12;
+        s32 x = (s32) pt->x << 12;
+        target->x = x;
+        target->y = y;
+        target->z = z;
     }
-    if (self->moving) {
-        VecSub(&target, &self->pos, &dir);
-        VecNormalize(&dir);
-        scaleVector(&dir, &self->speed);
-        VecAdd(&self->pos, &dir, &next);
-        if (VecNe(&self->pos, &next)) {
-            VecCopy(&next, &self->pos);
-            self->dirty = 1;
+    if (o->moving) {
+        VecSub(target, &o->pos, dir);
+        VecNormalize(dir);
+        scaleVector(dir, &o->speed);
+        VecAdd(&o->pos, dir, next);
+        if (VecNe(&o->pos, next) != 0) {
+            VecCopy(next, &o->pos);
+            o->dirty = 1;
         }
-        self->moving = 0;
+        o->moving = 0;
     } else {
-        VecCopy(DS_ADDR(data_020ff9b4), &self->v60);
+        VecCopy(DS_PTR(Vec, DS_ADDR(data_020ff9b4)), &o->v60);
     }
-    if (func_0200aef8(&target, &self->pos, radius) != 0) {
-        switch (self->mode) {
+
+    if (func_0200aef8(target_va, (ds_ptr) ((u32) self + 0xb0u), ARRIVE_RADIUS) != 0) {
+        switch (o->mode) {
             case 0:
             case 3:
-                if (self->forward) {
-                    self->node++;
-                    if (self->node >= func_02067b18(path)) {
-                        self->node = 0;
+                if (o->forward) {
+                    o->node = (u8) (o->node + 1u);
+                    if ((u32) o->node >= (u32) func_02067b18(path_va)) {
+                        o->node = 0;
                     }
                 } else {
-                    if (--self->node == 0) {
-                        self->node = func_02067b18(path) - 1;
+                    o->node = (u8) (o->node - 1u);
+                    if (o->node == 0) {
+                        o->node = (u8) (func_02067b18(path_va) - 1u);
                     }
                 }
                 break;
             case 1:
             case 4:
-                if (self->forward) {
-                    if (self->node < (u32) (func_02067b18(path) - 1)) {
-                        self->node++;
+                if (o->forward) {
+                    if ((u32) o->node < (u32) (func_02067b18(path_va) - 1)) {
+                        o->node = (u8) (o->node + 1u);
                     }
-                } else if (self->node != 0) {
-                    self->node--;
+                } else if (o->node != 0) {
+                    o->node = (u8) (o->node - 1u);
                 }
                 break;
             case 2:
             case 5:
-                if (self->forward) {
-                    if (self->node < (u32) (func_02067b18(path) - 1)) {
-                        self->node++;
+                if (o->forward) {
+                    if ((u32) o->node < (u32) (func_02067b18(path_va) - 1)) {
+                        o->node = (u8) (o->node + 1u);
                     } else {
-                        self->node--;
-                        self->forward = 0;
+                        o->node = (u8) (o->node - 1u);
+                        o->forward = 0;
                     }
-                } else if (self->node != 0) {
-                    self->node--;
+                } else if (o->node != 0) {
+                    o->node = (u8) (o->node - 1u);
                 } else {
-                    self->node++;
-                    self->forward = 1;
+                    o->node = (u8) (o->node + 1u);
+                    o->forward = 1;
                 }
+                break;
+            default:
                 break;
         }
     }
+    ds_stack_restore(mark);
+    /* ARM: ldr r1, [sp, #92] (@0x5c = arg1); mov r0, r4; bl func_02017bcc. */
     func_02017bcc(self, arg1);
 }

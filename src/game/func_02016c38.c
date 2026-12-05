@@ -5,23 +5,35 @@
 typedef struct Vec3 {
     s32 x;
     s32 y;
-    s32 z;} Vec3;
+    s32 z;
+} Vec3;
 
 struct Owner;
 
 typedef struct Link {
     ds_ptr owner;
-    ds_ptr next;} Link;
+    ds_ptr next;
+} Link;
 
 typedef struct Owner {
-    ds_ptr head;} Owner;
+    ds_ptr head;
+} Owner;
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class Entity to DS_VCALL */
+typedef struct Rot {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 pad;
+} Rot;
 
-class Actor : public Entity, public Owner {
-public:
+typedef struct Global {
+    u8 pad[0xa6];
+    u16 v[6];
+} Global;
+
+/* Actor layout mirrored from the frozen ARM byte offsets. */
+typedef struct Actor {
+    u8 pad0[8];
     u32 flags;           /* 0x008 */
     u8 pad0C[8];
     u32 f14;             /* 0x014 */
@@ -47,72 +59,69 @@ public:
     u16 f210;            /* 0x210 */
     u16 type;            /* 0x212 */
     u8 state;            /* 0x214 */
+} Actor;
+
+/* slot 0x24 action(self, arg0, arg1, arg2, arg3); slot 0x40 reset(self) */
+typedef void (*ActorActionFn)(ds_ptr self, s32 a0, s32 a1, s32 a2, s32 a3);
+typedef void (*ActorResetFn)(ds_ptr self);
+
+enum {
+    SCALE_ONE = 0x1000 /* 1.0 in 20.12 fixed point */
 };
 
-typedef struct Rot {
-    s16 x;
-    s16 y;
-    s16 z;
-    s16 pad;} Rot;
-
-typedef struct Global {
-    u8 pad[0xa6];
-    u16 v[6];} Global;
-
-static inline s32 vec_ne(const Vec3 *a, const Vec3 *b) {
-    if (a->x != b->x || a->y != b->y || a->z != b->z) {
+/* Word compare of the three Vec3 components. */
+static s32 vec_ne(ds_ptr a, ds_ptr b) {
+    if (DS_FIELD_R(s32, a, 0) != DS_FIELD_R(s32, b, 0) ||
+        DS_FIELD_R(s32, a, 4) != DS_FIELD_R(s32, b, 4) ||
+        DS_FIELD_R(s32, a, 8) != DS_FIELD_R(s32, b, 8)) {
         return 1;
     }
     return 0;
 }
 
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
+static void vec_set(ds_ptr d, ds_ptr s) {
     if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
+        DS_FIELD_W(s32, d, 0, DS_FIELD_R(s32, s, 0));
+        DS_FIELD_W(s32, d, 4, DS_FIELD_R(s32, s, 4));
+        DS_FIELD_W(s32, d, 8, DS_FIELD_R(s32, s, 8));
     }
 }
 
-// Unlinks l from its current owner's singly linked list (if any), then pushes it
-// onto the head of owner's list; a null owner leaves l detached.
-static inline void link_set(Link *l, Owner *owner) {
-    Link *cur;
-    Link **p;
+/* Unlink l from its current owner's singly linked list, then push on owner's head. */
+static void link_set(ds_ptr l, ds_ptr owner) {
+    ds_ptr cur;
+    ds_ptr *p;
+    ds_ptr l_owner = DS_FIELD_R(ds_ptr, l, 0);
 
-    if (l->owner != 0) {
-        p   = &l->owner->head;
+    if (l_owner != 0) {
+        p = DS_FIELD_PTR(ds_ptr, l_owner, 0);
         cur = *p;
         if (cur != l) {
             do {
-                p   = &cur->next;
-                cur = cur->next;
+                p = DS_FIELD_PTR(ds_ptr, cur, 4);
+                cur = *p;
             } while (cur != l);
         }
-        *p = l->next;
+        *p = DS_FIELD_R(ds_ptr, l, 4);
     }
     if (owner != 0) {
-        l->owner    = owner;
-        l->next     = owner->head;
-        owner->head = l;
+        DS_FIELD_W(ds_ptr, l, 0, owner);
+        DS_FIELD_W(ds_ptr, l, 4, DS_FIELD_R(ds_ptr, owner, 0));
+        DS_FIELD_W(ds_ptr, owner, 0, l);
     } else {
-        l->owner = 0;
-        l->next  = 0;
+        DS_FIELD_W(ds_ptr, l, 0, 0);
+        DS_FIELD_W(ds_ptr, l, 4, 0);
     }
 }
 
-enum {
-    SCALE_ONE = 0x1000, // 1.0 in 20.12 fixed point
-};
-
-// State-entry handler (the default path of func_020263f4): for the new state,
-// records it in self->state, calls the slot-0x24 virtual (action) and
-// applies per-type side effects. In state 20, types 0x5c/0x67/0xd5 spawn an
-// object (func_02015138) at self's position and link it into self's Owner list.
 void func_02016c38(ds_ptr self_va, s32 state) {
-    Actor *self = (self_va != 0u) ? DS_PTR(Actor, self_va) : NULL;
-    Vec3 scale;
     u16 type;
+    s32 visible;
+    ds_ptr obj;
+    ds_ptr mark;
+    ds_ptr mtx;
+    ds_ptr rot;
+    ds_ptr scale;
 
     switch (state) {
         case 0:
@@ -124,153 +133,162 @@ void func_02016c38(ds_ptr self_va, s32 state) {
         case 6:
             break;
         case 8:
-            if ((u16) (self->type + 0xff8c) >
-                1) { // FAKE: type 0x74..0x75 range check as a u16 add (mwcc range fold of <, > did not fire here)
+            if ((u16) (DS_FIELD_R(u16, self_va, 0x212) + 0xff8c) > 1) {
                 return;
             }
-            self->f84 = 4;
-            self->f14 = 0;
-            self->action(0x35, 0, 1, 0);
-            func_0209f9d8(self->anim);
-            self->f14e &= ~1;
-            self->state = 8;
-            self->f194  = 0x600;
+            DS_FIELD_W(u32, self_va, 0x084, 4);
+            DS_FIELD_W(u32, self_va, 0x014, 0);
+            DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0x35, 0, 1, 0);
+            func_0209f9d8(self_va + 0xd4);
+            DS_FIELD_W(u16, self_va, 0x14e,
+                       (u16) (DS_FIELD_R(u16, self_va, 0x14e) & ~1u));
+            DS_FIELD_W(u8, self_va, 0x214, 8);
+            DS_FIELD_W(u32, self_va, 0x194, 0x600);
             break;
         case 16:
-            if ((u16) (self->type + 0xff20) <= 1) { // FAKE: type 0xe0..0xe1 range check as a u16 add
-                self->action(0x35, 0, 1, 0);
+            if ((u16) (DS_FIELD_R(u16, self_va, 0x212) + 0xff20) <= 1) {
+                DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0x35, 0, 1, 0);
             } else {
-                self->action(0, 1, 1, 0);
+                DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0, 1, 1, 0);
             }
-            self->state = 0x10;
-            self->f194  = 0x800;
+            DS_FIELD_W(u8, self_va, 0x214, 0x10);
+            DS_FIELD_W(u32, self_va, 0x194, 0x800);
             break;
         case 7:
-            self->state = state;
-            self->action(0x45, 1, 1, 0);
-            self->f194 = 0;
-            func_02016664(self);
+            DS_FIELD_W(u8, self_va, 0x214, (u8) state);
+            DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0x45, 1, 1, 0);
+            DS_FIELD_W(u32, self_va, 0x194, 0);
+            func_02016664(self_va);
             break;
         case 15:
-            self->state = state;
-            self->action(0x58, 0, 1, 0);
-            func_0209f9d8(self->anim);
-            if (self->type == 0xa8) {
-                self->flags &= ~0x20;
+            DS_FIELD_W(u8, self_va, 0x214, (u8) state);
+            DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0x58, 0, 1, 0);
+            func_0209f9d8(self_va + 0xd4);
+            if (DS_FIELD_R(u16, self_va, 0x212) == 0xa8) {
+                DS_FIELD_W(u32, self_va, 0x008,
+                           DS_FIELD_R(u32, self_va, 0x008) & ~0x20u);
             }
             break;
         case 20:
-            self->state = state;
-            type        = self->type;
+            DS_FIELD_W(u8, self_va, 0x214, (u8) state);
+            type = DS_FIELD_R(u16, self_va, 0x212);
             if (type == 0x5c || type == 0x67 || type == 0xd5) {
-                Rot rot;
-                u8 mtx[0x48];
-                Actor *obj;
-                const Vec3 *pos;
-
-                self->f194 = 0;
-                self->flags &= ~1;
-                scale.x = SCALE_ONE;
-                scale.y = SCALE_ONE;
-                scale.z = SCALE_ONE;
-                rot.x   = 0;
-                rot.y   = self->rotY;
-                rot.z   = 0;
-                func_020accac(mtx, &self->pos, &rot, &scale);
-                obj = func_02015138(self->type + 1, 0, mtx);
-                pos = &self->pos;
-                if (vec_ne(&obj->pos, pos)) {
-                    vec_set(&obj->pos, pos);
-                    obj->fd1 = 1;
+                DS_FIELD_W(u32, self_va, 0x194, 0);
+                DS_FIELD_W(u32, self_va, 0x008,
+                           DS_FIELD_R(u32, self_va, 0x008) & ~1u);
+                mark  = ds_stack_mark();
+                rot   = ds_stack_alloc((u32) sizeof(Rot));
+                scale = ds_stack_alloc((u32) sizeof(Vec3));
+                mtx   = ds_stack_alloc(0x48u);
+                DS_FIELD_W(u32, scale, 0, (u32) SCALE_ONE);
+                DS_FIELD_W(u32, scale, 4, (u32) SCALE_ONE);
+                DS_FIELD_W(u32, scale, 8, (u32) SCALE_ONE);
+                DS_FIELD_W(s16, rot, 0, 0);
+                DS_FIELD_W(s16, rot, 2, (s16) DS_FIELD_R(u16, self_va, 0x0ca));
+                DS_FIELD_W(s16, rot, 4, 0);
+                func_020accac(mtx, self_va + 0xb0, rot, scale);
+                obj = func_02015138((u32) ((u16) (type + 1)), 0, mtx);
+                ds_stack_restore(mark);
+                if (vec_ne(obj + 0xb0u, self_va + 0xb0u)) {
+                    vec_set(obj + 0xb0u, self_va + 0xb0u);
+                    DS_FIELD_W(u8, obj, 0xd1, 1);
                 }
-                link_set(&obj->link, self);
+                link_set(obj + 0x1c8u, (self_va != 0u) ? (self_va + 4u) : 0u);
+                return;
             } else if (type == 0x181) {
-                Actor *obj;
-
-                DS_GLOBAL(Global, data_02107890).v[0] = 0x24;
-                DS_GLOBAL(Global, data_02107890).v[1] = 0x5e;
-                DS_GLOBAL(Global, data_02107890).v[2] = 0xa3;
-                DS_GLOBAL(Global, data_02107890).v[3] = 0xb1;
-                DS_GLOBAL(Global, data_02107890).v[4] = 0xd4;
-                DS_GLOBAL(Global, data_02107890).v[5] = 0x28;
-                obj                = (Actor *) func_0205e80c(0x6f8, 0, 4);
+                DS_FIELD_W(u16, DS_ADDR(data_02107890), 0xa6, 0x24);
+                DS_FIELD_W(u16, DS_ADDR(data_02107890), 0xa8, 0x5e);
+                DS_FIELD_W(u16, DS_ADDR(data_02107890), 0xaa, 0xa3);
+                DS_FIELD_W(u16, DS_ADDR(data_02107890), 0xac, 0xb1);
+                DS_FIELD_W(u16, DS_ADDR(data_02107890), 0xae, 0xd4);
+                DS_FIELD_W(u16, DS_ADDR(data_02107890), 0xb0, 0x28);
+                obj = func_0205e80c(0x6f8u, 0u, 4);
                 if (obj != 0) {
-                    Rot rot;
-                    u8 mtx[0x48];
-
-                    rot.x   = 0;
-                    rot.y   = self->rotY;
-                    rot.z   = 0;
-                    scale.x = SCALE_ONE;
-                    scale.y = SCALE_ONE;
-                    scale.z = SCALE_ONE;
-                    func_020accac(mtx, &self->pos, &rot, &scale);
-                    {
-                        s32 visible = 1;
-
-                        if (self->flags & 0x80000000) {
-                            visible = 0;
-                        }
-                        obj = func_020029c4(obj, 2, 0x48, visible, mtx);
+                    mark  = ds_stack_mark();
+                    rot   = ds_stack_alloc((u32) sizeof(Rot));
+                    scale = ds_stack_alloc((u32) sizeof(Vec3));
+                    mtx   = ds_stack_alloc(0x48u);
+                    DS_FIELD_W(s16, rot, 0, 0);
+                    DS_FIELD_W(s16, rot, 2, (s16) DS_FIELD_R(u16, self_va, 0x0ca));
+                    DS_FIELD_W(s16, rot, 4, 0);
+                    DS_FIELD_W(u32, scale, 0, (u32) SCALE_ONE);
+                    DS_FIELD_W(u32, scale, 4, (u32) SCALE_ONE);
+                    DS_FIELD_W(u32, scale, 8, (u32) SCALE_ONE);
+                    func_020accac(mtx, self_va + 0xb0, rot, scale);
+                    visible = 1;
+                    if (DS_FIELD_R(u32, self_va, 0x008) & 0x80000000u) {
+                        visible = 0;
                     }
+                    obj = func_020029c4(obj, 2, 0x48u, visible, mtx);
+                    ds_stack_restore(mark);
                 }
-                func_0202c498((u8 *) obj + 0x5e0, 0xb);
-                obj->action(0x70, 1, 1, 0);
+                func_0202c498(obj + 0x5e0, 0xb);
+                DS_VCALL(obj, 0x24, ActorActionFn, obj, 0x70, 1, 1, 0);
                 func_02003998(obj, 10);
-                self->flags &= ~1;
+                DS_FIELD_W(u32, self_va, 0x008,
+                           DS_FIELD_R(u32, self_va, 0x008) & ~1u);
+                return;
             } else {
-                self->action(0x51, 0, 1, 0);
-                self->action(0x52, 0, 1, 0);
-                func_0209f9d8(self->anim);
-                self->f194 = 0;
-                func_02016664(self);
-                type = self->type;
+                DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0x51, 0, 1, 0);
+                DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0x52, 0, 1, 0);
+                func_0209f9d8(self_va + 0xd4);
+                DS_FIELD_W(u32, self_va, 0x194, 0);
+                func_02016664(self_va);
+                type = DS_FIELD_R(u16, self_va, 0x212);
                 if (type == 0x4b) {
-                    self->f194  = 0x20;
-                    self->f1ad  = 0;
-                    self->f1ac  = 7;
-                    self->state = 0;
+                    DS_FIELD_W(u32, self_va, 0x194, 0x20);
+                    DS_FIELD_W(u8, self_va, 0x1ad, 0);
+                    DS_FIELD_W(u8, self_va, 0x1ac, 7);
+                    DS_FIELD_W(u8, self_va, 0x214, 0);
                 } else if (type == 0x54 || type == 0x110 || type == 0x12a) {
-                    self->f194 = 0x100000;
-                    self->f1ad = 0;
-                    self->f210 &= ~1;
-                    self->reset();
+                    DS_FIELD_W(u32, self_va, 0x194, 0x100000);
+                    DS_FIELD_W(u8, self_va, 0x1ad, 0);
+                    DS_FIELD_W(u16, self_va, 0x210,
+                               (u16) (DS_FIELD_R(u16, self_va, 0x210) & ~1u));
+                    DS_VCALL(self_va, 0x40, ActorResetFn, self_va);
                 } else if (type == 0x5e) {
-                    self->reset();
-                    self->f194 = 0;
-                    self->f1ad = 0;
-                    self->f210 &= ~1;
+                    DS_VCALL(self_va, 0x40, ActorResetFn, self_va);
+                    DS_FIELD_W(u32, self_va, 0x194, 0);
+                    DS_FIELD_W(u8, self_va, 0x1ad, 0);
+                    DS_FIELD_W(u16, self_va, 0x210,
+                               (u16) (DS_FIELD_R(u16, self_va, 0x210) & ~1u));
                 }
             }
             break;
         case 26:
         case 27:
-            self->state = state;
-            type        = self->type;
+            DS_FIELD_W(u8, self_va, 0x214, (u8) state);
+            type = DS_FIELD_R(u16, self_va, 0x212);
             if (type == 0x17 || type == 0x108 || type == 0x138) {
-                func_02001990(self, 0);
-                self->action(0x35, 0, 1, 0);
-                self->f14e &= ~1;
-                func_0209f9d8(self->anim);
-                self->state = 0x1b;
+                func_02001990(self_va, 0);
+                DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0x35, 0, 1, 0);
+                DS_FIELD_W(u16, self_va, 0x14e,
+                           (u16) (DS_FIELD_R(u16, self_va, 0x14e) & ~1u));
+                func_0209f9d8(self_va + 0xd4);
+                DS_FIELD_W(u8, self_va, 0x214, 0x1b);
             } else if (type == 0xa4 || type == 0x96) {
-                self->f84 = 4;
-                func_02001990(self, 1);
-                self->action(0x35, 0, 1, 0);
-                self->f14e &= ~1;
-                func_0209f9d8(self->anim);
-                self->state = 0x1b;
-            } else if ((u16) (type + 0xff8c) <= 1) { // FAKE: type 0x74..0x75 range check as a u16 add
-                self->f84 = 4;
-                self->f14 = 0;
-                self->action(0x35, 0, 1, 0);
-                func_0209f9d8(self->anim);
-                self->f14e &= ~1;
-                self->state = 8;
-                self->f194  = 0x600;
+                DS_FIELD_W(u32, self_va, 0x084, 4);
+                func_02001990(self_va, 1);
+                DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0x35, 0, 1, 0);
+                DS_FIELD_W(u16, self_va, 0x14e,
+                           (u16) (DS_FIELD_R(u16, self_va, 0x14e) & ~1u));
+                func_0209f9d8(self_va + 0xd4);
+                DS_FIELD_W(u8, self_va, 0x214, 0x1b);
+            } else if ((u16) (type + 0xff8c) <= 1) {
+                DS_FIELD_W(u32, self_va, 0x084, 4);
+                DS_FIELD_W(u32, self_va, 0x014, 0);
+                DS_VCALL(self_va, 0x24, ActorActionFn, self_va, 0x35, 0, 1, 0);
+                func_0209f9d8(self_va + 0xd4);
+                DS_FIELD_W(u16, self_va, 0x14e,
+                           (u16) (DS_FIELD_R(u16, self_va, 0x14e) & ~1u));
+                DS_FIELD_W(u8, self_va, 0x214, 8);
+                DS_FIELD_W(u32, self_va, 0x194, 0x600);
             } else {
-                self->flags |= 2;
+                DS_FIELD_W(u32, self_va, 0x008,
+                           DS_FIELD_R(u32, self_va, 0x008) | 2u);
             }
+            break;
+        default:
             break;
     }
 }

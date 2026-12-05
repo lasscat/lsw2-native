@@ -94,7 +94,7 @@ s32 func_02087844(ds_ptr self_va) {
         } else if (func_02088774(sub_va) == 1) {
             func_020536a8(data28_va, 0);
             func_020691a0((s32) self->obj);
-            func_0208816c();
+            func_0208816c(self_va);
         } else if (func_02088774(sub_va) == 3) {
             func_020536a8(data28_va, 0);
         }

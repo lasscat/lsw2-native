@@ -55,7 +55,7 @@ static inline void make_matrix(ds_ptr m_va, u16 yaw) {
  * DS scratch stack; DS_PTR gives the host view for local writes and the DS VA
  * is passed to the call. ds_stack_restore precedes every return.
  */
-void func_0202e434(ds_ptr arg0_va) {
+ds_ptr func_0202e434(ds_ptr arg0_va) {
     Actor *arg0 = (arg0_va != 0u) ? DS_PTR(Actor, arg0_va) : NULL;
     ds_ptr target_va;
     Actor *target;
@@ -124,7 +124,7 @@ void func_0202e434(ds_ptr arg0_va) {
             mem = func_0205e80c(0x40, 1, 4); /* ARM 0x198: r0 returned */
             if (mem == 0) { /* ARM 0x19c: cmp r0,#0; popeq */
                 ds_stack_restore(mark);
-                return;
+                return 0u;
             }
             limit = -0x1000; /* ARM 0x1b4: rsb r4,r4,#0 */
             speed = 0x2000;  /* ARM 0x1bc: mov r3,#0x2000 */
@@ -132,9 +132,10 @@ void func_0202e434(ds_ptr arg0_va) {
              * stack 1, 0, 6, 0, limit; speed/limit also spilled at sp+0x28/+0x2c. */
             func_02032b44(mem, (s32) arg0_va, pos_va, speed, 1, 0, 6, 0, limit);
             ds_stack_restore(mark);
-            return;
+            return mem;
         }
     }
-    func_0202dc70((s32) arg0_va, 2, 1); /* ARM 0x1fc: r0=r5, r1=2, r2=1 */
+    mem = func_0202dc70((s32) arg0_va, 2, 1); /* ARM 0x1fc: r0=r5, r1=2, r2=1 */
     ds_stack_restore(mark);
+    return mem;
 }

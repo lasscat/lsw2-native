@@ -7,17 +7,20 @@
 typedef struct {
     u8 dirty : 2;
     u8 action : 2;
-    u8 rest : 4;} VoiceFlags;
+    u8 rest : 4;
+} VoiceFlags;
 
 typedef struct {
     u8 vibrato : 2;
     u8 tremolo : 2;
     u8 pan : 2;
-    u8 rest : 2;} Waveforms;
+    u8 rest : 2;
+} Waveforms;
 
 typedef struct {
     u8 low : 4;
-    u8 high : 4;} Nibbles;
+    u8 high : 4;
+} Nibbles;
 
 typedef union {
     u8 value;
@@ -70,7 +73,8 @@ typedef struct {
     u8 retriggerMemory;
     Waveforms waveforms;
     TrackFlags flags;
-    u8 unk23;} Track;
+    u8 unk23;
+} Track;
 
 typedef struct {
     u32 pitch;
@@ -83,19 +87,22 @@ typedef struct {
     u8 unk0c[4];
     u8 counter;
     VoiceFlags flags;
-    u8 unk12[14];} Voice;
+    u8 unk12[14];
+} Voice;
 
 typedef struct {
     u8 unk00[0x14];
     s32 pitch;
-    u8 unk18[0xc];} Sample;
+    u8 unk18[0xc];
+} Sample;
 
 typedef struct {
     u8 unk00[0xc];
     ds_ptr sampleMap;
     ds_ptr pitchMap;
     ds_ptr release;
-    u8 unk18[8];} Instrument;
+    u8 unk18[8];
+} Instrument;
 
 typedef struct {
     ds_ptr samples;
@@ -121,24 +128,26 @@ typedef struct {
     u8 playerId;
     u8 unk3a[2];
     Track tracks[32];
-    Voice voices[16];} Player;
+    Voice voices[16];
+} Player;
 
 typedef struct {
-    u8 stop, release, fade;} Commands;
+    u8 stop, release, fade;
+} Commands;
 
 /* Voice records follow the 32 track records in the player allocation. */
-static inline Voice *GetVoice(Player *player, Track *track) {
+static inline Voice *GetVoice(Player *player, const Track *track) {
     if (track->voice != 0xff) {
         return &player->voices[track->voice];
     }
-    return 0;
+    return NULL;
 }
 
 static inline void SetPan(Track *track, Voice *voice, s16 pan) {
-    track->pan = pan;
-    if (voice != 0) {
+    track->pan = (u8)pan;
+    if (voice != NULL) {
         voice->pan = track->pan;
-        voice->flags.dirty |= 2;
+        voice->flags.dirty |= 2u;
     }
 }
 
@@ -152,9 +161,12 @@ static inline u8 RememberParam(Track *t, u8 *memory) {
 }
 
 void func_020b67f8(s32 index) {
-    Track *t = DS_ADDR(data_0210daf0)->tracks[index];
-    Voice *v = GetVoice(DS_GLOBAL(ds_ptr, data_0210daf0), t);
-    if (!(t->flags.value & 8)) {
+    ds_ptr player_va = DS_GLOBAL(ds_ptr, data_0210daf0);
+    Player *player   = DS_PTR(Player, player_va);
+    ds_ptr t_va      = player_va + 0x3cu + (u32)index * 0x24u;
+    Track *t         = &player->tracks[index];
+    Voice *v         = GetVoice(player, t);
+    if (!(t->flags.value & 8u)) {
         return;
     }
     if (t->command == 4 || t->command == 11 || t->command == 12) {
@@ -164,28 +176,28 @@ void func_020b67f8(s32 index) {
             t->volumeSlide = t->param;
         }
         if (t->param != 0) {
-            t->flags.value |= func_020b8770(&t->volume, t->param, 64);
-            if (v != 0) {
+            t->flags.value |= (u8)func_020b8770(t_va + 5u, t->param, 64u);
+            if (v != NULL) {
                 v->volume = t->volume;
-                v->flags.dirty |= 2;
+                v->flags.dirty |= 2u;
             }
         }
     }
     switch (t->command) {
         case 1:
             if (t->param != 0) {
-                DS_GLOBAL(ds_ptr, data_0210daf0)->speed        = t->param;
-                DS_GLOBAL(ds_ptr, data_0210daf0)->initialSpeed = DS_GLOBAL(ds_ptr, data_0210daf0)->speed;
+                player->speed        = t->param;
+                player->initialSpeed = player->speed;
             }
             break;
         case 2:
-            DS_GLOBAL(ds_ptr, data_0210daf0)->breakOrder = t->param;
-            DS_GLOBAL(ds_ptr, data_0210daf0)->breakRow   = 0;
-            DS_GLOBAL(ds_ptr, data_0210daf0)->row        = 0;
+            player->breakOrder = t->param;
+            player->breakRow   = 0;
+            player->row        = 0;
             break;
         case 3:
-            DS_GLOBAL(ds_ptr, data_0210daf0)->breakRow = t->param;
-            DS_GLOBAL(ds_ptr, data_0210daf0)->row      = 0;
+            player->breakRow = t->param;
+            player->row      = 0;
             break;
         case 5:
             if (t->param == 0) {
@@ -194,23 +206,23 @@ void func_020b67f8(s32 index) {
                 t->pitchSlide = t->param;
             }
             if ((t->param >> 4) == 15) {
-                if (v != 0) {
-                    v->pitch = func_020b8b1c(v->pitch, -4 * (t->param & 15));
-                    if (v->pitch < 32) {
-                        func_020b7f90(t->voice, 0);
+                if (v != NULL) {
+                    v->pitch = (u32)func_020b8b1c((s32)v->pitch, -4 * (t->param & 15));
+                    if (v->pitch < 32u) {
+                        func_020b7f90(t->voice, 0u);
                     }
-                    v->flags.dirty |= 1;
+                    v->flags.dirty |= 1u;
                 }
             } else if ((t->param >> 4) == 14) {
-                if (v != 0) {
-                    v->pitch = func_020b8b1c(v->pitch, -(t->param & 15));
-                    if (v->pitch < 32) {
-                        func_020b7f90(t->voice, 0);
+                if (v != NULL) {
+                    v->pitch = (u32)func_020b8b1c((s32)v->pitch, -(t->param & 15));
+                    if (v->pitch < 32u) {
+                        func_020b7f90(t->voice, 0u);
                     }
-                    v->flags.dirty |= 1;
+                    v->flags.dirty |= 1u;
                 }
             } else {
-                t->flags.value |= 16;
+                t->flags.value |= 16u;
             }
             break;
         case 6:
@@ -220,37 +232,37 @@ void func_020b67f8(s32 index) {
                 t->pitchSlide = t->param;
             }
             if ((t->param >> 4) == 15) {
-                if (v != 0) {
-                    v->pitch = func_020b8b1c(v->pitch, (t->param & 15) << 2);
-                    if (v->pitch > 0x3fff800) {
-                        func_020b7f90(t->voice, 0);
+                if (v != NULL) {
+                    v->pitch = (u32)func_020b8b1c((s32)v->pitch, (t->param & 15) << 2);
+                    if (v->pitch > 0x3fff800u) {
+                        func_020b7f90(t->voice, 0u);
                     }
-                    v->flags.dirty |= 1;
+                    v->flags.dirty |= 1u;
                 }
             } else if ((t->param >> 4) == 14) {
-                if (v != 0) {
-                    v->pitch = func_020b8b1c(v->pitch, t->param & 15);
-                    if (v->pitch > 0x3fff800) {
-                        func_020b7f90(t->voice, 0);
+                if (v != NULL) {
+                    v->pitch = (u32)func_020b8b1c((s32)v->pitch, t->param & 15);
+                    if (v->pitch > 0x3fff800u) {
+                        func_020b7f90(t->voice, 0u);
                     }
-                    v->flags.dirty |= 1;
+                    v->flags.dirty |= 1u;
                 }
             } else {
-                t->flags.value |= 16;
+                t->flags.value |= 16u;
             }
             break;
         case 7:
-            t->flags.value |= 16;
+            t->flags.value |= 16u;
             if (t->param == 0) {
                 t->param = t->portamento;
             } else {
                 t->portamento = t->param;
             }
-        /* fall through */
+            /* fall through */
         case 12: {
             u8 instrument = t->instrument;
             u8 note;
-            Instrument *ins;
+            const Instrument *ins;
             s32 a, b;
             if (instrument == 0) {
                 return;
@@ -259,37 +271,37 @@ void func_020b67f8(s32 index) {
             if (note >= 120) {
                 return;
             }
-            ins            = DS_ADDR(data_0210daf0)->instruments[instrument];
-            a              = DS_GLOBAL(ds_ptr, data_0210daf0)->samples[ins->pitchMap[note]].pitch;
-            b              = DS_ADDR(data_0210098c)[2][ins->sampleMap[note]];
+            ins = &DS_PTR(const Instrument, player->instruments)[instrument];
+            a   = DS_PTR(const Sample, player->samples)[DS_PTR(const u8, ins->pitchMap)[note]].pitch;
+            b   = DS_PTR(const s32, DS_PTR(const ds_ptr, DS_ADDR(data_0210098c))[2])[DS_PTR(const u8, ins->sampleMap)[note]];
             t->targetPitch = ((a / 64) * (b / 64)) / 16;
             break;
         }
         case 8:
-            t->flags.value |= 16;
-            if (t->param & 15) {
-                t->rate = (t->param & 15) << 2;
+            t->flags.value |= 16u;
+            if (t->param & 15u) {
+                t->rate = (u8)((t->param & 15u) << 2);
             }
-            if (!(t->param & 0xf0)) {
+            if (!(t->param & 0xf0u)) {
                 return;
             }
-            t->depth = (t->param >> 4) << 2;
+            t->depth = (u8)((t->param >> 4) << 2);
             break;
         case 9:
-            t->flags.value |= 16;
-            if (v != 0) {
+            t->flags.value |= 16u;
+            if (v != NULL) {
                 v->counter = 0;
             }
             break;
         case 10:
-            t->flags.value |= 16;
+            t->flags.value |= 16u;
             if (t->param == 0) {
                 t->param = t->tremor;
             } else {
                 t->tremor = t->param;
             }
-            if (v != 0) {
-                if (DS_GLOBAL(ds_ptr, data_0210daf0)->flags & 16) {
+            if (v != NULL) {
+                if (player->flags & 16u) {
                     v->counter = 0;
                 } else {
                     v->counter = 2;
@@ -297,12 +309,12 @@ void func_020b67f8(s32 index) {
             }
             break;
         case 11:
-            t->flags.value |= 16;
+            t->flags.value |= 16u;
             break;
         case 13:
-            t->channelVolume = t->param > 64 ? 64 : t->param;
-            if (v != 0) {
-                v->flags.dirty |= 2;
+            t->channelVolume = (t->param > 64) ? 64 : t->param;
+            if (v != NULL) {
+                v->flags.dirty |= 2u;
             }
             break;
         case 14:
@@ -312,9 +324,9 @@ void func_020b67f8(s32 index) {
                 t->channelSlide = t->param;
             }
             if (t->param != 0) {
-                t->flags.value |= func_020b8770(&t->channelVolume, t->param, 64);
-                if (v != 0) {
-                    v->flags.dirty |= 2;
+                t->flags.value |= (u8)func_020b8770(t_va + 6u, t->param, 64u);
+                if (v != NULL) {
+                    v->flags.dirty |= 2u;
                 }
             }
             break;
@@ -325,31 +337,31 @@ void func_020b67f8(s32 index) {
                 t->panSlide = t->param;
             }
             if (t->param != 0) {
-                t->flags.value |= func_020b8770(&t->pan, t->param, 64);
-                if (v != 0) {
+                t->flags.value |= (u8)func_020b8770(t_va + 7u, t->param, 64u);
+                if (v != NULL) {
                     v->pan = t->pan;
-                    v->flags.dirty |= 2;
+                    v->flags.dirty |= 2u;
                 }
             }
             break;
         case 17:
-            t->flags.value = 16;
+            t->flags.value = 16u;
             if (t->param == 0) {
                 t->param = t->retriggerMemory;
             } else {
                 t->retriggerMemory = t->param;
             }
-            if (t->param != 0 && v != 0) {
-                v->counter = t->param & 15;
+            if (t->param != 0 && v != NULL) {
+                v->counter = t->param & 15u;
             }
             break;
         case 18:
-            t->flags.value = 16;
-            if (t->param & 15) {
-                t->retrigger = (t->retrigger & 0xf0) | (t->param & 15);
+            t->flags.value = 16u;
+            if (t->param & 15u) {
+                t->retrigger = (u8)((t->retrigger & 0xf0u) | (t->param & 15u));
             }
-            if (t->param & 0xf0) {
-                t->retrigger = (t->retrigger & 15) | (t->param & 0xf0);
+            if (t->param & 0xf0u) {
+                t->retrigger = (u8)((t->retrigger & 15u) | (t->param & 0xf0u));
             }
             break;
         case 19:
@@ -360,35 +372,35 @@ void func_020b67f8(s32 index) {
             }
             switch (t->param >> 4) {
                 case 3:
-                    if ((t->param & 15) < 4) {
-                        t->waveforms.vibrato = (u8) (t->param & 15);
+                    if ((t->param & 15u) < 4u) {
+                        t->waveforms.vibrato = (u8)(t->param & 15u);
                     }
                     break;
                 case 4:
-                    if ((t->param & 15) < 4) {
-                        t->waveforms.tremolo = (u8) (t->param & 15);
+                    if ((t->param & 15u) < 4u) {
+                        t->waveforms.tremolo = (u8)(t->param & 15u);
                     }
                     break;
                 case 5:
-                    if ((t->param & 15) < 4) {
-                        t->waveforms.pan = (u8) (t->param & 15);
+                    if ((t->param & 15u) < 4u) {
+                        t->waveforms.pan = (u8)(t->param & 15u);
                     }
                     break;
                 case 6:
-                    DS_GLOBAL(ds_ptr, data_0210daf0)->delay = t->param & 15;
+                    player->delay = t->param & 15u;
                     break;
                 case 7:
-                    switch (t->param & 15) {
+                    switch (t->param & 15u) {
                         case 0:
                         case 1:
                         case 2: {
                             Commands commands;
                             s32 i;
-                            commands = *(const Commands *) DS_ADDR(data_020f79c4);
+                            commands = *DS_PTR(const Commands, DS_ADDR(data_020f79c4));
                             for (i = 15; i >= 0; i--) {
-                                if (DS_GLOBAL(ds_ptr, data_0210daf0)->voices[i].track == index) {
+                                if (player->voices[i].track == index) {
                                     /* The original indexes this local table with the full parameter byte. */
-                                    func_020b7f90((u8) i, ((u8 *) &commands)[t->param]);
+                                    func_020b7f90((u8)i, ((const u8 *)&commands)[t->param]);
                                 }
                             }
                             break;
@@ -397,76 +409,77 @@ void func_020b67f8(s32 index) {
                         case 4:
                         case 5:
                         case 6:
-                            if (v != 0) {
-                                v->flags.action = (u8) ((t->param & 15) - 3);
+                            if (v != NULL) {
+                                v->flags.action = (u8)((t->param & 15u) - 3u);
                             }
                             break;
                         case 7:
-                            if (v == 0) {
+                            if (v == NULL) {
                                 return;
                             }
-                            v->state.value &= ~8;
+                            v->state.value &= (u8)~8u;
                             break;
                         case 8:
-                            if (v == 0) {
+                            if (v == NULL) {
                                 return;
                             }
-                            if (DS_GLOBAL(ds_ptr, data_0210daf0)->instruments[t->instrument].release == 0) {
+                            if (DS_PTR(const Instrument, player->instruments)[t->instrument].release == 0u) {
                                 return;
                             }
-                            v->state.bits.release = 1;
+                            v->state.bits.release = 1u;
                             break;
                     }
                     break;
                 case 8:
                     /* Four integer pan units per nibble step, evaluated in 16.16 fixed point. */
-                    SetPan(t, v, ((t->param & 15) * 0x40000) >> 16);
+                    SetPan(t, v, (s16)(((t->param & 15) * 0x40000) >> 16));
                     break;
                 case 10:
-                    t->offsetHigh = t->param & 15;
+                    t->offsetHigh = t->param & 15u;
                     break;
                 case 11:
-                    if ((t->param & 15) == 0) {
-                        t->loopRow =
-                            DS_GLOBAL(ds_ptr, data_0210daf0)->patterns[DS_GLOBAL(ds_ptr, data_0210daf0)->orders[DS_GLOBAL(ds_ptr, data_0210daf0)->order]][0] - DS_GLOBAL(ds_ptr, data_0210daf0)->row;
+                    if ((t->param & 15u) == 0u) {
+                        u8 ord        = DS_PTR(const u8, player->orders)[player->order];
+                        ds_ptr pat_va = DS_PTR(const ds_ptr, player->patterns)[ord];
+                        t->loopRow    = (u8)(*DS_PTR(const u8, pat_va) - player->row);
                     } else if (t->loopCount == 0) {
-                        t->loopCount = (t->param & 15) + 1;
+                        t->loopCount = (u8)((t->param & 15u) + 1u);
                     } else if (--t->loopCount == 0) {
-                        DS_GLOBAL(ds_ptr, data_0210daf0)->breakRow   = t->loopRow;
-                        DS_GLOBAL(ds_ptr, data_0210daf0)->breakOrder = DS_GLOBAL(ds_ptr, data_0210daf0)->order;
-                        DS_GLOBAL(ds_ptr, data_0210daf0)->row        = 0;
+                        player->breakRow   = t->loopRow;
+                        player->breakOrder = player->order;
+                        player->row        = 0;
                     }
                     break;
                 case 12:
-                    if (v == 0) {
+                    if (v == NULL) {
                         return;
                     }
-                    v->counter = t->param & 15;
+                    v->counter = t->param & 15u;
                     if (v->counter == 0) {
                         t->param |= t->cutMemory.low;
                         v->counter = t->cutMemory.low;
                     } else {
-                        t->cutMemory.low = v->counter;
+                        t->cutMemory.low = (u8)(v->counter & 15u);
                     }
-                    t->flags.bits.tickEffect = 1;
+                    t->flags.bits.tickEffect = 1u;
                     break;
             }
             break;
         case 20: {
             u32 param = RememberParam(t, &t->tempo);
-            if (param < 32) {
-                t->flags.value |= 16;
+            if (param < 32u) {
+                t->flags.value |= 16u;
                 break;
             }
-            func_020b4520(DS_GLOBAL(ds_ptr, data_0210daf0)->playerId, param);
+            func_020b4520(player->playerId, param);
         } break;
         case 21:
-            t->flags.value |= 16;
-            if (t->param & 15) {
-                t->rate = (t->param & 15) << 2;
+            t->flags.value |= 16u;
+            if (t->param & 15u) {
+                t->rate = (u8)((t->param & 15u) << 2);
             }
-            if (t->param & 0xf0) {
-                t->depth = t->param >> 4;
+            if (t->param & 0xf0u) {
+                t->depth = (u8)(t->param >> 4);
             }
             break;
         case 23:
@@ -475,18 +488,18 @@ void func_020b67f8(s32 index) {
             } else {
                 t->globalSlide = t->param;
             }
-            t->flags.value |= func_020b8770(DS_ADDR(data_0210daf0)->globalVolume, t->param, 128);
+            t->flags.value |= (u8)func_020b8770(player_va + 0x2au, t->param, 128u);
             func_020b861c(2);
             break;
         case 24:
-            t->pan = ((u32) t->param * 0x10101) >> 18;
-            if (v != 0) {
+            t->pan = (u8)(((u32)t->param * 0x10101u) >> 18);
+            if (v != NULL) {
                 v->pan = t->pan;
-                v->flags.dirty |= 2;
+                v->flags.dirty |= 2u;
             }
             break;
         case 26:
-            t->flags.value |= 16;
+            t->flags.value |= 16u;
             func_020b5ba8(4, t->param, 1);
             break;
     }
