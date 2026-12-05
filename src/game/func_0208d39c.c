@@ -3,10 +3,10 @@
 #include "game_protos.h"
 
 void func_0208d39c(ds_ptr arg0, s32 arg1) {
-    void *var_r4;
+    ds_ptr var_r4;
 
     var_r4 = DS_FIELD_R(ds_ptr, arg0, 4);
-    if (var_r4 == NULL) {
+    if (var_r4 == 0) {
         return;
     }
 loop_2:
@@ -16,7 +16,7 @@ loop_2:
         return;
     }
     var_r4 = DS_FIELD_R(ds_ptr, var_r4, 4);
-    if (var_r4 == NULL) {
+    if (var_r4 == 0) {
         return;
     }
     goto loop_2;

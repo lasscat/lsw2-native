@@ -19,11 +19,11 @@ void func_02091604(ds_ptr arg0_va) {
         if (arg0->timer[i] != 0) {
             arg0->timer[i]--;
         }
-        if (arg0->ptrs[i] != NULL) {
+        if (arg0->ptrs[i] != 0) {
             v = arg0->slot[i];
             if (v >= 0 && arg0->timer[i] == 0) {
                 q = (s8 *) arg0 + (u32) i;
-                func_020917c8(arg0, i, v);
+                func_020917c8(arg0_va, i, v);
                 q[0x92E] = -1;
                 q[0x932] = 10;
             }

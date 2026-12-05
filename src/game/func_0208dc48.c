@@ -4,19 +4,19 @@
 
 s16 func_0208dc48(u32 arg0) {
     if (arg0 <= 0x2CU) {
-        return *((u16 *) (DS_ADDR(data_020f2416) + (arg0 * 0x28)));
+        return DS_FIELD_R(u16, DS_ADDR(data_020f2416), arg0 * 0x28u);
     }
     if ((arg0 >= 0x2DU) && (arg0 <= 0x6AU)) {
-        return *((u16 *) (DS_ADDR(data_020f3e6a) + ((arg0 - 0x2D) * 0x2C)));
+        return DS_FIELD_R(u16, DS_ADDR(data_020f3e6a), (arg0 - 0x2Du) * 0x2Cu);
     }
     if ((arg0 >= 0x6BU) && (arg0 <= 0xB0U)) {
-        return *((u16 *) (DS_ADDR(data_020f3492) + ((arg0 - 0x6B) * 0x24)));
+        return DS_FIELD_R(u16, DS_ADDR(data_020f3492), (arg0 - 0x6Bu) * 0x24u);
     }
     if ((arg0 >= 0xB1U) && (arg0 <= 0xE7U)) {
-        return *((u16 *) (DS_ADDR(data_020f2b1e) + ((arg0 - 0xB1) * 0x2C)));
+        return DS_FIELD_R(u16, DS_ADDR(data_020f2b1e), (arg0 - 0xB1u) * 0x2Cu);
     }
     if ((arg0 >= 0xE8U) && (arg0 <= 0xF9U)) {
-        return *((u16 *) (DS_ADDR(data_020f2146) + ((arg0 - 0xE8) * 0x28)));
+        return DS_FIELD_R(u16, DS_ADDR(data_020f2146), (arg0 - 0xE8u) * 0x28u);
     }
     return -1;
 }

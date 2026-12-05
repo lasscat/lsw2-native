@@ -16,40 +16,40 @@ typedef struct Owner {
     ds_ptr head;} Owner;
 
 void func_02055210(ds_ptr pool, ds_ptr owner_va) {
-    Owner *owner = (owner_va != 0u) ? DS_PTR(Owner, owner_va) : NULL;
-    Link *link;
-    Link *last;
+    Owner *owner = DS_PTR(Owner, owner_va);
+    ds_ptr link;
+    ds_ptr last;
     s32 count;
-    Node *item;
-    Node *prev;
-    Node *next;
+    ds_ptr item;
+    ds_ptr prev;
+    ds_ptr next;
 
-    last  = NULL;
+    last  = 0;
     count = 0;
-    for (link = owner->head; link != NULL; link = link->next) {
-        item = link->item;
-        prev = item->prev;
-        if ((u32) prev & 0x80000000) {
-            next                                  = item->next;
-            *(Node **) ((u32) prev & ~0x80000000) = next;
-            if (next != NULL) {
-                next->prev = item->prev;
+    for (link = owner->head; link != 0u; link = DS_FIELD_R(ds_ptr, link, 4)) {
+        item = DS_FIELD_R(ds_ptr, link, 0);
+        prev = DS_FIELD_R(ds_ptr, item, 8);
+        if ((prev & 0x80000000u) != 0u) {
+            next = DS_FIELD_R(ds_ptr, item, 4);
+            DS_FIELD_W(ds_ptr, prev & ~0x80000000u, 0, next);
+            if (next != 0u) {
+                DS_FIELD_W(ds_ptr, next, 8, prev);
             }
         } else {
-            if (prev != NULL) {
-                prev->next = item->next;
+            if (prev != 0u) {
+                DS_FIELD_W(ds_ptr, prev, 4, DS_FIELD_R(ds_ptr, item, 4));
             }
-            next = item->next;
-            if (next != NULL) {
-                next->prev = item->prev;
+            next = DS_FIELD_R(ds_ptr, item, 4);
+            if (next != 0u) {
+                DS_FIELD_W(ds_ptr, next, 8, prev);
             }
         }
         func_0205e068(pool, item);
         last = link;
         count++;
     }
-    if (owner->head != NULL) {
-        func_0205e084(pool, owner->head, last, count);
-        owner->head = NULL;
+    if (owner->head != 0u) {
+        func_0205e084(pool, (s32)owner->head, last, count);
+        owner->head = 0;
     }
 }

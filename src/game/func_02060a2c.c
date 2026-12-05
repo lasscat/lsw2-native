@@ -6,14 +6,15 @@
  * Names and types are inferred from the binary.
  */
 void func_02060a2c(s32 arg0) {
-    s32 temp_r3;
-    u8 temp_r2;
+    u32    idx = (u32)arg0 * 0x724u;
+    u8     val = DS_FIELD_R(u8, DS_ADDR(data_02103a94), idx);
 
-    temp_r3 = arg0 * 0x724;
-    temp_r2 = (DS_ADDR(data_02103a94))[temp_r3];
-    if (temp_r2 == 0) {
+    if (val == 0) {
         return;
     }
-    func_02060a78((void *) (DS_ADDR(data_02103374) + temp_r3 + 0x640), (s32) ((char *) ((arg0 << 0xA) + 0x7000000) + 6),
-                  temp_r2, 8);
+    {
+        ds_ptr p0 = (ds_ptr)((u32)DS_ADDR(data_02103374) + idx + 0x640u);
+        ds_ptr p1 = (ds_ptr)(((u32)arg0 << 0xa) + 0x07000000u + 6u);
+        func_02060a78(p0, p1, val, 8);
+    }
 }

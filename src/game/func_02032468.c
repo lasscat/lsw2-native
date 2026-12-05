@@ -3,8 +3,8 @@
 #include "game_protos.h"
 
 void func_02032468(ds_ptr arg0) {
-    void *temp_ip;
-    void *temp_r0;
+    ds_ptr temp_ip;
+    ds_ptr temp_r0;
 
     temp_ip                      = DS_FIELD_R(ds_ptr, arg0, 4);
     DS_FIELD_W(s32, temp_ip, 8, (s32) (DS_FIELD_R(s32, temp_ip, 8) | 0x200));

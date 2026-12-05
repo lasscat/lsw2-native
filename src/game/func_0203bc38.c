@@ -9,19 +9,19 @@
 s32 func_0203bc38(ds_ptr arg0) {
     s16 temp_r1_4;
     s32 temp_r1;
-    void *temp_r1_2;
-    void *temp_r1_3;
+    ds_ptr temp_r1_2;
+    ds_ptr temp_r1_3;
 
     temp_r1 = DS_FIELD_R(s32, arg0, 0x54);
     if (temp_r1 != 0) {
         func_02018200(DS_FIELD_R(ds_ptr, arg0, 4), temp_r1, 0);
     }
     temp_r1_2 = DS_FIELD_R(ds_ptr, arg0, 4);
-    temp_r1_3 = temp_r1_2 + 0x60;
-    if (temp_r1_3 != (arg0 + 0x40)) {
-        DS_FIELD_W(s32, temp_r1_3, 0, (s32) DS_FIELD_R(s32, arg0, 0x40));
-        DS_FIELD_W(s32, temp_r1_3, 4, (s32) DS_FIELD_R(s32, arg0, 0x44));
-        DS_FIELD_W(s32, temp_r1_3, 8, (s32) DS_FIELD_R(s32, arg0, 0x48));
+    temp_r1_3 = (u32)temp_r1_2 + 0x60;
+    if (temp_r1_3 != ((u32)arg0 + 0x40)) {
+        DS_FIELD_W(s32, temp_r1_3, 0, DS_FIELD_R(s32, arg0, 0x40));
+        DS_FIELD_W(s32, temp_r1_3, 4, DS_FIELD_R(s32, arg0, 0x44));
+        DS_FIELD_W(s32, temp_r1_3, 8, DS_FIELD_R(s32, arg0, 0x48));
     }
     temp_r1_4                    = DS_FIELD_R(s16, arg0, 0x32);
     DS_FIELD_W(s16, arg0, 0x32, (s16) (temp_r1_4 - 1));

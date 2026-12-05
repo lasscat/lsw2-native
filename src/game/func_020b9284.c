@@ -9,13 +9,13 @@ s32 func_020b9284(s32 arg0) {
     s32 i, j;
     ds_ptr p;
     for (i = 0; i < 3; i++) {
-        p = DS_ADDR(data_0210daf4)[i + 2];
-        if (p == NULL) {
+        p = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210daf4), (u32)((i + 2) * 4));
+        if (p == 0) {
             continue;
         }
-        if (*(u8 *) (p + 0x25) == 1) {
+        if (*DS_PTR(u8, (u32)p + 0x25) == 1) {
             for (j = 0; j < 0x1D; j++) {
-                if (*(u16 *) (p + 0x1C) == DS_ADDR(data_02100a00)[j].v) {
+                if (DS_FIELD_R(u16, p, 0x1C) == DS_FIELD_R(W, DS_ADDR(data_02100a00), (u32)(j * 4)).v) {
                     return j;
                 }
             }

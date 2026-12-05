@@ -6,15 +6,15 @@
  * Names and types are inferred from the binary.
  */
 void func_0200c9e4(s32 arg0, s32 arg1, ds_ptr arg2) {
-    s32 *temp_ip;
-    s32 temp_lr;
+    u32 temp_lr;
+    u32 temp_ip;
 
-    temp_lr = arg1 * 0x28;
-    temp_ip = arg0 + 0x1BC + temp_lr;
+    temp_lr = (u32)arg1 * 0x28u;
+    temp_ip = (u32)arg0 + 0x1BCu + temp_lr;
     if (temp_ip == arg2) {
         return;
     }
-    *temp_ip                                = DS_FIELD_R(s32, arg2, 0);
-    DS_FIELD_W(s32, arg0 + temp_lr, 0x1C0, (s32) DS_FIELD_R(s32, arg2, 4));
-    DS_FIELD_W(s32, arg0 + temp_lr, 0x1C4, (s32) DS_FIELD_R(s32, arg2, 8));
+    DS_FIELD_W(s32, temp_ip, 0, DS_FIELD_R(s32, arg2, 0));
+    DS_FIELD_W(s32, (u32)arg0 + temp_lr, 0x1C0, DS_FIELD_R(s32, arg2, 4));
+    DS_FIELD_W(s32, (u32)arg0 + temp_lr, 0x1C4, DS_FIELD_R(s32, arg2, 8));
 }

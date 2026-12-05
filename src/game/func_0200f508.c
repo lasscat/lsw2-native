@@ -21,29 +21,30 @@ typedef struct {
     ds_ptr slots[4];} Globals;
 
 u8 func_0200f508(ds_ptr arg0_va) {
-    Obj *arg0 = (arg0_va != 0u) ? DS_PTR(Obj, arg0_va) : NULL;
     u8 i;
     u8 result;
     u8 id;
     u8 id2;
     u8 v2;
     u8 v;
-    result = func_020039a8(arg0);
+    ds_ptr slot;
+    result = func_020039a8(arg0_va);
     for (i = 0; i < 4; i++) {
-        if (DS_GLOBAL(Globals, data_0210930c).slots[i] != NULL) {
-            id = DS_GLOBAL(Globals, data_0210930c).slots[i]->f_6bb;
-            v  = func_020039a8(DS_GLOBAL(Globals, data_0210930c).slots[i]);
-            if (v == DS_ADDR(data_020ef57c)[id].f_e) {
-                if (func_0204a880(DS_GLOBAL(Globals, data_0210930c).slots[i]->f_5ce) == 0 || func_0204a880(arg0->f_5ce) != 0) {
+        slot = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4cu + ((u32)i << 2));
+        if (slot != 0u) {
+            id = DS_FIELD_R(u8, slot, 0x6bbu);
+            v  = func_020039a8(slot);
+            if (v == DS_FIELD_R(u16, (u32)(DS_ADDR(data_020ef57c) + (u32)id * 0x18u), 0xeu)) {
+                if (func_0204a880(slot + 0x5ceu) == 0 || func_0204a880(arg0_va + 0x5ceu) != 0) {
                     continue;
                 }
-                id2 = arg0->f_6bb;
-                v2  = func_020039a8(arg0);
-                if (v2 != DS_ADDR(data_020ef57c)[id2].f_e) {
+                id2 = DS_FIELD_R(u8, arg0_va, 0x6bbu);
+                v2  = func_020039a8(arg0_va);
+                if (v2 != DS_FIELD_R(u16, (u32)(DS_ADDR(data_020ef57c) + (u32)id2 * 0x18u), 0xeu)) {
                     continue;
                 }
             }
-            result = func_020039a8(DS_GLOBAL(Globals, data_0210930c).slots[i]);
+            result = func_020039a8(slot);
         }
     }
     return result;

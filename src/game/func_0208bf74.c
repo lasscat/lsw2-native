@@ -2,29 +2,22 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u8 pad0[0x54];
-    ds_ptr unk54[4];
-    ds_ptr unk64[2];
-    u8 pad6C[0xC];
-    u32 unk78;} S;
-
 void func_0208bf74(ds_ptr arg0_va) {
-    S *arg0 = (arg0_va != 0u) ? DS_PTR(S, arg0_va) : NULL;
     s32 i;
+    ds_ptr p;
 
     for (i = 0; i < 4; i++) {
-        void *p = arg0->unk54[i];
-        if (p != NULL) {
-            DS_FIELD_R(s32, p, 8) &= ~1;
+        p = DS_FIELD_R(ds_ptr, arg0_va, 0x54 + ((u32)i << 2));
+        if (p != 0) {
+            DS_FIELD_W(s32, p, 8, (s32)(DS_FIELD_R(s32, p, 8) & ~1));
         }
     }
     for (i = 0; i < 2; i++) {
-        void *p = arg0->unk64[i];
-        if (p != NULL) {
-            DS_FIELD_R(s32, p, 8) &= ~1;
+        p = DS_FIELD_R(ds_ptr, arg0_va, 0x64 + ((u32)i << 2));
+        if (p != 0) {
+            DS_FIELD_W(s32, p, 8, (s32)(DS_FIELD_R(s32, p, 8) & ~1));
         }
     }
-    func_0208c588((s32) ((u8 *) arg0 + 0x40), 0, (s32) ((u8 *) arg0 + 8));
-    arg0->unk78 |= 4;
+    func_0208c588((s32)((u32)arg0_va + 0x40), 0, (s32)((u32)arg0_va + 8));
+    DS_FIELD_W(u32, arg0_va, 0x78, DS_FIELD_R(u32, arg0_va, 0x78) | 4);
 }

@@ -3,18 +3,22 @@
 #include "game_protos.h"
 
 s32 func_02063c54(ds_ptr arg0, s32 index, s32 arg2) {
-    u8 *flags = arg0 + 0x48;
+    ds_ptr mark;
+    ds_ptr buf;
     s32 v;
 
-    if (flags[index] == 0) {
-        s32 buf[3];
-        buf[0]                                    = 0;
-        buf[1]                                    = 0;
-        buf[2]                                    = 0;
-        v                                         = func_020b9584(arg2, buf);
-        *(s32 *) (arg0 + index * 4 + 0x38) = v;
-        *(u8 *) (arg0 + index + 0x4c)      = *(u8 *) (arg0 + 0x60) - 1;
+    if (DS_FIELD_R(u8, arg0, 0x48 + index) == 0) {
+        mark = ds_stack_mark();
+        buf  = ds_stack_alloc(12);
+        DS_FIELD_W(s32, buf, 0, 0);
+        DS_FIELD_W(s32, buf, 4, 0);
+        DS_FIELD_W(s32, buf, 8, 0);
+        v = func_020b9584((u16)arg2, buf);
+        DS_FIELD_W(s32, arg0, ((u32)index << 2) + 0x38, v);
+        DS_FIELD_W(u8, arg0, (u32)index + 0x4C, (u8)(DS_FIELD_R(u8, arg0, 0x60) - 1));
+        ds_stack_restore(mark);
     }
-    flags[index]++;
-    return *(s32 *) (arg0 + index * 4 + 0x38);
+
+    DS_FIELD_W(u8, arg0, 0x48 + index, (u8)(DS_FIELD_R(u8, arg0, 0x48 + index) + 1));
+    return DS_FIELD_R(s32, arg0, ((u32)index << 2) + 0x38);
 }

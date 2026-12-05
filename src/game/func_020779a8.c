@@ -2,43 +2,30 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u8 pad0[8];
-    u32 f8;
-    u8 padc[8];
-    struct {
-        u32 low : 12;
-        u32 nib : 4;
-        u32 high : 16;
-    } f14;
-} Obj;
-
-typedef struct {
-    u8 pad0[0xD0];
-    u8 fD0;
-    u8 padD1[0x23];
-    ds_ptr objs[7];
-    u8 pad110[0x2E];
-    s8 ids[7];} Owner;
-
-typedef struct {
-    u8 b[6];} Entry6;
-
 void func_020779a8(ds_ptr arg0_va) {
-    Owner *arg0 = (arg0_va != 0u) ? DS_PTR(Owner, arg0_va) : NULL;
-    Entry6 *tbl = DS_ADDR(data_020fed4c)[arg0->fD0];
+    u32 fD0 = DS_FIELD_R(u8, arg0_va, 0xd0);
+    /* ldr r6,[data_020fed4c + fD0 lsl #2]: word-sized pointer table read. */
+    ds_ptr tbl = DS_PTR(u32, DS_ADDR(data_020fed4c))[fD0];
+    ds_ptr pos = DS_ADDR(data_020ee580);
     u32 i;
-    u8 *pos = DS_ADDR(data_020ee580);
 
     for (i = 0; i < 7; i++) {
-        func_0201c1e4(arg0->objs[i], *(s16 *) (pos + 0xA2), *(s16 *) (pos + 0xA4));
-        if (func_0208671c(DS_ADDR(data_02104d90), arg0->ids[i]) != 0) {
-            arg0->objs[i]->f14.nib = pos[0x53];
-            clearDataAndInstructionCache(arg0->objs[i], &tbl[arg0->ids[i]]);
+        ds_ptr obj = DS_FIELD_R(u32, (ds_ptr)((u32)arg0_va + 0xf4u + (i << 2)), 0);
+        s8 id = DS_FIELD_R(s8, (ds_ptr)((u32)arg0_va + 0x13eu + i), 0);
+
+        func_0201c1e4(obj, DS_FIELD_R(s16, pos, 0xa2), DS_FIELD_R(s16, pos, 0xa4));
+
+        if (func_0208671c(DS_ADDR(data_02104d90), id) != 0) {
+            /* f14.nib (bits 12..15) = unsigned byte at pos+0x53. */
+            u32 f14 = DS_FIELD_R(u32, obj, 0x14);
+            DS_FIELD_W(u32, obj, 0x14,
+                       (f14 & ~0xf000u) | ((u32)DS_FIELD_R(u8, pos, 0x53) << 12));
+            clearDataAndInstructionCache(obj, (ds_ptr)((u32)tbl + (u32)id * 6u));
         } else {
-            clearDataAndInstructionCache(arg0->objs[i], DS_ADDR(data_020ee464)[arg0->ids[i]]);
+            clearDataAndInstructionCache(obj, (ds_ptr)((u32)DS_ADDR(data_020ee464) + (u32)id * 6u));
         }
-        arg0->objs[i]->f8 &= ~8;
-        pos += 12;
+
+        DS_FIELD_W(u32, obj, 0x8, DS_FIELD_R(u32, obj, 0x8) & ~8u);
+        pos = (ds_ptr)((u32)pos + 12u);
     }
 }

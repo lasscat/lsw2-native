@@ -3,18 +3,18 @@
 #include "game_protos.h"
 
 ds_ptr func_0202c8b4(s32 arg0, ds_ptr arg1, s32 arg2, s32 arg3) {
-    void *p;
+    ds_ptr p;
 
-    if (arg1 == NULL) {
-        return NULL;
+    if (arg1 == 0u) {
+        return 0;
     }
     switch (arg3) {
         case 0:
             if (DS_FIELD_R(s32, arg1, 8) != 0) {
                 do {
                     p = DS_FIELD_R(ds_ptr, arg1, 8);
-                    if (p != NULL) {
-                        p = (void *) ((s8 *) p - 4);
+                    if (p != 0u) {
+                        p = p - 4u;
                     }
                     if (DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, p, 4), 8) == arg2) {
                         return p;
@@ -35,5 +35,5 @@ ds_ptr func_0202c8b4(s32 arg0, ds_ptr arg1, s32 arg2, s32 arg3) {
             }
             break;
     }
-    return NULL;
+    return 0;
 }

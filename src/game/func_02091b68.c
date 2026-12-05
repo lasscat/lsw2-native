@@ -3,11 +3,10 @@
 #include "game_protos.h"
 
 void func_02091b68(s32 arg0, s32 arg1) {
-    void *temp_r2;
-    void *temp_r3;
+    /* add r3,r0,r1,lsl#2 -> entry ds_ptr; cast to u32 before the shift. */
+    ds_ptr entry = (ds_ptr)((u32)arg0 + ((u32)arg1 << 2));
+    ds_ptr obj = DS_FIELD_R(u32, entry, 0x4c);
 
-    temp_r3                           = arg0 + (arg1 * 4);
-    temp_r2                           = DS_FIELD_R(ds_ptr, temp_r3, 0x4C);
-    DS_FIELD_W(s32, temp_r2, 8, (s32) (DS_FIELD_R(s32, temp_r2, 8) | 2));
-    DS_FIELD_W(ds_ptr, temp_r3, 0x4C, NULL);
+    DS_FIELD_W(u32, obj, 0x8, DS_FIELD_R(u32, obj, 0x8) | 2u);
+    DS_FIELD_W(u32, entry, 0x4c, 0u);
 }

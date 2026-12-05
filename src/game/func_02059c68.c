@@ -7,11 +7,10 @@
  */
 
 void func_02059c68(s32 arg0, ds_ptr arg1) {
-    s32 temp_r1;
-    void *temp_r0;
+    ds_ptr temp_r0;
 
-    temp_r0 = func_02067080(arg0, DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1));
-    if (temp_r0 == NULL) {
+    temp_r0 = (ds_ptr)func_02067080(arg0, DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1));
+    if (temp_r0 == 0) {
         return;
     }
     if (!(DS_FIELD_R(u16, temp_r0, 0xC) & 3)) {

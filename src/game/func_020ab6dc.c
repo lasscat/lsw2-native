@@ -3,11 +3,11 @@
 #include "game_protos.h"
 
 s32 func_020ab6dc(s32 arg0, s32 arg1) {
-    s32 p    = *(s32 *) (arg0 + 0xC);
-    u32 idx  = *(u16 *) (p + 0x34);
-    s32 base = p + idx;
-    u32 j    = *(u16 *) (base + 6);
-    u32 v    = *(u16 *) (base + j);
+    ds_ptr p    = (ds_ptr)DS_FIELD_R(s32, (ds_ptr)arg0, 0xC);
+    u32    idx  = DS_FIELD_R(u16, p, 0x34);
+    ds_ptr base = (ds_ptr)((u32)p + idx);
+    u32    j    = DS_FIELD_R(u16, base, 6);
+    u32    v    = DS_FIELD_R(u16, base, j);
 
-    return *(u16 *) (base + j + v * arg1 + 4) << 3;
+    return (s32)DS_FIELD_R(u16, (ds_ptr)((u32)base + j + v * (u32)arg1), 4) << 3;
 }

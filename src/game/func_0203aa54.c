@@ -3,8 +3,8 @@
 #include "game_protos.h"
 
 void func_0203aa54(ds_ptr arg0) {
-    void *temp_r0;
-    void *temp_r2;
+    ds_ptr temp_r0;
+    ds_ptr temp_r2;
     u16 v;
 
     DS_FIELD_W(s8, arg0, 0xD, 0);

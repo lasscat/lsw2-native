@@ -7,11 +7,11 @@
  */
 
 s32 func_020abc58(ds_ptr arg0, s32 arg1) {
-    void *temp_r2;
-    void *var_r3;
+    ds_ptr temp_r2;
+    ds_ptr var_r3;
 
     var_r3 = DS_FIELD_R(ds_ptr, arg0, 4);
-    while (var_r3 != NULL) {
+    while (var_r3 != 0) {
         temp_r2 = DS_FIELD_R(ds_ptr, var_r3, 0);
         if (arg1 == DS_FIELD_R(u16, temp_r2, 0x10)) {
             return func_020abda4(DS_FIELD_R(s32, temp_r2, 8), 1);

@@ -2,9 +2,9 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef void (*Fn)(s32 *, s32);
+typedef void (*Fn)(ds_ptr, s32);
 s32 func_0205c0f0(ds_ptr arg0, s32 arg1, s32 arg2) {
-    s32 *ptr;
+    ds_ptr ptr;
     s32 i;
     s32 j;
 
@@ -20,13 +20,13 @@ s32 func_0205c0f0(ds_ptr arg0, s32 arg1, s32 arg2) {
         DS_FIELD_W(s32, ptr, 0, func_01ffa41c(arg1));
         DS_FIELD_W(s32, ptr, 4, func_01ffa41c(arg1));
         DS_FIELD_W(s32, ptr, 8, func_01ffa41c(arg1));
-        ((Fn) DS_ADDR(data_020fe598)[DS_FIELD_R(u8, arg0, 8)])(ptr, arg1);
+        DS_ICALL(DS_FIELD_R(ds_ptr, DS_ADDR(data_020fe598), (u32) DS_FIELD_R(u8, arg0, 8) * 4), Fn, ptr, arg1);
         DS_FIELD_W(u16, arg0, 6, (u16) (DS_FIELD_R(u16, arg0, 6) + 1));
     }
     if (DS_FIELD_R(u8, func_01ffa478(arg0, 0), 0xF) == 2) {
         for (j = arg2 - 1; j >= 1; j--) {
-            s32 *a                                  = func_01ffa478(arg0, j - 1);
-            s32 *b                                  = func_01ffa478(arg0, j);
+            ds_ptr a = func_01ffa478(arg0, j - 1);
+            ds_ptr b = func_01ffa478(arg0, j);
             DS_FIELD_W(s32, b, 0, DS_FIELD_R(s32, b, 0) - DS_FIELD_R(s32, a, 0));
             DS_FIELD_W(s32, b, 4, DS_FIELD_R(s32, b, 4) - DS_FIELD_R(s32, a, 4));
             DS_FIELD_W(s32, b, 8, DS_FIELD_R(s32, b, 8) - DS_FIELD_R(s32, a, 8));

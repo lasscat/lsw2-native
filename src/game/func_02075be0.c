@@ -6,16 +6,16 @@
  * The second parameter is passed by value (4 bytes), which is why the
  * prologue saves r0-r3 and the value is reloaded from [sp, #4].
  */
-typedef struct {
-    s32 v;} OneWord;
-
 void func_02075be0(s32 a0, s32 a1) {
-    s32 *e = (s32 *) ((u8 *) a0 + 0x100);
-    s32 *p = (s32 *) a0;
+    ds_ptr base = (ds_ptr)a0;
+    ds_ptr p    = base;
+    ds_ptr e    = (ds_ptr)((u32)base + 0x100);
+
     do {
-        p[1] = 0;
-        p += 2;
-    } while (p < e);
-    *(s32 *) ((u8 *) a0 + 0x100) = a1.v;
-    *(s32 *) ((u8 *) a0 + 0x104) = 0;
+        DS_FIELD_W(s32, p, 0x4, 0);
+        p = (ds_ptr)((u32)p + 0x8);
+    } while ((u32)p < (u32)e);
+
+    DS_FIELD_W(s32, base, 0x100, a1);
+    DS_FIELD_W(s32, base, 0x104, 0);
 }

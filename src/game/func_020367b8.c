@@ -7,15 +7,17 @@
  */
 /* Link this reference into the chain at object+4, or clear its two links. */
 void func_020367b8(ds_ptr reference, ds_ptr object) {
-    if (object != NULL) {
-        object += 4;
+    u32 next;
+    if (object != 0u) {
+        object += 4u;
     }
-    if (object != NULL) {
-        *(void **) reference                = object;
-        *(void **) ((char *) reference + 4) = *(void **) object;
-        *(void **) object                   = reference;
+    if (object != 0u) {
+        DS_FIELD_W(u32, reference, 0x0u, object);
+        next = DS_FIELD_R(u32, object, 0x0u);
+        DS_FIELD_W(u32, reference, 0x4u, next);
+        DS_FIELD_W(u32, object, 0x0u, reference);
     } else {
-        *(void **) reference                = NULL;
-        *(void **) ((char *) reference + 4) = NULL;
+        DS_FIELD_W(u32, reference, 0x0u, 0u);
+        DS_FIELD_W(u32, reference, 0x4u, 0u);
     }
 }

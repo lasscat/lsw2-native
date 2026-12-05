@@ -15,37 +15,41 @@ typedef struct {
     u8 pad08[8];
     u32 f10;
     u32 f14;
-    u32 f18;} SndCmd;
+    u32 f18;
+} SndCmd;
 
 typedef struct {
-    u8 f00[0x1C];} SndSlot;
+    u8 f00[0x1C];
+} SndSlot;
 
 void func_020bb26c(void) {
     s32 i;
+    ds_ptr cmd_va;
     SndCmd *cmd;
 
-    i   = 0xB;
-    cmd = DS_ADDR(data_0210dd7c);
+    i      = 0xB;
+    cmd_va = DS_ADDR(data_0210dd7c);
     do {
+        cmd = DS_PTR(SndCmd, cmd_va);
         switch (cmd->f01) {
             case 3:
-                if ((SND_IsFinishedCommandTag(cmd->f18) == 1) && ((SND_GetChannelStatus() & (1 << cmd->f02)) == 0)) {
+                if ((SND_IsFinishedCommandTag(cmd->f18) == 1) && ((SND_GetChannelStatus() & (1u << cmd->f02)) == 0)) {
                     func_020bb488(cmd->f02, i | 0x20);
-                    func_020ba9b0(DS_ADDR(data_0210dd98)[cmd->f00]);
+                    func_020ba9b0((ds_ptr)((u32)DS_ADDR(data_0210dd98) + (u32)cmd->f00 * 0x1Cu));
                     cmd->f01 = 0;
                 } else if (cmd->f06) {
-                    func_020baef0(cmd);
+                    func_020baef0(cmd_va);
                 }
                 break;
             case 1:
                 if (SND_IsFinishedCommandTag(cmd->f18) == 1) {
-                    func_020ba9b0(DS_ADDR(data_0210dd98)[cmd->f00]);
+                    func_020ba9b0((ds_ptr)((u32)DS_ADDR(data_0210dd98) + (u32)cmd->f00 * 0x1Cu));
                     cmd->f01 = 0;
                 }
                 break;
             case 2:
                 SND_WaitForCommandProc(cmd->f18);
-                func_020ba9b0(DS_ADDR(data_0210dd98)[cmd->f00]);
+                func_020ba9b0((ds_ptr)((u32)DS_ADDR(data_0210dd98) + (u32)cmd->f00 * 0x1Cu));
                 cmd->f01 = 0;
                 break;
             case 0:
@@ -53,7 +57,7 @@ void func_020bb26c(void) {
             case 4:
                 break;
         }
-        cmd--;
+        cmd_va -= 0x1Cu;
         i -= 1;
     } while (i >= 0);
 }

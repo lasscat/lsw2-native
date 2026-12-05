@@ -28,9 +28,9 @@ void func_02063cc4(ds_ptr obj_va, s32 index) {
     if (counter != 0) {
         return;
     }
-    if (obj->objects[index] == NULL) {
+    if (obj->objects[index] == 0) {
         return;
     }
     func_020b973c(obj->objects[index]);
-    obj->objects[index] = NULL;
+    obj->objects[index] = 0;
 }

@@ -7,23 +7,32 @@ typedef struct {
     u16 skip : 1;
     u16 row : 5;
     u16 pad : 1;
-    u16 size : 2;} TileInfo;
+    u16 size : 2;
+} TileInfo;
+
+typedef union {
+    u16 raw;
+    TileInfo bits;
+} TileInfoBits;
 
 void func_020530b0(s32 a, s32 b, s32 c, s32 info, u8 mode) {
     s32 bank;
     u32 len;
+    TileInfoBits ti;
 
-    if (DS_GLOBAL(u32, data_027e02a8) & 0x200) {
+    ti.raw = (u16)info;
+
+    if (DS_GLOBAL(u32, data_027e02a8) & 0x200u) {
         bank = 0;
     } else {
         bank = c;
     }
     func_02053010(info, mode, a, b, c);
-    if (!info.skip) {
+    if (!ti.bits.skip) {
         a |= (b >> 4) << 12;
     }
     if (mode) {
-        switch (info.size) {
+        switch (ti.bits.size) {
             case 0:
                 len = 0x200;
                 break;
@@ -38,7 +47,7 @@ void func_020530b0(s32 a, s32 b, s32 c, s32 info, u8 mode) {
                 break;
         }
     } else {
-        switch (info.size) {
+        switch (ti.bits.size) {
             case 0:
                 len = 0x800;
                 break;
@@ -51,5 +60,7 @@ void func_020530b0(s32 a, s32 b, s32 c, s32 info, u8 mode) {
                 break;
         }
     }
-    MI_DmaFill16(3, (void *) (0x6000000 + bank * 0x200000 + info.row * 0x800), (u16) a, len);
+    MI_DmaFill16(3,
+                 (ds_ptr)((u32)0x06000000u + (u32)bank * 0x200000u + (u32)ti.bits.row * 0x800u),
+                 (u16)a, len);
 }

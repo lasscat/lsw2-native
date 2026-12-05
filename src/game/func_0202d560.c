@@ -5,18 +5,18 @@
 /* Reconstructed from USA ARM9 at 0x0202d560 (144 bytes). */
 
 void func_0202d560(ds_ptr arg0, s32 arg1) {
-    s32 off  = *((u8 *) (DS_ADDR(data_020ff7de) + (DS_FIELD_R(u8, arg0, 1) * 8)));
+    s32 off  = DS_FIELD_R(u8, DS_ADDR(data_020ff7de), (u32)DS_FIELD_R(u8, arg0, 1) << 3);
     s8 level = 0;
     s16 val  = DS_FIELD_R(s16, arg0, 4);
 
     off <<= 4;
-    if (val > *(s16 *) (DS_ADDR(data_020f6a6c) + off)) {
-        if (val > *(s16 *) (DS_ADDR(data_020f6a70) + off)) {
-            if (val > *(s16 *) (DS_ADDR(data_020f6a72) + off)) {
-                DS_FIELD_W(s16, arg0, 4, *(s16 *) (DS_ADDR(data_020f6a72) + off));
+    if (val > DS_FIELD_R(s16, DS_ADDR(data_020f6a6c), off)) {
+        if (val > DS_FIELD_R(s16, DS_ADDR(data_020f6a70), off)) {
+            if (val > DS_FIELD_R(s16, DS_ADDR(data_020f6a72), off)) {
+                DS_FIELD_W(s16, arg0, 4, DS_FIELD_R(s16, DS_ADDR(data_020f6a72), off));
             }
             level = 3;
-        } else if (val > *(s16 *) (DS_ADDR(data_020f6a6e) + off)) {
+        } else if (val > DS_FIELD_R(s16, DS_ADDR(data_020f6a6e), off)) {
             level = 2;
         } else {
             level = 1;

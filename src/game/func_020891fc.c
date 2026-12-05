@@ -3,15 +3,15 @@
 #include "game_protos.h"
 
 void func_020891fc(s32 arg0) {
-    *(u8 *) ((s8 *) arg0 + 0x10) = 0xff;
-    *(u8 *) ((s8 *) arg0 + 0x11) = 0;
-    *(s32 *) ((s8 *) arg0 + 0xc) = -1;
-    if ((s8 *) arg0 != DS_ADDR(data_020ff9b4)) {
-        *(s32 *) ((s8 *) arg0 + 0x0) = *(s32 *) (DS_ADDR(data_020ff9b4) + 0x0);
-        *(s32 *) ((s8 *) arg0 + 0x4) = *(s32 *) (DS_ADDR(data_020ff9b4) + 0x4);
-        *(s32 *) ((s8 *) arg0 + 0x8) = *(s32 *) (DS_ADDR(data_020ff9b4) + 0x8);
+    DS_FIELD_W(u8, arg0, 0x10u, 0xffu);
+    DS_FIELD_W(u8, arg0, 0x11u, 0u);
+    DS_FIELD_W(s32, arg0, 0xcu, -1);
+    if ((ds_ptr)arg0 != DS_ADDR(data_020ff9b4)) {
+        DS_FIELD_W(u32, arg0, 0x0u, DS_FIELD_R(u32, DS_ADDR(data_020ff9b4), 0x0u));
+        DS_FIELD_W(u32, arg0, 0x4u, DS_FIELD_R(u32, DS_ADDR(data_020ff9b4), 0x4u));
+        DS_FIELD_W(u32, arg0, 0x8u, DS_FIELD_R(u32, DS_ADDR(data_020ff9b4), 0x8u));
     }
-    *(u8 *) ((s8 *) arg0 + 0x12) = 0;
-    *(u8 *) ((s8 *) arg0 + 0x13) = 0;
-    *(u8 *) ((s8 *) arg0 + 0x14) = 0;
+    DS_FIELD_W(u8, arg0, 0x12u, 0u);
+    DS_FIELD_W(u8, arg0, 0x13u, 0u);
+    DS_FIELD_W(u8, arg0, 0x14u, 0u);
 }

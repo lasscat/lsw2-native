@@ -7,13 +7,14 @@
  */
 
 ds_ptr func_0204c6b8(ds_ptr arg0, ds_ptr arg1, ds_ptr arg2) {
-    s32 *var_r3;
+    u32 addr = (u32)arg0;
+    u32 end = (u32)arg0 + 0x18u;
 
-    var_r3 = arg0;
     do {
-        *var_r3 = 0;
-        var_r3 += 1;
-    } while (var_r3 < arg0 + 6);
+        DS_FIELD_W(u32, addr, 0, 0);
+        addr += 4;
+    } while (addr < end);
+
     func_0204c6e8(arg0, arg1);
     return arg0;
 }

@@ -8,22 +8,21 @@ typedef struct {
     u16 count;
     u16 pad6;} S;
 
-typedef void (*Method)(void *);
+typedef void (*Method)(ds_ptr);
 
 void func_0205e8d0(ds_ptr arg0_va) {
     S *arg0 = (arg0_va != 0u) ? DS_PTR(S, arg0_va) : NULL;
     u32 i;
 
     for (i = 0; i < arg0->count; i++) {
-        void *obj = arg0->arr[i];
-        if (obj != NULL) {
-            Method *vtbl = *(Method **) obj;
-            vtbl[1](obj);
+        ds_ptr obj = DS_FIELD_R(ds_ptr, arg0->arr, i << 2);
+        if (obj != 0) {
+            DS_VCALL(obj, 0x4, Method, obj);
         }
     }
-    if (arg0->arr != NULL) {
+    if (arg0->arr != 0) {
         func_0205e860(arg0->arr);
-        arg0->arr = NULL;
+        arg0->arr = 0;
     }
     arg0->count = 0;
 }

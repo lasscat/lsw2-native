@@ -6,7 +6,7 @@ u32 func_02063324(void) {
     u32 var_r7;
     u32 var_r8;
     ds_ptr var_r9;
-    u8 *var_r10;
+    ds_ptr var_r10;
     s32 temp_r1;
 
     var_r7  = 0;

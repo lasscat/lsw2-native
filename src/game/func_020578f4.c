@@ -26,7 +26,7 @@ void func_020578f4(s32 arg0, ds_ptr arg1_va) {
     Input *arg1 = (arg1_va != 0u) ? DS_PTR(Input, arg1_va) : NULL;
     Loc l;
     u8 flag;
-    void *g;
+    ds_ptr g;
 
     l.newD                     = arg1->d;
     l.d                        = l.newD;

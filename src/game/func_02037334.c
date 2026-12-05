@@ -6,8 +6,8 @@
  * Names and types are inferred from the binary.
  */
 void func_02037334(ds_ptr arg0) {
-    void *temp_r1;
-    void *temp_r3;
+    ds_ptr temp_r1;
+    ds_ptr temp_r3;
 
     if (DS_FIELD_R(u8, arg0, 0x20) != 0) {
         temp_r1 = DS_FIELD_R(ds_ptr, arg0, 4);

@@ -6,16 +6,19 @@
  * Names and types are inferred from the binary.
  */
 void func_0200fb50(s32 arg0) {
-    void *temp_r1;
-    void *var_r2;
+    ds_ptr temp_r1;
+    ds_ptr var_r2;
+    ds_ptr base;
 
-    var_r2 = DS_FIELD_R(ds_ptr, (DS_ADDR(data_021019f4) + DS_GLOBAL(s32, data_027e02a4) * 0x38), 4);
-    if (var_r2 == NULL) {
+    base = (ds_ptr)((u32)DS_ADDR(data_021019f4) +
+                    (u32)DS_GLOBAL(s32, data_027e02a4) * 0x38u);
+    var_r2 = DS_FIELD_R(ds_ptr, base, 4);
+    if (var_r2 == 0) {
         return;
     }
     do {
-        temp_r1                      = DS_FIELD_R(ds_ptr, var_r2, 0);
-        DS_FIELD_W(s32, temp_r1, 8, (s32) (DS_FIELD_R(s32, temp_r1, 8) & ~arg0));
-        var_r2                       = DS_FIELD_R(ds_ptr, var_r2, 4);
-    } while (var_r2 != NULL);
+        temp_r1 = DS_FIELD_R(ds_ptr, var_r2, 0);
+        DS_FIELD_W(s32, temp_r1, 8, DS_FIELD_R(s32, temp_r1, 8) & ~arg0);
+        var_r2 = DS_FIELD_R(ds_ptr, var_r2, 4);
+    } while (var_r2 != 0);
 }

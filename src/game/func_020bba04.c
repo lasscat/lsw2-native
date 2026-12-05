@@ -2,33 +2,35 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u32 f0;
-    u32 f4;} Node;
+/* Every link field (head at +0x0, node +0x0/+0x4) is a 32-bit DS address.
+ * The p_va = q_va + 4 step addresses the f4 slot of the predecessor node; the
+ * final write to p_va+0 therefore updates that predecessor's f4 field, matching
+ * the ARM `add r3, r2, #4` / `str r2, [r3, #0x0]`.
+ */
 
 void func_020bba04(ds_ptr head_va) {
-    u32 *head = (head_va != 0u) ? DS_PTR(u32, head_va) : NULL;
-    Node *p;
-    Node *q;
-    Node *cur = (Node *) head[0];
-    u32 zero  = 0;
-    if (cur == NULL) {
+    ds_ptr cur_va;
+    ds_ptr p_va;
+    ds_ptr q_va;
+
+    cur_va = DS_FIELD_R(ds_ptr, head_va, 0);
+    if (cur_va == 0) {
         return;
     }
     do {
-        p = (Node *) cur->f0;
-        if (p != NULL) {
-            q = (Node *) p->f0;
-            if (q != cur) {
+        p_va = DS_FIELD_R(ds_ptr, cur_va, 0);
+        if (p_va != 0) {
+            q_va = DS_FIELD_R(ds_ptr, p_va, 0);
+            if (q_va != cur_va) {
                 do {
-                    p = (Node *) &q->f4;
-                    q = (Node *) q->f4;
-                } while (q != cur);
+                    p_va = (ds_ptr)((u32)q_va + 4u);
+                    q_va = DS_FIELD_R(ds_ptr, q_va, 4);
+                } while (q_va != cur_va);
             }
-            p->f0 = cur->f4;
+            DS_FIELD_W(ds_ptr, p_va, 0, DS_FIELD_R(ds_ptr, cur_va, 4));
         }
-        cur->f0 = zero;
-        cur->f4 = zero;
-        cur     = (Node *) head[0];
-    } while (cur != NULL);
+        DS_FIELD_W(ds_ptr, cur_va, 0, 0);
+        DS_FIELD_W(ds_ptr, cur_va, 4, 0);
+        cur_va = DS_FIELD_R(ds_ptr, head_va, 0);
+    } while (cur_va != 0);
 }

@@ -59,44 +59,48 @@ enum {
 /* Path-follow step: at each waypoint advance to the next one; returns 1 when the path is finished. */
 s32 func_0207f70c(ds_ptr s_va) {
     PathFollower *s = (s_va != 0u) ? DS_PTR(PathFollower, s_va) : NULL;
-    Ent *ent;
+    Globals *g = DS_PTR(Globals, DS_ADDR(data_0210930c));
+    Game *game = DS_PTR(Game, g->game);
+    Mid *mid = DS_PTR(Mid, game->mid);
+    Sub *sub = DS_PTR(Sub, mid->sub);
+    ds_ptr ent;
     s32 arrived;
     Vec3 *dst;
     WordArg radius;
     PathPoint *point;
 
     ent = s->ent;
-    if (ent == NULL || (ent->flags & ENT_FLAG_REMOVED) == ENT_FLAG_REMOVED) {
-        s->ent = NULL;
-        func_02090584(DS_GLOBAL(Globals, data_0210930c).game, s->arg0, s->arg1);
+    if (ent == 0u || (DS_FIELD_R(u32, ent, 0x8) & ENT_FLAG_REMOVED) == ENT_FLAG_REMOVED) {
+        s->ent = 0u;
+        func_02090584(g->game, s->arg0, s->arg1);
         return 1;
     }
     radius.v = ARRIVE_RADIUS;
     arrived  = 1;
-    if (func_0200aef8((u8 *) ent + 0xB0, &s->target, radius) == 0) {
+    if (func_0200aef8((u32)ent + 0xB0, ds_host_to_va(&s->target), radius.v) == 0) {
         s->timer--;
         if (s->timer != 0) {
             arrived = 0;
         }
     }
     if (arrived != 0) {
-        if (s->no_path != 0 || ++s->point_idx >= func_02067b18(DS_GLOBAL(Globals, data_0210930c).game->mid->sub->table + s->path_id * 8)) {
-            dst = &s->ent->vel;
-            if (dst != DS_ADDR(data_020ff9b4)) {
+        if (s->no_path != 0 || ++s->point_idx >= func_02067b18((u32)sub->table + (u32)s->path_id * 8)) {
+            dst = DS_PTR(Vec3, (u32)ent + 0x60);
+            if (ds_host_to_va(dst) != DS_ADDR(data_020ff9b4)) {
                 dst->x = DS_GLOBAL(Vec3, data_020ff9b4).x;
                 dst->y = DS_GLOBAL(Vec3, data_020ff9b4).y;
                 dst->z = DS_GLOBAL(Vec3, data_020ff9b4).z;
             }
-            func_02090584(DS_GLOBAL(Globals, data_0210930c).game, s->arg0, s->arg1);
+            func_02090584(g->game, s->arg0, s->arg1);
             return 1;
         }
-        point = func_02090688(DS_GLOBAL(Globals, data_0210930c).game, s->path_id, s->point_idx);
+        point = DS_PTR(PathPoint, func_02090688(g->game, s->path_id, s->point_idx));
         if (point->flag != 0) {
-            func_020675d8((u8 *) DS_GLOBAL(Globals, data_0210930c).game->mid->sub + 0x28, point->flag);
+            func_020675d8(ds_host_to_va(sub) + 0x28, point->flag);
         }
-        func_0207f890(s);
+        func_0207f890(s_va);
     }
-    dst = &s->ent->vel;
+    dst = DS_PTR(Vec3, (u32)ent + 0x60);
     if (dst != &s->step) {
         dst->x = s->step.x;
         dst->y = s->step.y;

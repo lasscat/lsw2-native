@@ -3,25 +3,29 @@
 #include "game_protos.h"
 
 void func_0205b5d8(ds_ptr a0_va) {
-    s32 *a0 = (a0_va != 0u) ? DS_PTR(s32, a0_va) : NULL;
-    s32 node  = *a0;
-    s32 child = *(s32 *) (node + 4);
-    s32 parent;
+    ds_ptr node;
+    ds_ptr child;
+    ds_ptr next;
+    ds_ptr parent;
+
+    node  = DS_FIELD_R(ds_ptr, a0_va, 0);
+    child = DS_FIELD_R(ds_ptr, node, 4);
 
     if (child != 0) {
-        s32 next = *(s32 *) child;
+        next = DS_FIELD_R(ds_ptr, child, 0);
         while (next != 0) {
             child = next;
-            next  = *(s32 *) next;
+            next  = DS_FIELD_R(ds_ptr, next, 0);
         }
-        *a0 = child;
+        DS_FIELD_W(ds_ptr, a0_va, 0, child);
         return;
     }
-    parent = *(s32 *) (node + 8) & ~1;
-    while (node != *(s32 *) parent) {
-        *a0    = parent;
-        node   = *a0;
-        parent = *(s32 *) (node + 8) & ~1;
+
+    parent = DS_FIELD_R(ds_ptr, node, 8) & ~1u;
+    while (node != DS_FIELD_R(ds_ptr, parent, 0)) {
+        DS_FIELD_W(ds_ptr, a0_va, 0, parent);
+        node   = parent;
+        parent = DS_FIELD_R(ds_ptr, node, 8) & ~1u;
     }
-    *a0 = parent;
+    DS_FIELD_W(ds_ptr, a0_va, 0, parent);
 }

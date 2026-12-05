@@ -12,18 +12,17 @@
  */
 void func_0205c324(s32 a0) {
     s32 i;
-    s32 *p = (s32 *) a0;
 
-    p[7]                        = 0;
-    p[8]                        = 0;
-    p[9]                        = 0;
-    *(u16 *) ((s8 *) a0 + 0x28) = 0xffff;
-    *(u16 *) ((s8 *) a0 + 0x2a) = 0;
-    *(u16 *) ((s8 *) a0 + 0x2c) = 0xffff;
-    *(u8 *) ((s8 *) a0 + 0x2e)  = 0;
-    *(u8 *) ((s8 *) a0 + 0x2f)  = 0;
+    DS_FIELD_W(s32, a0, 0x1C, 0);
+    DS_FIELD_W(s32, a0, 0x20, 0);
+    DS_FIELD_W(s32, a0, 0x24, 0);
+    DS_FIELD_W(u16, a0, 0x28, 0xffff);
+    DS_FIELD_W(u16, a0, 0x2A, 0);
+    DS_FIELD_W(u16, a0, 0x2C, 0xffff);
+    DS_FIELD_W(u8, a0, 0x2E, 0);
+    DS_FIELD_W(u8, a0, 0x2F, 0);
 
     for (i = 0; i < 7; i++) {
-        p[i] = 0;
+        DS_FIELD_W(s32, a0, (u32)i << 2, 0);
     }
 }

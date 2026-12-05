@@ -10,13 +10,13 @@
  * comparison tree over {0x2e,0x2f,0x5e,0x67,0x90,0xea,0xeb,0x147}.
  */
 ds_ptr func_02026464(ds_ptr self, u32 arg1, s32 arg2, ds_ptr arg3) {
-    s32 *p;
-    s32 *q;
-    s32 *base;
-    u8 *tbl;
+    ds_ptr p;
+    ds_ptr q;
+    ds_ptr base;
+    ds_ptr tbl;
     u16 idx;
     u16 val;
-    s32 *entry;
+    ds_ptr entry;
 
     func_02011384(self, arg1, arg2, (s32) arg3);
     DS_FIELD_W(ds_ptr, self, 0, DS_ADDR(data_020fdb50));
@@ -33,21 +33,19 @@ ds_ptr func_02026464(ds_ptr self, u32 arg1, s32 arg2, ds_ptr arg3) {
     switch (arg1) {
         case 0x2e:
         case 0x2f:
-            p    = DS_FIELD_R(s32, self, 0xdc);
-            q    = (s32 *) ((u8 *) p + *(u16 *) ((u8 *) p + 0xe));
-            base = (s32 *) ((u8 *) p + *(s32 *) ((u8 *) q + 0xc));
-            tbl  = (u8 *) base + 0x40;
+            p    = DS_FIELD_R(ds_ptr, self, 0xdc);
+            q    = p + (u32)DS_FIELD_R(u16, p, 0xe);
+            base = q + (u32)DS_FIELD_R(s32, q, 0xc);
+            tbl  = base + 0x40u;
+            idx  = DS_FIELD_R(u16, tbl, 6);
+            val  = DS_FIELD_R(u16, tbl, idx);
             if (arg1 == 0x2e) {
-                idx   = *(u16 *) ((u8 *) tbl + 6);
-                val   = *(u16 *) ((u8 *) tbl + idx);
-                entry = (s32 *) ((u8 *) tbl + idx + val * 2);
+                entry = tbl + (u32)idx + (u32)val * 2u;
             } else {
-                idx   = *(u16 *) ((u8 *) tbl + 6);
-                val   = *(u16 *) ((u8 *) tbl + idx);
-                entry = (s32 *) ((u8 *) tbl + idx + val * 3);
+                entry = tbl + (u32)idx + (u32)val * 3u;
             }
-            DS_FIELD_W(s32, self, 0x218, (s32) ((u8 *) tbl + *(s32 *) ((u8 *) entry + 4)));
-        /* the field is read back from memory, not reused from the store */
+            DS_FIELD_W(s32, self, 0x218, (s32)(tbl + (u32)DS_FIELD_R(s32, entry, 4)));
+            /* the field is read back from memory, not reused from the store */
             DS_FIELD_W(s32, self, 0x21c, DS_FIELD_R(s32, self, 0x218) + 0x10);
             break;
         case 0x5e:
@@ -59,7 +57,7 @@ ds_ptr func_02026464(ds_ptr self, u32 arg1, s32 arg2, ds_ptr arg3) {
         case 0x147:
         default:
             DS_FIELD_W(s32, self, 0x120, (s32) self);
-            func_020c3c34((void *) (self + 0xf4), (s32) (void *) &func_02026f88, 0, 6, 2);
+            func_020c3c34(self + 0xf4, (s32)DS_ADDR(func_02026f88), 0, 6, 2);
             break;
     }
     return self;

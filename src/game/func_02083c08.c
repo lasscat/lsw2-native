@@ -17,12 +17,14 @@ void func_02083c08(ds_ptr a0, ds_ptr a1_va) {
             continue;
         }
         {
-            u32 idx = val + 1;
-            u8 *q   = *(u8 **) (DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68) + 0x38c);
-            q       = *(u8 **) (q + 4);
-            if (idx != 0) {
-                u8 *rec = *(u8 **) (q + 0x2c);
-                len     = rec[idx * 8 - 3];
+            u32 idx  = val + 1u;
+            ds_ptr p1 = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68);
+            ds_ptr p2 = DS_FIELD_R(ds_ptr, p1, 0x38c);
+            ds_ptr p3 = DS_FIELD_R(ds_ptr, p2, 0x4);
+            if (idx != 0u) {
+                ds_ptr rec_va = DS_FIELD_R(ds_ptr, p3, 0x2c);
+                u8 *rec       = DS_PTR(u8, rec_va);
+                len           = rec[idx * 8u - 3u];
             } else {
                 len = 0;
             }
@@ -30,10 +32,12 @@ void func_02083c08(ds_ptr a0, ds_ptr a1_va) {
         j = 0;
         if (len > 0) {
             do {
-                u8 v2     = e[0x1d];
-                u8 **t2   = DS_FIELD_R(ds_ptr, a0, 0x54);
-                u8 c2     = DS_FIELD_R(u8, a0, 0x50);
-                t2[v2][j] = c2;
+                u8 v2       = e[0x1d];
+                ds_ptr tbl_va = DS_FIELD_R(ds_ptr, a0, 0x54);
+                u8 c2       = DS_FIELD_R(u8, a0, 0x50);
+                ds_ptr row_va = DS_FIELD_R(ds_ptr, tbl_va, (u32)v2 * 4u);
+                u8 *row     = DS_PTR(u8, row_va);
+                row[j]      = c2;
                 j++;
             } while (j < len);
         }
@@ -42,14 +46,16 @@ void func_02083c08(ds_ptr a0, ds_ptr a1_va) {
     for (k = 0; k < 3; k++) {
         u8 len2 = a1[k * 2 + 0x21];
         if (len2 != 0) {
-            u8 v2            = a1[k * 2 + 0x20];
-            u8 **t2          = DS_FIELD_R(ds_ptr, a0, 0x54);
-            u8 c2            = DS_FIELD_R(u8, a0, 0x50);
-            t2[v2][len2 - 1] = c2;
+            u8 v2         = a1[k * 2 + 0x20];
+            ds_ptr tbl_va = DS_FIELD_R(ds_ptr, a0, 0x54);
+            u8 c2         = DS_FIELD_R(u8, a0, 0x50);
+            ds_ptr row_va = DS_FIELD_R(ds_ptr, tbl_va, (u32)v2 * 4u);
+            u8 *row       = DS_PTR(u8, row_va);
+            row[len2 - 1] = c2;
         }
     }
 
-    cnt                       = DS_FIELD_R(u8, a0, 0x50);
+    cnt = DS_FIELD_R(u8, a0, 0x50);
     DS_FIELD_W(u8, a0, 0x50, cnt + 1);
-    a0[cnt]                   = (s32) a1;
+    DS_FIELD_W(ds_ptr, a0, (u32)cnt * 4u, a1_va);
 }

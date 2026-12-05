@@ -15,40 +15,37 @@
  * measures the distance to the reference object and reports the ones that are
  * closer than the limit held in the second argument.
  */
-typedef struct {
-    s32 v;} DistLimit;
-
-typedef struct ListNode {
-    ds_ptr item;
-    ds_ptr next;} ListNode;
-
 s32 func_020942c0(ds_ptr arg0, s32 arg1, ds_ptr arg2, ds_ptr arg3, ds_ptr arg4) {
-    ListNode *node;
+    ds_ptr node;
+    ds_ptr mark;
+    ds_ptr pd;
     s32 dist;
-    s32 *pd;
 
-    node = *(ListNode **) (DS_ADDR(data_027e0308) + 4);
-    if (node != 0) {
-        pd = &dist;
+    node = DS_FIELD_R(ds_ptr, DS_ADDR(data_027e0308), 0x4u);
+    if (node != 0u) {
+        mark = ds_stack_mark();
+        pd = ds_stack_alloc((u32)sizeof(s32));
         do {
-            void *item = node->item;
-            void *v;
-            node = node->next;
-            if (*(u16 *) ((u8 *) item + 0xc) != 2) {
+            ds_ptr item = DS_FIELD_R(ds_ptr, node, 0x0u);
+            ds_ptr v;
+            node = DS_FIELD_R(ds_ptr, node, 0x4u);
+            if (DS_FIELD_R(u16, item, 0xcu) != 2) {
                 continue;
             }
             if (item == arg4) {
                 continue;
             }
-            v = *(void **) ((u8 *) item + 0x604);
-            if (v == 0) {
+            v = DS_FIELD_R(ds_ptr, item, 0x604u);
+            if (v == 0u) {
                 continue;
             }
-            func_0202d884(pd, (s32 *) (arg0 + 0xb0), (s32 *) ((u8 *) item + 0xb0));
-            if (*pd < arg1.v) {
+            func_0202d884(pd, arg0 + 0xb0u, item + 0xb0u);
+            dist = DS_FIELD_R(s32, pd, 0u);
+            if (dist < arg1) {
                 func_0202d620(v, item, arg2, arg0);
             }
-        } while (node != 0);
+        } while (node != 0u);
+        ds_stack_restore(mark);
     }
     return 0;
 }

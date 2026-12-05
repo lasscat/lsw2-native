@@ -2,59 +2,39 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    s32 v;} WordArg;
-
-typedef struct Obj {
-    u8 pad0[8];
-    u32 flags;
-    u8 pad1[0x1A8 - 0xC];
-    u16 state;} Obj;
-
-typedef struct Node {
-    ds_ptr obj;
-    ds_ptr next;} Node;
-
-typedef struct {
-    u8 pad[4];
-    s32 mode;} Ctx;
-
-typedef struct {
-    ds_ptr head;
-    ds_ptr first;} List;
-
 void func_0200fb9c(ds_ptr arg0_va) {
-    List *arg0 = (arg0_va != 0u) ? DS_PTR(List, arg0_va) : NULL;
-    Node *node;
-    Obj *obj;
-    WordArg radius;
-    WordArg scale;
-    s32 skip;
+    ds_ptr ctx;
     s32 mode;
+    ds_ptr node;
+    ds_ptr obj;
+    s32 skip;
+    u32 flags;
+    u16 state;
 
-    mode = DS_GLOBAL(ds_ptr, data_02102900) != NULL ? DS_GLOBAL(ds_ptr, data_02102900)->mode : 0;
+    ctx = DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 0x0u);
+    mode = (ctx != 0u) ? DS_FIELD_R(s32, ctx, 0x4u) : 0;
     if (mode != 4) {
         return;
     }
-    node = arg0->first;
-    if (node == NULL) {
+    node = DS_FIELD_R(ds_ptr, arg0_va, 0x4u);
+    if (node == 0u) {
         return;
     }
     do {
-        obj = node->obj;
-        if ((obj->flags & 0x304001) == 0x104001) {
-            skip = 1;
-            if ((obj->state & 8) == 0) {
-                radius.v = 0x64000;
-                if (func_0200aef8((u8 *) obj + 0xB0, func_020aaea8() + 0x28, radius) != 0) {
+        obj   = DS_FIELD_R(ds_ptr, node, 0x0u);
+        flags = DS_FIELD_R(u32, obj, 0x8u);
+        if ((flags & 0x304001u) == 0x104001u) {
+            skip  = 1;
+            state = DS_FIELD_R(u16, obj, 0x1a8u);
+            if ((state & 0x8u) == 0u) {
+                if (func_0200aef8(obj + 0xb0u, func_020aaea8() + 0x28u, 0x64000) != 0) {
                     skip = 0;
                 }
             }
             if (skip == 0) {
-                scale.v = 0x1000;
-                func_0200fc60((u8 *) obj + 0xB0, scale);
+                func_0200fc60(obj + 0xb0u, 0x1000);
             }
         }
-        node = node->next;
-    } while (node != NULL);
+        node = DS_FIELD_R(ds_ptr, node, 0x4u);
+    } while (node != 0u);
 }

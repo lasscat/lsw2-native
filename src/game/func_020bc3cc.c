@@ -23,7 +23,7 @@ void func_020bc3cc(ds_ptr self, s32 dt) {
     s32 timer;
     u32 flags;
 
-    if (DS_FIELD_R(ds_ptr, self, 0x48) == NULL) {
+    if (DS_FIELD_R(ds_ptr, self, 0x48) == 0) {
         return;
     }
     func_020bc568(self, dt);
@@ -39,7 +39,7 @@ void func_020bc3cc(ds_ptr self, s32 dt) {
     if (timer == 0) {
         return;
     }
-    timer -= dt.v;
+    timer -= dt;
     DS_FIELD_W(s32, self, 0x398, timer);
     if (timer > 0) {
         return;

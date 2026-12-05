@@ -6,8 +6,8 @@ void func_0205e310(ds_ptr arg0, ds_ptr arg1) {
     ds_ptr var_r1;
 
     var_r1                        = arg1;
-    DS_FIELD_W(ds_ptr, var_r1, 8, (void *) DS_FIELD_R(ds_ptr, arg0, 0x18));
-    if (var_r1 != NULL) {
+    DS_FIELD_W(ds_ptr, var_r1, 8, DS_FIELD_R(ds_ptr, arg0, 0x18));
+    if (var_r1 != 0) {
         var_r1 += 4;
     }
     DS_FIELD_W(ds_ptr, arg0, 0x18, var_r1);

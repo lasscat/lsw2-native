@@ -14,26 +14,31 @@
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} V3;
+    s32 z;
+} V3;
 
 typedef struct {
     s32 s;
-    V3 v;} Pair;
+    V3 v;
+} Pair;
 
 typedef struct {
     V3 a;
     s32 b;
     s32 c;
     s32 d;
-    Pair p[3];} Big;
+    Pair p[3];
+} Big;
 
 typedef struct {
     u8 pad[0x26];
-    u8 f26;} Node;
+    u8 f26;
+} Node;
 
 typedef struct {
     u8 pad[0x20];
-    ds_ptr f20;} A1;
+    ds_ptr f20;
+} A1;
 
 typedef struct {
     s32 a0;
@@ -42,15 +47,20 @@ typedef struct {
     s32 a3;
     s32 a4;
     s32 a5;
-    s32 a6;} S7;
+    s32 a6;
+} S7;
 
 void func_0204f1ec(ds_ptr this_va, ds_ptr a1_va, s32 a2, s32 a3, s32 a5) {
     Big *this = (this_va != 0u) ? DS_PTR(Big, this_va) : NULL;
     A1 *a1 = (a1_va != 0u) ? DS_PTR(A1, a1_va) : NULL;
-    S7 s;
-    Big tmp;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr s_va = ds_stack_alloc((u32)sizeof(S7));
+    ds_ptr tmp_va = ds_stack_alloc((u32)sizeof(Big));
+    S7 *s = DS_PTR(S7, s_va);
+    Big *tmp = DS_PTR(Big, tmp_va);
     Pair *end;
     Pair *p;
+    ds_ptr node_va;
 
     this->a.x = 0;
     this->a.y = 0;
@@ -68,49 +78,52 @@ void func_0204f1ec(ds_ptr this_va, ds_ptr a1_va, s32 a2, s32 a3, s32 a5) {
         p++;
     } while (p < end);
 
-    s.a0 = 0;
-    s.a1 = 0;
-    s.a2 = 0;
-    s.a3 = 0;
-    s.a4 = 0x2000;
-    s.a5 = 0;
-    s.a6 = 0;
+    s->a0 = 0;
+    s->a1 = 0;
+    s->a2 = 0;
+    s->a3 = 0;
+    s->a4 = 0x2000;
+    s->a5 = 0;
+    s->a6 = 0;
 
-    if (a1->f20 != 0 && a1->f20->f26 != 0) {
-        func_01ff9f20(a1, a1->f20, a3, &s);
+    node_va = a1->f20;
+    if (node_va != 0u && DS_FIELD_R(u8, node_va, 0x26) != 0) {
+        func_01ff9f20(a1_va, node_va, a3, s_va);
     }
 
-    if (s.a4 <= 0x1000) {
-        this->c = s.a6;
+    if (s->a4 <= 0x1000) {
+        this->c = s->a6;
+        ds_stack_restore(mark);
         return;
     }
 
-    func_0204dbd8(&tmp, a1, a1->f20, a2, a3, a5);
+    func_0204dbd8(tmp_va, a1_va, node_va, a2, a3, a5);
 
-    if ((s32 *) this != (s32 *) &tmp.a) {
-        this->a.x = tmp.a.x;
-        this->a.y = tmp.a.y;
-        this->a.z = tmp.a.z;
+    if (this_va != tmp_va) {
+        this->a.x = tmp->a.x;
+        this->a.y = tmp->a.y;
+        this->a.z = tmp->a.z;
     }
-    this->b      = tmp.b;
-    this->c      = tmp.c;
-    this->d      = tmp.d;
-    this->p[0].s = tmp.p[0].s;
-    if ((s32 *) &this->p[0].v != (s32 *) &tmp.p[0].v) {
-        this->p[0].v.x = tmp.p[0].v.x;
-        this->p[0].v.y = tmp.p[0].v.y;
-        this->p[0].v.z = tmp.p[0].v.z;
+    this->b      = tmp->b;
+    this->c      = tmp->c;
+    this->d      = tmp->d;
+    this->p[0].s = tmp->p[0].s;
+    if ((this_va + 0x1Cu) != (tmp_va + 0x1Cu)) {
+        this->p[0].v.x = tmp->p[0].v.x;
+        this->p[0].v.y = tmp->p[0].v.y;
+        this->p[0].v.z = tmp->p[0].v.z;
     }
-    this->p[1].s = tmp.p[1].s;
-    if ((s32 *) &this->p[1].v != (s32 *) &tmp.p[1].v) {
-        this->p[1].v.x = tmp.p[1].v.x;
-        this->p[1].v.y = tmp.p[1].v.y;
-        this->p[1].v.z = tmp.p[1].v.z;
+    this->p[1].s = tmp->p[1].s;
+    if ((this_va + 0x2Cu) != (tmp_va + 0x2Cu)) {
+        this->p[1].v.x = tmp->p[1].v.x;
+        this->p[1].v.y = tmp->p[1].v.y;
+        this->p[1].v.z = tmp->p[1].v.z;
     }
-    this->p[2].s = tmp.p[2].s;
-    if ((s32 *) &this->p[2].v != (s32 *) &tmp.p[2].v) {
-        this->p[2].v.x = tmp.p[2].v.x;
-        this->p[2].v.y = tmp.p[2].v.y;
-        this->p[2].v.z = tmp.p[2].v.z;
+    this->p[2].s = tmp->p[2].s;
+    if ((this_va + 0x3Cu) != (tmp_va + 0x3Cu)) {
+        this->p[2].v.x = tmp->p[2].v.x;
+        this->p[2].v.y = tmp->p[2].v.y;
+        this->p[2].v.z = tmp->p[2].v.z;
     }
+    ds_stack_restore(mark);
 }

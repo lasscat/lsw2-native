@@ -4,12 +4,12 @@
 
 void func_0203b470(ds_ptr arg0) {
     u32 var_r4;
-    void *temp_r0;
-    void *temp_r2;
+    ds_ptr temp_r0;
+    ds_ptr temp_r2;
 
     DS_FIELD_W(s8, arg0, 0xD, 0);
     temp_r0                    = DS_FIELD_R(ds_ptr, arg0, 4);
-    temp_r2                    = temp_r0 + 0x60;
+    temp_r2                    = (u32)temp_r0 + 0x60;
     if (temp_r2 != DS_ADDR(data_020ff9b4)) {
         DS_FIELD_W(s32, temp_r2, 0, (s32) DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0));
         DS_FIELD_W(s32, temp_r2, 4, (s32) DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 4));

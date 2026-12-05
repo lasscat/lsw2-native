@@ -35,24 +35,24 @@ void func_0205c628(ds_ptr self_va, s32 a1) {
     Unk0205c628 *self = (self_va != 0u) ? DS_PTR(Unk0205c628, self_va) : NULL;
     s32 i;
     s32 index = 0;
-    Item0205c628 *item;
+    ds_ptr item;
 
     if (a1 == 0) {
         return;
     }
     for (i = 0; i < 7; i++) {
-        if (self->lists[i] == NULL) {
+        if (self->lists[i] == 0) {
             continue;
         }
         item = func_01ffa478(self->lists[i], index);
-        if (item->kind != 0) {
+        if (DS_FIELD_R(u8, item, 0xF) != 0) {
             continue;
         }
         /* The item may already be the position buffer of this object. */
-        if ((void *) &self->pos != (void *) item) {
-            self->pos[0] = item->pos[0];
-            self->pos[1] = item->pos[1];
-            self->pos[2] = item->pos[2];
+        if (((u32)self_va + 0x1Cu) != (u32)item) {
+            self->pos[0] = DS_FIELD_R(s32, item, 0x0);
+            self->pos[1] = DS_FIELD_R(s32, item, 0x4);
+            self->pos[2] = DS_FIELD_R(s32, item, 0x8);
         }
         self->flag = a1;
         return;

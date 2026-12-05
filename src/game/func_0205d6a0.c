@@ -6,10 +6,10 @@
  * Names and types are inferred from the binary.
  */
 ds_ptr func_0205d6a0(ds_ptr arg0, s32 arg1) {
-    void *p   = DS_FIELD_R(ds_ptr, arg0, 4);
-    void *ret = NULL;
+    ds_ptr p = DS_FIELD_R(ds_ptr, arg0, 4);
+    ds_ptr ret = 0u;
 
-    if (p == NULL) {
+    if (p == 0u) {
         return ret;
     }
     do {
@@ -18,6 +18,6 @@ ds_ptr func_0205d6a0(ds_ptr arg0, s32 arg1) {
             break;
         }
         p = DS_FIELD_R(ds_ptr, p, 4);
-    } while (p != NULL);
+    } while (p != 0u);
     return ret;
 }

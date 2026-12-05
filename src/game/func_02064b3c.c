@@ -3,19 +3,22 @@
 #include "game_protos.h"
 
 void func_02064b3c(ds_ptr arg0, ds_ptr arg1_va, ds_ptr arg2, s32 arg3, s32 arg4) {
-    s16 *arg1 = (arg1_va != 0u) ? DS_PTR(s16, arg1_va) : NULL;
-    s16 buf[2];
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr buf = ds_stack_alloc(0x4u);
     s16 h;
-    u8 *p;
+    ds_ptr p;
 
-    p      = (u8 *) func_02066708(arg3);
-    h      = func_020658c8(arg2, p);
-    buf[0] = func_02065840(arg2, p);
-    buf[1] = h;
+    p = func_02066708(arg3);
+    h = (s16) func_020658c8(arg2, p);
+    DS_FIELD_W(s16, buf, 0x0, (s16) func_02065840(arg2, p));
+    DS_FIELD_W(s16, buf, 0x2, h);
     if (arg4 == 1) {
-        arg1[0] = (s16) (arg1[0] - (buf[0] + 1) / 2);
+        DS_FIELD_W(s16, arg1_va, 0x0,
+                   (s16) (DS_FIELD_R(s16, arg1_va, 0x0) - (DS_FIELD_R(s16, buf, 0x0) + 1) / 2));
     } else if (arg4 == 2) {
-        arg1[0] = (s16) (arg1[0] - buf[0]);
+        DS_FIELD_W(s16, arg1_va, 0x0,
+                   (s16) (DS_FIELD_R(s16, arg1_va, 0x0) - DS_FIELD_R(s16, buf, 0x0)));
     }
-    func_02064b10(arg0, arg1, buf);
+    func_02064b10(arg0, arg1_va, buf);
+    ds_stack_restore(mark);
 }

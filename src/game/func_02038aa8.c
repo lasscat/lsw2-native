@@ -4,7 +4,7 @@
 
 void func_02038aa8(ds_ptr arg0) {
     s32 temp_r1;
-    void *temp_r0;
+    ds_ptr temp_r0;
 
     DS_FIELD_W(s8, arg0, 0x19, 1);
     temp_r0                     = DS_FIELD_R(ds_ptr, arg0, 0x10);

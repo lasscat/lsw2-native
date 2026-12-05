@@ -38,34 +38,36 @@ enum {
 
 /* Resets the slot's table entry and, if arg0 has a sprite object, places it at the slot's 2D position. */
 void func_0206d904(ds_ptr arg0) {
-    Vec obj;
-    Vec pos;
-    Vec out;
-    ShortPair pair;
-    Quad q;
+    ds_ptr mark;
+    ds_ptr frame;
+    ds_ptr node_va;
+    s32 state;
 
-    if ((DS_GLOBAL(Globals, data_02102900).node != NULL ? DS_GLOBAL(Globals, data_02102900).node->state : 0) == STATE_C ||
-        (DS_GLOBAL(Globals, data_02102900).node != NULL ? DS_GLOBAL(Globals, data_02102900).node->state : 0) == STATE_B || (u32) (DS_GLOBAL(Globals, data_02102900).mode - STATE_B) <= 1) {
+    mark  = ds_stack_mark();
+    frame = ds_stack_alloc(0x38);
+
+    node_va = DS_GLOBAL(Globals, data_02102900).node;
+    state = (node_va != 0u) ? DS_FIELD_R(s32, node_va, 0x4) : 0;
+    if (state == STATE_C ||
+        state == STATE_B || (u32) (DS_GLOBAL(Globals, data_02102900).mode - STATE_B) <= 1) {
         func_020ac278(DS_ADDR(data_027e0874), 4, 0);
     }
-    func_02053f80(DS_ADDR(data_02101b78) + DS_GLOBAL(s32, data_027e02a4) * SLOT_STRIDE);
-    func_02053ee8(DS_ADDR(data_02101b78) + DS_GLOBAL(s32, data_027e02a4) * SLOT_STRIDE, 0, 0);
+    func_02053f80(DS_ADDR(data_02101b78) + (u32) DS_GLOBAL(s32, data_027e02a4) * SLOT_STRIDE);
+    func_02053ee8(DS_ADDR(data_02101b78) + (u32) DS_GLOBAL(s32, data_027e02a4) * SLOT_STRIDE, 0, 0);
     func_0206d6cc(arg0 + 0x28);
     func_0206d7fc(arg0 + 0x28, 1);
     if (DS_FIELD_R(s32, arg0, 8) == 0) {
+        ds_stack_restore(mark);
         return;
     }
-    func_020534e0(&obj);
-    func_020534f4(&obj, data_027e02a4, 1, data_020edebc);
-    func_0205365c((s32 *) &obj, 0);
-    pos.x = 0;
-    pos.y = POS_Y;
-    func_020536ec(&obj, &pos);
-    pair.a = 0;
-    pair.b = 0;
-    q.a    = 0;
-    q.b    = 0;
-    q.c    = 0;
-    q.d    = 0;
-    func_02054c80(&out, &obj, SPRITE_ID, 0, 1, SPRITE_SIZE, SPRITE_SIZE, SPRITE_FLAGS, &pair, q);
+    func_020534e0(frame + 0x30);
+    func_020534f4(frame + 0x30, (s32) DS_GLOBAL(u32, data_027e02a4), 1, DS_GLOBAL(u16, data_020edebc));
+    func_0205365c(frame + 0x30, 0);
+    DS_PTR(Vec, frame + 0x28)->x = 0;
+    DS_PTR(Vec, frame + 0x28)->y = POS_Y;
+    func_020536ec((s32) (frame + 0x30), frame + 0x28);
+    DS_PTR(ShortPair, frame + 0x1c)->a = 0;
+    DS_PTR(ShortPair, frame + 0x1c)->b = 0;
+    func_02054c80(frame + 0x20, frame + 0x30, SPRITE_ID, 0, 1, SPRITE_SIZE, SPRITE_SIZE, SPRITE_FLAGS, frame + 0x1c, 0);
+    ds_stack_restore(mark);
 }

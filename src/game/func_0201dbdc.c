@@ -2,58 +2,41 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct S S;
-
-typedef struct Obj {
-    ds_ptr vtable;
-    u8 pad004[0xD8];
-    ds_ptr unkDC;
-    u8 pad0E0[0xDC];
-    u8 unk1BC;
-    u8 pad1BD[0x5B];
-    u32 unk218;
-    u32 unk21C;
-    u16 f220;
-    u16 f222;
-    u16 f224;
-    u8 pad226[2];} Obj;
-
-typedef struct S {
-    u8 pad000[0xE];
-    u16 unkE;} S;
-
-typedef struct A3 {
-    u8 pad000[0x3E];
-    u16 unk3E;} A3;
+/* Every object/table pointer in this object graph is a 32-bit DS address.
+ * Field offsets are the exact byte offsets from the ARM loads/stores; the
+ * sub-object at this+0x200 is addressed as a ds_ptr rather than a host pointer.
+ */
 
 ds_ptr func_0201dbdc(ds_ptr this_va, u32 a1, u32 a2, ds_ptr a3_va) {
-    Obj *this = (this_va != 0u) ? DS_PTR(Obj, this_va) : NULL;
-    A3 *a3 = (a3_va != 0u) ? DS_PTR(A3, a3_va) : NULL;
-    S *s;
-    u32 *tab;
-    u8 *p;
-    u8 *t;
+    ds_ptr sub_va;
+    ds_ptr s_va;
+    ds_ptr tab_va;
+    ds_ptr p_va;
+    ds_ptr t_va;
+    ds_ptr q_va;
+    ds_ptr result_va;
     u16 idx;
     u16 val;
-    u32 *q;
     u32 w;
 
-    func_02011384(this, a1, a2, a3);
-    this->vtable = DS_ADDR(data_020fd2c8);
-    this->f220   = a3->unk3E;
-    this->f222   = 0;
-    this->f224   = 0;
-    this->unk1BC = 0;
+    func_02011384(this_va, a1, a2, (s32) a3_va);
+    sub_va = (ds_ptr)((u32) this_va + 0x200u);
+    DS_FIELD_W(ds_ptr, this_va, 0, DS_ADDR(data_020fd2c8));
+    DS_FIELD_W(u16, sub_va, 0x20, DS_FIELD_R(u16, a3_va, 0x3E));
+    DS_FIELD_W(u16, sub_va, 0x22, 0);
+    DS_FIELD_W(u16, sub_va, 0x24, 0);
+    DS_FIELD_W(u8, this_va, 0x1BC, 0);
 
-    s            = this->unkDC;
-    tab          = (u32 *) ((u8 *) s + s->unkE);
-    p            = (u8 *) s + tab[3];
-    t            = p + 0x40;
-    idx          = *(u16 *) (t + 6);
-    val          = *(u16 *) (t + idx);
-    q            = (u32 *) (t + idx + (val << 1));
-    w            = q[1];
-    this->unk218 = (u32) (t + w);
-    this->unk21C = this->unk218 + 0x10;
-    return this;
+    s_va = DS_FIELD_R(ds_ptr, this_va, 0xDC);
+    tab_va = (ds_ptr)((u32) s_va + (u32) DS_FIELD_R(u16, s_va, 0xE));
+    p_va = (ds_ptr)((u32) s_va + (u32) DS_FIELD_R(u32, tab_va, 0xC));
+    t_va = (ds_ptr)((u32) p_va + 0x40u);
+    idx = DS_FIELD_R(u16, t_va, 0x6);
+    val = DS_FIELD_R(u16, t_va, (u32) idx);
+    q_va = (ds_ptr)((u32) t_va + (u32) idx + ((u32) val << 1));
+    w = DS_FIELD_R(u32, q_va, 0x4);
+    result_va = (ds_ptr)((u32) t_va + (u32) w);
+    DS_FIELD_W(ds_ptr, this_va, 0x218, result_va);
+    DS_FIELD_W(ds_ptr, this_va, 0x21C, (ds_ptr)((u32) result_va + 0x10u));
+    return this_va;
 }
