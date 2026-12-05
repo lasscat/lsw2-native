@@ -148,7 +148,8 @@ KNOWN_HLE_PROTOS = {
     "func_020c61d4": "void func_020c61d4(ds_ptr allocator, ds_ptr obj)",
     "GX_GetSizeOfTex": "u32 GX_GetSizeOfTex(void)",
     "GX_GetSizeOfTexPltt": "u32 GX_GetSizeOfTexPltt(void)",
-    "func_020dc470": "s32 func_020dc470(ds_ptr wm_sys_buf, ds_ptr callback, s32 dma_no, s32 arg3, s32 arg4)",
+    "MB_StartParentFromIdle": "s32 MB_StartParentFromIdle(s32 channel)",
+    "func_020dc470": "s32 func_020dc470(ds_ptr work, ds_ptr user, s32 group, s32 tag, s32 dma)",
     "func_02000e0c": "void func_02000e0c(ds_ptr dst, ds_ptr src, u32 len, ds_ptr coeff, ds_ptr hist)",
     "func_02000e20": "void func_02000e20(ds_ptr dst, ds_ptr src, u32 len, ds_ptr coeff, ds_ptr hist)",
     # B. Game hand-asm functions previously parsed as (void)

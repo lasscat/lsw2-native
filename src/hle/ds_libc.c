@@ -789,4 +789,78 @@ void ds_fn_table_register_runtime(void) {
     ds_register_fn(DS_ADDR(func_020c0f98), (void *)func_020c0f98);
     ds_register_fn(DS_ADDR(func_020c0fb8), (void *)func_020c0fb8);
     ds_register_fn(DS_ADDR(func_020c0fd0), (void *)func_020c0fd0);
+
+    /* Sound commands and alarm callback (M4.3c) */
+    ds_register_fn(DS_ADDR(SND_FlushCommand), (void *)SND_FlushCommand);
+    ds_register_fn(DS_ADDR(SND_GetChannelStatus), (void *)SND_GetChannelStatus);
+    ds_register_fn(DS_ADDR(SND_GetCurrentCommandTag), (void *)SND_GetCurrentCommandTag);
+    ds_register_fn(DS_ADDR(SND_Init), (void *)SND_Init);
+    ds_register_fn(DS_ADDR(SND_IsFinishedCommandTag), (void *)SND_IsFinishedCommandTag);
+    ds_register_fn(DS_ADDR(SND_LockChannel), (void *)SND_LockChannel);
+    ds_register_fn(DS_ADDR(SND_RecvCommandReply), (void *)SND_RecvCommandReply);
+    ds_register_fn(DS_ADDR(SND_SetChannelPan), (void *)SND_SetChannelPan);
+    ds_register_fn(DS_ADDR(SND_SetChannelTimer), (void *)SND_SetChannelTimer);
+    ds_register_fn(DS_ADDR(SND_SetChannelVolume), (void *)SND_SetChannelVolume);
+    ds_register_fn(DS_ADDR(SND_SetMasterVolume), (void *)SND_SetMasterVolume);
+    ds_register_fn(DS_ADDR(SND_SetOutputSelector), (void *)SND_SetOutputSelector);
+    ds_register_fn(DS_ADDR(SND_SetupAlarm), (void *)SND_SetupAlarm);
+    ds_register_fn(DS_ADDR(SND_SetupCapture), (void *)SND_SetupCapture);
+    ds_register_fn(DS_ADDR(SND_SetupChannelPcm), (void *)SND_SetupChannelPcm);
+    ds_register_fn(DS_ADDR(SND_StartTimer), (void *)SND_StartTimer);
+    ds_register_fn(DS_ADDR(SND_StopTimer), (void *)SND_StopTimer);
+    ds_register_fn(DS_ADDR(SND_WaitForCommandProc), (void *)SND_WaitForCommandProc);
+    ds_register_fn(DS_ADDR(SND_WaitForFreeCommand), (void *)SND_WaitForFreeCommand);
+    ds_register_fn(DS_ADDR(SNDi_CallAlarmHandler), (void *)SNDi_CallAlarmHandler);
+
+    /* Touch panel and FIFO callback (M4.3c) */
+    ds_register_fn(DS_ADDR(TP_GetUserInfo), (void *)TP_GetUserInfo);
+    ds_register_fn(DS_ADDR(TP_Init), (void *)TP_Init);
+    ds_register_fn(DS_ADDR(TP_RequestAutoSamplingStartAsync), (void *)TP_RequestAutoSamplingStartAsync);
+    ds_register_fn(DS_ADDR(TP_RequestSamplingAsync), (void *)TP_RequestSamplingAsync);
+    ds_register_fn(DS_ADDR(TP_WaitBusy), (void *)TP_WaitBusy);
+    ds_register_fn(DS_ADDR(TP_WaitRawResult), (void *)TP_WaitRawResult);
+    ds_register_fn(DS_ADDR(func_020d33bc), (void *)func_020d33bc);
+    ds_register_fn(DS_ADDR(func_020d36c0), (void *)func_020d36c0);
+    ds_register_fn(DS_ADDR(func_020d38bc), (void *)func_020d38bc);
+    ds_register_fn(DS_ADDR(func_020d39f4), (void *)func_020d39f4);
+    ds_register_fn(DS_ADDR(TPi_TpCallback), (void *)TPi_TpCallback);
+
+    /* Offline wireless and multiboot (M4.3c) */
+    ds_register_fn(DS_ADDR(MB_CommGetChildUser), (void *)MB_CommGetChildUser);
+    ds_register_fn(DS_ADDR(MB_CommIsBootable), (void *)MB_CommIsBootable);
+    ds_register_fn(DS_ADDR(MB_CommSetParentStateCallback), (void *)MB_CommSetParentStateCallback);
+    ds_register_fn(DS_ADDR(MB_DisconnectChild), (void *)MB_DisconnectChild);
+    ds_register_fn(DS_ADDR(MB_EndToIdle), (void *)MB_EndToIdle);
+    ds_register_fn(DS_ADDR(MB_GetSegmentLength), (void *)MB_GetSegmentLength);
+    ds_register_fn(DS_ADDR(MB_ReadMultiBootParentBssDesc), (void *)MB_ReadMultiBootParentBssDesc);
+    ds_register_fn(DS_ADDR(MB_RegisterFile), (void *)MB_RegisterFile);
+    ds_register_fn(DS_ADDR(MB_SetParentCommParam), (void *)MB_SetParentCommParam);
+    ds_register_fn(DS_ADDR(MB_StartParentFromIdle), (void *)MB_StartParentFromIdle);
+    ds_register_fn(DS_ADDR(WM_Disconnect), (void *)WM_Disconnect);
+    ds_register_fn(DS_ADDR(WM_Enable), (void *)WM_Enable);
+    ds_register_fn(DS_ADDR(WM_End), (void *)WM_End);
+    ds_register_fn(DS_ADDR(WM_EndMP), (void *)WM_EndMP);
+    ds_register_fn(DS_ADDR(WM_EndParent), (void *)WM_EndParent);
+    ds_register_fn(DS_ADDR(WM_EndScan), (void *)WM_EndScan);
+    ds_register_fn(DS_ADDR(WM_GetAllowedChannel), (void *)WM_GetAllowedChannel);
+    ds_register_fn(DS_ADDR(WM_GetDispersionBeaconPeriod), (void *)WM_GetDispersionBeaconPeriod);
+    ds_register_fn(DS_ADDR(WM_GetDispersionScanPeriod), (void *)WM_GetDispersionScanPeriod);
+    ds_register_fn(DS_ADDR(WM_GetLinkLevel), (void *)WM_GetLinkLevel);
+    ds_register_fn(DS_ADDR(WM_GetSharedDataAddress), (void *)WM_GetSharedDataAddress);
+    ds_register_fn(DS_ADDR(WM_Init), (void *)WM_Init);
+    ds_register_fn(DS_ADDR(WM_MeasureChannel), (void *)WM_MeasureChannel);
+    ds_register_fn(DS_ADDR(WM_PowerOn), (void *)WM_PowerOn);
+    ds_register_fn(DS_ADDR(WM_Reset), (void *)WM_Reset);
+    ds_register_fn(DS_ADDR(WM_SetEntry), (void *)WM_SetEntry);
+    ds_register_fn(DS_ADDR(WM_SetParentParameter), (void *)WM_SetParentParameter);
+    ds_register_fn(DS_ADDR(WM_StartConnectEx), (void *)WM_StartConnectEx);
+    ds_register_fn(DS_ADDR(WM_StartDataSharing), (void *)WM_StartDataSharing);
+    ds_register_fn(DS_ADDR(WM_StartParent), (void *)WM_StartParent);
+    ds_register_fn(DS_ADDR(WM_StartScan), (void *)WM_StartScan);
+    ds_register_fn(DS_ADDR(WM_StepDataSharing), (void *)WM_StepDataSharing);
+    ds_register_fn(DS_ADDR(func_020d78c0), (void *)func_020d78c0);
+    ds_register_fn(DS_ADDR(func_020d7d48), (void *)func_020d7d48);
+    ds_register_fn(DS_ADDR(func_020d89bc), (void *)func_020d89bc);
+    ds_register_fn(DS_ADDR(func_020d9da4), (void *)func_020d9da4);
+    ds_register_fn(DS_ADDR(func_020dc470), (void *)func_020dc470);
 }

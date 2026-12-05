@@ -44,6 +44,9 @@ add_library(lsw2runtime STATIC
     src/hle/ds_gx.c
     src/hle/ds_g3d.c
     src/hle/ds_engine_sdk.c
+    src/hle/ds_snd.c
+    src/hle/ds_tp.c
+    src/hle/ds_net.c
 )
 target_include_directories(lsw2runtime PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -166,3 +169,8 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/m4_3b_tests.c")
     target_compile_options(lsw2_m4_3b_tests PRIVATE ${LSW2_C_WARNINGS})
     add_test(NAME m4_3b_tests COMMAND lsw2_m4_3b_tests)
 endif()
+
+add_executable(lsw2_m4_3c_tests tests/m4_3c_tests.c)
+target_link_libraries(lsw2_m4_3c_tests PRIVATE lsw2fntable)
+target_compile_options(lsw2_m4_3c_tests PRIVATE ${LSW2_C_WARNINGS})
+add_test(NAME m4_3c_tests COMMAND lsw2_m4_3c_tests)

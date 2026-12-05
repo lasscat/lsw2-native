@@ -4,6 +4,10 @@
  * Pure C11 implementation (zero ARM-to-C static lifting).
  */
 #include "ds_compat.h"
+#include "ds_net.h"
+#include "ds_snd.h"
+#include "ds_tp.h"
+#include "game_protos.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -48,6 +52,9 @@ void ds_arena_init(void) {
 
     ds_mmio_reset();
     ds_fn_table_reset();
+    ds_snd_reset();
+    ds_tp_reset();
+    ds_net_reset();
 }
 
 void ds_arena_reset(void) {
@@ -66,6 +73,9 @@ void ds_arena_reset(void) {
     g_ds_mem.scratch_sp = DS_SCRATCH_BASE;
     ds_mmio_reset();
     ds_fn_table_reset();
+    ds_snd_reset();
+    ds_tp_reset();
+    ds_net_reset();
 }
 
 void ds_arena_shutdown(void) {

@@ -8,6 +8,7 @@
  *   - PM_ForceToPowerOff (1) + func_020d403c (1)
  */
 #include "ds_compat.h"
+#include "ds_net.h"
 #include "ds_os.h"
 #include "game_protos.h"
 
@@ -304,9 +305,11 @@ void OS_SpinWait(u32 cycles) {
     if (!g_fixed_tick_enabled) {
         g_tick_offset += (u64)(cycles >> 6);
     }
+    ds_net_poll();
 }
 
 s32 OS_Halt(void) {
+    ds_net_poll();
     if (g_vblank_hook != NULL) {
         g_vblank_hook();
     }
@@ -316,6 +319,7 @@ s32 OS_Halt(void) {
 void func_020ce878(void) {
     u32 vcount = *DS_PTR(u32, DS_SYS_VBLANK_COUNT);
     *DS_PTR(u32, DS_SYS_VBLANK_COUNT) = vcount + 1u;
+    ds_net_poll();
     if (g_vblank_hook != NULL) {
         g_vblank_hook();
     }

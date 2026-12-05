@@ -289,7 +289,7 @@ void MB_ReadMultiBootParentBssDesc(ds_ptr, s16, s16, s32, s32); /* 0x020d9c88 */
 s32 MB_RegisterFile(ds_ptr, ds_ptr); /* 0x020da278 */
 void MB_SendGameInfoBeacon(s32, s32, s32); /* 0x020dad28 */
 s32 MB_SetParentCommParam(s32, s32); /* 0x020dc698 */
-void MB_StartParentFromIdle(s32); /* 0x020dc9e8 */
+s32 MB_StartParentFromIdle(s32 channel); /* 0x020dc9e8 */
 void MB_UpdateGameInfoMember(ds_ptr, s32, s32, s16); /* 0x020dabfc */
 void MBi_BlockHeaderEnd(s32, s32, s32); /* 0x020da9e8 */
 s32 MBi_CallReset(void); /* 0x020dca0c */
@@ -4678,7 +4678,7 @@ s32 func_020da870(u8, u32, u32); /* 0x020da870 */
 s32 func_020da91c(u8, u32, u32); /* 0x020da91c */
 u16 func_020daa20(ds_ptr, s32); /* 0x020daa20 */
 s32 func_020db2a8(ds_ptr); /* 0x020db2a8 */
-s32 func_020dc470(ds_ptr wm_sys_buf, ds_ptr callback, s32 dma_no, s32 arg3, s32 arg4); /* 0x020dc470 */
+s32 func_020dc470(ds_ptr work, ds_ptr user, s32 group, s32 tag, s32 dma); /* 0x020dc470 */
 void func_020dcec4(ds_ptr, u32, u32, ds_ptr, u32); /* 0x020dcec4 */
 s32 func_020dcf2c(ds_ptr, u32, ds_ptr, u32); /* 0x020dcf2c */
 void func_020dcfc4(ds_ptr); /* 0x020dcfc4 */

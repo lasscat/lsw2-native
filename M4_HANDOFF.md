@@ -49,7 +49,7 @@ After completing M3 (`3,668 / 3,668` unit-green) and the pre-M4 hygiene pass (`4
    - Implemented `CARD_IdentifyBackup`, `CARD_IsAvailable`, `CARD_LockBackup`, `CARD_UnlockBackup`, `CARD_SetPulledOutCallback`, `CARDi_ReadRomID`, `CARDi_RequestStreamCommand`, `MIi_LockCard`, `MIi_UnlockCard`, `func_020ccec8`, `func_020ccf20` with `saves/` persistence.
    - Verified in [`tests/m4_2_tests.c`](tests/m4_2_tests.c) (including real USA `AL7E` ROM boot through BLZ decompression + autoload + 40 ctors to Checkpoint B1 + real `rom.bin` & `../Sound/SoundData.rom` NitroFS reads); link gap reduced `260 -> 242` (`237` non-libc HLE + `5` libc/fortify); `ctest` **6/6 PASS**.
 
-### M4.3 🔄 — NitroSDK (`>= 0x020C0000`), NitroSystem & BIOS SWI HLE (`src/hle/`)
+### M4.3 ✅ — NitroSDK (`>= 0x020C0000`), NitroSystem & BIOS SWI HLE (`src/hle/`)
 Close the remaining SDK/HLE gaps cleanly by subsystem (checking `../lsw2port` and `../lsw2-cpp` read-only for exact ABI & state expectations):
 - **M4.3a ✅ Core OS, MI/DMA/Huffman, FX/MTX/VEC, ExpHeap (`NNS_Fnd*`) & MSL/CRT (`67` symbols + `2` callbacks)**:
   - Implemented [`include/ds_os.h`](include/ds_os.h) + [`src/hle/ds_os.c`](src/hle/ds_os.c) (`OS_*` `16` + `func_020cdf48`/`cdf5c`/`ce878`, `DC_*` `3`, `CP_*` `2`, `RTC_*` `4` + `func_020d4480`, `PM_ForceToPowerOff` + `func_020d403c`), [`src/hle/ds_mi.c`](src/hle/ds_mi.c) (`+14` incl. Huffman `func_020cf544`/`020cf708`), [`src/hle/ds_fx.c`](src/hle/ds_fx.c) (`+10`), [`src/hle/ds_heap.c`](src/hle/ds_heap.c) (`7` `NNS_Fnd*` + `2` callbacks), and [`src/hle/ds_libc.c`](src/hle/ds_libc.c) (`+5` MSL/sort).
@@ -57,7 +57,13 @@ Close the remaining SDK/HLE gaps cleanly by subsystem (checking `../lsw2port` an
 - **M4.3b ✅ Graphics (`GX_*`/`G3*`, `41` + `9` unnamed), NitroSystem G3D/GFD (`29` + `20` unnamed) & `0x020c09xx/0fxx` Engine Helpers (`5`)** (`104` symbols + `15` callbacks):
   - Implemented [`include/ds_gx.h`](include/ds_gx.h) + [`src/hle/ds_gx.c`](src/hle/ds_gx.c) (`50` symbols), [`src/hle/ds_g3d.c`](src/hle/ds_g3d.c) (`49` symbols + `15` callbacks), [`src/hle/ds_engine_sdk.c`](src/hle/ds_engine_sdk.c) (`5` symbols), MMIO-safe 32-bit helpers in [`src/hle/ds_mi.c`](src/hle/ds_mi.c), and `ds_fn_table_register_runtime()` entries in [`src/hle/ds_libc.c`](src/hle/ds_libc.c).
   - Verified in [`tests/m4_3b_tests.c`](tests/m4_3b_tests.c) (`164` synthetic assertions, `174` with real USA `AL7E` ROM); link gap reduced `175 -> 71` (`66` non-libc HLE + `5` libc/fortify); `ctest` **8/8 PASS**.
-- **M4.3c ⬜ Audio & Touch (`SND_*` `19`, `TP_*` `6` + `4` unnamed) & Wireless/Multiboot offline stubs (`WM_*` `22`, `MB_*` `10` + `5` unnamed)** (`66` symbols -> `0` remaining).
+- **M4.3c ✅ Sound (19), Touch Panel (10) & Offline Wireless/Multiboot (37)**
+  - [Sound HLE](src/hle/ds_snd.c) preserves the SDK command list and reply lifecycle, including tag completion when the ARM9 collects replies. Use [`ds_snd_state()`, `ds_snd_advance()`, and `ds_snd_finish_channel()`](include/ds_snd.h) from the emulation thread for PCM state, alarm ticks, and one-shot completion.
+  - [Touch HLE](src/hle/ds_tp.c) implements calibration from `0x027FFC80` and maps the four unnamed functions to calibration setup, latest sample index, calibrated conversion, and error flags. Feed 12-bit ADC values via [`ds_tp_set_raw()`](include/ds_tp.h) and call `ds_tp_scanline()` as scanlines advance.
+  - [Wireless and multiboot HLE](src/hle/ds_net.c) pumps callbacks from OS spin waits, halt, and VBlank, with a bounded poll so a scan callback can schedule another scan. Offline scans yield no peers, connections fail deterministically, and the MB parent can register a staged segment and shut down through its SDK callback.
+  - The archive gap fell from **71 to 5 raw** and **66 to 0 non-libc HLE**. The remaining archive references are `__stack_chk_fail`, `__stack_chk_guard`, `__strcpy_chk`, `memcpy`, and `memset`. The runtime has **0** references to game or constructor archive definitions.
+  - The [M4.3c suite](tests/m4_3c_tests.c) links the full dispatch tables and passes 212 synthetic assertions and 244 with the USA ROM. Clean rebuild had **0 warnings and 0 errors**, CTest passed **9/9**, the unit gate passed **3,668/3,668**, and M4.2, M4.3a, M4.3b, and M4.3c all passed with the USA ROM.
+  - **BLOCKED for game-path parity.** [`func_020afd7c`](src/game/func_020afd7c.c) tests the channel argument after calling `MB_StartParentFromIdle`. ARM9 `0x020AFD98` tests the SDK return in r0. The HLE exposes the verified return type. Correcting the game caller requires a separate game-source change.
 
 ### M4.4 — Platform Wiring & Full-Game Link Gate
 1. Adapt PPU/GX/SND/input + Headless + SDL3 platform backends from read-only `../lsw2port` into `src/platform/`.
@@ -66,12 +72,9 @@ Close the remaining SDK/HLE gaps cleanly by subsystem (checking `../lsw2port` an
 
 ---
 
-## 4. Suggested Next-Session Starting Options
+## 4. Next Session
 
-When starting the next session (**M4.1, M4.2, M4.3a, and M4.3b are complete**; `71` raw / `66` non-libc HLE symbols remain), choose one of these concrete entry points:
-
-- **Option A (Recommended — M4.3c Audio, Touch & Wireless/Multiboot)**: Implement `SND_*` (`19`), `TP_*` (`6` + `4` unnamed), and deterministic offline `WM_*`/`MB_*` stubs (`32` + `5` unnamed) (`66` symbols total, reducing the remaining non-libc HLE gap `66 -> 0`).
-- **Option B (M4.4 Platform Wiring after M4.3c)**: Adapt PPU/GX/SND/input + Headless + SDL3 platform backends from read-only `../lsw2port` into `src/platform/` and wire `lsw2-native-headless` and `lsw2-native`.
+M4.4 can now wire PPU, GX, audio, and input to the headless and SDL3 backends and build the two platform executables. The M4.3c test links all 3,668 game entries and 40 constructors through the dispatch tables.
 
 ---
 

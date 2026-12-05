@@ -98,6 +98,12 @@ Updated: 2026-12-05
     - Added [`src/hle/ds_g3d.c`](src/hle/ds_g3d.c) (`49` symbols + `15` internal GFD/G3D callbacks): self-contained GE buffer & `NNS_G3dGlbFlushVP`, `NNS_Gfd*` VRAM transfer queue & linked Tex/Pltt VRAM managers (with synchronized host fn-ptr trampolines + DS arena callbacks for `NNS_GfdDefaultFunc*`), `NNS_G3d*` (`13`), unnamed G3D (`20`), and all `7` `getMdl*`/`get*Data*` decoders, decoupled from `lsw2game`.
     - Added [`src/hle/ds_engine_sdk.c`](src/hle/ds_engine_sdk.c) (`5` symbols: `func_020c099c`, `func_020c0f68`, `func_020c0f98`, `func_020c0fb8`, `func_020c0fd0` + internal `0x020c0950`/`0x020c1090`/`0x020c1598`), registered all `100` functions + `15` internal callbacks in `ds_fn_table_register_runtime()`, and added [`tests/m4_3b_tests.c`](tests/m4_3b_tests.c) (`174` assertions with `LSW2_ROM`, `164` synthetic).
     - Link gap reduced `175 -> 71` (`66` non-libc HLE symbols + `5` host libc/fortify symbols); clean rebuild exited `0` with **0 warnings, 0 errors**; `ctest` **8/8 PASS**; `check_unit.py --all --quiet` **3,668 / 3,668 PASS**.
+  - **M4.3c ✅ Sound, Touch Panel & Offline Wireless/Multiboot (66 symbols + 2 callbacks)**
+    - [Sound HLE](src/hle/ds_snd.c) models 16 PCM channels, capture and alarm state, the 256-command pool, and ordered tag replies. [The backend API](include/ds_snd.h) exposes DS PCM addresses, playback state, alarm timing, and channel completion.
+    - [Touch HLE](src/hle/ds_tp.c) reads the staged NVRAM calibration, returns raw and calibrated `TPData`, and updates the game’s auto-sampling ring at scanline boundaries.
+    - [Wireless and multiboot HLE](src/hle/ds_net.c) delivers deferred WM replies and MB parent lifecycle callbacks. Scans report no peers. Multiboot stages and registers ROM segments for the offline parent session.
+    - Registered all 66 entry points plus the sound alarm and touch FIFO callbacks. The [M4.3c suite](tests/m4_3c_tests.c) links the complete game and constructor dispatch tables and exercises real game touch and WirelessManager callbacks with the USA ROM.
+    - Verified **71 → 5 raw link symbols**, **66 → 0 non-libc HLE symbols**, and **0 runtime references to game or constructor symbols**. Clean build had **0 warnings and 0 errors**. CTest passed **9/9**, the unit gate passed **3,668/3,668**, and all four real-ROM M4 suites passed. **M4.4 platform wiring is unblocked.**
 - **M5 ⬜ Full-Game Boot & 100% Logic Parity**
 - **M6 ⬜ Desktop Polish & Multi-Platform**
 - **M7 ⬜ Native Enhancements (60 FPS, Widescreen, GPU 3D)**

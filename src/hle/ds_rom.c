@@ -3,6 +3,7 @@
  */
 #include "ds_rom.h"
 #include "ds_compat.h"
+#include "game_protos.h"
 
 #include <stdio.h>
 #include <stdlib.h>
