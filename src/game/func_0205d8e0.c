@@ -10,9 +10,9 @@
 /* Lowered decl-only C++ vtable class Entity83C to DS_VCALL */
 
 void func_0205d8e0(ds_ptr obj, ds_ptr arg) {
-    void *q = DS_VCALL(obj, 0x34u, ds_ptr (*)(ds_ptr, ds_ptr), obj, arg);
+    ds_ptr q = DS_VCALL(obj, 0x34u, ds_ptr (*)(ds_ptr, ds_ptr), obj, arg);
     if (q != 0) {
-        q = (void *) ((u8 *) q + 4);
+        q = q + 4;
     }
     if (q == 0) {
         return;

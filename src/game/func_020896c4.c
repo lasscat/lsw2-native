@@ -2,95 +2,88 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Vec3 {
-    s32 x;
-    s32 y;
-    s32 z;} Vec3;
-typedef struct Sub {
-    u8 pad00[8];
-    u8 f08;} Sub;
-typedef struct Obj {
-    u8 pad04[4];
-    u32 flags08;
-    u16 kind0c;
-    u8 pad0e[0x88 - 0x0e];
-    u8 f88;
-    u8 f89;
-    u8 pad8a[0xb0 - 0x8a];
-    Vec3 pos;
-    u8 padbc[0x5fc - 0xbc];
-    ds_ptr sub5fc;
-    virtual void v0();
-    virtual void v1();
-    virtual void *get_ref();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v20();
-    virtual void v21();
-    virtual void v22();
-    virtual u8 get_kind();} Obj;
-typedef struct Entry {
-    Vec3 pos;
-    ds_ptr ref;
-    u8 f10;
-    u8 f11;
-    u8 f12;
-    u8 f13;
-    u8 f14;
-    u8 pad15[3];} Entry;
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
-    if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
-    }
-}
+/*
+ * Frozen ARM authority (jobs/func_020896c4/arm.txt), 0x020896c4 size 0x134:
+ *   r0 = entries base (entries_va), r1 = count pointer (count_va), r2 = obj (obj_va).
+ *   movs r4,r2 -> early return if obj==0.
+ *   kind = halfword [obj+0xc]; skip if (kind&7)==0 or byte[obj+0x89]==0.
+ *   flags = word [obj+8]; literal 020897f4 = 0x802 (plain constant, no relocation);
+ *       skip if (flags & 0x802) != 0.
+ *   idx = halfword [count_va+0]; entry = entries_va + idx*0x18 (mla, stride 0x18).
+ *   entry.f10 = byte [obj+0x88]; entry.f11 = byte [obj+0x89]; entry.f12 = 0.
+ *   Vec3 copy: three word loads [obj+0xb0 + {0,4,8}] -> [entry + {0,4,8}],
+ *       skipped when entry == obj+0xb0 (self-assignment guard in the ARM).
+ *   vcall slot 0x8  on obj: result word -> entry.ref (+0xc).
+ *   entry.f14 (+0x14) = low byte of kind.
+ *   if kind==4: vcall slot 0x5c on obj -> byte -> entry.f13 (+0x13).
+ *   else if kind==2: sub = word [obj+0x5fc]; if sub==0 -> entry.f13=11,
+ *       else entry.f13 = byte [sub+8].
+ *   *count_va = halfword + 1.
+ * No literal DS addresses or relocations; no local buffers passed as ds_ptr.
+ */
 void func_020896c4(ds_ptr entries_va, ds_ptr count_va, ds_ptr obj_va) {
-    Entry *entries = (entries_va != 0u) ? DS_PTR(Entry, entries_va) : NULL;
-    u16 *count = (count_va != 0u) ? DS_PTR(u16, count_va) : NULL;
-    Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    Entry *e;
-    Vec3 *src;
-    if (obj == NULL) {
+    ds_ptr obj = obj_va;
+    ds_ptr entry;
+    ds_ptr src;
+    ds_ptr sub;
+    u16 kind;
+    u16 idx;
+    u8 ret8;
+
+    if (obj == 0) {
         return;
     }
-    if ((obj->kind0c & 7) == 0 || obj->f89 == 0) {
+    kind = DS_FIELD_R(u16, obj, 0xcu);
+    if ((kind & 7u) == 0 || DS_FIELD_R(u8, obj, 0x89u) == 0) {
         return;
     }
-    if (obj->flags08 & 0x802) {
+    if ((DS_FIELD_R(u32, obj, 0x8u) & 0x802u) != 0) {
         return;
     }
-    e                   = &entries[*count];
-    e->f10              = obj->f88;
-    e->f11              = obj->f89;
-    entries[*count].f12 = 0;
-    src                 = &obj->pos;
-    vec_set(&entries[*count].pos, src);
-    entries[*count].ref = obj->get_ref();
-    entries[*count].f14 = obj->kind0c;
-    if (obj->kind0c == 4) {
-        entries[*count].f13 = obj->get_kind();
-    } else if (obj->kind0c == 2) {
-        if (obj->sub5fc != NULL) {
-            entries[*count].f13 = obj->sub5fc->f08;
+
+    idx = DS_FIELD_R(u16, count_va, 0x0u);
+    entry = entries_va + (u32)idx * 0x18u;
+    DS_FIELD_W(u8, entry, 0x10u, DS_FIELD_R(u8, obj, 0x88u));
+    DS_FIELD_W(u8, entry, 0x11u, DS_FIELD_R(u8, obj, 0x89u));
+
+    idx = DS_FIELD_R(u16, count_va, 0x0u);
+    entry = entries_va + (u32)idx * 0x18u;
+    DS_FIELD_W(u8, entry, 0x12u, 0);
+
+    idx = DS_FIELD_R(u16, count_va, 0x0u);
+    entry = entries_va + (u32)idx * 0x18u;
+    src = obj + 0xb0u;
+    if (entry != src) {
+        DS_FIELD_W(u32, entry, 0x0u, DS_FIELD_R(u32, src, 0x0u));
+        DS_FIELD_W(u32, entry, 0x4u, DS_FIELD_R(u32, src, 0x4u));
+        DS_FIELD_W(u32, entry, 0x8u, DS_FIELD_R(u32, src, 0x8u));
+    }
+
+    DS_FIELD_W(u32, entry, 0xcu,
+               DS_VCALL(obj, 0x8u, ds_ptr (*)(ds_ptr), obj));
+
+    idx = DS_FIELD_R(u16, count_va, 0x0u);
+    entry = entries_va + (u32)idx * 0x18u;
+    DS_FIELD_W(u8, entry, 0x14u, (u8)DS_FIELD_R(u16, obj, 0xcu));
+
+    if (DS_FIELD_R(u16, obj, 0xcu) == 4u) {
+        ret8 = DS_VCALL(obj, 0x5cu, u8 (*)(ds_ptr), obj);
+        idx = DS_FIELD_R(u16, count_va, 0x0u);
+        entry = entries_va + (u32)idx * 0x18u;
+        DS_FIELD_W(u8, entry, 0x13u, ret8);
+    } else if (DS_FIELD_R(u16, obj, 0xcu) == 2u) {
+        sub = DS_FIELD_R(ds_ptr, obj, 0x5fcu);
+        if (sub == 0) {
+            idx = DS_FIELD_R(u16, count_va, 0x0u);
+            entry = entries_va + (u32)idx * 0x18u;
+            DS_FIELD_W(u8, entry, 0x13u, 0xb);
         } else {
-            entries[*count].f13 = 11;
+            ret8 = DS_FIELD_R(u8, sub, 0x8u);
+            idx = DS_FIELD_R(u16, count_va, 0x0u);
+            entry = entries_va + (u32)idx * 0x18u;
+            DS_FIELD_W(u8, entry, 0x13u, ret8);
         }
     }
-    *count += 1;
+
+    DS_FIELD_W(u16, count_va, 0x0u, (u16)(DS_FIELD_R(u16, count_va, 0x0u) + 1u));
 }

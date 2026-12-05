@@ -2,40 +2,48 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-//
-// This is the manager object stored in DS_GLOBAL(ds_ptr, data_0210b348).  The same global is
-// declared with other partial views in other translation units
-// (src/auto/func_0207281c.cpp: "GameWorld", src/auto/func_020719e0.cpp:
-// "GlobalManager", ...); a shared header needs coordinator design.
-/* Lowered decl-only C++ vtable class Manager72AD8 to DS_VCALL */
-
-// The object the virtual calls return; only its field at 0x64 is used by
-// func_0205ce64.
-typedef struct Value {
-    u8 pad00[0x64];
-    u16 field64;} Value;
-
-// The object stored in DS_GLOBAL(ds_ptr, data_021092f4) is created here; its interface is
-// declaration only, the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class Item72AD8 to DS_VCALL */
+/* Lowered decl-only C++ vtable classes Manager72AD8 / Item72AD8 to DS_VCALL.
+ * Observed vtable slots: 0x48, 0x30, 0x00 (twice), 0x40. */
 
 void func_02072ad8(void) {
-    DS_ADDR(data_02104344)[0] = 0;
-    DS_GLOBAL(ds_ptr, data_0210b348)->unknown48(0x4e20);
-    DS_GLOBAL(ds_ptr, data_0210b348)->unknown30(0x00400141);
-    if (DS_GLOBAL(ds_ptr, data_0210b348)->unknown00() == 0) {
+    /* ldr r1,.L_02072bac / mov r2,#0 / strb r2,[r1,#0] */
+    DS_FIELD_W(u8, DS_ADDR(data_02104344), 0x0, 0u);
+
+    /* mgr = DS_GLOBAL(ds_ptr, data_0210b348) (ldr r0,[&global,#0]);
+     * ldr r2,[r2,#0x48]/blx r2 with r1=0x4e20 -> slot 0x48, receiver=mgr */
+    DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x48u,
+             void (*)(ds_ptr, u32), DS_GLOBAL(ds_ptr, data_0210b348), 0x4e20u);
+
+    /* ldr r1,.L_02072bb4 (0x400141); ldr r2,[r2,#0x30]/blx r2 -> slot 0x30 */
+    DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x30u,
+             void (*)(ds_ptr, u32), DS_GLOBAL(ds_ptr, data_0210b348), 0x400141u);
+
+    /* ldr r1,[r1,#0]/blx r1 -> slot 0x00; cmp r0,#0 / bne .L_02072b54 */
+    if (DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x0u,
+                 s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_0210b348)) == 0) {
+        /* .L_02072b38: bl func_02072cd0 ; slot 0x00 again ; beq loop */
         do {
             func_02072cd0();
-        } while (DS_GLOBAL(ds_ptr, data_0210b348)->unknown00() == 0);
+        } while (DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x0u,
+                          s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_0210b348)) == 0);
     }
-    ds_ptr scene = (ds_ptr)func_0205e80c(0x704, 3, 4);
-    if (scene != 0) {
-        scene = (ds_ptr) func_020af214(scene);
+
+    /* .L_02072b54: ldr r0,.L_02072bb8 (0x704) / mov r1,#3 / mov r2,#4
+     * bl func_0205e80c ; cmp r0,#0 / beq .L_02072b70 ; bl func_020af214 */
+    ds_ptr scene = func_0205e80c(0x704u, 3u, 4);
+    if (scene != 0u) {
+        scene = func_020af214(scene);
     }
+    /* ldr r2,.L_02072bbc / str r0,[r2,#0] */
     DS_GLOBAL(ds_ptr, data_021092f4) = scene;
-    DS_GLOBAL(ds_ptr, data_0210b348)->unknown40(DS_ADDR(data_020ee000), 0);
-    DS_FIELD_W(u8, DS_ADDR(data_02104d20), 0x13, 0);
-    DS_FIELD_W(u16, DS_ADDR(data_02104d20), 0xc, 0);
+
+    /* ldr r1,.L_02072bc0 (data_020ee000) / mov r2,#0
+     * ldr r3,[r3,#0x40]/blx r3 -> slot 0x40, receiver=mgr */
+    DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x40u,
+             void (*)(ds_ptr, ds_ptr, u32), DS_GLOBAL(ds_ptr, data_0210b348),
+             DS_ADDR(data_020ee000), 0u);
+
+    /* ldr r0,.L_02072bc4 / mov r1,#0 / strb [r0,#0x13] / strh [r0,#0xc] */
+    DS_FIELD_W(u8, DS_ADDR(data_02104d20), 0x13, 0u);
+    DS_FIELD_W(u16, DS_ADDR(data_02104d20), 0xc, 0u);
 }

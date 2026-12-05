@@ -2,31 +2,31 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: the dispatched virtual is slot 0x00 of the object vtable.
-// Declarations only: the original vtable remains in the ROM data.
-typedef struct ObjBD {
-    ds_ptr vtable;
-    u8 pad00[0x44];
-    u8 arr[3][8];
-    u8 pad60[8];
-    u32 field68;
-    u32 field6c;
-    u32 field70;} ObjBD;
-
+/*
+ * Build the 3x8 byte array at obj+0x48 by repeatedly calling func_020bd940,
+ * then invoke the object's slot-0x00 virtual and return src+2.
+ * All addresses are 32-bit DS virtual addresses; field accesses are word-wide.
+ */
 ds_ptr func_020bdad8(ds_ptr obj, ds_ptr arg) {
-    u8 *p        = (u8 *) func_020bd700((s32) obj, (s32) arg);
-    obj->field68 = *(u32 *) p;
-    obj->field6c = *(u32 *) (p + 4);
-    obj->field70 = *(u32 *) (p + 8);
-    // The declaration order is significant: the original build allocates
-    // src -> r4, the counter -> r5 and the destination -> r6.
-    u8 *src = p + 0xc;
-    s32 i;
-    u8 *dst = &obj->arr[0][0];
-    for (i = 0; i < 3; i++) {
-        src = (u8 *) func_020bd940(dst, src);
-        dst += 8;
+    /* bl func_020bd700 ; ldr r1,[r0,#0] ; add r4,r0,#0xc */
+    ds_ptr p = (ds_ptr)func_020bd700((s32)obj, (s32)arg);
+    DS_FIELD_W(u32, obj, 0x68, DS_FIELD_R(u32, p, 0x0u));
+    /* str r1,[r7,#0x6c] ; add r6,r7,#0x48 ; ldr r0,[r0,#8] ; str r0,[r7,#0x70] */
+    DS_FIELD_W(u32, obj, 0x6c, DS_FIELD_R(u32, p, 0x4u));
+    DS_FIELD_W(u32, obj, 0x70, DS_FIELD_R(u32, p, 0x8u));
+
+    ds_ptr src = p + 0xcu;
+    ds_ptr dst = obj + 0x48u;
+    u32 i;
+    /* r5 counter (0..2), r6 destination, r4 source; order preserved. */
+    for (i = 0; i < 3u; i++) {
+        src = func_020bd940(dst, src);
+        dst += 0x8u;
     }
-    DS_VCALL(obj, 0x00u, void (*)(ds_ptr), obj);
-    return src + 2;
+
+    /* mov r0,r7 ; ldr r1,[r0,#0] ; ldr r1,[r1,#0] ; blx r1 */
+    DS_VCALL(obj, 0x0u, void (*)(ds_ptr), obj);
+
+    /* add r0,r4,#2 */
+    return src + 0x2u;
 }

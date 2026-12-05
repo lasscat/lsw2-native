@@ -2,43 +2,38 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtables remain in the ROM data.
-
-// The object reached through field18; it owns a byte of flags at 0x0c.
-typedef struct ActorExFlags {
-    ds_ptr vtable;
-    u8 pad04[8];
-    u8 flags;} ActorExFlags;
-
-// Same family as the "Actor" class of func_0202c0cc, but this interface also
-// exposes slot 0x38 and the pointer fields at 0x08 and 0x18.
-typedef struct ActorEx {
-    ds_ptr vtable;
-    u8 pad04[4];
-    ds_ptr field08;
-    u8 pad0c[12];
-    ds_ptr field18;} ActorEx;
-
+/*
+ * Lowered decl-only C++ ActorEx/ActorExFlags interfaces to DS_FIELD_* + DS_VCALL.
+ * ARM (r0=self, r1=a1, r2=a2, r3=a3):
+ *   p = *(self+0x08);  *(a1+0x08) = a2
+ *   if (a2 != 0) { p = vcall(self,0x34,self,a2);
+ *                  if (p != 0) p = p + 4;   (addne lr,lr,#4)
+ *                  if (p == 0) p = *(self+0x08); }
+ *   if (p != 0) p = p - 4;                   (subne lr,lr,#4)
+ *   vcall(self,0x38,self,a1,p,a3)
+ *   f = *(self+0x18); if (f != 0) { f[0xc] &= ~2; vcall(f,0x10,f); }
+ */
 void func_0202c118(ds_ptr self, ds_ptr a1, ds_ptr a2, ds_ptr a3) {
-    u32 *p      = self->field08;
-    a1->field08 = (u32 *) a2;
+    ds_ptr p = DS_FIELD_R(ds_ptr, self, 0x8);
+    DS_FIELD_W(ds_ptr, a1, 0x8, a2);
     if (a2 != 0) {
         p = DS_VCALL(self, 0x34u, ds_ptr (*)(ds_ptr, ds_ptr), self, a2);
         if (p != 0) {
-            p += 1;
+            p = p + 0x4u;
         }
         if (p == 0) {
-            p = self->field08;
+            p = DS_FIELD_R(ds_ptr, self, 0x8);
         }
     }
     if (p != 0) {
-        p -= 1;
+        p = p - 0x4u;
     }
     DS_VCALL(self, 0x38u, void (*)(ds_ptr, ds_ptr, ds_ptr, ds_ptr), self, a1, p, a3);
-    ds_ptr f = self->field18;
+    ds_ptr f = DS_FIELD_R(ds_ptr, self, 0x18);
     if (f != 0) {
-        f->flags &= ~2;
-        self->field18->unknown10();
+        u8 flags = DS_FIELD_R(u8, f, 0xc);
+        flags = (u8)(flags & ~2u);
+        DS_FIELD_W(u8, f, 0xc, flags);
+        DS_VCALL(f, 0x10u, void (*)(ds_ptr), f);
     }
 }

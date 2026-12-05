@@ -14,16 +14,11 @@
 /* Element class of the child list.  Only slot 0x04 is observed here. */
 /* Lowered decl-only C++ vtable class Child to DS_VCALL */
 
-/* Child list node: { child object, next node }. */
-typedef struct ListNode966E8 {
-    ds_ptr child;
-    ds_ptr next;} ListNode966E8;
-
 void func_020966e8(ds_ptr self) {
     if (DS_FIELD_R(u8, self, 0x38) == 0) {
         return;
     }
-    ListNode966E8 *node = DS_FIELD_R(ds_ptr, self, 0x4);
+    ds_ptr node = DS_FIELD_R(ds_ptr, self, 0x4);
     while (node != 0) {
         ds_ptr child = DS_FIELD_R(ds_ptr, node, 0);
         if (child != 0) {

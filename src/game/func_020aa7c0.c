@@ -2,52 +2,24 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-//
-class NodeAA7C0;
-
-// Polymorphic sub-object embedded at offset 0x394 of the owner.  Slot 0x14
-// returns a pointer that gates the whole function, slot 0x0c takes the node.
-/* Lowered decl-only C++ vtable class SubAA7C0 to DS_VCALL */
-
-// Three word payload copied into the node.
-class PayloadAA7C0 {
-public:
-    u32 a;
-    u32 b;
-    u32 c;
-};
-
-// Node: payload pointer at 0x00, inline payload at 0x04, fields up to 0x24.
-class NodeAA7C0 {
-public:
-    PayloadAA7C0 *head; // Offset 0x00.
-    PayloadAA7C0 data;  // Offset 0x04.
-    u32 f10;
-    u32 f14;
-    u32 f18;
-    s32 f1c;
-    u32 f20;
-    u32 f24;
-};
-
 void func_020aa7c0(ds_ptr self, ds_ptr node) {
-    ds_ptr sub = (ds_ptr)(self + 0x394);
+    /* r5=self; r0 = self+0x394 = sub; vtable slot 0x14 gates the function. */
+    ds_ptr sub = self + 0x394u;
     if (DS_VCALL(sub, 0x14u, ds_ptr (*)(ds_ptr), sub) == 0) {
         return;
     }
-    node->f24       = 4;
-    PayloadAA7C0 *p = node->head;
-    if (p != 0 && &node->data != p) {
-        node->data.a = p->a;
-        node->data.b = p->b;
-        node->data.c = p->c;
+    DS_FIELD_W(u32, node, 0x24u, 4u); /* str r0,[r4,#0x24] : f24 = 4 */
+    ds_ptr p = DS_FIELD_R(ds_ptr, node, 0x0u); /* r1 = [node+0] = head */
+    /* cmpne r0,r1 with r0 = node+4 (&data): copy only when p != 0 && &data != p */
+    if (p != 0 && node + 0x4u != p) {
+        DS_FIELD_W(u32, node, 0x4u, DS_FIELD_R(u32, p, 0x0u));  /* a */
+        DS_FIELD_W(u32, node, 0x8u, DS_FIELD_R(u32, p, 0x4u));  /* b */
+        DS_FIELD_W(u32, node, 0xcu, DS_FIELD_R(u32, p, 0x8u));  /* c */
     }
-    node->head = &node->data;
-    if (node->f1c > 0x3000) {
+    DS_FIELD_W(ds_ptr, node, 0x0u, node + 0x4u); /* head = &node->data */
+    if (DS_FIELD_R(s32, node, 0x1cu) > 0x3000) { /* cmp r0,#0x3000 / popgt */
         return;
     }
-    DS_VCALL(sub, 0x0cu, void (*)(ds_ptr, ds_ptr), sub, node);
-    func_0205e84c((s32) node);
+    DS_VCALL(sub, 0x0cu, void (*)(ds_ptr, ds_ptr), sub, node); /* r0=sub, r1=node */
+    func_0205e84c((s32)node); /* bl func_0205e84c with r0 = node */
 }

@@ -10,7 +10,7 @@
 // Teardown helper called on the object.
 
 ds_ptr func_0205d3c4(ds_ptr obj) {
-    DS_FIELD_W(ds_ptr, obj, 0, (void *) DS_ADDR(data_020fe614));
+    DS_FIELD_W(ds_ptr, obj, 0, DS_ADDR(data_020fe614));
     DS_VCALL(obj, 0x18u, void (*)(ds_ptr), obj);
     func_0205e84c(obj);
     return obj;

@@ -2,27 +2,32 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable stays in the ROM data.
-//
-// ObjBDF38: the object's primary vtable is at 0x02101140 (address point).
-//   slot 0x00 -> a virtual with no arguments
-//   slot 0x04 -> a virtual with no arguments
-//   slot 0x08 -> this function
-/* Lowered decl-only C++ vtable class ObjBDF38 to DS_VCALL */
-
-// Plain helpers; the original calls them directly.
-
+/*
+ * Copy four word fields from the func_020bd700 result into self+0x68..0x74,
+ * then fill the 3x8 byte array at self+0x48 with three func_020bd940 calls,
+ * invoke self's slot-0x00 virtual, and return the advancing source pointer.
+ */
 ds_ptr func_020bdf38(ds_ptr self, ds_ptr arg1) {
-    u32 *p                       = (u32 *) func_020bd700(self, arg1);
-    DS_FIELD_W(u32, self, 0x68, p[0]);
-    DS_FIELD_W(u32, self, 0x6c, p[1]);
-    DS_FIELD_W(u32, self, 0x70, p[2]);
-    DS_FIELD_W(u32, self, 0x74, p[3]);
-    u8 *cursor                   = (u8 *) (p + 4);
-    for (s32 i = 0; i < 3; i++) {
-        cursor = func_020bd940(self + 0x48 + 8 * i, cursor);
+    /* bl func_020bd700 ; ldr r1,[r0,#0] ; add r5,r0,#0x10 */
+    ds_ptr p = (ds_ptr)func_020bd700((s32)self, (s32)arg1);
+    DS_FIELD_W(u32, self, 0x68u, DS_FIELD_R(u32, p, 0x0u));
+    /* add r7,r4,#0x48 ; str r1,[r4,#0x6c] ; str r1,[r4,#0x70] ; str r0,[r4,#0x74] */
+    DS_FIELD_W(u32, self, 0x6cu, DS_FIELD_R(u32, p, 0x4u));
+    DS_FIELD_W(u32, self, 0x70u, DS_FIELD_R(u32, p, 0x8u));
+    DS_FIELD_W(u32, self, 0x74u, DS_FIELD_R(u32, p, 0xcu));
+
+    ds_ptr src = p + 0x10u;
+    ds_ptr dst = self + 0x48u;
+    u32 i;
+    /* r6 counter, r7 destination, r5 source; order preserved. */
+    for (i = 0; i < 3u; i++) {
+        src = func_020bd940(dst, src);
+        dst += 0x8u;
     }
-    DS_VCALL(self, 0x00u, void (*)(ds_ptr), self);
-    return cursor;
+
+    /* mov r0,r4 ; ldr r1,[r0,#0] ; ldr r1,[r1,#0] ; blx r1 */
+    DS_VCALL(self, 0x0u, void (*)(ds_ptr), self);
+
+    /* mov r0,r5 ; pop */
+    return src;
 }

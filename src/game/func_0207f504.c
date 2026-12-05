@@ -2,46 +2,26 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-class C7F504Item;
-
-// Doubly linked node; the payload is an object with a virtual at slot 0x00.
-typedef struct C7F504Node {
-    ds_ptr item;
-    ds_ptr next;
-    ds_ptr prev;} C7F504Node;
-
+// Doubly linked node inside DS memory; item/next/prev are 32-bit DS addresses:
+//   node+0x0 item, node+0x4 next, node+0x8 prev.
+// Owner: +0x8 list base (passed by address), +0xc head.
 // Partial interface: only the virtual at slot 0x00 is observed.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class C7F504Item to DS_VCALL */
-
-// Raw view of the owning object: the list header is embedded at offset 0x8
-// and its head pointer is at offset 0xc.
-typedef struct C7F504List {
-    u32 unknown00;
-    u32 unknown04;
-    u32 base;
-    ds_ptr head;} C7F504List;
 
 void func_0207f504(ds_ptr obj_va) {
-    C7F504List *obj = (obj_va != 0u) ? DS_PTR(C7F504List, obj_va) : NULL;
-    ds_ptr item;
-    C7F504Node *node;
-    C7F504Node *prev;
-
-    node = obj->head;
+    ds_ptr node = DS_FIELD_R(ds_ptr, obj_va, 0xc);
     while (node != 0) {
-        item = node->item;
+        ds_ptr item = DS_FIELD_R(ds_ptr, node, 0x0);
         if (DS_VCALL(item, 0x00u, s32 (*)(ds_ptr), item) != 0) {
-            prev = node->prev;
-            func_0205d4c8(&obj->base, node);
-            func_0205e84c(item);
+            ds_ptr prev = DS_FIELD_R(ds_ptr, node, 0x8);
+            func_0205d4c8(obj_va + 0x8, node);
+            func_0205e84c((s32) item);
             if (prev != 0) {
                 node = prev;
             } else {
-                node = obj->head;
+                node = DS_FIELD_R(ds_ptr, obj_va, 0xc);
                 continue;
             }
         }
-        node = node->next;
+        node = DS_FIELD_R(ds_ptr, node, 0x4);
     }
 }

@@ -2,19 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class Entity to DS_VCALL */
-
-// One entry of the object's list of 8 byte slots at offset 0x220.
-typedef struct Slot249A0 {
-    u32 value;
-    u32 unused;} Slot249A0;
-
-// Layout of the leading part of the object, used to reach the slot list.
-typedef struct Layout {
-    u8 pad[0x220];
-    Slot249A0 slots[256];} Layout;
+/* Lowered decl-only C++ vtable class Entity to DS_VCALL (slot 0x24). */
 
 void func_020249a0(ds_ptr obj) {
     if (DS_FIELD_R(u8, obj, 0x232) != 0) {
@@ -30,28 +18,32 @@ void func_020249a0(ds_ptr obj) {
         return;
     }
 
-    u32 args[3];
-    args[0] = DS_FIELD_R(u32, obj, 0xb0);
-    args[1] = DS_FIELD_R(u32, obj, 0xb4);
-    args[2] = DS_FIELD_R(u32, obj, 0xb8);
-    s32 out;
-    func_02093568(&out, DS_ADDR(data_0210930c), args, 0);
+    /* Local `out` (sp+4) and `args[3]` (sp+8) live on the DS scratch stack so
+       their ds_ptr addresses can be passed to func_02093568. */
+    ds_ptr mark   = ds_stack_mark();
+    ds_ptr out_va = ds_stack_alloc(16);
+    ds_ptr args_va = out_va + 4;
+    DS_FIELD_W(u32, args_va, 0, DS_FIELD_R(u32, obj, 0xb0));
+    DS_FIELD_W(u32, args_va, 4, DS_FIELD_R(u32, obj, 0xb4));
+    DS_FIELD_W(u32, args_va, 8, DS_FIELD_R(u32, obj, 0xb8));
+    func_02093568(out_va, DS_ADDR(data_0210930c), args_va, 0);
 
+    s32 out = DS_FIELD_R(s32, out_va, 0);
     if (DS_FIELD_R(u16, obj, 0x212) == 43) {
         if (out > 614400) {
+            ds_stack_restore(mark);
             return;
         }
     } else {
         if (out > 307200) {
+            ds_stack_restore(mark);
             return;
         }
     }
 
-    u8 count    = DS_FIELD_R(u8, obj, 0x230);
-    Layout *lay = (Layout *) obj;
+    u8 count = DS_FIELD_R(u8, obj, 0x230);
     for (s32 i = 0; i < count; i++) {
-        u32 v = lay->slots[i].value;
-        // The original accepts a slot whose value is 0 or 4.
+        u32 v = DS_FIELD_R(u32, obj + (u32)i * 0x8u, 0x220);
         if (v != 0) {
             v -= 4;
         }
@@ -60,13 +52,16 @@ void func_020249a0(ds_ptr obj) {
         }
         if (DS_FIELD_R(u8, obj, 0x231) == 0) {
             DS_FIELD_W(u8, obj, 0x1bc, 2);
+            ds_stack_restore(mark);
             return;
         }
         if (DS_FIELD_R(u8, obj, 0x1bc) == 7) {
             DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 86, 0, 1, 1);
             DS_FIELD_W(u8, obj, 0x1bc, 5);
         }
-        DS_FIELD_R(u8, obj, 0x231)--;
+        DS_FIELD_W(u8, obj, 0x231, (u8)(DS_FIELD_R(u8, obj, 0x231) - 1));
+        ds_stack_restore(mark);
         return;
     }
+    ds_stack_restore(mark);
 }

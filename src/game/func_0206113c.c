@@ -4,25 +4,17 @@
 
 // Matched C helpers (keeps the plain ROM entry names).
 
-// List node: the item followed by the next-node pointer.
-typedef struct ListNode6113C {
-    s32 item;
-    ds_ptr next;} ListNode6113C;
-
 // Partial interface: unknown virtuals retain their observed vtable slots.
 // Declarations only: the original vtable remains in the ROM data.
-typedef struct ActorList {
-    ds_ptr vtable;
-    ds_ptr field04;} ActorList;
 
 void func_0206113c(ds_ptr obj, s32 flags) {
     if ((flags & 1) == 0) {
         return;
     }
-    ListNode6113C *node = obj->field04;
+    ds_ptr node = DS_FIELD_R(ds_ptr, obj, 0x4);
     while (node != 0) {
-        s32 item = node->item;
-        node     = node->next;
+        s32 item = DS_FIELD_R(s32, node, 0x0);
+        node     = DS_FIELD_R(ds_ptr, node, 0x4);
         if (item != 0) {
             func_02062048(item);
             func_0205e84c(item);

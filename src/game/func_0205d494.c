@@ -9,7 +9,7 @@
 /* Lowered decl-only C++ vtable class Entity5D to DS_VCALL */
 
 void func_0205d494(ds_ptr obj, s32 key) {
-    void *node = func_0205d6a0(obj, key);
+    ds_ptr node = func_0205d6a0(obj, key);
     if (node == 0) {
         return;
     }

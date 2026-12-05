@@ -2,51 +2,32 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Node of the chain reached through obj->f04.
-typedef struct C94610Node {
-    ds_ptr f00;
-    ds_ptr f04; // next} C94610Node;
-
-// Row of the table at obj + 0xb0 (16 bytes each, four rows).
-typedef struct C94610Row {
-    u32 f00;
-    u32 f04;
-    u32 f08;
-    u32 f0c;} C94610Row;
-
-// Polymorphic member embedded at obj + 0x38.
-// Partial interface: the unknown virtuals keep their observed vtable slots;
-// declarations only, the original vtable stays in the ROM data.
-typedef struct C94610Sub {
-    ds_ptr vtable;
-    u32 f04;} C94610Sub;
-
-// Receiver of the function.
-// Partial interface: the unknown virtuals keep their observed vtable slots;
-// declarations only, the original vtable stays in the ROM data.
-typedef struct C94610 {
-    ds_ptr vtable;
-    ds_ptr f04;
-    u8 pad[0x30];
-    C94610Sub sub38;
-    u8 pad2[0x70];
-    C94610Row rows[4];} C94610;
+/* Decl-only C++ struct/vtable class lowered to DS_VCALL; vtables stay in ROM. */
 
 void func_02094610(ds_ptr obj) {
-    C94610Node *node = obj->f04;
+    /* ldr r4,[r6,#0x4]; cmp r4,#0; beq .L_02094640 */
+    ds_ptr node = DS_FIELD_R(ds_ptr, obj, 0x4);
     if (node != 0) {
         do {
-            void *data = node->f00;
+            /* ldr r0,[r4,#0x0]; cmp r0,#0; beq .L_02094634 */
+            s32 data = (s32)DS_FIELD_R(ds_ptr, node, 0x0);
             if (data != 0) {
-                func_0205e84c(data);
+                func_0205e84c(data); /* bl func_0205e84c */
             }
-            node = node->f04;
-        } while (node != 0);
+            node = DS_FIELD_R(ds_ptr, node, 0x4); /* ldr r4,[r4,#0x4] */
+        } while (node != 0); /* cmp r4,#0; bne .L_02094624 */
     }
+
+    /* mov r0,r6; ldr r1,[r0,#0]; ldr r1,[r1,#0x18]; blx r1 */
     DS_VCALL(obj, 0x18u, void (*)(ds_ptr), obj);
-    obj->sub38.unknown18();
-    for (u32 i = 0; i < 4; i++) {
-        func_020653d4(&obj->rows[i]);
+    /* add r0,r6,#0x38; ldr r1,[r0,#0]; ldr r1,[r1,#0x18]; blx r1 */
+    DS_VCALL(obj + 0x38u, 0x18u, void (*)(ds_ptr), obj + 0x38u);
+
+    /* add r5,r6,#0xb0; mov r4,#0; loop: mov r0,r5; bl func_020653d4;
+       add r4,#1; cmp r4,#4; add r5,#0x10; blo loop */
+    for (u32 i = 0; i < 4u; i++) {
+        func_020653d4((ds_ptr)((u32)obj + 0xb0u + i * 0x10u));
     }
-    DS_FIELD_W(u8, obj, 0xf7, 0);
+
+    DS_FIELD_W(u8, obj, 0xf7, 0); /* mov r0,#0; strb r0,[r6,#0xf7] */
 }

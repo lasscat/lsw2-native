@@ -3,59 +3,43 @@
 #include "game_protos.h"
 
 /* The vtable of the class destroyed here lives in the ROM data; only its
- * address point is referenced (DS_GLOBAL(s32, data_020ffb64) = slot 0x00 = func_0209ea20,
- * slot 0x04 = func_0209eadc, slot 0x08 = func_0209eba0).  The vptr is stored
- * by hand, so no vtable is emitted.
- */
-/* A two byte structure, passed by value to func_0205353c: the original copies
- * it into a stack slot below sp and loads it back with a word load.
- */
-typedef struct {
-    u16 value;} UnkShort;
-
-/* The destructor of the base class of this object. */
-
-/* The five children at +0x18 and the child at +0x14 are released through the
- * second vtable slot of their own class.
- */
-/* Lowered decl-only C++ vtable class Child to DS_VCALL */
-
-/* Partial interface: unknown virtuals retain their observed vtable slots.
- * Declarations only: the original vtable remains in the ROM data.
- *
- * The data members reproduce the observed layout of the object:
- *   +0x00 vtable   +0x04 owner      +0x08 a half word
- *   +0x0c graphics  +0x10 a half word +0x14 a child
- *   +0x18 five children
- */
-typedef struct Owner9EADC {
-    ds_ptr vtable;
-    ds_ptr owner;
-    u16 field_08;
-    ds_ptr graphics;
-    UnkShort field_10;
-    ds_ptr child;
-    ds_ptr children[5];} Owner9EADC;
+ * address point is referenced (DS_ADDR(data_020ffb64)); no vtable is emitted.
+ * The five children at +0x18 and the child at +0x14 are released through the
+ * second vtable slot (0x04) of their own class. */
+/* Lowered decl-only C++ vtable classes Child / Owner9EADC to DS_VCALL */
 
 ds_ptr func_0209eadc(ds_ptr obj) {
+    ds_ptr mark = ds_stack_mark();
     u32 i;
 
-    DS_FIELD_W(ds_ptr, obj, 0, (void *) DS_ADDR(data_020ffb64));
+    DS_FIELD_W(ds_ptr, obj, 0x0, DS_ADDR(data_020ffb64));
+
     for (i = 0; i < 5; i++) {
-        ds_ptr child = obj->children[i];
+        ds_ptr child = DS_FIELD_R(ds_ptr, (ds_ptr)((u32)obj + (u32)i * 4u), 0x18);
         if (child != 0) {
-            DS_VCALL(child, 0x04u, void (*)(ds_ptr), child);
+            DS_VCALL(child, 0x4u, void (*)(ds_ptr), child);
         }
     }
-    if (obj->child != 0) {
-        DS_VCALL(obj->child, 0x04u, void (*)(ds_ptr), obj->child);
+
+    ds_ptr child14 = DS_FIELD_R(ds_ptr, obj, 0x14);
+    if (child14 != 0) {
+        DS_VCALL(child14, 0x4u, void (*)(ds_ptr), child14);
     }
-    func_02053f24((void *) DS_ADDR(data_02101b98), 0);
-    func_020536a8(obj->graphics, 0);
-    func_0205353c(obj->graphics, obj->field_10);
-    func_02053ff8((void *) DS_ADDR(data_02101b98), 1, 1);
-    func_02054080((void *) DS_ADDR(data_02101b98), 0, 0);
-    func_02088198(obj->owner);
-    func_0205e84c(obj);
+
+    func_02053f24(DS_ADDR(data_02101b98), 0);
+    func_020536a8(DS_FIELD_R(ds_ptr, obj, 0xc), 0);
+
+    /* strh field_10 into a 4-byte scratch slot, then reload it with a word
+       load before passing it to func_0205353c (its u16 param takes the low half). */
+    ds_ptr tmp = ds_stack_alloc(4);
+    DS_FIELD_W(u16, tmp, 0, DS_FIELD_R(u16, obj, 0x10));
+    func_0205353c(DS_FIELD_R(ds_ptr, obj, 0xc), (u16)DS_FIELD_R(u32, tmp, 0));
+
+    func_02053ff8(DS_ADDR(data_02101b98), 1, 1);
+    func_02054080(DS_ADDR(data_02101b98), 0, 0);
+    func_02088198(DS_FIELD_R(ds_ptr, obj, 0x4));
+    func_0205e84c((s32)obj);
+
+    ds_stack_restore(mark);
     return obj;
 }

@@ -2,49 +2,33 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class Entity to DS_VCALL */
-
-// The constructed object: the entity it belongs to lives at offset 0x4.
-class Owner3C014 {
-public:
-    ds_ptr vptr;       // Offset 0x00.
-    ds_ptr entity;   // Offset 0x04.
-    u8 pad08[8];      // Offset 0x08.
-    void *node;       // Offset 0x10.
-};
-
-// The node that is allocated and linked to the owner.
-class Node3C014 {
-public:
-    ds_ptr vptr;      // Offset 0x00.
-    u32 unk04;       // Offset 0x04.
-    ds_ptr entity;  // Offset 0x08.
-    Owner3C014 *owner;    // Offset 0x0c.
-    u32 unk10;       // Offset 0x10.
-    u32 unk14;       // Offset 0x14.
-    u8 unk18;        // Offset 0x18.
-};
-
 ds_ptr func_0203c014(ds_ptr self, ds_ptr e) {
-    self->vptr                 = DS_ADDR(data_020fdbc4);
-    self->entity               = e;
-    DS_FIELD_W(u8, self, 0xc, 0);
-    DS_FIELD_W(u8, self, 0xd, 0);
-    self->vptr                 = DS_ADDR(data_020fe1b0);
-    Node3C014 *node            = (Node3C014 *) func_0205e824(0x1c);
-    if (node != 0) {
-        node->vptr   = 0;
-        node->unk04  = 0;
-        node->owner  = self;
-        node->unk10  = 0;
-        node->unk14  = 0;
-        node->unk18  = 0;
-        node->entity = self->entity;
+    ds_ptr entity;
+    /* stm r5,{r2,r4}: [self+0] = data_020fdbc4, [self+4] = e */
+    DS_FIELD_W(ds_ptr, self, 0x0u, DS_ADDR(data_020fdbc4));
+    DS_FIELD_W(ds_ptr, self, 0x4u, e);
+    DS_FIELD_W(u8, self, 0xcu, 0u); /* strb r0,[r5,#0xc] */
+    DS_FIELD_W(u8, self, 0xdu, 0u); /* strb r0,[r5,#0xd] */
+    /* str r1,[r5,#0]: second, distinct write of data_020fe1b0 to vptr */
+    DS_FIELD_W(ds_ptr, self, 0x0u, DS_ADDR(data_020fe1b0));
+
+    ds_ptr node = func_0205e824(0x1cu); /* mov r0,#0x1c / bl (proto ds_ptr(u32)) */
+    if (node != 0) { /* cmp r0,#0 / beq .L_0203c070 */
+        DS_FIELD_W(ds_ptr, node, 0x0u, 0u);  /* vptr = 0 */
+        DS_FIELD_W(u32, node, 0x4u, 0u);     /* unk04 = 0 */
+        DS_FIELD_W(ds_ptr, node, 0xcu, self); /* owner = self */
+        DS_FIELD_W(u32, node, 0x10u, 0u);    /* unk10 = 0 */
+        DS_FIELD_W(u32, node, 0x14u, 0u);    /* unk14 = 0 */
+        DS_FIELD_W(u8, node, 0x18u, 0u);     /* unk18 = 0 */
+        entity = DS_FIELD_R(ds_ptr, self, 0x4u); /* ldr r1,[r5,#4] */
+        DS_FIELD_W(ds_ptr, node, 0x8u, entity);  /* entity field */
     }
-    self->node                            = node;
-    DS_FIELD_W(u32, self->entity, 0x690, (u32) self);
+    DS_FIELD_W(ds_ptr, self, 0x10u, node); /* str r0,[r5,#0x10] : node link */
+
+    entity = DS_FIELD_R(ds_ptr, self, 0x4u); /* ldr r0,[r5,#4] */
+    DS_FIELD_W(ds_ptr, entity, 0x690u, self); /* str r5,[r0,#0x690] */
+    /* ldr r4,[e+0] = vtable; ldr r4,[vtable+0x24] = slot 36;
+       args r0=e, r1=0 (mov r1,#0), r2=1, r3=1 (mov r3,r2), [sp]=0 */
     DS_VCALL(e, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), e, 0, 1, 1, 0);
-    return self;
+    return self; /* mov r0,r5 */
 }

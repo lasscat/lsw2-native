@@ -2,23 +2,27 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-// The polymorphic member of the owner object lives at owner + 0x70.
-/* Lowered decl-only C++ vtable class Sub70 to DS_VCALL */
-
+/*
+ * Lowered decl-only C++ vtable class Sub70 to DS_VCALL.
+ * ARM: r0=self, r1=a1, r2=a2, r3=cmd.
+ *   ldrb r3,[r4,#3] / cmp 1 -> func_020949b8(self,a1,cmd[4],1)
+ *   ldrb r2,[r4,#2] / cmp 0 -> obj=func_0205e80c(0x14,3,4)
+ *                              func_0209435c(obj,a1,a2,cmd) if obj!=0
+ *   self+0x70 vtable slot 0x8 called with (self+0x70, obj)
+ *   else -> func_02095bd0(self,a1,cmd)
+ */
 void func_02094930(ds_ptr self, ds_ptr a1, u32 a2, ds_ptr cmd) {
-    u8 *sub = self + 0x70;
+    ds_ptr sub = self + 0x70u;
     if (DS_FIELD_R(u8, cmd, 0x3) == 1) {
-        func_020949b8(self, a1, DS_FIELD_R(u8, cmd, 0x4), 1);
+        func_020949b8(self, a1, (s32)DS_FIELD_R(u8, cmd, 0x4), 1u);
         return;
     }
     if (DS_FIELD_R(u8, cmd, 0x2) == 0) {
-        u8 *obj = func_0205e80c(0x14, 3, 4);
+        ds_ptr obj = func_0205e80c(0x14u, 3u, 4);
         if (obj != 0) {
-            obj = func_0209435c(obj, a1, a2, cmd);
+            func_0209435c(obj, a1, (s16)a2, (s32)cmd);
         }
-        ((ds_ptr) sub)->unknown08(obj);
+        DS_VCALL(sub, 0x8u, void (*)(ds_ptr, ds_ptr), sub, obj);
     } else {
         func_02095bd0(self, a1, cmd);
     }

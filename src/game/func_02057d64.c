@@ -28,7 +28,7 @@ void func_02057d64(ds_ptr arg0, ds_ptr a_va) {
     }
     ds_ptr obj = (ds_ptr)func_0205e80c(64, 3, 4);
     if (obj != 0) {
-        *(u32 *) obj                = DS_ADDR(data_020ff2a0);
+        DS_FIELD_W(ds_ptr, obj, 0x0, DS_ADDR(data_020ff2a0));
         DS_FIELD_W(u32, obj, 0x10, 0);
         DS_FIELD_W(u32, obj, 0x28, 0);
         DS_FIELD_W(u32, obj, 0x2c, 0);

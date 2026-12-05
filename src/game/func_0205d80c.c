@@ -11,7 +11,7 @@
 /* Lowered decl-only C++ vtable class Entity83C to DS_VCALL */
 
 ds_ptr func_0205d80c(ds_ptr obj) {
-    DS_FIELD_W(ds_ptr, obj, 0, (void *) DS_ADDR(data_020fe65c));
+    DS_FIELD_W(ds_ptr, obj, 0, DS_ADDR(data_020fe65c));
     DS_VCALL(obj, 0x18u, void (*)(ds_ptr), obj);
     func_0205d3f4(obj);
     return obj;
