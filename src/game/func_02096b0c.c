@@ -6,18 +6,18 @@
  * Names and types are inferred from the binary.
  */
 ds_ptr func_02096b0c(ds_ptr arg0, s32 arg1, s32 arg2) {
-    void *temp_r0;
-    void *var_ip;
+    ds_ptr temp_r0;
+    ds_ptr var_ip;
 
     var_ip = DS_FIELD_R(ds_ptr, arg0, 4);
-    if (var_ip != NULL) {
+    if (var_ip != 0) {
         do {
             temp_r0 = DS_FIELD_R(ds_ptr, var_ip, 0);
             if ((DS_FIELD_R(u8, temp_r0, 0x21) == arg2) && (DS_FIELD_R(u8, temp_r0, 0x20) == arg1)) {
                 return temp_r0;
             }
             var_ip = DS_FIELD_R(ds_ptr, var_ip, 4);
-        } while (var_ip != NULL);
+        } while (var_ip != 0);
     }
-    return NULL;
+    return 0;
 }

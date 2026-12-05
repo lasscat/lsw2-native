@@ -4,28 +4,30 @@
 
 void func_02066ed0(ds_ptr arg0, ds_ptr arg1) {
     ds_ptr ptr;
-    void *p;
+    ds_ptr p;
     u32 i;
     s32 slot;
+
     if (DS_FIELD_R(u16, arg0, 0xC18) == 0) {
         return;
     }
     p = DS_FIELD_R(ds_ptr, arg0, 0xC);
     if (p != 0) {
-        p = (void *) func_020e4600(p, 2, 0x28, 0, DS_ADDR(func_02067118), 0);
+        p = func_020e4600(p, 2, 0x28, 0, DS_ADDR(func_02067118), 0);
     }
     DS_FIELD_W(ds_ptr, arg0, 4, p);
-    DS_FIELD_W(ds_ptr, arg0, 0xC, DS_FIELD_R(ds_ptr, arg0, 0xC) + 0x58);
-    ptr                           = arg1;
-    slot                          = 0;
-    i                             = 0;
-    while (i < (u32) DS_FIELD_R(u16, arg0, 0xC18)) {
-        if (i == 0 || i == (u32) DS_FIELD_R(u16, arg0, 0xC14)) {
-            void *dst = (void *) ((u32) DS_FIELD_R(ds_ptr, arg0, 4) + (u32) slot * 0x28);
+    DS_FIELD_W(ds_ptr, arg0, 0xC,
+               (ds_ptr)((u32)DS_FIELD_R(ds_ptr, arg0, 0xC) + 0x58));
+    ptr  = arg1;
+    slot = 0;
+    i    = 0;
+    while (i < (u32)DS_FIELD_R(u16, arg0, 0xC18)) {
+        if (i == 0 || i == (u32)DS_FIELD_R(u16, arg0, 0xC14)) {
+            ds_ptr dst = (ds_ptr)((u32)DS_FIELD_R(ds_ptr, arg0, 4) + (u32)slot * 0x28);
             slot++;
-            func_02067154(dst, arg0, ptr, (s32) i);
+            func_02067154(dst, (s32)arg0, ptr, (s8)i);
         }
-        ptr = (void *) (ptr + *(u16 *) ptr);
+        ptr = (ds_ptr)((u32)ptr + (u32)DS_FIELD_R(u16, ptr, 0));
         i++;
     }
 }

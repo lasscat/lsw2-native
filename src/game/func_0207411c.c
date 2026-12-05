@@ -2,67 +2,55 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u8 a : 2;
-    u8 flag : 1;
-    u8 b : 5;
-    u8 pad[0x29];
-    u16 x;
-    u16 y;} Tbl;
-
-typedef struct {
-    u16 a;
-    u16 b;} Pair;
-
-typedef struct {
-    u8 f0;
-    u8 flag;
-    u16 value;
-    u8 pad[8];} Entry;
-
-typedef struct {
-    u8 pad0[0x70];
-    s32 sel;
-    Entry entries[3];} Obj;
-
 void func_0207411c(ds_ptr this_va) {
-    Obj *this = (this_va != 0u) ? DS_PTR(Obj, this_va) : NULL;
-    Pair p;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr p_va = ds_stack_alloc(4);   /* Pair p at ARM sp+4 */
     u32 i;
 
-    if (func_0205cfe8(DS_ADDR(data_021027f8), &this->sel, 0, 3, 0) != 0) {
-        func_020b8f70(0xb6, 0);
-        func_020743c4(this, this->sel & 0xff);
+    if (func_0205cfe8(DS_ADDR(data_021027f8), this_va + 0x70, 0, 3, 0) != 0) {
+        func_020b8f70(0xB6, 0);
+        func_020743c4(this_va, DS_FIELD_R(s32, this_va, 0x70) & 0xFF);
+        ds_stack_restore(mark);
         return;
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0) {
-        func_020b8f70(0xb4, 0);
-        func_020742a4(this, this->sel);
+        func_020b8f70(0xB4, 0);
+        func_020742a4(this_va, DS_FIELD_R(s32, this_va, 0x70));
+        ds_stack_restore(mark);
         return;
     }
 
-    p.a = 0;
-    p.b = 0;
-    if (DS_GLOBAL(Tbl, data_021044a4).flag) {
-        p.a = DS_GLOBAL(Tbl, data_021044a4).x;
-        p.b = DS_GLOBAL(Tbl, data_021044a4).y;
+    DS_FIELD_W(u16, p_va, 0, 0);
+    DS_FIELD_W(u16, p_va, 2, 0);
+    if (((DS_FIELD_R(u8, DS_ADDR(data_021044a4), 0) >> 2) & 1u) != 0) {
+        DS_FIELD_W(u16, p_va, 0, DS_FIELD_R(u16, DS_ADDR(data_021044a4), 0x2A));
+        DS_FIELD_W(u16, p_va, 2, DS_FIELD_R(u16, DS_ADDR(data_021044a4), 0x2C));
     }
 
     for (i = 0; i < 3; i++) {
-        if (!func_02064a58(&this->entries[i], &p)) {
+        ds_ptr ent = this_va + 0x74 + ((u32) i * 12u);
+        s32 sel = DS_FIELD_R(s32, this_va, 0x70);
+        u8 flag = DS_FIELD_R(u8, ent, 0x1);
+
+        if (func_02064a58(ent, p_va) == 0) {
             continue;
         }
-        if ((this->sel == i && this->entries[i].flag != 0) || (s32) this->entries[i].value >= 10) {
-            func_020b8f70(0xb4, 0);
-            func_020742a4(this, this->sel);
+        if ((sel == (s32) i && flag != 0) ||
+            (s32) DS_FIELD_R(u16, ent, 0x2) >= 10) {
+            func_020b8f70(0xB4, 0);
+            func_020742a4(this_va, DS_FIELD_R(s32, this_va, 0x70));
+            ds_stack_restore(mark);
             return;
         }
-        if (this->sel == i || this->entries[i].flag == 0) {
+        if (sel == (s32) i || flag == 0) {
+            ds_stack_restore(mark);
             return;
         }
-        this->sel = i;
-        func_020b8f70(0xb6, 0);
-        func_020743c4(this, this->sel & 0xff);
+        DS_FIELD_W(s32, this_va, 0x70, (s32) i);
+        func_020b8f70(0xB6, 0);
+        func_020743c4(this_va, DS_FIELD_R(s32, this_va, 0x70) & 0xFF);
+        ds_stack_restore(mark);
         return;
     }
+    ds_stack_restore(mark);
 }

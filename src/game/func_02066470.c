@@ -10,23 +10,23 @@
 
 ds_ptr func_02066470(s32 arg0, s32 arg1) {
     s32 i = 0;
-    u8 *s = (u8 *) func_02066708(arg1);
-    u8 *f;
+    ds_ptr s = func_02066708(arg1);
+    ds_ptr f;
 
-    f = (u8 *) ds_strchr((char *) s, '@');
+    f = ds_strchr(s, '@');
     if (f == 0) {
         return s;
     }
-    for (; s[i] != 0;) {
-        u8 c = s[i];
+    for (; DS_PTR(u8, s)[i] != 0;) {
+        u8 c = DS_PTR(u8, s)[i];
         if (c == '@') {
-            u8 *e   = DS_ADDR(data_021046fc) + (s[i + 1] - '1') * 0x40;
+            ds_ptr e = (ds_ptr)((u32)DS_ADDR(data_021046fc) + ((u32)(DS_PTR(u8, s)[i + 1] - '1') << 6));
             s32 len = func_020e0db0(e);
             s32 len2;
             i += 2;
-            len2 = func_020e0db0(&s[i]);
-            func_020de878(&s[i + len - 2], &s[i], len2 + 1);
-            ds_memcpy(&s[i - 2], e, len);
+            len2 = func_020e0db0(s + (u32)i);
+            func_020de878(s + (u32)(i + len - 2), s + (u32)i, (u32)(len2 + 1));
+            ds_memcpy(s + (u32)(i - 2), e, (u32)len);
             i += len - 2;
         } else {
             if (c >= 0xf0) {

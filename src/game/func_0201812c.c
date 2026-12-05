@@ -27,7 +27,7 @@ static inline Angle fx_atan2(Fx x, Fx z) {
     return r;
 }
 
-static inline void set_yaw(void *a, Angle yaw) {
+static inline void set_yaw(ds_ptr a, Angle yaw) {
     if (DS_FIELD_R(u16, a, 0xca) != yaw.v) {
         DS_FIELD_W(u16, a, 0xca, yaw.v);
         DS_FIELD_W(u8, a, 0xd0, 1);
@@ -43,16 +43,16 @@ void func_0201812c(ds_ptr a, ds_ptr b, s32 flag) {
     s32 v1;
     s32 v2;
 
-    v2    = b->z.v - DS_FIELD_R(s32, a, 0xb8);
-    v1    = b->y.v - DS_FIELD_R(s32, a, 0xb4);
-    v0    = b->x.v - DS_FIELD_R(s32, a, 0xb0);
+    v2    = DS_FIELD_R(Fx, b, 0x8).v - DS_FIELD_R(s32, a, 0xb8);
+    v1    = DS_FIELD_R(Fx, b, 0x4).v - DS_FIELD_R(s32, a, 0xb4);
+    v0    = DS_FIELD_R(Fx, b, 0x0).v - DS_FIELD_R(s32, a, 0xb0);
     d.x.v = v0;
     d.y.v = v1;
     d.z.v = v2;
     if (flag) {
-        v2    = DS_FIELD_R(s32, a, 0xb8) - b->z.v;
-        v1    = DS_FIELD_R(s32, a, 0xb4) - b->y.v;
-        v0    = DS_FIELD_R(s32, a, 0xb0) - b->x.v;
+        v2    = DS_FIELD_R(s32, a, 0xb8) - DS_FIELD_R(Fx, b, 0x8).v;
+        v1    = DS_FIELD_R(s32, a, 0xb4) - DS_FIELD_R(Fx, b, 0x4).v;
+        v0    = DS_FIELD_R(s32, a, 0xb0) - DS_FIELD_R(Fx, b, 0x0).v;
         t.x.v = v0;
         t.y.v = v1;
         t.z.v = v2;

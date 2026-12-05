@@ -3,46 +3,58 @@
 #include "game_protos.h"
 
 u32 func_02062bb4(void) {
-    u32 *p;
-    u32 *q;
-    u32 *e;
-    u32 *s;
+    ds_ptr st = DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0x10);
+    ds_ptr p  = st;          /* write cursor, state[0].. */
+    ds_ptr q  = st + 8;      /* read cursor, state[2]..  */
+    ds_ptr e  = st + 0x634;  /* read cursor, state[397] */
     u32 a;
     u32 b;
     u32 x;
     s32 n;
 
-    p = DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0x10);
-    q = DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0x10) + 2;
-    e = DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0x10) + 397;
-    if (DS_FIELD_R(s32, DS_ADDR(data_02104344), 8) < -1) {
+    if (DS_FIELD_R(s32, DS_ADDR(data_02104344), 0x8) < -1) {
         func_02062b6c(DS_FIELD_R(s32, DS_ADDR(data_02104344), 0x1C));
     }
-    DS_FIELD_W(s32, DS_ADDR(data_02104344), 8, 0x26F);
-    s                                      = DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0x10);
-    DS_FIELD_W(ds_ptr, DS_ADDR(data_02104344), 0xC, s + 1);
-    a                                      = s[0];
-    b                                      = s[1];
-    n                                      = 0xE4;
+    DS_FIELD_W(s32, DS_ADDR(data_02104344), 0x8, 0x26F);
+    DS_FIELD_W(ds_ptr, DS_ADDR(data_02104344), 0xC, st + 4);
+    a = DS_FIELD_R(u32, st, 0);
+    b = DS_FIELD_R(u32, st, 4);
+
+    n = 0xE4;
     while (--n) {
-        x    = *e++ ^ (((a & 0x80000000u) | (b & 0x7fffffffu)) >> 1) ^ ((b & 1u) ? 0x9908B0DFu : 0u);
-        *p++ = x;
-        a    = b;
-        b    = *q++;
+        u32 y = (a & 0x80000000u) | (b & 0x7fffffffu);
+        x = DS_FIELD_R(u32, e, 0) ^ (y >> 1) ^ ((b & 1u) ? 0x9908B0DFu : 0u);
+        DS_FIELD_W(u32, p, 0, x);
+        a = b;
+        b = DS_FIELD_R(u32, q, 0);
+        p += 4;
+        q += 4;
+        e += 4;
     }
-    e = DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0x10);
+
+    e = st;
     n = 0x18D;
     while (--n) {
-        x    = *e++ ^ (((a & 0x80000000u) | (b & 0x7fffffffu)) >> 1) ^ ((b & 1u) ? 0x9908B0DFu : 0u);
-        *p++ = x;
-        a    = b;
-        b    = *q++;
+        u32 y = (a & 0x80000000u) | (b & 0x7fffffffu);
+        x = DS_FIELD_R(u32, e, 0) ^ (y >> 1) ^ ((b & 1u) ? 0x9908B0DFu : 0u);
+        DS_FIELD_W(u32, p, 0, x);
+        a = b;
+        b = DS_FIELD_R(u32, q, 0);
+        p += 4;
+        q += 4;
+        e += 4;
     }
-    x  = DS_FIELD_R(ds_ptr, DS_ADDR(data_02104344), 0x10)[0];
-    *p = *e ^ (((a & 0x80000000u) | (x & 0x7fffffffu)) >> 1) ^ ((x & 1u) ? 0x9908B0DFu : 0u);
+
+    /* Final step: store the generated word at state[623], then temper state[0]. */
+    x = DS_FIELD_R(u32, st, 0);
+    {
+        u32 y = (a & 0x80000000u) | (x & 0x7fffffffu);
+        u32 v = DS_FIELD_R(u32, e, 0) ^ (y >> 1) ^ ((x & 1u) ? 0x9908B0DFu : 0u);
+        DS_FIELD_W(u32, p, 0, v);
+    }
     x ^= x >> 11;
-    x ^= (0x9D2C5680u & (x << 7));
-    x ^= (0xEFC60000u & (x << 15));
+    x ^= 0x9D2C5680u & (x << 7);
+    x ^= 0xEFC60000u & (x << 15);
     x ^= x >> 18;
     return x;
 }

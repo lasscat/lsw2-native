@@ -5,8 +5,8 @@
 s32 func_020ab770(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
     s32 temp_r6;
     s32 temp_r8;
-    void *temp_r1;
-    void *temp_r2;
+    ds_ptr temp_r1;
+    ds_ptr temp_r2;
     if (DS_FIELD_R(u16, arg0, 0x14) & 1) {
         temp_r2                         = DS_FIELD_R(ds_ptr, arg0, 0xC);
         temp_r1                         = DS_FIELD_R(ds_ptr, arg0, 8);

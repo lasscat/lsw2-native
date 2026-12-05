@@ -3,12 +3,12 @@
 #include "game_protos.h"
 
 ds_ptr func_020433b0(ds_ptr arg0) {
-    void *temp_r4;
+    ds_ptr temp_r4;
 
     DS_FIELD_W(ds_ptr, arg0, 0, DS_ADDR(data_020fe264));
     DS_FIELD_W(s32, DS_FIELD_R(ds_ptr, arg0, 4), 0x690, 0);
     temp_r4                                              = DS_FIELD_R(ds_ptr, arg0, 0x10);
-    if (temp_r4 != NULL) {
+    if (temp_r4 != 0) {
         func_020bc190(temp_r4 + 0x34);
         if (DS_FIELD_R(u16, temp_r4, 0x2C) != 0xFFFF) {
             func_0205ab6c(DS_FIELD_R(u16, temp_r4, 0x2C));

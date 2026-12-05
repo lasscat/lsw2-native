@@ -13,27 +13,28 @@ void func_0209289c(ds_ptr self) {
     WordArg wa;
     u32 idx1;
     u32 idx2;
-    void *slot;
+    ds_ptr slot;
     s32 ready1;
     s32 ready2;
 
     ha.v = 0x2aaa;
     wa.v = 0x14000;
-    if (func_02017fb8(((u32 *) self + DS_FIELD_R(u8, self, 0x92d))[0x13], ((u32 *) self + DS_FIELD_R(u8, self, 0x92c))[0x13],
-                      wa, ha) == 0) {
+    if (func_02017fb8(DS_FIELD_R(ds_ptr, self + (DS_FIELD_R(u8, self, 0x92d) << 2), 0x4C),
+                      DS_FIELD_R(ds_ptr, self + (DS_FIELD_R(u8, self, 0x92c) << 2), 0x4C),
+                      wa.v, ha.v) == 0) {
         return;
     }
     idx1   = DS_FIELD_R(u8, self, 0x92d);
-    slot   = ((u32 *) self + idx1)[0x13];
+    slot   = DS_FIELD_R(ds_ptr, self + (idx1 << 2), 0x4C);
     ready1 = (((DS_FIELD_R(u32, slot, 8) & 0x803) == 1) & DS_FIELD_R(u8, slot, 0x40)) != 0;
     idx2   = DS_FIELD_R(u8, self, 0x92c);
-    slot   = ((u32 *) self + idx2)[0x13];
+    slot   = DS_FIELD_R(ds_ptr, self + (idx2 << 2), 0x4C);
     ready2 = (((DS_FIELD_R(u32, slot, 8) & 0x803) == 1) & DS_FIELD_R(u8, slot, 0x40)) != 0;
     if (ready1 == 0 || ready2 == 0) {
         return;
     }
     func_020922f4(self, idx1, idx2);
-    slot = ((u32 *) self + DS_FIELD_R(u8, self, 0x92d))[0x13];
+    slot = DS_FIELD_R(ds_ptr, self + (DS_FIELD_R(u8, self, 0x92d) << 2), 0x4C);
     if (slot == 0) {
         return;
     }

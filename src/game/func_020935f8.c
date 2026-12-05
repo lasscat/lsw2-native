@@ -7,9 +7,9 @@ s32 func_020935f8(ds_ptr arg0, s32 arg1, ds_ptr arg2) {
     s32 best;
     s32 count;
     s32 i;
-    s8 *arr;
-    s8 *desc;
-    s16 *e;
+    ds_ptr arr;
+    ds_ptr desc;
+    ds_ptr e;
     s32 t0;
     s32 t1;
     s32 t2;
@@ -18,7 +18,7 @@ s32 func_020935f8(ds_ptr arg0, s32 arg1, ds_ptr arg2) {
     bestd = 0xFFFFFFFF;
     best  = -1;
     desc  = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, arg0, 0x68), 0x38C), 0x4), 0x34);
-    arr   = desc + arg1 * 8;
+    arr   = desc + ((u32)arg1 << 3);
     count = func_02067b18(arr);
     i     = 0;
     while (i < count) {

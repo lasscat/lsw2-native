@@ -2,100 +2,59 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;} Vec3;
-
-typedef struct {
-    u8 pad0[0x8];
-    u32 flags;} Node;
-
-typedef struct {
-    u8 pad0[0x8];
-    u32 flags;
-    u8 pad1[0xa4];
-    Vec3 pos;
-    u8 pad2[0xd1 - 0xbc];
-    u8 fd1;
-    u8 pad3[0x14e - 0xd2];
-    u16 b0 : 1;
-    u16 b1 : 1;
-    u16 rest : 14;} Target;
-
-typedef struct {
-    u8 pad0[0x4];
-    Vec3 pos;} Owner;
-
-typedef struct {
-    u8 pad0[0x30];
-    ds_ptr f30;
-    u8 pad34[0x7c];
-    Vec3 pos;} Holder;
-
-typedef struct {
-    u8 pad0[0x4];
-    ds_ptr f4;
-    u8 pad8[0x17];
-    u8 f1f;
-    u8 pad20[0x28];
-    ds_ptr f48;
-    ds_ptr f4c;
-    ds_ptr f50;} Obj;
-
-static inline void vec_copy(Vec3 *d, const Vec3 *s) {
-    d->x = s->x;
-    d->y = s->y;
-    d->z = s->z;
-}
-
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
-    if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
-    }
-}
-
-static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
-    if (a->x != b->x || a->y != b->y || a->z != b->z) {
-        return 1;
-    }
-    return 0;
-}
-
 s32 func_020347fc(ds_ptr this_va) {
-    Obj *this = (this_va != 0u) ? DS_PTR(Obj, this_va) : NULL;
-    Vec3 sp;
-    Owner *own;
-    Target *t;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr sp_va = ds_stack_alloc(12);   /* Vec3 sp at ARM sp+0 */
+    ds_ptr f48 = DS_FIELD_R(ds_ptr, this_va, 0x48);
+    ds_ptr f4c = DS_FIELD_R(ds_ptr, this_va, 0x4C);
+    s32 ret;
 
-    if (this->f4c != 0) {
-        if (this->f48 != 0 && (this->f48->flags & 0x802) != 0) {
-            this->f48 = 0;
+    if (f4c != 0) {
+        if (f48 != 0 && (DS_FIELD_R(u32, f48, 0x8) & 0x802u) != 0) {
+            DS_FIELD_W(ds_ptr, this_va, 0x48, 0);
+            f48 = 0;
         }
-        if (this->f4c->b1 == 1) {
-            this->f1f = 0x5a;
-            this->f4c->flags |= 2;
-            this->f4c = 0;
-            if (this->f50 != 0) {
-                func_020b973c(this->f50);
-                this->f50 = 0;
+        if (((DS_FIELD_R(u16, f4c, 0x14E) >> 1) & 1u) == 1) {
+            ds_ptr f50;
+            DS_FIELD_W(u8, this_va, 0x1F, 0x5A);
+            DS_FIELD_W(u32, f4c, 0x8, DS_FIELD_R(u32, f4c, 0x8) | 2u);
+            DS_FIELD_W(ds_ptr, this_va, 0x4C, 0);
+            f50 = DS_FIELD_R(ds_ptr, this_va, 0x50);
+            if (f50 != 0) {
+                func_020b973c(f50);
+                DS_FIELD_W(ds_ptr, this_va, 0x50, 0);
             }
-            func_0202fbbc(this, this->f48, 8);
+            func_0202fbbc(this_va, (s32) DS_FIELD_R(ds_ptr, this_va, 0x48), 8);
+            ds_stack_restore(mark);
+            return 0;
         } else {
-            own = this->f4->f30;
-            vec_copy(&sp, &this->f4->pos);
-            if (own != 0) {
-                vec_set(&sp, &own->pos);
+            ds_ptr f4  = DS_FIELD_R(ds_ptr, this_va, 0x4);
+            ds_ptr own = DS_FIELD_R(ds_ptr, f4, 0x30);
+            ds_ptr t   = f4c;
+
+            DS_FIELD_W(s32, sp_va, 0, DS_FIELD_R(s32, f4, 0xB0));
+            DS_FIELD_W(s32, sp_va, 4, DS_FIELD_R(s32, f4, 0xB4));
+            DS_FIELD_W(s32, sp_va, 8, DS_FIELD_R(s32, f4, 0xB8));
+            if (own != 0 && sp_va != own + 4) {
+                DS_FIELD_W(s32, sp_va, 0, DS_FIELD_R(s32, own, 4));
+                DS_FIELD_W(s32, sp_va, 4, DS_FIELD_R(s32, own, 8));
+                DS_FIELD_W(s32, sp_va, 8, DS_FIELD_R(s32, own, 0xC));
             }
-            t = this->f4c;
-            if (vec_ne(&t->pos, &sp)) {
-                vec_set(&t->pos, &sp);
-                t->fd1 = 1;
+            if (DS_FIELD_R(s32, t, 0xB0) != DS_FIELD_R(s32, sp_va, 0) ||
+                DS_FIELD_R(s32, t, 0xB4) != DS_FIELD_R(s32, sp_va, 4) ||
+                DS_FIELD_R(s32, t, 0xB8) != DS_FIELD_R(s32, sp_va, 8)) {
+                if (t + 0xB0 != sp_va) {
+                    DS_FIELD_W(s32, t, 0xB0, DS_FIELD_R(s32, sp_va, 0));
+                    DS_FIELD_W(s32, t, 0xB4, DS_FIELD_R(s32, sp_va, 4));
+                    DS_FIELD_W(s32, t, 0xB8, DS_FIELD_R(s32, sp_va, 8));
+                }
+                DS_FIELD_W(u8, t, 0xD1, 1);
             }
-            return this->f48 != 0;
+            ret = (DS_FIELD_R(ds_ptr, this_va, 0x48) != 0) ? 1 : 0;
+            ds_stack_restore(mark);
+            return ret;
         }
     }
+    ds_stack_restore(mark);
     return 0;
 }

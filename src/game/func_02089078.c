@@ -19,9 +19,9 @@ void func_02089078(ds_ptr arg0, s32 arg1) {
     u16 j;
 
     if (arg1 < 6) {
-        s16 a = *(s16 *) (arg0 + (arg1 + 1) * 10 + 0x28c4);
+        s16 a = DS_FIELD_R(s16, arg0, (u32)(arg1 + 1) * 10u + 0x28C4u);
         if (a != 0) {
-            s16 b = *(s16 *) (arg0 + arg1 * 10 + 0x28c6);
+            s16 b = DS_FIELD_R(s16, arg0, (u32)arg1 * 10u + 0x28C6u);
             if (a <= b) {
                 count = (u16) (b - a + 1);
             }
@@ -31,15 +31,18 @@ void func_02089078(ds_ptr arg0, s32 arg1) {
         return;
     }
     for (i = 6; i > arg1; i--) {
-        if (*(s8 *) (arg0 + i * 10 + 0x2800 + 0xcc) == -1) {
+        ds_ptr rec = arg0 + (u32)i * 10u + 0x2800u;
+        if (DS_FIELD_R(s8, rec, 0xCC) == -1) {
             continue;
         }
         for (j = 0; j < count; j++) {
-            Item *src = &((Item *) arg0)[j + *(s16 *) (arg0 + i * 10 + 0x2800 + 0xc4)];
-            Item *dst = &((Item *) arg0)[j + *(s16 *) (arg0 + i * 10 + 0x2800 + 0xc6)];
-            u32 *d    = (u32 *) dst;
-            u32 *s    = (u32 *) src;
-            if (d != s) {
+            ds_ptr src_addr = arg0 + (u32)(j + DS_FIELD_R(s16, rec, 0xC4)) * 24u;
+            ds_ptr dst_addr = arg0 + (u32)(j + DS_FIELD_R(s16, rec, 0xC6)) * 24u;
+            u32 *d = DS_PTR(u32, dst_addr);
+            u32 *s = DS_PTR(u32, src_addr);
+            Item *src = DS_PTR(Item, src_addr);
+            Item *dst = DS_PTR(Item, dst_addr);
+            if (dst_addr != src_addr) {
                 d[0] = s[0];
                 d[1] = s[1];
                 d[2] = s[2];
@@ -50,9 +53,9 @@ void func_02089078(ds_ptr arg0, s32 arg1) {
             dst->f12 = src->f12;
             dst->f13 = src->f13;
             dst->f14 = src->f14;
-            func_020891fc(&((Item *) arg0)[j + *(s16 *) (arg0 + i * 10 + 0x2800 + 0xc4)]);
+            func_020891fc((s32) src_addr);
         }
-        *(s16 *) (arg0 + i * 10 + 0x2800 + 0xc6) += count;
-        *(s16 *) (arg0 + i * 10 + 0x2800 + 0xc4) += count;
+        DS_FIELD_W(s16, rec, 0xC6, (s16)(DS_FIELD_R(s16, rec, 0xC6) + count));
+        DS_FIELD_W(s16, rec, 0xC4, (s16)(DS_FIELD_R(s16, rec, 0xC4) + count));
     }
 }

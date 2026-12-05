@@ -13,8 +13,7 @@ typedef struct {
     u8 b7 : 1;} TouchFlags;
 
 void func_0206468c(ds_ptr obj) {
-    TouchFlags *f = (TouchFlags *) obj;
-    u16 buf[4];
+    TouchFlags *f = DS_PTR(TouchFlags, obj);
     u8 c;
     s32 i;
 
@@ -25,21 +24,24 @@ void func_0206468c(ds_ptr obj) {
     if (f->b1) {
         u32 base = func_020d36c0();
         for (i = 0; i < 4; i++) {
-            s32 j = base + i - 3;
+            s32 j = (s32)(base + i) - 3;
             if (j < 0) {
                 j += 5;
             }
-            func_020d38bc((u16 *) (obj + 0x2a + 8 * i), (u16 *) (obj + 2 + 8 * j));
+            func_020d38bc(obj + 0x2a + 8 * i, obj + 2 + 8 * j);
         }
     } else {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr buf = ds_stack_alloc(8);
         do {
             TP_RequestSamplingAsync();
         } while (TP_WaitRawResult(buf) != 0);
-        func_020d38bc((u16 *) (obj + 0x2a), buf);
+        func_020d38bc(obj + 0x2a, buf);
+        ds_stack_restore(mark);
     }
 
     f->b3 = f->b2;
-    if (*(u16 *) (obj + 0x30) == 0 && *(u16 *) (obj + 0x2e) != 0) {
+    if (DS_FIELD_R(u16, obj, 0x30) == 0 && DS_FIELD_R(u16, obj, 0x2e) != 0) {
         c = 1;
     } else {
         c = 0;

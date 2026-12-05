@@ -5,13 +5,13 @@
 void func_02019498(ds_ptr arg0, ds_ptr arg1) {
     u16 temp_r0;
     u8 temp_r0_2;
-    void *temp_r4;
+    ds_ptr temp_r4;
 
     if (DS_FIELD_R(u8, arg0, 0x1C1) != 0) {
         return;
     }
-    temp_r4 = *arg1;
-    if (temp_r4 == NULL) {
+    temp_r4 = DS_FIELD_R(ds_ptr, arg1, 0);
+    if (temp_r4 == 0) {
         return;
     }
     temp_r0 = DS_FIELD_R(u16, temp_r4, 0xC);
@@ -24,12 +24,15 @@ void func_02019498(ds_ptr arg0, ds_ptr arg1) {
     if (DS_FIELD_R(s32, arg0, 0x1BC) == DS_FIELD_R(u8, temp_r4, 0x5DA)) {
         return;
     }
-    temp_r0_2 = *((u8 *) (DS_ADDR(data_020f6bab) + (DS_FIELD_R(u8, temp_r4, 0x6C3) * 0x24)));
+    temp_r0_2 = DS_FIELD_R(u8,
+                           (ds_ptr)((u32)DS_ADDR(data_020f6bab) +
+                                    (u32)DS_FIELD_R(u8, temp_r4, 0x6C3) * 0x24),
+                           0);
     if ((temp_r0_2 != 0) && (temp_r0_2 != 2)) {
         return;
     }
     if (temp_r0_2 == 0) {
-        if (func_0202ca70(temp_r4 + 0x5E0, 7, arg0, 2) != 0) {
+        if (func_0202ca70((ds_ptr)((u32)temp_r4 + 0x5E0), 7, arg0, 2) != 0) {
             return;
         }
         func_020190b4(arg0, temp_r4, 0x28);

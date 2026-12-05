@@ -7,7 +7,7 @@
  */
 
 void func_0201b07c(ds_ptr arg0) {
-    s32 temp_r0;
+    ds_ptr temp_r0;
     s32 temp_r5;
     s32 temp_r5_2;
     s32 temp_r5_3;
@@ -17,11 +17,11 @@ void func_0201b07c(ds_ptr arg0) {
     s8 var_lr_2;
     u32 temp_lr_2;
     u8 temp_lr;
-    void *var_r5;
+    ds_ptr var_r5;
 
     DS_FIELD_W(s32, arg0, 8, (s32) (DS_FIELD_R(s32, arg0, 8) & ~0x10000));
     temp_r0                   = func_0205ab44(DS_FIELD_R(u16, arg0, 0x1E));
-    var_r5                    = temp_r0 + (DS_FIELD_R(s32, arg0, 0x24) * 2);
+    var_r5                    = temp_r0 + ((u32)DS_FIELD_R(s32, arg0, 0x24) << 1);
     func_0205ab44(DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, arg0, 0x20), 2));
     var_ip = 1;
     do {
@@ -46,7 +46,7 @@ void func_0201b07c(ds_ptr arg0) {
                 case 8:
                     temp_r5                      = DS_FIELD_R(s32, arg0, 0x28) + DS_FIELD_R(u8, var_r5, 1);
                     DS_FIELD_W(s32, arg0, 0x24, temp_r5);
-                    var_r5                       = temp_r0 + (temp_r5 * 2);
+                    var_r5                       = temp_r0 + ((u32)temp_r5 << 1);
                     break;
                 case 7:
                     if (((u32) (DS_FIELD_R(s32, arg0, 0x10) * 8) >> 0x1F) == 0) {
@@ -57,7 +57,7 @@ void func_0201b07c(ds_ptr arg0) {
                     DS_FIELD_W(s32, arg0, 0x54, (s32) (DS_FIELD_R(s32, arg0, 0x54) + (var_lr << 0x10)));
                     temp_r5_2                    = DS_FIELD_R(s32, arg0, 0x24) + 1;
                     DS_FIELD_W(s32, arg0, 0x24, temp_r5_2);
-                    var_r5                       = temp_r0 + (temp_r5_2 * 2);
+                    var_r5                       = temp_r0 + ((u32)temp_r5_2 << 1);
                     break;
                 case 6:
                     if (((u32) (DS_FIELD_R(s32, arg0, 0x10) * 4) >> 0x1F) == 0) {
@@ -68,12 +68,12 @@ void func_0201b07c(ds_ptr arg0) {
                     DS_FIELD_W(s32, arg0, 0x58, (s32) (DS_FIELD_R(s32, arg0, 0x58) + (var_lr_2 << 0x10)));
                     temp_r5_3                    = DS_FIELD_R(s32, arg0, 0x24) + 1;
                     DS_FIELD_W(s32, arg0, 0x24, temp_r5_3);
-                    var_r5                       = temp_r0 + (temp_r5_3 * 2);
+                    var_r5                       = temp_r0 + ((u32)temp_r5_3 << 1);
                     break;
                 case 1:
                     temp_r5_4                    = DS_FIELD_R(s32, arg0, 0x24) + 1;
                     DS_FIELD_W(s32, arg0, 0x24, temp_r5_4);
-                    var_r5                       = temp_r0 + (temp_r5_4 * 2);
+                    var_r5                       = temp_r0 + ((u32)temp_r5_4 << 1);
                     break;
             }
         }

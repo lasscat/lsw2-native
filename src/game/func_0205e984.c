@@ -24,19 +24,26 @@ typedef struct {
 void func_0205e984(ds_ptr a0_va, ds_ptr a1_va, s32 a2, ds_ptr a3) {
     A0 *a0 = (a0_va != 0u) ? DS_PTR(A0, a0_va) : NULL;
     A1 *a1 = (a1_va != 0u) ? DS_PTR(A1, a1_va) : NULL;
-    Obj *p;
+    ds_ptr p;
+    ds_ptr table;
+    ds_ptr obj_va;
+    Obj *obj;
     u8 fb;
 
     p = func_0205e80c(0x80, 0, 4);
     if (p) {
         p = func_0201abbc(p, a3);
     }
-    a0->f0[a2] = p;
-    fb         = a1->fb;
-    func_02060cd0(a0->f0[a2], fb, (a0->f0[a2]->f8 & 0x80000000) ? 0 : 1);
-    clearDataAndInstructionCache(a0->f0[a2], a1);
-    func_0201b318(a0->f0[a2], a1->fa);
-    a0->f0[a2]->f4c = a1->f6 << 12;
-    a0->f0[a2]->f50 = a1->f8 << 12;
-    a0->f6          = a0->f6 + 1;
+    table  = DS_FIELD_R(ds_ptr, a0_va, 0);
+    obj_va = table + (u32)a2 * 4u;
+    obj    = DS_FIELD_PTR(Obj, table, (u32)a2 * 4u);
+    DS_FIELD_W(ds_ptr, table, (u32)a2 * 4u, p);
+
+    fb = a1->fb;
+    func_02060cd0(obj_va, fb, (obj->f8 & 0x80000000u) ? 0u : 1u);
+    clearDataAndInstructionCache(obj_va, a1_va);
+    func_0201b318(obj_va, a1->fa);
+    obj->f4c = a1->f6 << 12;
+    obj->f50 = a1->f8 << 12;
+    a0->f6   = a0->f6 + 1;
 }

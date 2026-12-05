@@ -7,12 +7,12 @@ void func_020595a8(s32 arg0, ds_ptr arg1) {
     s32 v0;
     s32 v1;
     s32 v2;
-    void *obj;
+    ds_ptr obj;
     s32 *pa;
     s32 var_r1;
 
-    obj = func_02067080(arg0, DS_FIELD_R(u8, arg1, 6), DS_FIELD_R(u8, arg1, 7));
-    if (obj == NULL) {
+    obj = (ds_ptr)func_02067080(arg0, DS_FIELD_R(u8, arg1, 6), DS_FIELD_R(u8, arg1, 7));
+    if (obj == 0u) {
         return;
     }
     v2    = DS_FIELD_R(s16, arg1, 4);
@@ -28,7 +28,7 @@ void func_020595a8(s32 arg0, ds_ptr arg1) {
         var_r1 = 0;
     }
     if (var_r1 != 0) {
-        if ((void *) ((char *) obj + 0xBC) != (void *) pa) {
+        if ((obj + 0xBCu) != ds_host_to_va(pa)) {
             DS_FIELD_W(s32, obj, 0xBC, pa[0]);
             DS_FIELD_W(s32, obj, 0xC0, pa[1]);
             DS_FIELD_W(s32, obj, 0xC4, pa[2]);

@@ -12,22 +12,27 @@ void func_020541dc(ds_ptr src, s32 srcWidth, ds_ptr dst, s32 shift, s32 p, ds_pt
     s16 *hdr = (hdr_va != 0u) ? DS_PTR(s16, hdr_va) : NULL;
     s32 j;
     s32 i;
-    u16 *d;
-    u16 *s;
+    ds_ptr d;
+    ds_ptr s;
     s32 srcSkip;
     s32 dstSkip;
+    u32 pval = (u32)p;
+    u8 px = (u8)pval;
+    u8 py = (u8)(pval >> 8);
+    u8 pcols = (u8)(pval >> 16);
+    u8 prows = (u8)(pval >> 24);
 
-    dstSkip = (16 << shift) - p.cols;
-    srcSkip = srcWidth - p.cols;
-    d       = dst + hdr[1] * (16 << shift) + hdr[0];
-    s       = src + p.y * srcWidth + p.x;
-    for (i = 0; i < p.rows; i++) {
-        for (j = 0; j < p.cols; j++) {
-            *d = add + (*s + (add2 << 12));
-            d++;
-            s++;
+    dstSkip = (16 << shift) - (s32)pcols;
+    srcSkip = srcWidth - (s32)pcols;
+    d       = dst + (u32)hdr[1] * (u32)(16 << shift) + (u32)hdr[0];
+    s       = src + (u32)py * (u32)srcWidth + (u32)px;
+    for (i = 0; i < (s32)prows; i++) {
+        for (j = 0; j < (s32)pcols; j++) {
+            DS_FIELD_W(u16, d, 0, add + (DS_FIELD_R(u16, s, 0) + (add2 << 12)));
+            d += 2;
+            s += 2;
         }
-        d += dstSkip;
-        s += srcSkip;
+        d += (u32)dstSkip * 2;
+        s += (u32)srcSkip * 2;
     }
 }

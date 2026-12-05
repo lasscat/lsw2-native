@@ -3,21 +3,21 @@
 #include "game_protos.h"
 
 s32 func_0205e2a4(s32 arg0) {
-    void *temp_r1;
-    void *var_r0;
-    void *var_r1;
+    ds_ptr temp_r1;
+    ds_ptr var_r0;
+    ds_ptr var_r1;
 
     temp_r1 = DS_FIELD_R(ds_ptr, arg0, 0x18);
-    if (temp_r1 != NULL) {
+    if (temp_r1 != 0u) {
         var_r0 = temp_r1;
-        if (temp_r1 != NULL) {
+        if (temp_r1 != 0u) {
             var_r0 = temp_r1 - 4;
         }
         var_r1 = DS_FIELD_R(ds_ptr, temp_r1, 4);
-        if (var_r1 != NULL) {
+        if (var_r1 != 0u) {
             var_r1 -= 4;
         }
-        if (var_r1 != NULL) {
+        if (var_r1 != 0u) {
             var_r1 += 4;
         }
         DS_FIELD_W(ds_ptr, arg0, 0x18, var_r1);

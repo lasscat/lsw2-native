@@ -36,15 +36,10 @@ static inline void guard_release(void *guard) {
 }
 
 ds_ptr func_0205b4e8(ds_ptr tree_va, ds_ptr parent_va, s32 left, s32 first, ds_ptr val_va) {
-    Unk0205b4e8Tree *tree = (tree_va != 0u) ? DS_PTR(Unk0205b4e8Tree, tree_va) : NULL;
-    Unk0205b4e8Node *parent = (parent_va != 0u) ? DS_PTR(Unk0205b4e8Node, parent_va) : NULL;
-    Unk0205b4e8Val *val = (val_va != 0u) ? DS_PTR(Unk0205b4e8Val, val_va) : NULL;
     Unk0205b4e8Guard g;
-    Unk0205b4e8Node *node;
-    Unk0205b4e8Val *pv;
-    Unk0205b4e8Node **pp;
+    ds_ptr node;
 
-    if (tree->unk_00 == -1) {
+    if (DS_FIELD_R(s32, tree_va, 0) == -1) {
         func_020e0ad4(DS_ADDR(data_020fe57c));
         ds_abort();
     }
@@ -56,31 +51,36 @@ ds_ptr func_0205b4e8(ds_ptr tree_va, ds_ptr parent_va, s32 left, s32 first, ds_p
     g.unk_00 = 0;
     g.unk_04 = node;
     g.unk_08 = node;
-    g.unk_0c = &tree->unk_04;
+    g.unk_0c = tree_va + 4;
     g.unk_10 = node;
-    pv       = &node->unk_0c;
+
     // FAKE: always true; the null test a C++ placement-new expression (non-throwing operator new) performs
-    if (pv != 0) {
-        pv->unk_00 = val->unk_00;
-        pv->unk_04 = val->unk_04;
+    {
+        Unk0205b4e8Val *pv = DS_PTR(Unk0205b4e8Val, node + 0xc);
+        if (pv != 0) {
+            pv->unk_00 = DS_FIELD_R(u16, val_va, 0);
+            pv->unk_04 = DS_FIELD_R(s32, val_va, 4);
+        }
     }
-    node->unk_04 = 0;
-    g.unk_10     = 0;
-    node->unk_00 = 0;
-    pp           = &node->unk_08;
+    DS_FIELD_W(ds_ptr, node, 4, 0);
+    g.unk_10 = 0;
+    DS_FIELD_W(ds_ptr, node, 0, 0);
     // FAKE: always true; the null test a C++ placement-new expression (non-throwing operator new) performs
-    if (pp != 0) {
-        *pp = parent;
+    {
+        ds_ptr *pp = DS_PTR(ds_ptr, node + 8);
+        if (pp != 0) {
+            *pp = parent_va;
+        }
     }
     if (left != 0) {
-        parent->unk_00 = node;
+        DS_FIELD_W(ds_ptr, parent_va, 0, node);
     } else {
-        parent->unk_04 = node;
+        DS_FIELD_W(ds_ptr, parent_va, 4, node);
     }
-    tree->unk_00 += 1;
-    func_0205b644(node, (s32) tree->unk_04);
+    DS_FIELD_W(s32, tree_va, 0, DS_FIELD_R(s32, tree_va, 0) + 1);
+    func_0205b644(node, DS_FIELD_R(ds_ptr, tree_va, 4));
     if (first != 0) {
-        tree->unk_08 = node;
+        DS_FIELD_W(ds_ptr, tree_va, 8, node);
     }
     guard_release(&g);
     return node;

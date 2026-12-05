@@ -23,15 +23,15 @@ typedef struct {
     u16 f90;} Sub;
 
 void func_020bbeb0(ds_ptr arg0, ds_ptr arg1) {
-    File *src = (File *) arg1;
-    Sub *sub  = (Sub *) (arg0 + 0x300);
+    File *src = DS_PTR(File, arg1);
+    Sub *sub  = DS_PTR(Sub, arg0 + 0x300);
     Rec *rec;
     s32 count;
     s32 i;
-    void *p;
+    ds_ptr p;
 
     count = src->f0;
-    rec   = (Rec *) ((u8 *) src + src->f2);
+    rec   = DS_PTR(Rec, arg1 + (u32)src->f2);
 
     DS_FIELD_W(u32, arg0, 0x38c, rec->f0);
     sub->f90                      = rec->f4;
@@ -43,11 +43,11 @@ void func_020bbeb0(ds_ptr arg0, ds_ptr arg1) {
     DS_FIELD_W(u8, arg0, 0x397, rec->fb);
     DS_FIELD_R(u32, arg0, 0x384) |= rec->fc;
 
-    p                              = func_020bd5d4((u8 *) src + src->f4);
+    p                              = func_020bd5d4(arg1 + (u32)src->f4);
     DS_FIELD_W(ds_ptr, arg0, 0x48, p);
     DS_FIELD_W(u8, arg0, 0x39c, (DS_FIELD_R(s32, p, 0x10) > 0) ? 1 : 0);
 
     for (i = 2; i < count; i++) {
-        func_020bc530(arg0, func_020be37c((u8 *) src + ((u16 *) src)[i + 1]));
+        func_020bc530(arg0, func_020be37c(arg1 + (u32)DS_FIELD_R(u16, arg1, (u32)i * 2 + 2)));
     }
 }

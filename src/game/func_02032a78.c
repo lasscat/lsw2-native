@@ -48,11 +48,11 @@ void func_02032a78(ds_ptr o_va) {
     s32 v1;
     s32 v2;
 
-    v2     = o->target->z - o->ent->z;
+    v2     = DS_PTR(Entity, o->target)->z - DS_PTR(Entity, o->ent)->z;
     l.qz.v = v2;
-    v1     = o->target->y - o->ent->y;
+    v1     = DS_PTR(Entity, o->target)->y - DS_PTR(Entity, o->ent)->y;
     l.dy.v = v1;
-    v0     = o->target->x - o->ent->x;
+    v0     = DS_PTR(Entity, o->target)->x - DS_PTR(Entity, o->ent)->x;
     l.dx.v = v0;
     l.dy.v = v1;
     l.dz.v = v2;
@@ -60,5 +60,5 @@ void func_02032a78(ds_ptr o_va) {
     l.qx   = l.dx;
     yaw.v  = func_020985d8(l.dx.v, l.dz.v);
     prev   = o->h14;
-    func_02018210(o->ent, yaw, prev);
+    func_02018210(o->ent, yaw.v, prev.v);
 }

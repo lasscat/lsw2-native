@@ -2,90 +2,46 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    ds_ptr f0;
-    s32 f4;
-    s32 f8;
-    s32 fc;
-    s32 f10;
-    s32 f14;
-    s32 f18;
-    s32 f1c;
-    s32 f20;
-    s32 f24;
-    u8 s28[8];
-    u8 s30[8];
-    u8 pad38[0x64 - 0x38];
-    s32 s64;
-    u8 pad68[0x94 - 0x68];
-    s32 f94;
-    s32 f98;
-    s32 f9c;
-    u8 padA0[0xa4 - 0xa0];
-    s32 fa4;
-    u8 padA8[0xb0 - 0xa8];
-    s32 fb0;
-    u16 fb4;
-    u8 padB6[0xbc - 0xb6];
-    ds_ptr fbc;
-    ds_ptr fc0;
-    ds_ptr fc4;
-    ds_ptr fc8;
-    ds_ptr fcc;
-    s32 fd0;
-    u8 fd4;
-    u8 padD5[0xf8 - 0xd5];
-    u16 ff8[0x40];
-    u16 f178[0x80];} Obj;
-
 ds_ptr func_020714bc(ds_ptr this_va, s32 a, s32 b, s32 c, s32 d) {
-    Obj *this = (this_va != 0u) ? DS_PTR(Obj, this_va) : NULL;
-    u8 *p;
+    ds_ptr p;
 
-    this->f0  = DS_ADDR(data_020fe6d0);
-    this->f4  = a;
-    this->f8  = b;
-    this->fc  = c;
-    this->f10 = d;
-    this->f14 = 0;
-    this->f18 = 0;
-    this->f1c = 0;
-    this->f20 = 0;
-    this->f24 = 0;
-    this->f0  = DS_ADDR(data_020feb10);
-
-    func_020534e0(this->s28);
-    func_020534e0(this->s30);
-    func_0206d4d0(this->pad38, 1, 4, 2, 3);
-    func_0206549c(&this->s64);
-
-    this->f94 = 0;
-    this->f98 = 0;
-    this->f9c = 0x80000000;
-    this->fa4 = 0;
-    this->fb0 = 2;
-    this->fb4 = func_02062b10(0xffff);
-
-    func_0205e624(&this->fbc, 0, 0x3c);
-    func_0205e624(this->ff8, 0, 0x80);
-    func_0205e624(this->f178, 0, 0x100);
-
+    DS_FIELD_W(ds_ptr, this_va, 0x0u, DS_ADDR(data_020fe6d0));
+    DS_FIELD_W(s32, this_va, 0x4u, a);                 /* stmib r4,{r1,r2,r3} */
+    DS_FIELD_W(s32, this_va, 0x8u, b);
+    DS_FIELD_W(s32, this_va, 0xCu, c);
+    DS_FIELD_W(s32, this_va, 0x10u, d);                /* [sp,#0x10] */
+    DS_FIELD_W(s32, this_va, 0x14u, 0);
+    DS_FIELD_W(s32, this_va, 0x18u, 0);
+    DS_FIELD_W(s32, this_va, 0x1Cu, 0);
+    DS_FIELD_W(s32, this_va, 0x20u, 0);
+    DS_FIELD_W(s32, this_va, 0x24u, 0);
+    DS_FIELD_W(ds_ptr, this_va, 0x0u, DS_ADDR(data_020feb10)); /* final f0 store */
+    func_020534e0(this_va + 0x28u);                   /* s28 */
+    func_020534e0(this_va + 0x30u);                   /* s30 */
+    func_0206d4d0(this_va + 0x38u, 1, 4, 2, 3);       /* 5th arg (stack) = 3 */
+    func_0206549c(this_va + 0x64u);                   /* &s64 */
+    DS_FIELD_W(s32, this_va, 0x94u, 0);
+    DS_FIELD_W(s32, this_va, 0x98u, 0);
+    DS_FIELD_W(s32, this_va, 0x9Cu, (s32)0x80000000u);
+    DS_FIELD_W(s32, this_va, 0xA4u, 0);
+    DS_FIELD_W(s32, this_va, 0xB0u, 2);
+    DS_FIELD_W(u16, this_va, 0xB4u, (u16)func_02062b10(0xffff));
+    func_0205e624(this_va + 0xBCu, 0u, 0x3Cu);
+    func_0205e624(this_va + 0xF8u, 0u, 0x80u);
+    func_0205e624(this_va + 0x178u, 0u, 0x100u);
     p = func_02066708(func_020666f8() + 0x15);
-    func_02066b84(p, func_020e0db0(p) + 1, this->ff8);
-
+    func_02066b84(p, (u32)(func_020e0db0(p) + 1), this_va + 0xF8u);
     p = func_02066708(func_020666f8() + 0x1c);
-    func_02066b84(p, func_020e0db0(p) + 1, this->f178);
-
-    this->fbc = DS_ADDR(data_020edfa4);
-    this->fc0 = this->ff8;
-    this->fc4 = this->f178;
-    this->fc8 = DS_ADDR(data_020edfb8);
-    this->fcc = DS_ADDR(data_020edfd0);
-    this->fd0 = 0x00400141;
-    this->fd4 = 4;
-
+    func_02066b84(p, (u32)(func_020e0db0(p) + 1), this_va + 0x178u);
+    DS_FIELD_W(ds_ptr, this_va, 0xBCu, DS_ADDR(data_020edfa4));
+    DS_FIELD_W(ds_ptr, this_va, 0xC0u, this_va + 0xF8u);  /* address of ff8 */
+    DS_FIELD_W(ds_ptr, this_va, 0xC4u, this_va + 0x178u); /* address of f178 */
+    DS_FIELD_W(ds_ptr, this_va, 0xC8u, DS_ADDR(data_020edfb8));
+    DS_FIELD_W(ds_ptr, this_va, 0xCCu, DS_ADDR(data_020edfd0));
+    DS_FIELD_W(s32, this_va, 0xD0u, 0x400141);
+    DS_FIELD_W(u8, this_va, 0xD4u, 4);
     if (d == 2) {
-        func_020730d0(4);
+        func_020730d0(4);                             /* r0 still = 4 */
     }
-    return this;
+    return this_va;
 }

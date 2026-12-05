@@ -30,12 +30,12 @@ void func_02055700(ds_ptr obj, ds_ptr p) {
 
     /* Lower and upper bound of the three coordinates, relative to the scale
      * stored in the descriptor. */
-    v[0] = *(s32 *) (p + 0x1c) - *(s32 *) ((u8 *) *(void **) p + 0x10);
-    v[1] = *(s32 *) (p + 0x1c) + *(s32 *) ((u8 *) *(void **) p + 0x10);
-    v[2] = *(s32 *) (p + 0x20) - *(s32 *) ((u8 *) *(void **) p + 0x10);
-    v[3] = *(s32 *) (p + 0x20) + *(s32 *) ((u8 *) *(void **) p + 0x10);
-    v[4] = *(s32 *) (p + 0x24) - *(s32 *) ((u8 *) *(void **) p + 0x10);
-    v[5] = *(s32 *) (p + 0x24) + *(s32 *) ((u8 *) *(void **) p + 0x10);
+    v[0] = DS_FIELD_R(s32, p, 0x1c) - DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, p, 0), 0x10);
+    v[1] = DS_FIELD_R(s32, p, 0x1c) + DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, p, 0), 0x10);
+    v[2] = DS_FIELD_R(s32, p, 0x20) - DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, p, 0), 0x10);
+    v[3] = DS_FIELD_R(s32, p, 0x20) + DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, p, 0), 0x10);
+    v[4] = DS_FIELD_R(s32, p, 0x24) - DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, p, 0), 0x10);
+    v[5] = DS_FIELD_R(s32, p, 0x24) + DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, p, 0), 0x10);
 
     /* Grid cell indices; the shift amount comes from func_0201aaec(). */
     x0   = v[0] >> (func_0201aaec() + 5);
@@ -48,10 +48,10 @@ void func_02055700(ds_ptr obj, ds_ptr p) {
 
     for (y = y0; y <= (limy >> shy); y++) {
         for (x = x0; x <= (limx >> shx); x++) {
-            u8 *cell = obj + 0x24;
+            ds_ptr cell = obj + 0x24;
             cell += (((u32) x) << 28) >> 22;
             cell += (((u32) y) << 28) >> 26;
-            func_020558f0(obj, p, (void **) cell);
+            func_020558f0(obj, p, cell);
         }
     }
 }

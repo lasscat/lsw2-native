@@ -2,74 +2,59 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u16 offset;
-    u16 size;
-    u8 data[0x58];} Packet_0x5C;
-
-typedef struct {
-    s32 f00;
-    u16 f04;
-    u8 pad[0x16];} Packet_0x1C_3;
-
-typedef struct {
-    s32 size;
-    u8 pad[0x18];} Packet_0x1C_6;
-
-typedef struct {
-    u8 pad0[0xA0];
-    ds_ptr fA0;
-    u32 fA4;
-    u8 pad1[0xE0A8 - 0xA8];
-    u8 fE0A8;
-    u8 pad2;
-    u16 fE0AA;
-    u16 fE0AC;
-    u8 fE0AE;
-    u8 fE0AF;
-    u8 fE0B0;
-    u8 fE0B1;
-    u16 fE0B2;} Obj_02073614;
-
-static inline void setup_pkt(Packet_0x5C *pkt, u16 offset, u8 *base, u16 *p_off) {
-    pkt->offset = offset;
-    ds_memcpy(pkt->data, base + *p_off, pkt->size);
-}
-
+/* Local packets are built in the DS scratch stack because their addresses are
+ * handed to func_020b04f0 / ds_memcpy as 32-bit DS pointers. */
 void func_02073614(ds_ptr arg0_va) {
-    Obj_02073614 *arg0 = (arg0_va != 0u) ? DS_PTR(Obj_02073614, arg0_va) : NULL;
-    Packet_0x5C dst_pkt;
-    Packet_0x5C src_pkt;
-    Packet_0x1C_6 pkt6;
-    Packet_0x1C_3 pkt3;
+    ds_ptr e_va = arg0_va + 0xe000u;
+    ds_ptr mark;
+    ds_ptr buf_va;
+    u16 off;
+    u32 rem;
+    u16 val;
 
-    if (arg0->fE0B0 == 0) {
-        pkt6.size = arg0->fA4;
-        func_020b04f0(DS_ADDR(data_0210794c), 6, &pkt6, 0xFF);
-        arg0->fE0B0 = 1;
+    mark = ds_stack_mark();
+
+    if (DS_FIELD_R(u8, e_va, 0xb0) == 0) {
+        buf_va = ds_stack_alloc(0x1c);
+        DS_FIELD_W(s32, buf_va, 0, DS_FIELD_R(s32, arg0_va, 0xa4));
+        func_020b04f0(DS_ADDR(data_0210794c), 6, buf_va, 0xff);
+        DS_FIELD_W(u8, e_va, 0xb0, 1);
+        ds_stack_restore(mark);
         return;
     }
 
-    if (arg0->fE0AA < arg0->fA4) {
-        u32 rem = arg0->fA4 - arg0->fE0AA;
-        if (rem > 0x58) {
-            src_pkt.size = 0x58;
-        } else {
-            src_pkt.size = rem;
-        }
-        setup_pkt(&src_pkt, arg0->fE0AA, arg0->fA0, &arg0->fE0AA);
-        arg0->fE0AA += src_pkt.size;
-        ds_memcpy(&dst_pkt, &src_pkt, 0x5C);
-        func_020b04f0(DS_ADDR(data_0210794c), 2, &dst_pkt, 0x5C);
-        arg0->fE0AE = 1;
+    off = DS_FIELD_R(u16, e_va, 0xaa);
+    rem = (u32)DS_FIELD_R(s32, arg0_va, 0xa4);
+    if (off < rem) {
+        u32 n = rem - (u32)off;
+        u16 size = (n > 0x58u) ? 0x58u : (u16)n;
+        ds_ptr dst_va;
+
+        buf_va = ds_stack_alloc(0x5c);
+        DS_FIELD_W(u16, buf_va, 0, off);
+        DS_FIELD_W(u16, buf_va, 2, size);
+        ds_memcpy(buf_va + 4u,
+                  (ds_ptr)((u32)DS_FIELD_R(ds_ptr, arg0_va, 0xa0) + (u32)off),
+                  size);
+        off = (u16)((u32)off + (u32)size);
+        DS_FIELD_W(u16, e_va, 0xaa, off);
+
+        dst_va = ds_stack_alloc(0x5c);
+        ds_memcpy(dst_va, buf_va, 0x5cu);
+        func_020b04f0(DS_ADDR(data_0210794c), 2, dst_va, 0x5c);
+        DS_FIELD_W(u8, e_va, 0xae, 1);
+        ds_stack_restore(mark);
         return;
     }
 
-    if (arg0->fE0A8 == 0) {
-        pkt3.f04    = func_02062ae4(5000);
-        arg0->fE0B2 = pkt3.f04;
-        func_020b04f0(DS_ADDR(data_0210794c), 3, &pkt3, 0xFF);
-        arg0->fE0AE = 1;
-        arg0->fE0A8 = 1;
+    if (DS_FIELD_R(u8, e_va, 0xa8) == 0) {
+        val = (u16)func_02062ae4(5000);
+        DS_FIELD_W(u16, e_va, 0xb2, val);
+        buf_va = ds_stack_alloc(0x1c);
+        DS_FIELD_W(u16, buf_va, 4, val);
+        func_020b04f0(DS_ADDR(data_0210794c), 3, buf_va, 0xff);
+        DS_FIELD_W(u8, e_va, 0xae, 1);
+        DS_FIELD_W(u8, e_va, 0xa8, 1);
     }
+    ds_stack_restore(mark);
 }

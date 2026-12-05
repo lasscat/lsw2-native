@@ -6,16 +6,16 @@
  * Names and types are inferred from the binary.
  */
 ds_ptr func_02096adc(ds_ptr arg0, s32 arg1) {
-    void *temp_r0;
-    void *var_r3;
+    ds_ptr temp_r0;
+    ds_ptr var_r3;
 
     var_r3 = DS_FIELD_R(ds_ptr, arg0, 4);
-    while (var_r3 != NULL) {
+    while (var_r3 != 0) {
         temp_r0 = DS_FIELD_R(ds_ptr, var_r3, 0);
         if (DS_FIELD_R(s32, temp_r0, 0x24) == arg1) {
             return temp_r0;
         }
         var_r3 = DS_FIELD_R(ds_ptr, var_r3, 4);
     }
-    return NULL;
+    return 0;
 }

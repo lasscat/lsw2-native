@@ -10,9 +10,11 @@
 void func_02032828(ds_ptr self) {
     s32 flag;
     s32 idx;
-    s32 v1;
-    s32 v2;
-    s32 v3;
+    ds_ptr v1;
+    ds_ptr v2;
+    ds_ptr v3;
+    ds_ptr mark;
+    ds_ptr slots;
 
     if (DS_FIELD_R(u16, self, 0x18) != 0) {
         DS_FIELD_R(u16, self, 0x18)--;
@@ -28,27 +30,35 @@ void func_02032828(ds_ptr self) {
     if (F5FC(self) == 0) {
         return;
     }
-    if (func_0202cb44((u8 *) ENT(self) + 0x5e0) == 0) {
+    if (func_0202cb44(ENT(self) + 0x5e0u) == 0) {
         return;
     }
     flag = 0;
     idx  = DS_FIELD_R(s32, F604(self), 8);
+
+    /* ARM passes sp+0/+4/+8 as DS addresses to the two out-param helpers. */
+    mark  = ds_stack_mark();
+    slots = ds_stack_alloc(0xc);
+    v3 = slots + 0;
+    v2 = slots + 4;
+    v1 = slots + 8;
+
     if (IDX(F5FC(self)) == 4) {
-        func_0202cbd4(&v1, F5FC(self));
-        if (idx < v1) {
+        func_0202cbd4(v1, F5FC(self));
+        if (idx < DS_FIELD_R(s32, v1, 0)) {
             if (DS_FIELD_R(u16, self, 0x18) > 6) {
                 flag = 1;
             }
         }
     } else {
-        func_0202cbf4(&v2, F5FC(self));
-        if (idx > v2) {
+        func_0202cbf4(v2, F5FC(self));
+        if (idx > DS_FIELD_R(s32, v2, 0)) {
             if (DS_FIELD_R(u16, self, 0x18) < 15) {
                 flag = 1;
             }
         } else {
-            func_0202cbd4(&v3, F5FC(self));
-            if (idx < v3) {
+            func_0202cbd4(v3, F5FC(self));
+            if (idx < DS_FIELD_R(s32, v3, 0)) {
                 if (DS_FIELD_R(u16, self, 0x18) > 2) {
                     flag = 1;
                 }
@@ -56,7 +66,7 @@ void func_02032828(ds_ptr self) {
         }
     }
     if (flag == 0) {
-        if (func_0202c59c((u8 *) ENT(self) + 0x5e0, &DS_FIELD_R(u32, self, 0x10), &DS_FIELD_R(u32, self, 0x14)) != 0) {
+        if (func_0202c59c(ENT(self) + 0x5e0u, (s32)(self + 0x10u), (s32)(self + 0x14u)) != 0) {
             if (DS_FIELD_R(u16, self, 0x18) < 15) {
                 flag = 1;
             }
@@ -68,4 +78,5 @@ void func_02032828(ds_ptr self) {
     if (flag != 0) {
         DS_FIELD_R(u8, self, 0xc) |= 1;
     }
+    ds_stack_restore(mark);
 }

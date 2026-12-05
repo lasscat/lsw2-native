@@ -6,9 +6,12 @@
  * Appends a 3-byte record to a table and swaps a byte with a side buffer.
  */
 void func_02095fc4(s32 a0, s32 a1, s32 a2, s32 a3) {
-    *(u8 *) (a0 + *(s32 *) (a0 + 0x304) * 3 + 4) = a2;
-    *(u8 *) (a0 + *(s32 *) (a0 + 0x304) * 3 + 5) = a3;
-    *(u8 *) (a0 + *(s32 *) (a0 + 0x304) * 3 + 6) = *(u8 *) (*(s32 *) (a0 + 0) + a1);
-    *(u8 *) (*(s32 *) (a0 + 0) + a1)             = *(s32 *) (a0 + 0x304);
-    *(s32 *) (a0 + 0x304)                        = *(s32 *) (a0 + 0x304) + 1;
+    ds_ptr base = (ds_ptr) a0;
+
+    DS_FIELD_W(u8, base + (u32)DS_FIELD_R(s32, base, 0x304) * 3u, 4, (u8)a2);
+    DS_FIELD_W(u8, base + (u32)DS_FIELD_R(s32, base, 0x304) * 3u, 5, (u8)a3);
+    DS_FIELD_W(u8, base + (u32)DS_FIELD_R(s32, base, 0x304) * 3u, 6,
+               DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, base, 0), (u32)a1));
+    DS_FIELD_W(u8, DS_FIELD_R(ds_ptr, base, 0), (u32)a1, (u8)DS_FIELD_R(s32, base, 0x304));
+    DS_FIELD_W(s32, base, 0x304, DS_FIELD_R(s32, base, 0x304) + 1);
 }

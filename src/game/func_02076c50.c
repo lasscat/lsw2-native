@@ -7,11 +7,11 @@
  */
 void func_02076c50(s32 arg0, s32 arg1) {
     s32 temp_r0;
-    void *temp_r2;
-    void *var_r3;
+    ds_ptr temp_r2;
+    ds_ptr var_r3;
 
-    var_r3 = DS_FIELD_R(ds_ptr, (DS_ADDR(data_021019f4) + DS_GLOBAL(s32, data_027e02a4) * 0x38), 4);
-    if (var_r3 == NULL) {
+    var_r3 = DS_FIELD_R(ds_ptr, ((u32) DS_ADDR(data_021019f4) + (u32) DS_GLOBAL(s32, data_027e02a4) * (u32) 0x38), 4);
+    if (var_r3 == 0) {
         return;
     }
     do {
@@ -25,5 +25,5 @@ void func_02076c50(s32 arg0, s32 arg1) {
             }
         }
         var_r3 = DS_FIELD_R(ds_ptr, var_r3, 4);
-    } while (var_r3 != NULL);
+    } while (var_r3 != 0);
 }

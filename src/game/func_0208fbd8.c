@@ -51,35 +51,39 @@ enum {
 /* Packs the 4 global light vectors/colors into DS_GLOBAL(Glb, NNS_G3dGlb), flushes the first object's light state, then draws every visible
  * object. */
 void func_0208fbd8(ds_ptr m_va) {
-    Mgr *m = (m_va != 0u) ? DS_PTR(Mgr, m_va) : NULL;
     u32 i;
     s32 k;
-    Obj *o;
-    Light *p;
+    ds_ptr o;
+    ds_ptr light_base = DS_ADDR(data_027e0874);
 
     func_020932e8(DS_ADDR(data_0210930c));
-    for (k = 0, p = DS_ADDR(data_027e0874); k < 4; k++, p++) {
-        DS_GLOBAL(Glb, NNS_G3dGlb).lightVec[k] = (((s16) DS_ADDR(data_027e0874)[k].x >> 3) & LIGHT_COMP_MASK) |
-                                 (((s16) DS_ADDR(data_027e0874)[k].y >> 3) & LIGHT_COMP_MASK) << 10 |
-                                 (((s16) DS_ADDR(data_027e0874)[k].z >> 3) & LIGHT_COMP_MASK) << 20 | ((u32) k << 30);
-        DS_GLOBAL(Glb, NNS_G3dGlb).lightColor[k] = ((u32) k << 30) | p->color;
+    for (k = 0; k < 4; k++) {
+        Light *light = DS_PTR(Light, light_base + (u32)k * 0x10);
+        s32 lx = light->x;
+        s32 ly = light->y;
+        s32 lz = light->z;
+        u16 color = light->color;
+        DS_GLOBAL(Glb, NNS_G3dGlb).lightVec[k] = (((s16)lx >> 3) & LIGHT_COMP_MASK) |
+                                 (((s16)ly >> 3) & LIGHT_COMP_MASK) << 10 |
+                                 (((s16)lz >> 3) & LIGHT_COMP_MASK) << 20 | ((u32)k << 30);
+        DS_GLOBAL(Glb, NNS_G3dGlb).lightColor[k] = ((u32)k << 30) | color;
     }
-    o = m->slots[0].obj;
-    func_020c4304(o->g.b);
-    func_020c42dc(o->g.a);
-    if (o->g.f44 != 0) {
-        o->g.f45 = 1;
-        o->g.f44 = 0;
-        func_01ffa6f8(&o->g, o->g.c);
+    o = DS_FIELD_R(ds_ptr, m_va, 0);
+    func_020c4304(o + 0xBC);
+    func_020c42dc(o + 0xB0);
+    if (DS_FIELD_R(u8, o, 0xD0) != 0) {
+        DS_FIELD_W(u8, o, 0xD1, 1);
+        DS_FIELD_W(u8, o, 0xD0, 0);
+        func_01ffa6f8(o + 0x8C, o + 0xC8);
     }
-    MI_Copy36B(&o->g, DS_ADDR(data_027e0cd0));
+    MI_Copy36B(o + 0x8C, DS_ADDR(data_027e0cd0));
     DS_GLOBAL(Glb, NNS_G3dGlb).fc &= ~GLB_DIRTY_CLEAR;
     func_020c4234();
-    for (i = 0; i < m->f3C8; i++) {
-        o = m->slots[i].obj;
-        if ((o->f008 & 1) == 1) {
-            if (!(o->f1A8 & 8)) {
-                NNS_G3dDraw(o->fF4);
+    for (i = 0; i < DS_FIELD_R(u32, m_va, 0x3C8); i++) {
+        o = DS_FIELD_R(ds_ptr, m_va, (u32)i * 0x24);
+        if ((DS_FIELD_R(u32, o, 8) & 1) == 1) {
+            if (!(DS_FIELD_R(u16, o, 0x1A8) & 8)) {
+                NNS_G3dDraw(o + 0xF4);
                 func_020c4234();
             }
         }

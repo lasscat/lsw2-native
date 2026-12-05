@@ -34,41 +34,51 @@ enum {
 u32 func_02027124(ds_ptr obj_va, ds_ptr pos_va) {
     s32 *obj = (obj_va != 0u) ? DS_PTR(s32, obj_va) : NULL;
     Vec3 *pos = (pos_va != 0u) ? DS_PTR(Vec3, pos_va) : NULL;
-    Vec3 p;
-    Iter it;
-    SearchResult res;
-    Vec3 d;
+    ds_ptr res;
+    ds_ptr d;
+    ds_ptr it;
+    ds_ptr p;
+    ds_ptr mark;
     WordArg r;
     s32 i;
-    Node *n;
+    ds_ptr n;
 
     if (*obj == 0) {
-        *obj = *(s32 *) ((u8 *) DS_ADDR(data_0210930c) + 0x3c);
+        *obj = DS_FIELD_R(s32, DS_ADDR(data_0210930c), 0x3c);
     }
-    p.x = pos->x;
-    p.y = pos->y;
-    p.z = pos->z;
-    p.y += LIFT_Y;
-    func_02074c9c(&it);
-    func_02074cd0(&it, *obj, &p);
+    mark = ds_stack_mark();
+    res = ds_stack_alloc(8);   /* SearchResult, ARM sp+0x8 */
+    d = ds_stack_alloc(12);    /* Vec3, ARM sp+0x10 */
+    it = ds_stack_alloc(0x24); /* Iter, ARM sp+0x1c */
+    p = ds_stack_alloc(12);    /* Vec3, ARM sp+0x40 */
+
+    DS_FIELD_W(s32, p, 0, pos->x);
+    DS_FIELD_W(s32, p, 4, pos->y + LIFT_Y);
+    DS_FIELD_W(s32, p, 8, pos->z);
+    func_02074c9c(it);
+    func_02074cd0(it, *obj, p);
     for (i = 0; i < MAX_CANDIDATES; i++) {
-        n = it.cur;
-        if (n == NULL) {
+        n = DS_FIELD_R(ds_ptr, it, 0x20);
+        if (n == 0) {
             break;
         }
-        r.v = n->radius;
-        if (func_0200aef8(&p, &n->pos, r) != 0) {
-            return (u32) it.cur;
+        r.v = DS_FIELD_R(s32, n, 0x20);
+        if (func_0200aef8(p, n + 0x14, r.v) != 0) {
+            ds_stack_restore(mark);
+            return n;
         }
-        d.x = it.cur->pos.x;
-        d.y = it.cur->pos.y;
-        d.z = it.cur->pos.z;
-        d.y += LIFT_Y;
-        func_0204f9bc(&res, *(void **) (*(u8 **) ((u8 *) DS_ADDR(data_0210930c) + 0x68) + 0x384), &p, &d, 0);
-        if (res.dist >= MIN_CLEARANCE) {
-            return (u32) it.cur;
+        DS_FIELD_W(s32, d, 0, DS_FIELD_R(s32, n, 0x14));
+        DS_FIELD_W(s32, d, 4, DS_FIELD_R(s32, n, 0x18) + LIFT_Y);
+        DS_FIELD_W(s32, d, 8, DS_FIELD_R(s32, n, 0x1c));
+        func_0204f9bc(res,
+                      DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x384),
+                      p, d, 0);
+        if (DS_FIELD_R(s32, res, 4) >= MIN_CLEARANCE) {
+            ds_stack_restore(mark);
+            return n;
         }
-        func_02074d1c(&it);
+        func_02074d1c(it);
     }
+    ds_stack_restore(mark);
     return 0;
 }

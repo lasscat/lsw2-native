@@ -8,9 +8,6 @@ typedef struct {
     s32 z;} Vec3;
 
 typedef struct {
-    u16 v;} Angle;
-
-typedef struct {
     u8 pad00[0x24];
     Vec3 pos;
     u8 pad30[0x0e];
@@ -51,19 +48,24 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 
 void func_020186ec(ds_ptr self_va, ds_ptr pos, u16 ang) {
     MapEntry *self = (self_va != 0u) ? DS_PTR(MapEntry, self_va) : NULL;
-    State *st = self->state;
-    if (vec_ne(&st->pos, pos)) {
-        vec_set(&st->pos, pos);
+    State *st = DS_PTR(State, self->state);
+    const Vec3 *posp = DS_PTR(const Vec3, pos);
+    u8 table_byte;
+
+    if (vec_ne(&st->pos, posp)) {
+        vec_set(&st->pos, posp);
         st->flag45 = 1;
     }
-    st = self->state;
-    if (st->angle != ang.v) {
-        st->angle  = ang.v;
+    st = DS_PTR(State, self->state);
+    if (st->angle != ang) {
+        st->angle  = ang;
         st->flag44 = 1;
     }
-    if (DS_ADDR(data_020e5d08)[self->index].field01 != 0) {
-        self->state->flag39c = 1;
-        self->field07        = DS_ADDR(data_020e5d08)[self->index].field01;
+    table_byte = DS_FIELD_R(u8, (ds_ptr)((u32)DS_ADDR(data_020e5d08) + 1),
+                            (u32)self->index * 6);
+    if (table_byte != 0) {
+        DS_PTR(State, self->state)->flag39c = 1;
+        self->field07 = table_byte;
     } else {
         func_020bc4cc(self->state, 1);
     }

@@ -48,32 +48,33 @@ typedef struct {
  * yaw and turn halfwords, state 3 applies a fixed turn step and sets the active flag. */
 void func_02046bb8(ds_ptr self_va, s32 arg1) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
+    Entity *ent = DS_PTR(Entity, self->ent);
     Loc l;
 
-    switch (DS_ADDR(data_020ed2e8)[self->mode * 16]) {
+    switch (DS_PTR(u8, DS_ADDR(data_020ed2e8))[(u32)self->mode * 16u]) {
         case 0:
             func_02007408(self->ent, arg1, FADE_FRAMES);
             break;
         case 1:
             func_02007408(self->ent, arg1, 0);
-            self->ent->flags &= ~ENT_FLAG_ACTIVE;
+            ent->flags &= ~ENT_FLAG_ACTIVE;
             break;
         case 2:
-            l.saved_yaw  = self->ent->yaw;
-            l.saved_turn = self->ent->turn;
+            l.saved_yaw  = ent->yaw;
+            l.saved_turn = ent->turn;
             func_02007408(self->ent, arg1, FADE_FRAMES);
             l.yaw_copy = l.saved_yaw;
-            set_yaw(self->ent, l.yaw_copy.v);
+            set_yaw(ent, l.yaw_copy.v);
             l.turn_copy     = l.saved_turn;
-            self->ent->turn = l.turn_copy;
+            ent->turn = l.turn_copy;
 
             l.step_b.v = TURN_STEP;
-            func_02018210(self->ent, self->ent->turn, l.step_b);
+            func_02018210(self->ent, ent->turn.v, l.step_b.v);
             break;
         case 3:
             l.step_a.v = TURN_STEP;
-            func_02018210(self->ent, self->ent->turn, l.step_a);
-            self->ent->flags |= ENT_FLAG_ACTIVE;
+            func_02018210(self->ent, ent->turn.v, l.step_a.v);
+            ent->flags |= ENT_FLAG_ACTIVE;
             break;
     }
 }

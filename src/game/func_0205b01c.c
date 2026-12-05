@@ -24,17 +24,29 @@ typedef struct {
  * it allocates a 12 byte payload, fills it in and links it into the tree.
  */
 void func_0205b01c(s32 a0, u16 a1, s32 a2, s32 a3, s32 a4) {
-    void *found;
-    s32 p;
+    ds_ptr mark;
+    ds_ptr found_slot;
+    ds_ptr a1_slot;
+    ds_ptr found;
+    ds_ptr p;
+    ds_ptr holder;
     Packed *w;
+    u16 key;
 
-    func_0205af6c(&found, a0, &a1);
-    if (found != (void *) ((u8 *) a0 + 4)) {
+    mark      = ds_stack_mark();
+    found_slot = ds_stack_alloc(4);
+    a1_slot   = ds_stack_alloc(4);
+    DS_FIELD_W(u16, a1_slot, 0, a1);
+    func_0205af6c(found_slot, (ds_ptr)a0, a1_slot);
+    found = DS_FIELD_R(ds_ptr, found_slot, 0);
+    if (found != (ds_ptr)((u32)a0 + 4)) {
+        ds_stack_restore(mark);
         return;
     }
     p                      = func_0205e80c(0xc, 0, 4);
-    w                      = (Packed *) ((u8 *) p + 8);
-    w->key                 = a1;
+    w                      = DS_PTR(Packed, p + 8);
+    key                    = DS_FIELD_R(u16, a1_slot, 0);
+    w->key                 = key;
     w->flagA               = a2;
     w->flagB               = a3;
     DS_FIELD_W(u32, p, 0, a4);
@@ -44,5 +56,7 @@ void func_0205b01c(s32 a0, u16 a1, s32 a2, s32 a3, s32 a4) {
     } else {
         w->cnt = 10;
     }
-    DS_FIELD_W(ds_ptr, func_0205b0e8(a0, &a1), 4, (void *) p);
+    holder = func_0205b0e8(a0, a1_slot);
+    DS_FIELD_W(ds_ptr, holder, 4, p);
+    ds_stack_restore(mark);
 }

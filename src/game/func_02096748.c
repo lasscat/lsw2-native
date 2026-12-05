@@ -3,11 +3,11 @@
 #include "game_protos.h"
 
 void func_02096748(ds_ptr arg0, s32 arg1, s32 arg2) {
-    void *temp_ip;
-    void *var_lr;
+    ds_ptr temp_ip;
+    ds_ptr var_lr;
 
     var_lr = DS_FIELD_R(ds_ptr, arg0, 4);
-    if (var_lr == NULL) {
+    if (var_lr == 0) {
         return;
     }
 loop_2:
@@ -17,7 +17,7 @@ loop_2:
         return;
     }
     var_lr = DS_FIELD_R(ds_ptr, var_lr, 4);
-    if (var_lr == NULL) {
+    if (var_lr == 0) {
         return;
     }
     goto loop_2;

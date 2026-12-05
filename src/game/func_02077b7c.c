@@ -2,24 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    u8 pad0[8];
-    u32 f8;
-    u8 padc[8];
-    struct {
-        u32 low : 12;
-        u32 nib : 4;
-        u32 high : 16;
-    } f14;
-} Obj;
-
-typedef struct {
-    u8 pad0[0xF4];
-    ds_ptr objs[7];
-    ds_ptr objs2[7];
-    u8 pad12c[0xB];
-    s8 ids[7];} Owner;
-
 enum {
     ENTRY_COUNT   = 7,
     ID_LIMIT      = 100,
@@ -27,43 +9,55 @@ enum {
     STRIDE_OFFSET = 8,
 };
 
-static inline void set_on(Obj *o, s32 on) {
+static inline void set_on(ds_ptr o, s32 on) {
     if (on) {
-        o->f8 |= 1;
+        DS_FIELD_W(u32, o, 0x8, DS_FIELD_R(u32, o, 0x8) | 1u);
     } else {
-        o->f8 &= ~1;
+        DS_FIELD_W(u32, o, 0x8, DS_FIELD_R(u32, o, 0x8) & ~1u);
     }
 }
 
 void func_02077b7c(ds_ptr arg0_va) {
-    Owner *arg0 = (arg0_va != 0u) ? DS_PTR(Owner, arg0_va) : NULL;
     u32 i;
     s32 id;
-    u8 *pos = DS_ADDR(data_020ee580);
+    ds_ptr pos = DS_ADDR(data_020ee580);
     s32 flag;
 
     for (i = 0; i < ENTRY_COUNT; i++) {
-        id   = arg0->ids[i];
+        ds_ptr obj  = DS_FIELD_R(ds_ptr, arg0_va, 0xF4 + ((u32) i << 2));
+        ds_ptr obj2 = DS_FIELD_R(ds_ptr, arg0_va, 0x110 + ((u32) i << 2));
+        u32 pal;
+
+        id   = (s32) DS_FIELD_R(s8, arg0_va, 0x137 + (u32) i);
         flag = 0;
 
-        func_0201c1e4(arg0->objs[i], *(s16 *) (pos + 0x4E), *(s16 *) (pos + 0x50));
+        func_0201c1e4(obj,
+                      (s32) DS_FIELD_R(s16, pos, 0x4E),
+                      (s32) DS_FIELD_R(s16, pos, 0x50));
         if ((u32) id < ID_LIMIT) {
-            arg0->objs[i]->f14.nib = pos[0x53];
-            if (func_02086534(DS_ADDR(data_02104d90), id) != 0) {
-                clearDataAndInstructionCache(arg0->objs[i], DS_ADDR(data_020ef57c) + id * STRIDE_SIZE + STRIDE_OFFSET);
-                arg0->objs2[i]->f14.nib = 0;
-            } else if (func_02086588(DS_ADDR(data_02104d90), id) == 0) {
-                clearDataAndInstructionCache(arg0->objs[i], DS_ADDR(data_020ee294) + 6);
-                arg0->objs2[i]->f14.nib = 1;
+            pal = DS_FIELD_R(u8, pos, 0x53);
+            DS_FIELD_W(u32, obj, 0x14,
+                       (DS_FIELD_R(u32, obj, 0x14) & ~0xF000u) |
+                       (((u32) pal << 28) >> 16));
+            if (func_02086534((s32) DS_ADDR(data_02104d90), id) != 0) {
+                clearDataAndInstructionCache(obj,
+                    DS_ADDR(data_020ef57c) + (u32) id * (u32) STRIDE_SIZE + (u32) STRIDE_OFFSET);
+                DS_FIELD_W(u32, obj2, 0x14, DS_FIELD_R(u32, obj2, 0x14) & ~0xF000u);
+            } else if (func_02086588((s32) DS_ADDR(data_02104d90), id) == 0) {
+                clearDataAndInstructionCache(obj, DS_ADDR(data_020ee294) + 6);
+                DS_FIELD_W(u32, obj2, 0x14,
+                           (DS_FIELD_R(u32, obj2, 0x14) & ~0xF000u) | 0x1000u);
             } else {
-                clearDataAndInstructionCache(arg0->objs[i], DS_ADDR(data_020ef57c) + id * STRIDE_SIZE + STRIDE_OFFSET);
-                arg0->objs2[i]->f14.nib = 1;
+                clearDataAndInstructionCache(obj,
+                    DS_ADDR(data_020ef57c) + (u32) id * (u32) STRIDE_SIZE + (u32) STRIDE_OFFSET);
+                DS_FIELD_W(u32, obj2, 0x14,
+                           (DS_FIELD_R(u32, obj2, 0x14) & ~0xF000u) | 0x1000u);
             }
             flag = 1;
         }
-        set_on(arg0->objs[i], flag);
-        set_on(arg0->objs2[i], flag);
-        func_0201b318(arg0->objs2[i], 0);
+        set_on(obj, flag);
+        set_on(obj2, flag);
+        func_0201b318(obj2, 0);
         pos += 12;
     }
 }

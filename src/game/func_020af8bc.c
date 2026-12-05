@@ -3,18 +3,22 @@
 #include "game_protos.h"
 
 s32 func_020af8bc(ds_ptr arg0) {
-    u8 buf[0x48];
-    u8 *p;
-    u8 *mem;
+    ds_ptr stack_mark;
+    ds_ptr buf;
+    ds_ptr p;
+    ds_ptr mem;
     u32 len;
-    s32 ret;
+    s32 ret = 0;
 
-    ret = 0;
+    stack_mark = ds_stack_mark();
+    buf = ds_stack_alloc(0x48);
+
     if (DS_FIELD_R(ds_ptr, arg0, 0) == 0) {
         p = 0;
     } else {
         func_020d2898(buf);
         if (FS_OpenFile(buf, DS_FIELD_R(ds_ptr, arg0, 0)) == 0) {
+            ds_stack_restore(stack_mark);
             return 0;
         }
         p = buf;
@@ -24,11 +28,11 @@ s32 func_020af8bc(ds_ptr arg0) {
         if (len > 0x80000) {
             len = 0x80000;
         }
-        mem           = func_0205e838(len);
-        DS_GLOBAL(s32, data_0210da80) = mem;
+        mem = func_0205e838(len);
+        DS_GLOBAL(s32, data_0210da80) = (s32)mem;
         if (mem != 0) {
             if (func_020d9da4(p, mem, len) != 0) {
-                if (MB_RegisterFile(arg0, data_0210da80) != 0) {
+                if (MB_RegisterFile(arg0, (ds_ptr)DS_GLOBAL(s32, data_0210da80)) != 0) {
                     ret = 1;
                 }
             }
@@ -41,5 +45,6 @@ s32 func_020af8bc(ds_ptr arg0) {
     if (p == buf) {
         func_020d2bc0(buf);
     }
+    ds_stack_restore(stack_mark);
     return ret;
 }

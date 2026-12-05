@@ -15,7 +15,7 @@
  */
 
 void func_020b7f90(u8 arg0, u32 arg1) {
-    u8 *rec;
+    ds_ptr rec;
     u8 var;
     u8 idx;
 
@@ -25,44 +25,47 @@ void func_020b7f90(u8 arg0, u32 arg1) {
     }
 
     rec = DS_GLOBAL(ds_ptr, data_0210daf0) + 0x4bc + arg0 * 0x20;
-    idx = rec[0xa];
+    idx = DS_FIELD_R(u8, rec, 0xa);
     if (idx != 0xff) {
-        u8 *p = DS_GLOBAL(ds_ptr, data_0210daf0) + 0x44 + idx * 0x24;
-        if (arg0 == p[0] && var == 0) {
-            var  = 0xff;
-            p[0] = 0xff;
+        ds_ptr p = DS_GLOBAL(ds_ptr, data_0210daf0) + 0x44 + idx * 0x24;
+        if (arg0 == DS_FIELD_R(u8, p, 0) && var == 0) {
+            var = 0xff;
+            DS_FIELD_W(u8, p, 0, 0xff);
         }
     }
 
     switch ((u8) (arg1 & ~0x10)) {
         case 0:
             SND_StopTimer(1 << arg0, 0, 0, 0);
-            rec[0xa] = 0xff;
-            rec[0xb] = 0;
-            rec[0x11] &= ~3;
-            func_020bb488(arg0, data_0210daf0[0x39]);
+            DS_FIELD_W(u8, rec, 0xa, 0xff);
+            DS_FIELD_W(u8, rec, 0xb, 0);
+            DS_FIELD_W(u8, rec, 0x11, DS_FIELD_R(u8, rec, 0x11) & ~3);
+            func_020bb488(arg0, DS_FIELD_R(u8, DS_GLOBAL(ds_ptr, data_0210daf0), 0x39));
             break;
         case 1:
-            rec[0xb] |= 2;
-            DS_ADDR(data_0210dc34)[arg0] = DS_ADDR(data_0210dc34)[arg0] >> 1;
+            DS_FIELD_W(u8, rec, 0xb, DS_FIELD_R(u8, rec, 0xb) | 2);
+            DS_FIELD_W(u8, DS_ADDR(data_0210dc34), arg0,
+                       DS_FIELD_R(u8, DS_ADDR(data_0210dc34), arg0) >> 1);
             break;
         case 2:
-            rec[0xb] |= 2;
-            DS_ADDR(data_0210dc34)[arg0] = DS_ADDR(data_0210dc34)[arg0] >> 1;
+            DS_FIELD_W(u8, rec, 0xb, DS_FIELD_R(u8, rec, 0xb) | 2);
+            DS_FIELD_W(u8, DS_ADDR(data_0210dc34), arg0,
+                       DS_FIELD_R(u8, DS_ADDR(data_0210dc34), arg0) >> 1);
             {
-                u8 *ent = *(u32 **) (DS_GLOBAL(ds_ptr, data_0210daf0) + 4);
-                u8 *q;
-                ent = (u8 *) ent + rec[5] * 32;
-                q   = *(u8 **) (ent + 0x14);
-                if (q != 0 && !(q[8] & 2) && (rec[0xb] & 8)) {
+                ds_ptr ent = DS_FIELD_R(ds_ptr, DS_GLOBAL(ds_ptr, data_0210daf0), 4);
+                ds_ptr q;
+                ent = ent + DS_FIELD_R(u8, rec, 5) * 32;
+                q = DS_FIELD_R(ds_ptr, ent, 0x14);
+                if (q != 0 && !(DS_FIELD_R(u8, q, 8) & 2) && (DS_FIELD_R(u8, rec, 0xb) & 8)) {
                     return;
                 }
             }
-            rec[0xb] |= 4;
+            DS_FIELD_W(u8, rec, 0xb, DS_FIELD_R(u8, rec, 0xb) | 4);
             break;
         case 3:
-            rec[0xb] |= 6;
-            DS_ADDR(data_0210dc34)[arg0] = DS_ADDR(data_0210dc34)[arg0] >> 1;
+            DS_FIELD_W(u8, rec, 0xb, DS_FIELD_R(u8, rec, 0xb) | 6);
+            DS_FIELD_W(u8, DS_ADDR(data_0210dc34), arg0,
+                       DS_FIELD_R(u8, DS_ADDR(data_0210dc34), arg0) >> 1);
             break;
     }
 }

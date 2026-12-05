@@ -27,62 +27,64 @@ typedef struct Holder {
     u8 index;} Holder;
 
 ds_ptr func_0208f890(ds_ptr self_va) {
-    Holder *self = (self_va != 0u) ? DS_PTR(Holder, self_va) : NULL;
     u8 owned;
     u32 i;
     u32 j;
-    Slot *s;
+    ds_ptr s;
     u32 id;
-    void *p;
+    ds_ptr p;
+    ds_ptr o;
+    ds_ptr t;
 
-    for (i = 0; i < self->count; i++) {
-        Obj *o = self->slots[i].obj;
+    for (i = 0; i < DS_FIELD_R(u32, self_va, 0x3c8); i++) {
+        o = DS_FIELD_R(ds_ptr, self_va + (u32)i * 0x24, 0);
         if (o != 0) {
-            s8 *t = DS_ADDR(data_021019f4) + DS_GLOBAL(s32, data_027e02a4) * 0x38;
-            (*(void (***)(s8 *, Obj *))((s8 *) (t)))[2](t, o);
+            t = DS_ADDR(data_021019f4) +
+                (u32)DS_GLOBAL(s32, data_027e02a4) * 0x38;
+            DS_VCALL(t, 0x8, void (*)(ds_ptr, ds_ptr), t, o);
         }
     }
-    self->mask = -1;
-    func_02090228(self);
-    id = func_02093ffc(self->index);
-    j  = 0;
-    if (j < self->count) {
-        s = self->slots;
+    DS_FIELD_W(s32, self_va, 0x3cc, -1);
+    func_02090228(self_va);
+    id = func_02093ffc(DS_FIELD_R(u8, self_va, 0x479));
+    j = 0;
+    if (j < DS_FIELD_R(u32, self_va, 0x3c8)) {
+        s = self_va;
         do {
-            Obj *o = s->obj;
-            owned  = s->owned;
+            o = DS_FIELD_R(ds_ptr, s, 0);
+            owned = DS_FIELD_R(u8, s, 0x20);
             if (o != 0) {
-                o->vtbl[1](o);
+                DS_VCALL(o, 0x4, void (*)(ds_ptr), o);
             }
-            s->obj = 0;
+            DS_FIELD_W(ds_ptr, s, 0, 0);
             if (id != 0xffff && owned != 0) {
                 func_0205ab6c(id);
             }
             j++;
-            s++;
-        } while (j < self->count);
+            s += 0x24;
+        } while (j < DS_FIELD_R(u32, self_va, 0x3c8));
     }
-    p = self->p388;
+    p = DS_FIELD_R(ds_ptr, self_va, 0x388);
     if (p != 0) {
         func_0204c864(p);
         func_0205e84c(p);
     }
-    self->p388 = 0;
-    p          = self->p384;
+    DS_FIELD_W(ds_ptr, self_va, 0x388, 0);
+    p = DS_FIELD_R(ds_ptr, self_va, 0x384);
     if (p != 0) {
         func_0204c864(p);
         func_0205e84c(p);
     }
-    self->p384 = 0;
-    p          = self->p38c;
+    DS_FIELD_W(ds_ptr, self_va, 0x384, 0);
+    p = DS_FIELD_R(ds_ptr, self_va, 0x38c);
     if (p != 0) {
         func_02066db8(p);
         func_0205e84c(p);
     }
-    self->p38c = 0;
-    func_0205ab6c(func_02093f58(self->index));
-    self->index = 74;
+    DS_FIELD_W(ds_ptr, self_va, 0x38c, 0);
+    func_0205ab6c(func_02093f58(DS_FIELD_R(u8, self_va, 0x479)));
+    DS_FIELD_W(u8, self_va, 0x479, 0x4a);
     G3X_SetFog(0, 0, 2, 0);
-    func_0205d72c((u8 *) self + 912);
-    return self;
+    func_0205d72c(self_va + 0x390);
+    return self_va;
 }

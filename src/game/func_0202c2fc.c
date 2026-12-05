@@ -3,17 +3,17 @@
 #include "game_protos.h"
 
 void func_0202c2fc(ds_ptr arg0) {
-    void *temp_r0;
-    void *temp_r2;
-    void *var_r5;
-    void *var_r6;
+    ds_ptr temp_r0;
+    ds_ptr temp_r2;
+    ds_ptr var_r5;
+    ds_ptr var_r6;
 
     var_r6 = DS_FIELD_R(ds_ptr, arg0, 4);
-    if (var_r6 != NULL) {
+    if (var_r6 != 0) {
         var_r6 -= 4;
     }
     var_r5 = var_r6;
-    if (var_r6 == NULL) {
+    if (var_r6 == 0) {
         return;
     }
     do {
@@ -21,5 +21,5 @@ void func_0202c2fc(ds_ptr arg0) {
         temp_r2                       = DS_FIELD_R(ds_ptr, var_r5, 4);
         var_r5                        = temp_r0;
         DS_FIELD_W(u8, temp_r2, 0xC, (u8) (DS_FIELD_R(u8, temp_r2, 0xC) | 1));
-    } while (temp_r0 != NULL);
+    } while (temp_r0 != 0);
 }

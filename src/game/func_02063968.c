@@ -8,18 +8,19 @@
  */
 void func_02063968(s32 a0, s32 a1, u8 a2, s16 a3, s16 a4, s16 a5, u8 a6, ...) {
     s16 v3 = *(s16 *) &a3;
+    ds_ptr cell = DS_ADDR(data_021043c4) + (u32) (a0 * 0x32) + (u32) (a1 * 0xA);
 
     if (v3 != 0x2000) {
-        *(s16 *) (DS_ADDR(data_021043c4) + 2 + (a0 * 0x32) + (a1 * 0xA)) = v3;
+        DS_FIELD_W(s16, cell, 0x2, v3);
     }
-    *(u8 *) (DS_ADDR(data_021043c4) + (a0 * 0x32) + (a1 * 0xA))      = a2;
-    *(u8 *) (DS_ADDR(data_021043c4) + 1 + (a0 * 0x32) + (a1 * 0xA))  = a6;
-    *(s16 *) (DS_ADDR(data_021043c4) + 4 + (a0 * 0x32) + (a1 * 0xA)) = a5;
+    DS_FIELD_W(u8, cell, 0x0, a2);
+    DS_FIELD_W(u8, cell, 0x1, a6);
+    DS_FIELD_W(s16, cell, 0x4, a5);
     if (a5 < 0) {
-        *(s16 *) (DS_ADDR(data_021043c4) + 8 + (a0 * 0x32) + (a1 * 0xA)) = *(s16 *) (DS_ADDR(data_021043c4) + 2 + (a0 * 0x32) + (a1 * 0xA));
-        *(s16 *) (DS_ADDR(data_021043c4) + 6 + (a0 * 0x32) + (a1 * 0xA)) = a4;
+        DS_FIELD_W(s16, cell, 0x8, DS_FIELD_R(s16, cell, 0x2));
+        DS_FIELD_W(s16, cell, 0x6, a4);
     } else {
-        *(s16 *) (DS_ADDR(data_021043c4) + 6 + (a0 * 0x32) + (a1 * 0xA)) = *(s16 *) (DS_ADDR(data_021043c4) + 2 + (a0 * 0x32) + (a1 * 0xA));
-        *(s16 *) (DS_ADDR(data_021043c4) + 8 + (a0 * 0x32) + (a1 * 0xA)) = a4;
+        DS_FIELD_W(s16, cell, 0x6, DS_FIELD_R(s16, cell, 0x2));
+        DS_FIELD_W(s16, cell, 0x8, a4);
     }
 }

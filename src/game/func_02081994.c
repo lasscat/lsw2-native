@@ -7,11 +7,11 @@
  */
 void func_02081994(ds_ptr arg0, s32 arg1) {
     s32 temp_r4;
-    void *temp_r6;
+    ds_ptr temp_r6;
 
-    temp_r4                                     = arg1 * 6;
-    temp_r6                                     = (s32 *) (DS_ADDR(data_02104de2) + temp_r4);
-    *((s8 *) (DS_ADDR(data_02104de2) + temp_r4)) = func_020832b0(arg0, 0);
+    temp_r4 = arg1 * 6;
+    temp_r6 = DS_ADDR(data_02104de2) + (u32)temp_r4;
+    DS_FIELD_W(s8, temp_r6, 0, func_020832b0(arg0, 0));
     DS_FIELD_W(s8, temp_r6, 1, func_020832b0(arg0, 2));
     DS_FIELD_W(s8, temp_r6, 2, func_020832b0(arg0, 1));
     DS_FIELD_W(s8, temp_r6, 3, func_020832b0(arg0, 3));

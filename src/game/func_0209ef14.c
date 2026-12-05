@@ -31,31 +31,32 @@ typedef struct {
     u32 f68[4];} Self;
 
 void func_0209ef14(ds_ptr self) {
-    Byte8 out;
-    ShortPair pair;
-    Byte4 bytes;
-    UnkVal y;
-    UnkVal x;
-    s32 i;
+    ds_ptr out;
+    ds_ptr pair;
+    ds_ptr mark;
+    s32 x;
+    s32 y;
+    u32 i;
 
     func_02053ee8(DS_ADDR(data_02101b98), 3, 0);
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
-    func_020534f4((void *) (self + 0x34), 1, 0, DS_ADDR(data_020f7868)[0]);
+    func_020534f4(self + 0x34, 1, 0, DS_FIELD_R(u16, DS_ADDR(data_020f7868), 0));
 
-    pair.f00  = 0;
-    pair.f02  = 0;
-    bytes.f00 = 0;
-    bytes.f01 = 0;
-    bytes.f02 = 0;
-    bytes.f03 = 0;
-    func_02054c80(&out, (void *) (self + 0x34), 0x3b7, 0, 0, 0x10, 0x10, 0x100, &pair, bytes);
+    mark = ds_stack_mark();
+    pair = ds_stack_alloc(4); /* ShortPair, ARM sp+0x24 */
+    out = ds_stack_alloc(8);  /* Byte8, ARM sp+0x28 */
+    DS_FIELD_W(u16, pair, 0, 0);
+    DS_FIELD_W(u16, pair, 2, 0);
+    func_02054c80(out, self + 0x34, 0x3b7, 0, 0, 0x10, 0x10, 0x100, pair, 0);
 
-    func_0206d6cc((void *) (self + 0x3c));
-    func_0206d7fc((void *) (self + 0x3c), 1);
+    func_0206d6cc(self + 0x3c);
+    func_0206d7fc(self + 0x3c, 1);
 
     for (i = 0; i < 4; i++) {
-        x.v = DS_ADDR(data_020f786a)[i * 2 + 1] << 12;
-        y.v = DS_ADDR(data_020f786a)[i * 2] << 12;
-        func_0201ad50((void *) (self + 0x68 + i * 4), i + 0xc, (void *) DS_ADDR(data_020f7872)[i], y, x, 0, 1);
+        x = (u32)DS_FIELD_R(u8, DS_ADDR(data_020f786a), (i << 1) + 1) << 12;
+        y = (u32)DS_FIELD_R(u8, DS_ADDR(data_020f786a), i << 1) << 12;
+        func_0201ad50(self + 0x68 + (i << 2), i + 0xc,
+                      DS_ADDR(data_020f7872) + i * 6, y, x, 0, 1);
     }
+    ds_stack_restore(mark);
 }

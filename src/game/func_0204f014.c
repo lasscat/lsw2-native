@@ -9,66 +9,39 @@
  * func_01ff9f20 for the visible area and finally copies the result of
  * func_0204ec14 back into the object.
  */
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;} V3;
-
-typedef struct {
-    V3 a;
-    s32 b;
-    s32 c;
-    s32 d;
-    V3 e;
-    s32 f;} Big;
-
-typedef struct {
-    u8 pad[0x26];
-    u8 f26;} Node;
-
-typedef struct {
-    u8 pad[0x20];
-    ds_ptr f20;
-    u8 pad2[0x1C];
-    u8 f40;
-    u8 f41;
-    u8 pad3[0x12];
-    ds_ptr f54;} A1;
-
-typedef struct {
-    s32 a0;
-    s32 a1;
-    s32 a2;
-    s32 a3;
-    s32 a4;
-    s32 a5;
-    s32 a6;} S7;
-
 void func_0204f014(ds_ptr out_va, ds_ptr a1_va, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9) {
-    Big *out = (out_va != 0u) ? DS_PTR(Big, out_va) : NULL;
-    A1 *a1 = (a1_va != 0u) ? DS_PTR(A1, a1_va) : NULL;
-    V3 v;
-    S7 s;
-    Big tmp;
-    u8 *p;
+    ds_ptr out;
+    ds_ptr a1;
+    ds_ptr v_va;
+    ds_ptr s_va;
+    ds_ptr tmp_va;
+    ds_ptr p;
+    ds_ptr mark;
     s32 flag;
 
-    out->a.x = 0;
-    out->a.y = 0;
-    out->a.z = 0;
-    out->b   = 0;
-    out->c   = 0;
-    out->d   = 0;
-    out->e.x = 0;
-    out->e.y = 0;
-    out->e.z = 0;
-    out->f   = 0;
+    out = (out_va != 0u) ? out_va : 0u;
+    a1  = (a1_va != 0u) ? a1_va : 0u;
+    mark   = ds_stack_mark();
+    v_va   = ds_stack_alloc(12);
+    s_va   = ds_stack_alloc(28);
+    tmp_va = ds_stack_alloc(40);
 
-    func_0204da60(&v, a3, a5);
+    DS_FIELD_W(s32, out, 0x00, 0);
+    DS_FIELD_W(s32, out, 0x04, 0);
+    DS_FIELD_W(s32, out, 0x08, 0);
+    DS_FIELD_W(s32, out, 0x0C, 0);
+    DS_FIELD_W(s32, out, 0x10, 0);
+    DS_FIELD_W(s32, out, 0x14, 0);
+    DS_FIELD_W(s32, out, 0x18, 0);
+    DS_FIELD_W(s32, out, 0x1C, 0);
+    DS_FIELD_W(s32, out, 0x20, 0);
+    DS_FIELD_W(s32, out, 0x24, 0);
+
+    func_0204da60(v_va, a3, a5);
 
     flag = 0;
-    if (a1->f40 != 0 && a1->f41 != 0) {
-        p = a1->f54;
+    if (DS_FIELD_R(u8, a1, 0x40) != 0 && DS_FIELD_R(u8, a1, 0x41) != 0) {
+        p = DS_FIELD_R(ds_ptr, a1, 0x54);
         if (p != 0) {
             p -= 4;
         }
@@ -77,46 +50,51 @@ void func_0204f014(ds_ptr out_va, ds_ptr a1_va, s32 a2, s32 a3, s32 a4, s32 a5, 
         }
     }
     if (flag != 0) {
-        p = a1->f54;
+        p = DS_FIELD_R(ds_ptr, a1, 0x54);
         if (p != 0) {
             p -= 4;
         }
-        v.x += DS_FIELD_R(s32, p, 0x78);
-        v.y += DS_FIELD_R(s32, p, 0x7c);
-        v.z += DS_FIELD_R(s32, p, 0x80);
+        DS_FIELD_W(s32, v_va, 0x00, DS_FIELD_R(s32, v_va, 0x00) + DS_FIELD_R(s32, p, 0x78));
+        DS_FIELD_W(s32, v_va, 0x04, DS_FIELD_R(s32, v_va, 0x04) + DS_FIELD_R(s32, p, 0x7C));
+        DS_FIELD_W(s32, v_va, 0x08, DS_FIELD_R(s32, v_va, 0x08) + DS_FIELD_R(s32, p, 0x80));
     }
 
-    s.a0 = 0;
-    s.a1 = 0;
-    s.a2 = 0;
-    s.a3 = 0;
-    s.a4 = 0x2000;
-    s.a5 = 0;
-    s.a6 = 0;
+    DS_FIELD_W(s32, s_va, 0x00, 0);
+    DS_FIELD_W(s32, s_va, 0x04, 0);
+    DS_FIELD_W(s32, s_va, 0x08, 0);
+    DS_FIELD_W(s32, s_va, 0x0C, 0);
+    DS_FIELD_W(s32, s_va, 0x10, 0x2000);
+    DS_FIELD_W(s32, s_va, 0x14, 0);
+    DS_FIELD_W(s32, s_va, 0x18, 0);
 
-    if (a1->f20 != 0 && a1->f20->f26 != 0) {
-        func_01ff9f20(a1, a1->f20, &v, &s);
+    {
+        ds_ptr node = DS_FIELD_R(ds_ptr, a1, 0x20);
+        if (node != 0 && DS_FIELD_R(u8, node, 0x26) != 0) {
+            func_01ff9f20(a1, node, v_va, s_va);
+        }
     }
 
-    if (s.a4 <= 0x1000) {
-        out->f = s.a6;
+    if (DS_FIELD_R(s32, s_va, 0x10) <= 0x1000) {
+        DS_FIELD_W(s32, out, 0x24, DS_FIELD_R(s32, s_va, 0x18));
+        ds_stack_restore(mark);
         return;
     }
 
-    func_0204ec14(&tmp, a1, a2, &v, a4, a5, a6, a7, a8, a9);
+    func_0204ec14(tmp_va, a1, a2, v_va, a4, a5, a6, a7, a8, a9);
 
-    if ((s32 *) out != (s32 *) &tmp.a) {
-        out->a.x = tmp.a.x;
-        out->a.y = tmp.a.y;
-        out->a.z = tmp.a.z;
+    if (out != tmp_va) {
+        DS_FIELD_W(s32, out, 0x00, DS_FIELD_R(s32, tmp_va, 0x00));
+        DS_FIELD_W(s32, out, 0x04, DS_FIELD_R(s32, tmp_va, 0x04));
+        DS_FIELD_W(s32, out, 0x08, DS_FIELD_R(s32, tmp_va, 0x08));
     }
-    out->b = tmp.b;
-    out->c = tmp.c;
-    out->d = tmp.d;
-    if ((s32 *) &out->e != (s32 *) &tmp.e) {
-        out->e.x = tmp.e.x;
-        out->e.y = tmp.e.y;
-        out->e.z = tmp.e.z;
+    DS_FIELD_W(s32, out, 0x0C, DS_FIELD_R(s32, tmp_va, 0x0C));
+    DS_FIELD_W(s32, out, 0x10, DS_FIELD_R(s32, tmp_va, 0x10));
+    DS_FIELD_W(s32, out, 0x14, DS_FIELD_R(s32, tmp_va, 0x14));
+    if (out + 0x18 != tmp_va + 0x18) {
+        DS_FIELD_W(s32, out, 0x18, DS_FIELD_R(s32, tmp_va, 0x18));
+        DS_FIELD_W(s32, out, 0x1C, DS_FIELD_R(s32, tmp_va, 0x1C));
+        DS_FIELD_W(s32, out, 0x20, DS_FIELD_R(s32, tmp_va, 0x20));
     }
-    out->f = tmp.f;
+    DS_FIELD_W(s32, out, 0x24, DS_FIELD_R(s32, tmp_va, 0x24));
+    ds_stack_restore(mark);
 }

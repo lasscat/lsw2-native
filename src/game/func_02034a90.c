@@ -61,9 +61,9 @@ typedef struct {
     ds_ptr found;} Ctl;
 
 void func_02034a90(ds_ptr ctl_va) {
-    Ctl *ctl = (ctl_va != 0u) ? DS_PTR(Ctl, ctl_va) : NULL;
-    Node *n;
-    Ent *e;
+    ds_ptr n;
+    ds_ptr e;
+    ds_ptr self;
     Loc l;
     HalfVal s4;
     HalfVal s2;
@@ -72,16 +72,20 @@ void func_02034a90(ds_ptr ctl_va) {
     s32 dd;
     s32 vx, vy, vz;
 
-    n = *(Node **) (DS_ADDR(data_021019f4)[DS_GLOBAL(s32, data_027e02a4)] + 4);
-    if (n == NULL) {
+    n = DS_FIELD_R(ds_ptr, DS_ADDR(data_021019f4),
+                   (u32)DS_GLOBAL(s32, data_027e02a4) * 0x38 + 4);
+    if (n == 0) {
         return;
     }
     do {
-        e = n->ent;
-        if (e->kind == 4 && (e->flags & 0x802) == 0 && e->sub == 0x2b) {
-            vz     = e->z - ctl->self->z;
-            vy     = e->y - ctl->self->y;
-            vx     = e->x - ctl->self->x;
+        e = DS_FIELD_R(ds_ptr, n, 0);
+        if (DS_FIELD_R(u16, e, 0xC) == 4 &&
+            (DS_FIELD_R(u32, e, 8) & 0x802) == 0 &&
+            DS_FIELD_R(u16, e, 0x212) == 0x2B) {
+            self = DS_FIELD_R(ds_ptr, ctl_va, 4);
+            vz     = DS_FIELD_R(s32, e, 0xB8) - DS_FIELD_R(s32, self, 0xB8);
+            vy     = DS_FIELD_R(s32, e, 0xB4) - DS_FIELD_R(s32, self, 0xB4);
+            vx     = DS_FIELD_R(s32, e, 0xB0) - DS_FIELD_R(s32, self, 0xB0);
             l.dx.v = vx;
             l.dy.v = vy;
             l.dz.v = vz;
@@ -90,20 +94,20 @@ void func_02034a90(ds_ptr ctl_va) {
                 l.qx = l.dx;
                 s4.v = func_020985d8(l.dx.v, l.dz.v);
                 s0   = s4;
-                s2   = ctl->self->yaw;
+                s2.v = DS_FIELD_R(u16, self, 0xCA);
                 d    = s2.v - s0.v;
                 dd   = (s16) d;
                 if (dd < 0) {
                     dd = -dd;
                 }
                 if ((u16) dd < 0x1555) {
-                    if (func_02025168(e, ctl->self)) {
-                        ctl->found = e;
+                    if (func_02025168(e, (s32)self)) {
+                        DS_FIELD_W(ds_ptr, ctl_va, 0x60, e);
                     }
                     return;
                 }
             }
         }
-        n = n->next;
-    } while (n != NULL);
+        n = DS_FIELD_R(ds_ptr, n, 8);
+    } while (n != 0);
 }

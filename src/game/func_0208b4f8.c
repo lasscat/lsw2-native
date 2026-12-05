@@ -9,9 +9,9 @@
 void func_0208b4f8(ds_ptr arg0) {
     s32 temp_r0;
     u32 var_r3;
-    void *temp_r1;
-    void *temp_r2;
-    void *temp_r2_2;
+    ds_ptr temp_r1;
+    ds_ptr temp_r2;
+    ds_ptr temp_r2_2;
 
     temp_r2                        = DS_FIELD_R(ds_ptr, arg0, 0x64);
     DS_FIELD_W(s32, temp_r2, 8, (s32) (DS_FIELD_R(s32, temp_r2, 8) & ~1));
@@ -20,7 +20,7 @@ void func_0208b4f8(ds_ptr arg0) {
     temp_r0                        = func_02053b14(arg0 + 8);
     var_r3                         = 0;
     do {
-        temp_r1                          = temp_r0 + (var_r3 * 2);
+        temp_r1                          = (u32) temp_r0 + (u32) (var_r3 * 2);
         DS_FIELD_W(s16, temp_r1, 0x40A, 0x40);
         var_r3 += 1;
         DS_FIELD_W(s16, temp_r1, 0x44A, 0x40);

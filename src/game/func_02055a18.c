@@ -12,14 +12,14 @@
 void func_02055a18(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 idx = DS_GLOBAL(s32, data_027e02a4) * 0x18;
 
-    *(u8 *) (DS_ADDR(data_02101dcc)[0] + idx)   = 1;
-    *(u16 *) (DS_ADDR(data_02101dcc)[6] + idx)  = a5;
-    *(s16 *) (DS_ADDR(data_02101dcc)[4] + idx)  = a5;
-    *(u16 *) (DS_ADDR(data_02101dcc)[8] + idx)  = a2;
-    *(u16 *) (DS_ADDR(data_02101dcc)[10] + idx) = a4;
-    *(u16 *) (DS_ADDR(data_02101dcc)[14] + idx) = a1;
-    *(u16 *) (DS_ADDR(data_02101dcc)[12] + idx) = a3;
-    *(u16 *) (DS_ADDR(data_02101dcc)[18] + idx) = *(u16 *) (DS_ADDR(data_02101dcc)[8] + idx);
-    *(u16 *) (DS_ADDR(data_02101dcc)[2] + idx)  = a0;
-    *(u32 *) (DS_ADDR(data_02101dcc)[20] + idx) = DS_GLOBAL(s32, data_027e02a4);
+    *DS_PTR(u8,  DS_ADDR(data_02101dcc) +  0 + idx) = 1;
+    *DS_PTR(u16, DS_ADDR(data_02101dcc) +  6 + idx) = a5;
+    *DS_PTR(s16, DS_ADDR(data_02101dcc) +  4 + idx) = a5;
+    *DS_PTR(u16, DS_ADDR(data_02101dcc) +  8 + idx) = a2;
+    *DS_PTR(u16, DS_ADDR(data_02101dcc) + 10 + idx) = a4;
+    *DS_PTR(u16, DS_ADDR(data_02101dcc) + 14 + idx) = a1;
+    *DS_PTR(u16, DS_ADDR(data_02101dcc) + 12 + idx) = a3;
+    *DS_PTR(u16, DS_ADDR(data_02101dcc) + 18 + idx) = *DS_PTR(u16, DS_ADDR(data_02101dcc) + 8 + idx);
+    *DS_PTR(u16, DS_ADDR(data_02101dcc) +  2 + idx) = a0;
+    *DS_PTR(u32, DS_ADDR(data_02101dcc) + 20 + idx) = (u32)DS_GLOBAL(s32, data_027e02a4);
 }

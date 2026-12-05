@@ -2,68 +2,60 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Obj {
-    u8 pad0[8];
-    u32 flags;
-    u8 pad0c[0x2c - 0xc];
-    ds_ptr target;
-    u8 pad30[0x40 - 0x30];
-    u8 a;
-    u8 b;
-    u8 pad42[0x54 - 0x42];
-    ds_ptr link;
-    u8 pad58[0x60 - 0x58];
-    s32 vx;
-    s32 vy;
-    s32 vz;} Obj;
-
 static inline s32 fxmul(s32 a, s32 b) {
     return (s32) (((s64) a * (s64) b + 0x800) >> 12);
 }
 
 void func_02017bcc(ds_ptr self_va) {
-    Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    u8 *l;
+    ds_ptr l;
+    ds_ptr t;
     s32 dec;
     s32 has;
-    u8 *t;
 
-    if (self->a != 0 && self->b != 0) {
-        l = self->link;
+    if (DS_FIELD_R(u8, self_va, 0x40) != 0 && DS_FIELD_R(u8, self_va, 0x41) != 0) {
+        l = DS_FIELD_R(ds_ptr, self_va, 0x54);
         if (l != 0) {
-            l = l - 4;
+            l -= 4;
         }
         if (l == 0) {
-            self->a = 0;
+            DS_FIELD_W(u8, self_va, 0x40, 0);
         }
     }
-    if ((self->flags & 0x20) == 0x20) {
-        if (self->a == 0) {
-            if (self->vy > -0x5000) {
-                func_02007f24(&dec, 0.115);
-                self->vy -= dec;
-                if (self->vy < -0x5000) {
-                    self->vy = -0x5000;
+
+    if ((DS_FIELD_R(u32, self_va, 0x8) & 0x20u) == 0x20u) {
+        if (DS_FIELD_R(u8, self_va, 0x40) == 0) {
+            if (DS_FIELD_R(s32, self_va, 0x64) > -0x5000) {
+                ds_ptr mark   = ds_stack_mark();
+                ds_ptr dec_va = ds_stack_alloc(4);
+                func_02007f24(dec_va, 0.115);
+                dec = DS_FIELD_R(s32, dec_va, 0);
+                ds_stack_restore(mark);
+                DS_FIELD_W(s32, self_va, 0x64, DS_FIELD_R(s32, self_va, 0x64) - dec);
+                if (DS_FIELD_R(s32, self_va, 0x64) < -0x5000) {
+                    DS_FIELD_W(s32, self_va, 0x64, -0x5000);
                 }
             }
         } else {
-            func_02018414(&self->vy);
+            func_02018414(self_va + 0x64);
         }
     }
+
     has = 0;
-    t   = self->target;
-    if (t != 0 && t[0x26] != 0) {
+    t   = DS_FIELD_R(ds_ptr, self_va, 0x2C);
+    if (t != 0 && DS_FIELD_R(u8, t, 0x26) != 0) {
         has = 1;
     }
     if (has != 0) {
-        func_02017ee4(self, t + 4, 0x4b);
+        func_02017ee4(self_va, t + 4, 0x4b);
         return;
     }
-    if ((self->flags & 0x200) == 0x200) {
-        func_02017ee4(self, DS_ADDR(data_020ff9b4), 0xc0);
-        if (fxmul(self->vx, self->vx) + fxmul(self->vz, self->vz) < 0x40) {
-            self->vx = 0;
-            self->vz = 0;
+
+    if ((DS_FIELD_R(u32, self_va, 0x8) & 0x200u) == 0x200u) {
+        func_02017ee4(self_va, DS_ADDR(data_020ff9b4), 0xc0);
+        if (fxmul(DS_FIELD_R(s32, self_va, 0x60), DS_FIELD_R(s32, self_va, 0x60)) +
+            fxmul(DS_FIELD_R(s32, self_va, 0x68), DS_FIELD_R(s32, self_va, 0x68)) < 0x40) {
+            DS_FIELD_W(s32, self_va, 0x60, 0);
+            DS_FIELD_W(s32, self_va, 0x68, 0);
         }
     }
 }

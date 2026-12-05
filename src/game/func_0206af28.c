@@ -11,7 +11,7 @@ s32 func_0206af28(ds_ptr transition_state) {
     s16 viewport_x1;
     s32 viewport_y2;
     s16 viewport_x2;
-    void *shared_graphics_state;
+    ds_ptr shared_graphics_state;
 
     viewport_y2                                    = 0xBF - DS_FIELD_R(s16, transition_state, 0xC);
     viewport_y1                                    = 0xBF - DS_FIELD_R(s16, transition_state, 0x10);

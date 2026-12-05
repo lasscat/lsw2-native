@@ -10,8 +10,8 @@ void func_02090ae8(ds_ptr arg0, s32 arg1, s32 arg2) {
     s32 var_r3;
     s32 var_r4;
     ds_ptr temp_r2;
-    void *temp_r5;
-    void *var_r0;
+    ds_ptr temp_r5;
+    ds_ptr var_r0;
 
     var_r3 = 0;
     var_r4 = arg2;
@@ -34,7 +34,7 @@ void func_02090ae8(ds_ptr arg0, s32 arg1, s32 arg2) {
     func_0201cdb8(arg0 + 0x74, 0x210);
     DS_FIELD_W(s32, arg0, 0x44, func_02018420(DS_ADDR(data_02101ae4), 0));
     var_r0                       = func_0205e80c(0x74, 0, 4);
-    if (var_r0 != NULL) {
+    if (var_r0 != 0) {
         var_r0 = func_020acb18(var_r0, 0x5A8);
     }
     DS_FIELD_W(ds_ptr, arg0, 0x40, var_r0);

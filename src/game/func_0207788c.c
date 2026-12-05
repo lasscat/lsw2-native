@@ -2,54 +2,41 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Sprite {
-    u8 pad0[8];
-    u32 flags;
-    u8 padC[8];
-    u32 pad14 : 12;
-    u32 palette : 4;
-    u32 pad14b : 16;
-    u8 b18;
-    u8 b19;} Sprite;
-
-typedef struct Obj {
-    u8 pad0[0xD0];
-    u8 tableIdx;
-    u8 padD1[0x23];
-    ds_ptr sprites[7];
-    u8 padG[0x130 - 0x110];
-    s8 ids[7];} Obj;
-
-typedef struct Ent {
-    u8 pad0[0x53];
-    u8 pal;
-    u8 pad54[0x4E];
-    s16 x;
-    s16 y;} Ent;
-
 void func_0207788c(ds_ptr arg0_va) {
-    Obj *arg0 = (arg0_va != 0u) ? DS_PTR(Obj, arg0_va) : NULL;
-    u8 *table;
+    ds_ptr table;
+    ds_ptr e_va = DS_ADDR(data_020ee580);
     u32 i;
-    s32 n;
-    Ent *e;
-    Sprite *spr;
+    s32 n = 3;
 
-    n     = 3;
-    table = (u8 *) DS_ADDR(data_020fed4c)[arg0->tableIdx];
-    e     = (Ent *) DS_ADDR(data_020ee580);
-    for (i = 0; i < 7; i++, e = (Ent *) ((u8 *) e + 12)) {
-        func_0201c1e4(arg0->sprites[i], e->x, e->y);
-        if (func_0208671c(DS_ADDR(data_02104d90), arg0->ids[i] + 0x16)) {
-            arg0->sprites[i]->palette = e->pal;
-            clearDataAndInstructionCache(arg0->sprites[i], DS_ADDR(data_020ee2c8) + 6);
-            arg0->sprites[i]->flags |= 8;
-            spr      = arg0->sprites[i];
-            spr->b19 = spr->b18 = n;
+    /* ldr r6,[data_020fed4c + tableIdx*4] is a word, not a byte pointer. */
+    table = DS_FIELD_R(ds_ptr, DS_ADDR(data_020fed4c),
+                       (u32) DS_FIELD_R(u8, arg0_va, 0xD0) << 2);
+
+    for (i = 0; i < 7; i++) {
+        ds_ptr spr = DS_FIELD_R(ds_ptr, arg0_va, 0xF4 + ((u32) i << 2));
+        s8 id      = DS_FIELD_R(s8, arg0_va, 0x130 + (u32) i);
+        u8 pal     = DS_FIELD_R(u8, e_va, 0x53);
+        u32 p;
+
+        func_0201c1e4(spr,
+                      (s32) DS_FIELD_R(s16, e_va, 0xA2),
+                      (s32) DS_FIELD_R(s16, e_va, 0xA4));
+
+        if (func_0208671c((s32) DS_ADDR(data_02104d90), (s32) id + 0x16) != 0) {
+            p = DS_FIELD_R(u32, spr, 0x14);
+            DS_FIELD_W(u32, spr, 0x14,
+                       (p & ~0xF000u) | (((u32) pal << 28) >> 16));
+            clearDataAndInstructionCache(spr, DS_ADDR(data_020ee2c8) + 6);
+            DS_FIELD_W(u32, spr, 0x08, DS_FIELD_R(u32, spr, 0x08) | 0x8u);
+            DS_FIELD_W(u8, spr, 0x18, (u8) n);
+            DS_FIELD_W(u8, spr, 0x19, (u8) n);
         } else {
-            arg0->sprites[i]->palette = e->pal;
-            clearDataAndInstructionCache(arg0->sprites[i], table + arg0->ids[i] * 6);
-            arg0->sprites[i]->flags &= ~8;
+            p = DS_FIELD_R(u32, spr, 0x14);
+            DS_FIELD_W(u32, spr, 0x14,
+                       (p & ~0xF000u) | (((u32) pal << 28) >> 16));
+            clearDataAndInstructionCache(spr, table + (u32) ((s32) id * 6));
+            DS_FIELD_W(u32, spr, 0x08, DS_FIELD_R(u32, spr, 0x08) & ~0x8u);
         }
+        e_va += 12;
     }
 }

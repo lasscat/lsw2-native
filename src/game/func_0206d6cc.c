@@ -21,32 +21,43 @@ typedef struct {
 
 void func_0206d6cc(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
+    ds_ptr mark;
+    ds_ptr out_va;
+    ds_ptr pair_va;
+    ShortPair *pair;
+
+    /* out/pair addresses are passed to func_02054c80 as ds_ptr, so place them
+     * in the DS scratch arena instead of on the host stack. */
+    mark    = ds_stack_mark();
+    out_va  = ds_stack_alloc(0x8);
+    pair_va = ds_stack_alloc(0x4);
+    pair = DS_PTR(ShortPair, pair_va);
+
     {
-        Byte8 out;
-        ShortPair pair;
         Byte4 bytes;
 
         bytes.f00 = 0;
         bytes.f01 = 0;
         bytes.f02 = 0;
         bytes.f03 = 0;
-        pair.f00  = 0;
-        pair.f02  = 0;
-        func_02054c80(&out, (u8 *) self + 8, 0x1397, 0x100, 1, self->f24 << 4, 0, 0x10, &pair, bytes);
-        func_020536a8((u8 *) self + 8, 1);
+        pair->f00  = 0;
+        pair->f02  = 0;
+        func_02054c80(out_va, (ds_ptr) ((u32) self_va + 8), 0x1397, 0x100, 1,
+                      (u32) self->f24 << 4, 0, 0x10, pair_va, *(s32 *) &bytes);
+        func_020536a8((ds_ptr) ((u32) self_va + 8), 1);
     }
     {
-        Byte8 out;
-        ShortPair pair;
         Byte4 bytes;
 
         bytes.f00 = 0;
         bytes.f01 = 0;
         bytes.f02 = 0;
         bytes.f03 = 0;
-        pair.f00  = 0;
-        pair.f02  = 0;
-        func_02054c80(&out, (u8 *) self + 0x10, 0x1398, 0x101, 0x1cb, self->f24 << 4, 0, 0x10, &pair, bytes);
-        func_020536a8((u8 *) self + 0x10, 1);
+        pair->f00  = 0;
+        pair->f02  = 0;
+        func_02054c80(out_va, (ds_ptr) ((u32) self_va + 0x10), 0x1398, 0x101, 0x1cb,
+                      (u32) self->f24 << 4, 0, 0x10, pair_va, *(s32 *) &bytes);
+        func_020536a8((ds_ptr) ((u32) self_va + 0x10), 1);
     }
+    ds_stack_restore(mark);
 }

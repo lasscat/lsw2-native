@@ -3,21 +3,21 @@
 #include "game_protos.h"
 
 void func_0205bd38(ds_ptr arg0, ds_ptr arg1) {
-    s32 temp_r3_2;
-    void *temp_r2;
-    void *temp_r3;
+    ds_ptr temp_r3_2;
+    ds_ptr temp_r2;
+    ds_ptr temp_r3;
 
     temp_r2 = DS_FIELD_R(ds_ptr, arg0, 0);
-    if (*arg1 == arg0) {
-        *arg1 = temp_r2;
+    if (DS_FIELD_R(ds_ptr, arg1, 0) == arg0) {
+        DS_FIELD_W(ds_ptr, arg1, 0, temp_r2);
     }
-    DS_FIELD_W(ds_ptr, arg0, 0, (void *) DS_FIELD_R(ds_ptr, temp_r2, 4));
-    temp_r3                     = DS_FIELD_R(ds_ptr, temp_r2, 4);
-    if (temp_r3 != NULL) {
+    DS_FIELD_W(ds_ptr, arg0, 0, DS_FIELD_R(ds_ptr, temp_r2, 4));
+    temp_r3 = DS_FIELD_R(ds_ptr, temp_r2, 4);
+    if (temp_r3 != 0) {
         DS_FIELD_W(s32, temp_r3, 8, (s32) ((s32) arg0 | (DS_FIELD_R(s32, temp_r3, 8) & 1)));
     }
     DS_FIELD_W(s32, temp_r2, 8, (s32) ((DS_FIELD_R(s32, arg0, 8) & ~1) | (DS_FIELD_R(s32, temp_r2, 8) & 1)));
-    temp_r3_2                    = DS_FIELD_R(s32, arg0, 8) & ~1;
+    temp_r3_2 = (ds_ptr) (DS_FIELD_R(s32, arg0, 8) & ~1);
     if (arg0 == DS_FIELD_R(ds_ptr, temp_r3_2, 0)) {
         DS_FIELD_W(ds_ptr, temp_r3_2, 0, temp_r2);
     } else {

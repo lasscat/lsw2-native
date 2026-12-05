@@ -2,34 +2,70 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    s32 a;
-    s32 b;} S2;
-
 void func_0205a868(ds_ptr arg0) {
-    s32 temp_r1;
+    s32 temp_r1 = DS_FIELD_R(s32, arg0, 0xC);
+    ds_ptr src = DS_ADDR(data_020fe4f4);
 
-    temp_r1 = DS_FIELD_R(s32, arg0, 0xC);
     switch (temp_r1) {                              /* irregular */
-        case 2:
-            *(S2 *) (arg0 + 0x14) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x50);
-            *(S2 *) (arg0 + 0x1C) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x48);
-            *(S2 *) (arg0 + 0x24) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x40);
+        case 2: {
+            s32 a = DS_FIELD_R(s32, src, 0x50);
+            s32 b = DS_FIELD_R(s32, src, 0x54);
+            s32 c = DS_FIELD_R(s32, src, 0x48);
+            s32 d = DS_FIELD_R(s32, src, 0x4C);
+            s32 e = DS_FIELD_R(s32, src, 0x40);
+            s32 f = DS_FIELD_R(s32, src, 0x44);
+            DS_FIELD_W(s32, arg0, 0x14, a);
+            DS_FIELD_W(s32, arg0, 0x18, b);
+            DS_FIELD_W(s32, arg0, 0x1C, c);
+            DS_FIELD_W(s32, arg0, 0x20, d);
+            DS_FIELD_W(s32, arg0, 0x24, e);
+            DS_FIELD_W(s32, arg0, 0x28, f);
             return;
-        case 3:
-            *(S2 *) (arg0 + 0x14) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x38);
-            *(S2 *) (arg0 + 0x1C) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x30);
-            *(S2 *) (arg0 + 0x24) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x28);
+        }
+        case 3: {
+            s32 a = DS_FIELD_R(s32, src, 0x38);
+            s32 b = DS_FIELD_R(s32, src, 0x3C);
+            s32 c = DS_FIELD_R(s32, src, 0x30);
+            s32 d = DS_FIELD_R(s32, src, 0x34);
+            s32 e = DS_FIELD_R(s32, src, 0x28);
+            s32 f = DS_FIELD_R(s32, src, 0x2C);
+            DS_FIELD_W(s32, arg0, 0x14, a);
+            DS_FIELD_W(s32, arg0, 0x18, b);
+            DS_FIELD_W(s32, arg0, 0x1C, c);
+            DS_FIELD_W(s32, arg0, 0x20, d);
+            DS_FIELD_W(s32, arg0, 0x24, e);
+            DS_FIELD_W(s32, arg0, 0x28, f);
             return;
-        case 7:
-            *(S2 *) (arg0 + 0x14) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x20);
-            *(S2 *) (arg0 + 0x1C) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x18);
-            *(S2 *) (arg0 + 0x24) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x10);
+        }
+        case 7: {
+            s32 a = DS_FIELD_R(s32, src, 0x20);
+            s32 b = DS_FIELD_R(s32, src, 0x24);
+            s32 c = DS_FIELD_R(s32, src, 0x18);
+            s32 d = DS_FIELD_R(s32, src, 0x1C);
+            s32 e = DS_FIELD_R(s32, src, 0x10);
+            s32 f = DS_FIELD_R(s32, src, 0x14);
+            DS_FIELD_W(s32, arg0, 0x14, a);
+            DS_FIELD_W(s32, arg0, 0x18, b);
+            DS_FIELD_W(s32, arg0, 0x1C, c);
+            DS_FIELD_W(s32, arg0, 0x20, d);
+            DS_FIELD_W(s32, arg0, 0x24, e);
+            DS_FIELD_W(s32, arg0, 0x28, f);
             return;
-        default:
-            *(S2 *) (arg0 + 0x14) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x8);
-            *(S2 *) (arg0 + 0x1C) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x0);
-            *(S2 *) (arg0 + 0x24) = *(S2 *) (DS_ADDR(data_020fe4f4) + 0x58);
+        }
+        default: {
+            s32 a = DS_FIELD_R(s32, src, 0x8);
+            s32 b = DS_FIELD_R(s32, src, 0xC);
+            s32 c = DS_FIELD_R(s32, src, 0x0);
+            s32 d = DS_FIELD_R(s32, src, 0x4);
+            s32 e = DS_FIELD_R(s32, src, 0x58);
+            s32 f = DS_FIELD_R(s32, src, 0x5C);
+            DS_FIELD_W(s32, arg0, 0x14, a);
+            DS_FIELD_W(s32, arg0, 0x18, b);
+            DS_FIELD_W(s32, arg0, 0x1C, c);
+            DS_FIELD_W(s32, arg0, 0x20, d);
+            DS_FIELD_W(s32, arg0, 0x24, e);
+            DS_FIELD_W(s32, arg0, 0x28, f);
             return;
+        }
     }
 }

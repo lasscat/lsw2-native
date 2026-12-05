@@ -26,51 +26,59 @@ s32 func_02041c84(ds_ptr obj_va, s32 mode) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
     switch (mode) {
         case 9: {
-            u32 loc[4];
-            u32 *row1;
-            u32 *row0;
-            T *base = obj->f10;
-            void *p;
+            ds_ptr loc;   /* u32[4], ARM sp+0x8 */
+            ds_ptr row1;  /* &loc[2], ARM sp+0x10 */
+            ds_ptr row0;  /* &loc[0], ARM sp+0x8 */
+            ds_ptr base = obj->f10;
+            ds_ptr p;
+            ds_ptr mark;
             u32 i;
-            void *old;
+            ds_ptr old;
 
-            row0   = &loc[0];
-            row1   = &loc[2];
-            loc[0] = DS_GLOBAL(Table, data_020ed2b4).f00;
-            loc[1] = DS_GLOBAL(Table, data_020ed2b4).f04;
-            loc[2] = DS_GLOBAL(Table, data_020ed2b4).f10;
-            loc[3] = DS_GLOBAL(Table, data_020ed2b4).f14;
+            mark = ds_stack_mark();
+            loc = ds_stack_alloc(16);
+            row0 = loc;
+            row1 = loc + 8;
+            DS_FIELD_W(u32, loc, 0, DS_GLOBAL(Table, data_020ed2b4).f00);
+            DS_FIELD_W(u32, loc, 4, DS_GLOBAL(Table, data_020ed2b4).f04);
+            DS_FIELD_W(u32, loc, 8, DS_GLOBAL(Table, data_020ed2b4).f10);
+            DS_FIELD_W(u32, loc, 12, DS_GLOBAL(Table, data_020ed2b4).f14);
             for (i = 0; i < 2; i++) {
                 p = func_0205e80c(0x20, 3, 4);
 
                 if (p != 0) {
-                    p = func_02028894(p, base->f0c, row1[i], row0[i], *(void **) (DS_ADDR(data_0210930c) + 0x4c), &base->f5c);
+                    p = func_02028894(p, DS_FIELD_R(u32, base, 0xc),
+                                      DS_FIELD_R(u32, row1, i << 2),
+                                      DS_FIELD_R(u32, row0, i << 2),
+                                      DS_FIELD_R(u32, DS_ADDR(data_0210930c), 0x4c),
+                                      base + 0x5c);
                 }
-                old = base->f50[i];
+                old = DS_FIELD_R(ds_ptr, base, (i << 2) + 0x50);
                 if (old != p) {
                     if (old != 0) {
                         func_0202897c(old);
                         func_0205e84c(old);
                     }
-                    base->f50[i] = p;
+                    DS_FIELD_W(ds_ptr, base, (i << 2) + 0x50, p);
                 }
             }
+            ds_stack_restore(mark);
             return 1;
         }
         case 10: {
-            T *base = obj->f10;
-            void *p = 0;
+            ds_ptr base = obj->f10;
+            ds_ptr p = 0;
             u32 i;
 
             for (i = 0; i < 2; i++) {
-                void *old = base->f50[i];
+                ds_ptr old = DS_FIELD_R(ds_ptr, base, (i << 2) + 0x50);
 
                 if (old != p) {
                     if (old != 0) {
                         func_0202897c(old);
                         func_0205e84c(old);
                     }
-                    base->f50[i] = p;
+                    DS_FIELD_W(ds_ptr, base, (i << 2) + 0x50, p);
                 }
             }
             return 1;

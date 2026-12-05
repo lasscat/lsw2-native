@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_0205375c(s32 arg0, ds_ptr arg1) {
-    void *t;
+    ds_ptr t;
 
     t                         = func_020531d8(arg0);
     DS_FIELD_W(s32, t, 0x10, (s32) DS_FIELD_R(s32, arg1, 0));
