@@ -2,70 +2,68 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-// Partial interface: unknown virtuals retain their observed vtable slots.
-// Declarations only: the original vtable remains in the ROM data.
-/* Lowered decl-only C++ vtable class Entity to DS_VCALL */
-
-/* A halfword-sized argument that the callee reads back as a u16. */
-typedef struct {
-    u16 v;} HalfWordArg;
-
-/* Halfword at offset 0x14e of the object; bit 1 is the flag tested here. */
-typedef struct {
-    u16 flag_a : 1;
-    u16 flag_b : 1;} UnkFlags;
-
+/* Partial interface: unknown virtuals retain their observed vtable slots.
+ * r4 = [r0+0] (vtable) then [r4+0x24] -> blx r4; receiver r0 = field4. */
 void func_02036e28(ds_ptr obj) {
+    ds_ptr field4 = DS_FIELD_R(ds_ptr, obj, 4);
     ds_ptr ent = 0;
 
-    if (DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, obj, 4), 0xc) == 1) {
-        HalfWordArg arg2;
-        arg2.v = 0xe38;
-        ent    = DS_FIELD_R(ds_ptr, obj, 4);
-        func_02018210(DS_FIELD_R(ds_ptr, obj, 4), *(HalfWordArg *) ((u8 *) DS_FIELD_R(ds_ptr, obj, 4) + 0x6b4), arg2);
+    /* ldrh r1,[r0+0x600,#0xb4] -> field4+0x6b4 ; literal 0xe38 -> r2.
+     * func_02018210(field4, (u16)field4[0x6b4], 0xe38). */
+    if (DS_FIELD_R(u16, field4, 0xc) == 1) {
+        ent = field4;
+        func_02018210(field4, DS_FIELD_R(u16, field4, 0x6b4), 0xe38u);
     }
 
     switch (DS_FIELD_R(u8, obj, 0xd)) {
         case 0:
-            if (!((DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, obj, 4), 0x6c3) == 0x28) ||
-                  (DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, obj, 4), 0x6c4) & 4))) {
-                if (DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, obj, 4), 0x6c4) & 2) {
-                    DS_FIELD_R(ds_ptr, obj, 4)->action(0xc, 0, 1, 0);
+            if (!((DS_FIELD_R(u8, field4, 0x6c3) == 0x28) ||
+                  ((DS_FIELD_R(u8, field4, 0x6c4) & 4) != 0))) {
+                /* tst r1,#0x2 -> r1=0xc else r1=0xd; r2=0, r3=1, [sp]=0.
+                 * DS_VCALL slot 0x24 (ldr r4,[r4,#0x24] / blx r4), receiver field4. */
+                if ((DS_FIELD_R(u8, field4, 0x6c4) & 2) != 0) {
+                    DS_VCALL(field4, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32),
+                             field4, 0xc, 0, 1, 0);
                 } else {
-                    DS_FIELD_R(ds_ptr, obj, 4)->action(0xd, 0, 1, 0);
+                    DS_VCALL(field4, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32),
+                             field4, 0xd, 0, 1, 0);
                 }
-                func_02004b44(DS_FIELD_R(ds_ptr, obj, 4));
+                func_02004b44(field4);
                 DS_FIELD_W(u8, obj, 0xd, 1);
                 return;
             } else {
-                DS_FIELD_R(u8, obj, 0xc) |= 1;
+                DS_FIELD_W(u8, obj, 0xc, (u8)(DS_FIELD_R(u8, obj, 0xc) | 1));
                 return;
             }
         case 1:
             if (ent != 0) {
-                func_0204a1c4((u8 *) ent + 0x5ce);
-                func_0204a400((u8 *) ent + 0x5ce, ent, 0);
+                /* add r0,r4,#0xce ; add r0,r0,#0x500 => ent+0x5ce. */
+                func_0204a1c4(ent + 0x5ceu);
+                func_0204a400(ent + 0x5ceu, ent, 0);
                 if (DS_FIELD_R(u8, ent, 0x5d7) == 7) {
                     DS_FIELD_W(u8, ent, 0x5d7, 0);
                 }
-                if (func_0204a530((u8 *) ent + 0x5ce) != 0 || (DS_FIELD_R(u16, ent, 0x5ce) & 0xf0) != 0) {
-                    if (DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, obj, 4), 0x182) == 0xc) {
-                        func_02004b00(DS_FIELD_R(ds_ptr, obj, 4));
+                if ((func_0204a530(ent + 0x5ceu) != 0) ||
+                    ((DS_FIELD_R(u16, ent, 0x5ce) & 0xf0) != 0)) {
+                    /* add r1,r0,#0x100 ; ldrh [r1,#0x82] => field4+0x182. */
+                    if (DS_FIELD_R(u16, field4, 0x182) == 0xc) {
+                        func_02004b00(field4);
                         if (func_02037054(obj) == 0) {
-                            func_02005654(DS_FIELD_R(ds_ptr, obj, 4), 0);
+                            func_02005654(field4, 0);
                         }
                     } else {
-                        if (DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, obj, 4), 0x298), 0xae) != 0xd) {
-                            func_02004acc(DS_FIELD_R(ds_ptr, obj, 4));
+                        /* ldr r1,[r0+0x298] ; ldrh [r1,#0xae]. */
+                        if (DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, field4, 0x298), 0xae) != 0xd) {
+                            func_02004acc(field4);
                             if (func_02037054(obj) == 0) {
-                                func_02005654(DS_FIELD_R(ds_ptr, obj, 4), 1);
+                                func_02005654(field4, 1);
                             }
                         }
                     }
-                    if (func_0204a530((u8 *) ent + 0x5ce) != 0) {
-                        func_0204a544((u8 *) ent + 0x5ce, ent);
+                    if (func_0204a530(ent + 0x5ceu) != 0) {
+                        func_0204a544(ent + 0x5ceu, ent);
                     }
-                    DS_FIELD_R(u8, obj, 0xc) |= 1;
+                    DS_FIELD_W(u8, obj, 0xc, (u8)(DS_FIELD_R(u8, obj, 0xc) | 1));
                 }
             }
             break;
@@ -73,10 +71,9 @@ void func_02036e28(ds_ptr obj) {
             return;
     }
 
-    {
-        UnkFlags *flags = (UnkFlags *) ((u8 *) DS_FIELD_R(ds_ptr, obj, 4) + 0x14e);
-        if (flags->flag_b == 1) {
-            DS_FIELD_R(u8, obj, 0xc) |= 1;
-        }
+    /* ldrh r0,[field4+0x100,#0x4e] => field4+0x14e ; lsl #30 ; lsr #31
+     * extracts original bit 1; if set, obj+0xc |= 1. */
+    if (((DS_FIELD_R(u16, field4, 0x14e) >> 1) & 1u) == 1u) {
+        DS_FIELD_W(u8, obj, 0xc, (u8)(DS_FIELD_R(u8, obj, 0xc) | 1));
     }
 }

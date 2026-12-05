@@ -5,25 +5,30 @@
 typedef struct {
     s32 x;
     s32 y;
-    s32 z;} Vec3;
+    s32 z;
+} Vec3;
 
 typedef struct {
     s32 year;
     s32 month;
     s32 day;
-    s32 week;} Date;
+    s32 week;
+} Date;
 
 typedef struct {
     s32 hour;
     s32 minute;
-    s32 second;} Time;
+    s32 second;
+} Time;
 
 typedef struct {
-    u8 v[6];} Entry6;
+    u8 v[6];
+} Entry6;
 
 typedef struct {
     Date date;
-    Time time;} DateTime;
+    Time time;
+} DateTime;
 
 typedef struct {
     s32 f0000;          /* 0x0000 */
@@ -63,15 +68,10 @@ typedef struct {
     u32 f4520;          /* 0x4520 */
     u8 f4524[0x39];     /* 0x4524 */
     u8 pad455d[3];      /* 0x455D */
-    s8 f4560;           /* 0x4560 */} Obj;
+    s8 f4560;           /* 0x4560 */
+} Obj;
 
-static inline void set_flag(Obj *obj, s32 bit) {
-    u32 mask   = 1U << (bit & 0x1F);
-    u32 *table = &obj->f451c;
-    table[bit >> 5] &= ~mask;
-    table[bit >> 5] |= mask;
-
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
+static void vec_set(Vec3 *d, const Vec3 *s) {
     if (d != s) {
         d->x = s->x;
         d->y = s->y;
@@ -80,12 +80,10 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 }
 
 void func_02085948(ds_ptr arg0_va) {
-    Obj *arg0 = (arg0_va != 0u) ? DS_PTR(Obj, arg0_va) : NULL;
-
+    Obj *arg0 = DS_PTR(Obj, arg0_va);
+    const Vec3 *one = DS_PTR(Vec3, DS_ADDR(data_020ff9b4));
     s32 i;
-
     u8 j;
-
     u32 k;
     u32 n;
     s32 y;
@@ -94,8 +92,9 @@ void func_02085948(ds_ptr arg0_va) {
     s32 idx;
     Date *d;
     Time *t;
+    u32 flags;
 
-    func_02062e38(&arg0->dt);
+    func_02062e38((s32)(arg0_va + 0x4490u));
     arg0->f4560 = -1;
     arg0->f2bb6 = 0;
     for (j = 0; j < 4; j++) {
@@ -104,12 +103,12 @@ void func_02085948(ds_ptr arg0_va) {
     for (i = 0; i < 2; i++) {
         arg0->f4488[i] = 0;
     }
-    func_0208c60c(&arg0->f0034);
-    func_0205e624(arg0->f4524, 0, sizeof(arg0->f4524));
-    func_0205e624(arg0->f2ba6, 0, sizeof(arg0->f2ba6));
+    func_0208c60c(arg0_va + 0x34u);
+    func_0205e624(arg0_va + 0x4524u, 0u, 0x39u);
+    func_0205e624(arg0_va + 0x2ba6u, 0u, 0xAu);
     arg0->f2bb0 = 0x28;
     arg0->f0000 = 0;
-    func_02095e8c(&arg0->f2adc);
+    func_02095e8c((s32)(arg0_va + 0x2adcu));
     arg0->f4514 = 0;
     arg0->f4518 = 0;
     for (i = 0; i < 2; i++) {
@@ -120,38 +119,41 @@ void func_02085948(ds_ptr arg0_va) {
     }
     arg0->f451c = 0;
     arg0->f4520 = 0;
-    set_flag(arg0, 0x10);
-    set_flag(arg0, 0x11);
+    /* Inlined exact ARM bit sequence on f451c: set 0x10000 then 0x20000. */
+    flags = arg0->f451c;
+    flags = (flags & ~0x10000u) | 0x10000u;
+    flags = (flags & ~0x20000u) | 0x20000u;
+    arg0->f451c = flags;
     arg0->f2bb4 = 0;
-    func_02086e1c(arg0, 0);
+    func_02086e1c(arg0_va, 0);
     for (i = 0; i < 4; i++) {
         arg0->f44cc[i] = 0;
     }
     for (i = 0; i < 4; i++) {
         arg0->f44dc[i] = 0;
     }
-    func_02086330(arg0);
-    func_020863a4(arg0);
-    func_020863e4(arg0);
+    func_02086330((s32)arg0_va);
+    func_020863a4((s32)arg0_va);
+    func_020863e4((s32)arg0_va);
     arg0->f443c = 0;
     arg0->f2bb2 = 0xE;
     arg0->f2bb3 = 0;
-    arg0->dt2   = arg0->dt;
-    d           = &arg0->dt2.date;
-    t           = &arg0->dt2.time;
+    arg0->dt2 = arg0->dt;
+    d = &arg0->dt2.date;
+    t = &arg0->dt2.time;
 
-    days  = d->day;
+    days = d->day;
     month = d->month;
-    y     = d->year + 2000;
-    idx   = month - 1;
+    y = d->year + 2000;
+    idx = month - 1;
     y -= 2000;
     days += y * 365 + (y >> 2);
-    days += DS_ADDR(data_020f86f8)[idx];
+    days += DS_FIELD_R(s32, DS_ADDR(data_020f86f8), (u32)idx * 4u);
     days += ((y & 3) != 0 || month > 2);
     arg0->f44c8 = (days - 1) * 86400 + 0x80000000 + (t->second + (t->minute * 60 + t->hour * 3600));
 
     for (k = 0; k < 4; k++) {
-        vec_set(&arg0->f4344[k], DS_ADDR(data_020ff9b4));
+        vec_set(&arg0->f4344[k], one);
     }
     for (n = 0; n < 3; n++) {
         arg0->f0052[n].v[0] = 8;
@@ -162,8 +164,7 @@ void func_02085948(ds_ptr arg0_va) {
         arg0->f0052[n].v[5] = 0x1A;
     }
     for (j = 0; j < 4; j++) {
-        vec_set(&arg0->f430c[j], DS_ADDR(data_020ff9b4));
+        vec_set(&arg0->f430c[j], one);
         arg0->f433c[j] = 0xFF;
     }
-}
 }

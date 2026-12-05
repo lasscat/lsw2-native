@@ -34,14 +34,6 @@ static inline void vec_sub(Vec *o, const Vec *a, const Vec *b) {
     o->z  = z;
 }
 
-static inline int is_set(const void *p) {
-    int r = 0;
-    if (p != 0) {
-        r = 1;
-    }
-    return r;
-}
-
 enum {
     FLAG_SKIP_STATE_MACHINE = 0x800, // Bit in +0x194: update only, no states.
     ACTION_CODE             = 0x56,  // First argument of every slot 0x24 call.
@@ -61,8 +53,8 @@ enum {
 //    +0x60 vector; without it, copy the owner's +0xb0 vector into the
 //    partner's +0xb0 and set the partner's +0xd1 byte when it changed.
 void func_0202052c(ds_ptr obj, s32 a1, ...) {
-    u8 *partner;
-    u8 *anchor;
+    ds_ptr partner;
+    ds_ptr anchor;
     u32 has_anchor;
     if (DS_FIELD_R(u32, obj, 0x194) & FLAG_SKIP_STATE_MACHINE) {
         func_02012744(obj, a1);
@@ -130,12 +122,12 @@ void func_0202052c(ds_ptr obj, s32 a1, ...) {
     has_anchor = anchor != 0;
     if (has_anchor) {
         Vec t;
-        vec_sub(&t, (Vec *) (anchor + 4), (Vec *) (partner + 0xb0));
-        vec_set((Vec *) (DS_FIELD_R(ds_ptr, obj, 0x224) + 0x60), &t);
+        vec_sub(&t, DS_PTR(Vec, anchor + 4), DS_PTR(Vec, partner + 0xb0));
+        vec_set(DS_PTR(Vec, DS_FIELD_R(ds_ptr, obj, 0x224) + 0x60), &t);
     } else {
-        Vec *src = (Vec *) (obj + 0xb0);
-        if (vec_ne((Vec *) (partner + 0xb0), src)) {
-            vec_set((Vec *) (partner + 0xb0), src);
+        Vec *src = DS_PTR(Vec, obj + 0xb0);
+        if (vec_ne(DS_PTR(Vec, partner + 0xb0), src)) {
+            vec_set(DS_PTR(Vec, partner + 0xb0), src);
             DS_FIELD_W(u8, partner, 0xd1, 1);
         }
     }

@@ -57,7 +57,7 @@ void func_020245ec(ds_ptr obj, s32 arg1, ...) {
             break;
         case 4:
             if (DS_FIELD_R(u16, obj, 0x212) == 0x2b) {
-                if (((UnkFlags *) (obj + 0x14e))->flag_b == 1) {
+                if (DS_PTR(UnkFlags, obj + 0x14e)->flag_b == 1) {
                     s16 t                        = DS_FIELD_R(s16, obj, 0x234);
                     DS_FIELD_W(s16, obj, 0x234, t - 1);
                     if (t == 0) {
@@ -78,7 +78,7 @@ void func_020245ec(ds_ptr obj, s32 arg1, ...) {
                     }
                 }
             } else {
-                if (((UnkFlags *) (obj + 0x14e))->flag_b == 1) {
+                if (DS_PTR(UnkFlags, obj + 0x14e)->flag_b == 1) {
                     s16 t                        = DS_FIELD_R(s16, obj, 0x234);
                     DS_FIELD_W(s16, obj, 0x234, t - 1);
                     if (t == 0) {
@@ -87,7 +87,7 @@ void func_020245ec(ds_ptr obj, s32 arg1, ...) {
                         s32 i;
                         s32 count = DS_FIELD_R(u8, obj, 0x230);
                         for (i = 0; i < count; i++) {
-                            entry = ((Slot *) (obj + 0x220))[i].p;
+                            entry = DS_PTR(Slot, obj + 0x220)[i].p;
                             if (entry != 0) {
                                 entry -= 4; /* non-null pointer moved back 4 bytes (cast pattern) */
                             }
@@ -106,7 +106,7 @@ void func_020245ec(ds_ptr obj, s32 arg1, ...) {
             }
             break;
         case 5:
-            if (((UnkFlags *) (obj + 0x14e))->flag_b == 1) {
+            if (DS_PTR(UnkFlags, obj + 0x14e)->flag_b == 1) {
                 DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0, 1, 1, 0);
                 DS_FIELD_W(u8, obj, 0x1bc, 1);
             }

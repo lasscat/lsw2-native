@@ -23,8 +23,12 @@ typedef struct {
     s16 f2a;
     s16 f2c;} Glob71268;
 
-#define F90 (*(s32 *) (self + 0x90))
-#define F8C (*(s32 *) (self + 0x8c))
+/* self+0x90 / self+0x8c word fields (ldr/str rX, [r4, #0x90|0x8c]). */
+#define F90 DS_FIELD_R(s32, self, 0x90u)
+#define F8C DS_FIELD_R(s32, self, 0x8cu)
+
+/* data_020edf64 is an array of 8-byte Rec71268 records (lsl #3 stride). */
+#define REC(i) DS_FIELD_PTR(Rec71268, DS_ADDR(data_020edf64), (u32)(i) * 8u)
 
 void func_02071268(ds_ptr self) {
     if (DS_GLOBAL(Glob71268, data_021044a4).flags.b) {
@@ -33,7 +37,7 @@ void func_02071268(ds_ptr self) {
         s8 result = -1;
         u8 i;
         for (i = 0; i < 4; i++) {
-            s16 a = DS_ADDR(data_020edf64)[i].f0;
+            s16 a = REC(i)->f0;
             /* The three condition flags are declared in reverse order of
              * use: that ordering reproduces the original register
              * allocation (cond3 -> r3, cond2 -> r12, cond1 -> lr). */
@@ -41,20 +45,20 @@ void func_02071268(ds_ptr self) {
             int cond2 = 0;
             int cond1 = 0;
             if (!(t1 < a)) {
-                s16 c = DS_ADDR(data_020edf64)[i].f4;
+                s16 c = REC(i)->f4;
                 if (t1 < a + c) {
                     cond1 = 1;
                 }
             }
             if (cond1) {
-                s16 b = DS_ADDR(data_020edf64)[i].f2;
+                s16 b = REC(i)->f2;
                 if (t2 >= b) {
                     cond2 = 1;
                 }
             }
             if (cond2) {
-                s16 b = DS_ADDR(data_020edf64)[i].f2;
-                s16 d = DS_ADDR(data_020edf64)[i].f6;
+                s16 b = REC(i)->f2;
+                s16 d = REC(i)->f6;
                 if (t2 < b + d) {
                     cond3 = 1;
                 }
@@ -86,7 +90,8 @@ void func_02071268(ds_ptr self) {
                 F8C = 0xa;
                 break;
         }
-        ((ds_ptr) self)->unknown0c();
+        /* ldr r1, [r0, #0x0]; ldr r1, [r1, #0xc]; blx r1 ; receiver r0 = self. */
+        DS_VCALL(self, 0xCu, void (*)(ds_ptr), self);
     } else {
         if (func_0205d0d0(DS_ADDR(data_021027f8), 0x40, 4) != 0) {
             s32 v = F90 - 1;
@@ -121,7 +126,8 @@ void func_02071268(ds_ptr self) {
                     F8C = 0xa;
                     break;
             }
-            ((ds_ptr) self)->unknown0c();
+            /* ldr r1, [r0, #0x0]; ldr r1, [r1, #0xc]; blx r1 ; receiver r0 = self. */
+            DS_VCALL(self, 0xCu, void (*)(ds_ptr), self);
         }
     }
 }

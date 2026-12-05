@@ -7,7 +7,7 @@
 /* Lowered decl-only C++ vtable class Entity to DS_VCALL */
 
 void func_02015e04(ds_ptr self, ds_ptr other, s32 arg2, s32 idx) {
-    int amount = DS_ADDR(data_020f0214)[idx * 2];
+    int amount = DS_FIELD_R(u8, DS_ADDR(data_020f0214), (u32)idx * 2u);
     if (amount <= 0) {
         return;
     }
@@ -72,7 +72,7 @@ void func_02015e04(ds_ptr self, ds_ptr other, s32 arg2, s32 idx) {
         DS_FIELD_W(u8, self, 0x1c1, cur - amount);
     }
     if (DS_FIELD_R(u16, self, 0x212) == 0x133) {
-        DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, DS_ADDR(data_020f03ae)[DS_FIELD_R(u16, self, 0x212) * 16] - DS_FIELD_R(s8, self, 0x1c1) + 0x8a, 0, 1, 0);
+        DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, DS_FIELD_R(u8, DS_ADDR(data_020f03ae), (u32)DS_FIELD_R(u16, self, 0x212u) * 16u) - DS_FIELD_R(s8, self, 0x1c1u) + 0x8a, 0, 1, 0);
     }
     if (DS_FIELD_R(s8, self, 0x1c1) > 0) {
         return;
