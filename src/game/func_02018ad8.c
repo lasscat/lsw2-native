@@ -36,33 +36,33 @@ void func_02018ad8(ds_ptr obj, s32 useThirdRow) {
     s32 recordTerm;
     V3 weights;
 
-    recordTerm = DS_ADDR(data_020f4d10)[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE] << 8;
+    recordTerm = DS_PTR(u8, DS_ADDR(data_020f4d10))[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE] << 8;
     if (useThirdRow != 0) {
         if (DS_FIELD_R(u8, obj, 0xD0) != 0) { /* rotation dirty: mark matrix dirty, rebuild */
             DS_FIELD_W(u8, obj, 0xD1, 1);
             DS_FIELD_W(u8, obj, 0xD0, 0);
-            func_01ffa6f8((s32 *) (obj + 0x8C), (u16 *) (obj + 0xC8));
+            func_01ffa6f8(obj + 0x8C, obj + 0xC8);
         }
         weights.x = DS_GLOBAL(s32, data_020ff9a8);
         weights.y = DS_GLOBAL(s32, data_020ff9a8);
         weights.z = recordTerm;
-        mult_vec33(&weights, (V3 *) (obj + 0x8C), (V3 *) (obj + 0x60));
+        mult_vec33(&weights, DS_PTR(V3, obj + 0x8C), DS_PTR(V3, obj + 0x60));
     } else {
         if (DS_FIELD_R(u8, obj, 0xD0) != 0) {
             DS_FIELD_W(u8, obj, 0xD1, 1);
             DS_FIELD_W(u8, obj, 0xD0, 0);
-            func_01ffa6f8((s32 *) (obj + 0x8C), (u16 *) (obj + 0xC8));
+            func_01ffa6f8(obj + 0x8C, obj + 0xC8);
         }
         weights.x = recordTerm;
         weights.y = DS_GLOBAL(s32, data_020ff9a8);
         weights.z = DS_GLOBAL(s32, data_020ff9a8);
-        mult_vec33(&weights, (V3 *) (obj + 0x8C), (V3 *) (obj + 0x60));
+        mult_vec33(&weights, DS_PTR(V3, obj + 0x8C), DS_PTR(V3, obj + 0x60));
     }
-    if (DS_ADDR(data_020f4d16)[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE] & 2) {
-        DS_FIELD_R(s32, obj, 0x64) += DS_ADDR(data_020f4d12)[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE] << FX_FRAC_BITS;
+    if (DS_PTR(u8, DS_ADDR(data_020f4d16))[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE] & 2) {
+        DS_FIELD_R(s32, obj, 0x64) += DS_PTR(u8, DS_ADDR(data_020f4d12))[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE] << FX_FRAC_BITS;
     }
-    DS_FIELD_W(u16, obj, 0x1C6, DS_ADDR(data_020f4d11)[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE]);
-    if (DS_ADDR(data_020f4d14)[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE] != NO_RECORD_VALUE) {
-        func_020b95bc(DS_ADDR(data_020f4d14)[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE], obj);
+    DS_FIELD_W(u16, obj, 0x1C6, DS_PTR(u8, DS_ADDR(data_020f4d11))[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE]);
+    if (DS_PTR(u8, DS_ADDR(data_020f4d14))[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE] != NO_RECORD_VALUE) {
+        func_020b95bc(DS_PTR(u8, DS_ADDR(data_020f4d14))[DS_FIELD_R(u8, obj, 0x1C3) * RECORD_SIZE], obj);
     }
 }

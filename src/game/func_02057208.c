@@ -19,10 +19,10 @@ void func_02057208(s32 arg0, ds_ptr arg1_va) {
     UnkPair *arg1 = (arg1_va != 0u) ? DS_PTR(UnkPair, arg1_va) : NULL;
     UnkVal a;
     UnkVal b;
-    void *obj;
+    ds_ptr obj;
 
     b   = arg1->b;
     a   = arg1->a;
     obj = func_020aaeb4();
-    func_020a1434(obj, a, b);
+    func_020a1434((s32) obj, a.v, b.v);
 }

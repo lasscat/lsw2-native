@@ -32,24 +32,28 @@ ds_ptr func_0200ec08(ds_ptr a0_va, u16 a1, u16 a2, s32 a3, s32 a4) {
     Ctx *a0 = (a0_va != 0u) ? DS_PTR(Ctx, a0_va) : NULL;
     u32 i;
     u32 n = a0->count;
+    ds_ptr ang_mark = ds_stack_mark();
+    ds_ptr ang_va = ds_stack_alloc((u32)4);
+    u16 *ang = DS_PTR(u16, ang_va);
     for (i = 0; i < n; i++) {
-        Obj *obj = a0->ents[i].obj;
-        s32 sq   = (s32) (((s64) a3.v * a3.v + 0x800) >> 12);
+        Obj *obj = DS_PTR(Obj, a0->ents[i].obj);
+        s32 sq   = (s32) (((s64) a3 * a3 + 0x800) >> 12);
         s32 dist = a0->ents[i].dist;
-        u16 ang;
         if ((obj->kind == 4 && obj->f84 == 0x10) || obj->kind != 1) {
             if (a0->ents[i].dist < sq) {
                 s32 z1 = obj->pos[1];
                 s32 z0 = a0->pos[1];
-                if (z0 - z1 < a4.v && z1 - z0 < a4.v) {
+                if (z0 - z1 < a4 && z1 - z0 < a4) {
                     s32 df;
-                    func_0201807c(&ang, a0, obj->pos, 0);
-                    df = (s16) (u16) (ang - a1.v);
+                    func_0201807c((s32)ang_va, (s32)a0_va,
+                                  (ds_ptr)((u32)a0->ents[i].obj + (u32)0xb0), 0);
+                    df = (s16) (u16) (*ang - a1);
                     if (df < 0) {
                         df = -df;
                     }
-                    if ((u16) df < a2.v) {
-                        return obj;
+                    if ((u16) df < a2) {
+                        ds_stack_restore(ang_mark);
+                        return a0->ents[i].obj;
                     }
                 }
             }
@@ -58,5 +62,6 @@ ds_ptr func_0200ec08(ds_ptr a0_va, u16 a1, u16 a2, s32 a3, s32 a4) {
             break;
         }
     }
+    ds_stack_restore(ang_mark);
     return 0;
 }

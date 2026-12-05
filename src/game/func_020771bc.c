@@ -21,7 +21,7 @@ void func_020771bc(ds_ptr arg0, s32 arg1) {
         if (func_02086588(DS_ADDR(data_02104d90), var_r5) == 0) {
             func_02077d04(arg0, 0);
         } else {
-            func_02077d04(arg0, DS_ADDR(data_020eedb0)[var_r5].f_0);
+            func_02077d04(arg0, DS_FIELD_PTR(Rec, DS_ADDR(data_020eedb0), (u32)var_r5 * 0x14u)->f_0);
         }
         if (func_02086588(DS_ADDR(data_02104d90), var_r5) != 0 || func_02086534(DS_ADDR(data_02104d90), var_r5) != 0) {
             func_02077e60(arg0, var_r5 + 0x1CB);
@@ -32,7 +32,7 @@ void func_020771bc(ds_ptr arg0, s32 arg1) {
             return;
         }
         if (func_02086588(DS_ADDR(data_02104d90), var_r5) != 0) {
-            if (func_02078030(arg0, DS_ADDR(data_020eedb0)[var_r5].f_0) == 0) {
+            if (func_02078030(arg0, DS_FIELD_PTR(Rec, DS_ADDR(data_020eedb0), (u32)var_r5 * 0x14u)->f_0) == 0) {
                 return;
             }
             func_02086458(DS_ADDR(data_02104d90), var_r5);
@@ -40,7 +40,7 @@ void func_020771bc(ds_ptr arg0, s32 arg1) {
             func_02077414(arg0);
             func_02085cb0(DS_ADDR(data_02104d90), 0);
             temp_idx = arg1 + 13;
-            temp_r1  = ((u32 *) (arg0 + 0xDC))[temp_idx];
+            temp_r1  = DS_FIELD_R(u32, arg0, (u32)temp_idx * 4u + 0xDCu);
             DS_FIELD_R(u32, temp_r1, 0x14) &= ~0xF000;
         } else {
             func_020b8f70(0xB7, 0);
@@ -49,10 +49,10 @@ void func_020771bc(ds_ptr arg0, s32 arg1) {
         if (DS_FIELD_R(u8, arg0, 0xD0) != 0 && DS_FIELD_R(u8, arg0, 0xD0) != 2) {
             return;
         }
-        var_r4  = DS_ADDR(data_020ee388)[var_r5];
+        var_r4  = DS_FIELD_R(s32, DS_ADDR(data_020ee388), (u32)var_r5 * 4u);
         var_off = 0;
         if (DS_FIELD_R(u8, arg0, 0xD0) == 0) {
-            var_r4  = DS_ADDR(data_020ee2f4)[var_r5];
+            var_r4  = DS_FIELD_R(s32, DS_ADDR(data_020ee2f4), (u32)var_r5 * 4u);
             var_off = 0x16;
         }
         var_r6 = var_r5 + var_off;

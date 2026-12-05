@@ -70,11 +70,15 @@ void func_0208f60c(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
     MdlSet *set;
     Mdl *mdl;
+    ds_ptr set_va;
+    ds_ptr mdl_va;
     Fx scale;
     s32 x, y, z;
 
-    set           = obj->ctx->mdlSet;
-    mdl           = (Mdl *) ((u8 *) set + *(s32 *) ((u8 *) set + set->ofsEntry + 0xc));
+    set_va = DS_FIELD_R(ds_ptr, obj->ctx, 0xdc);
+    set    = DS_PTR(MdlSet, set_va);
+    mdl_va = set_va + (u32) DS_FIELD_R(s32, set_va, (u32) set->ofsEntry + 0xc);
+    mdl    = DS_PTR(Mdl, mdl_va);
     scale         = mdl->boxPosScale;
     z             = mdl->boxPos.z;
     y             = mdl->boxPos.y;

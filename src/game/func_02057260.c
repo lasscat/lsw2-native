@@ -35,7 +35,7 @@ enum {
  * (+0x2D) into the slot instead. */
 void func_02057260(void) {
     Source *src;
-    const Vec3 *slots = DS_ADDR(data_0210909c);
+    const Vec3 *slots = DS_PTR(const Vec3, DS_ADDR(data_0210909c));
     s32 x             = DS_GLOBAL(Vec3, data_020ff9b4).x;
     s32 y             = DS_GLOBAL(Vec3, data_020ff9b4).y;
     s32 z             = DS_GLOBAL(Vec3, data_020ff9b4).z;
@@ -45,15 +45,15 @@ void func_02057260(void) {
     u8 i;
     for (i = 0; i < SLOT_COUNT; i++) {
         slot = &slots[i];
-        if (slot != DS_ADDR(data_020ff9b4)) {
+        if (slot != DS_PTR(const Vec3, DS_ADDR(data_020ff9b4))) {
             DS_GLOBAL(Game, data_02104d90).vecs[i].x = x;
             DS_GLOBAL(Game, data_02104d90).vecs[i].y = y;
             DS_GLOBAL(Game, data_02104d90).vecs[i].z = z;
         }
-        flag  = DS_ADDR(data_02104d90) + i + SLOT_FLAGS_OFFSET;
+        flag  = DS_PTR(u8, DS_ADDR(data_02104d90) + i + SLOT_FLAGS_OFFSET);
         *flag = 0xFF;
-        owner = DS_ADDR(data_0210930c)[19 + i];
-        if (owner != NULL && (src = owner->source) != NULL) {
+        owner = DS_PTR(Owner, DS_PTR(ds_ptr, DS_ADDR(data_0210930c))[19 + i]);
+        if (owner != NULL && (src = DS_PTR(Source, owner->source)) != NULL) {
             if (slot != &src->vec) {
                 DS_GLOBAL(Game, data_02104d90).vecs[i].x = src->vec.x;
                 DS_GLOBAL(Game, data_02104d90).vecs[i].y = src->vec.y;

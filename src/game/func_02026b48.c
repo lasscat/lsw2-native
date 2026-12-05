@@ -20,10 +20,10 @@ static inline s32 FX_MUL(s32 a, s32 b) {
 }
 
 static inline s32 FX_SinIdx(int idx) {
-    return DS_ADDR(data_020f88c4)[(idx >> 4) << 1];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[(u32)(idx >> 4) << 1];
 }
 static inline s32 FX_CosIdx(int idx) {
-    return DS_ADDR(data_020f88c4)[((idx >> 4) << 1) + 1];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[((u32)(idx >> 4) << 1) + 1];
 }
 
 /*
@@ -32,41 +32,46 @@ static inline s32 FX_CosIdx(int idx) {
  * and passes &pos to func_02010c6c (kind 0x67 passes 0xE as the second argument, others 0).
  */
 void func_02026b48(ds_ptr self, s32 arg1) {
-    Vec3 pos;
+    ds_ptr mark = ds_stack_mark();
+    /* pos is at sp+16 and is passed to func_02010c6c as a DS address. */
+    ds_ptr pos_va = ds_stack_alloc(sizeof(Vec3));
+    Vec3 *pos = DS_PTR(Vec3, pos_va);
 
-    pos.x = DS_FIELD_R(s32, self, 0xB0);
-    pos.y = DS_FIELD_R(s32, self, 0xB4);
-    pos.z = DS_FIELD_R(s32, self, 0xB8);
+    pos->x = DS_FIELD_R(s32, self, 0xB0);
+    pos->y = DS_FIELD_R(s32, self, 0xB4);
+    pos->z = DS_FIELD_R(s32, self, 0xB8);
     switch ((u32) DS_FIELD_R(u16, self, 0x212)) {
         case 0x147: {
             u16 ang = DS_FIELD_R(u16, self, 0x220);
             s32 dx  = FX_MUL(FX_SinIdx(ang), FX_13);
             s32 dz  = FX_MUL(FX_CosIdx(ang), FX_13);
-            pos.x += dx;
-            pos.z += dz;
-            pos.y += FX_9;
+            pos->x += dx;
+            pos->z += dz;
+            pos->y += FX_9;
             break;
         }
         case 0x5E:
-            pos.y += FX_8;
+            pos->y += FX_8;
             break;
         case 0x67:
-            pos.y += FX_8;
-            func_02010c6c(self, 0xE, 0, 10, 4, &pos, arg1, 1);
+            pos->y += FX_8;
+            func_02010c6c(self, 0xE, 0, 10, 4, pos_va, arg1, 1);
+            ds_stack_restore(mark);
             return;
         case 0x2F:
-            pos.y += FX_8;
+            pos->y += FX_8;
             break;
         case 0x90:
-            pos.y += FX_8;
+            pos->y += FX_8;
             break;
         case 0x2E:
             break;
         case 0xEA:
         case 0xEB:
         default:
-            pos.y += FX_8;
+            pos->y += FX_8;
             break;
     }
-    func_02010c6c(self, 0, 0, 10, 4, &pos, arg1, 1);
+    func_02010c6c(self, 0, 0, 10, 4, pos_va, arg1, 1);
+    ds_stack_restore(mark);
 }

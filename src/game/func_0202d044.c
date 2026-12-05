@@ -2,143 +2,132 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Ref Ref;
-/* Intrusive singly linked list of Refs; a Link sits 4 bytes into its owning Target. */
-typedef struct Link {
-    ds_ptr first;} Link;
-typedef struct Ref {
-    ds_ptr owner;
-    Link next;} Ref;
-
-typedef struct Target {
-    u8 pad0[4];
-    Link link;
-    u8 pad8[4];
-    u16 kind;
-    u8 padE[0x6b2];
-    u8 count;} Target;
-
-typedef Target Info;
-
-/* Candidate record filled by func_0202d2bc (object, distance). */
-typedef struct Entry {
-    ds_ptr obj;
-    s32 dist;} Entry;
-
-typedef struct Tracker {
-    u8 done;
-    u8 pad1;
-    u8 level;
-    u8 pad3;
-    s16 val;
-    u8 pad6[6];
-    Ref ref;} Tracker;
+/* Byte offsets recovered from the ARM load/store widths. */
+#define TRACKER_DONE   0x0u
+#define TRACKER_LEVEL  0x2u
+#define TRACKER_VAL    0x4u
+#define TRACKER_REF    0xcu   /* Ref sits at Tracker+0xc */
+#define REF_OWNER      0x0u   /* ds_ptr word */
+#define REF_NEXT       0x4u   /* Link.first ds_ptr word */
+#define TARGET_KIND    0xcu   /* u16 half */
+#define TARGET_COUNT   0x6c0u /* u8 byte */
+#define ENTRY_OBJ      0x0u
+#define ENTRY_DIST     0x4u
+#define COUNTER_OFF    0x34u
 
 enum {
-    MAX_CANDIDATES  = 15,  /* size of the candidate buffer passed to func_0202d2bc */
-    LEVEL_THRESHOLD = 3,  /* level at which the counter below is bumped */
-    KIND_MATCH      = 1,       /* kind value compared against at the end */
+    MAX_CANDIDATES  = 15,
+    LEVEL_THRESHOLD = 3,
+    KIND_MATCH      = 1,
 };
 
-extern struct {
-    u8 pad[0x34];
-    s32 counter;
-} data_027e0bd0;
-
-static inline Target *link_target(Link *l) {
-    if (l != NULL) {
-        l = (Link *) ((u8 *) l - 4);
-    }
-    return (Target *) l;
+/* A Link sits 4 bytes into its owning Target (ARM: +/- 4 round trip). */
+static inline ds_ptr link_target(ds_ptr l) {
+    return (l != 0u) ? l - 0x4u : 0u;
 }
 
-static inline Link *target_link(Target *t) {
-    if (t != NULL) {
-        t = (Target *) ((u8 *) t + 4);
-    }
-    return (Link *) t;
+static inline ds_ptr target_link(ds_ptr t) {
+    return (t != 0u) ? t + 0x4u : 0u;
 }
 
-static inline void ref_unlink(Ref *r) {
-    Ref *cur;
-    Link *l = r->owner;
-    if (l != NULL) {
-        cur = l->first;
+static inline void ref_unlink(ds_ptr r) {
+    ds_ptr l = DS_FIELD_R(u32, r, REF_OWNER);
+    if (l != 0u) {
+        ds_ptr cur = DS_FIELD_R(u32, l, 0x0u);
         while (cur != r) {
-            l   = &cur->next;
-            cur = l->first;
+            l   = cur + 0x4u;               /* &cur->next */
+            cur = DS_FIELD_R(u32, cur, REF_NEXT);
         }
-        l->first = r->next.first;
+        DS_FIELD_W(u32, l, 0x0u, DS_FIELD_R(u32, r, REF_NEXT));
     }
 }
 
-static inline void ref_attach(Ref *r, Link *l) {
-    if (l != NULL) {
-        r->owner      = l;
-        r->next.first = l->first;
-        l->first      = r;
+static inline void ref_attach(ds_ptr r, ds_ptr l) {
+    if (l != 0u) {
+        DS_FIELD_W(u32, r, REF_OWNER, l);
+        DS_FIELD_W(u32, r, REF_NEXT, DS_FIELD_R(u32, l, 0x0u));
+        DS_FIELD_W(u32, l, 0x0u, r);
     } else {
-        r->owner      = NULL;
-        r->next.first = NULL;
+        DS_FIELD_W(u32, r, REF_OWNER, 0u);
+        DS_FIELD_W(u32, r, REF_NEXT, 0u);
     }
 }
 
-static inline void ref_set(Ref *r, Link *l) {
+static inline void ref_set(ds_ptr r, ds_ptr l) {
     ref_unlink(r);
     ref_attach(r, l);
 }
 
-/* Does nothing if self->done is set. Otherwise gathers up to MAX_CANDIDATES candidates,
- * picks a target and repoints self->ref at it (counting it), or revalidates the
- * current referent / clears the reference; then updates the level and, at
- * LEVEL_THRESHOLD or above, bumps a global counter when a kind matches. */
 void func_0202d044(ds_ptr self_va, ds_ptr info_va) {
-    Tracker *self = (self_va != 0u) ? DS_PTR(Tracker, self_va) : NULL;
-    Info *info = (info_va != 0u) ? DS_PTR(Info, info_va) : NULL;
-    Entry found[MAX_CANDIDATES];
-    Target *target;
+    ds_ptr mark;
+    ds_ptr frame;
+    ds_ptr tmp;
+    ds_ptr found;
+    ds_ptr self;
+    ds_ptr info;
+    ds_ptr self_ref;
+    ds_ptr p;
+    ds_ptr target;
+    ds_ptr owner_target;
     u32 n;
-    Entry *p;
 
-    if (self->done != 0) {
+    mark    = ds_stack_mark();
+    frame   = ds_stack_alloc(0x80);
+    tmp     = frame;         /* ARM sp+0: Ref tmp (8 bytes) */
+    found   = frame + 0x8;   /* ARM sp+8: Entry found[15] (120 bytes) */
+    self    = self_va;
+    info    = info_va;
+    self_ref = self + TRACKER_REF;
+
+    if (DS_FIELD_R(u8, self, TRACKER_DONE) != 0) {
+        ds_stack_restore(mark);
         return;
     }
+
     p = found;
     do {
-        p->obj  = NULL;
-        p->dist = 0;
-        p++;
-    } while (p < found + MAX_CANDIDATES);
-    n      = func_0202d2bc(self, info, found, MAX_CANDIDATES);
+        DS_FIELD_W(u32, p, ENTRY_OBJ, 0u);
+        DS_FIELD_W(s32, p, ENTRY_DIST, 0);
+        p += 0x8u;
+    } while (p < found + (u32)MAX_CANDIDATES * 8u);
+
+    n = func_0202d2bc(self, info, found, (u32)MAX_CANDIDATES);
     target = func_0202d444(self, info, found, n);
-    if (target != NULL) {
+    if (target != 0u) {
         if (func_0202cf34(self, info, target) != 0) {
-            Ref tmp;
-            Link *l;
-            func_02005428(&tmp, target);
-            l = target_link(link_target(tmp.owner));
-            ref_set(&self->ref, l);
-            ref_unlink(&tmp);
-            target->count++;
+            func_02005428(tmp, target);
+            ref_set(self_ref, target_link(link_target(DS_FIELD_R(u32, tmp, REF_OWNER))));
+            ref_unlink(tmp);
+            DS_FIELD_W(u8, target, TARGET_COUNT,
+                       (u8)(DS_FIELD_R(u8, target, TARGET_COUNT) + 1u));
         }
     } else {
-        if (link_target(self->ref.owner) != NULL && func_0202cf34(self, info, link_target(self->ref.owner)) != 0) {
-            link_target(self->ref.owner)->count++;
+        owner_target = link_target(DS_FIELD_R(u32, self_ref, REF_OWNER));
+        if (owner_target != 0u && func_0202cf34(self, info, owner_target) != 0) {
+            DS_FIELD_W(u8, owner_target, TARGET_COUNT,
+                       (u8)(DS_FIELD_R(u8, owner_target, TARGET_COUNT) + 1u));
         } else {
-            ref_set(&self->ref, target_link(NULL));
-            self->val = 0;
+            ref_set(self_ref, target_link(0));
+            DS_FIELD_W(u16, self, TRACKER_VAL, 0u);
         }
     }
+
     func_0202d560(self, info);
-    if (self->level >= LEVEL_THRESHOLD) {
-        if (info->kind != KIND_MATCH) {
-            if (link_target(self->ref.owner) == NULL) {
+    if (DS_FIELD_R(u8, self, TRACKER_LEVEL) >= (u8)LEVEL_THRESHOLD) {
+        if (DS_FIELD_R(u16, info, TARGET_KIND) != (u16)KIND_MATCH) {
+            owner_target = link_target(DS_FIELD_R(u32, self_ref, REF_OWNER));
+            if (owner_target == 0u) {
+                ds_stack_restore(mark);
                 return;
             }
-            if (link_target(self->ref.owner)->kind != KIND_MATCH) {
+            if (DS_FIELD_R(u16, owner_target, TARGET_KIND) != (u16)KIND_MATCH) {
+                ds_stack_restore(mark);
                 return;
             }
         }
-        data_027e0bd0.counter++;
+        DS_FIELD_W(s32, DS_ADDR(data_027e0bd0), COUNTER_OFF,
+                   DS_FIELD_R(s32, DS_ADDR(data_027e0bd0), COUNTER_OFF) + 1);
     }
+
+    ds_stack_restore(mark);
 }

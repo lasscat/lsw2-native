@@ -47,63 +47,74 @@ static inline s32 ptr_dist(const s32 *start, const s32 *end) {
  *  3. the copies are written at buffer index old size, then the old elements
  *     are copied in front of them and the old storage is zeroed;
  *  4. v and the buffer swap storage, size and capacity, and func_02075b00
- *     clears the buffer and hands the old storage to func_0205e84c. */
+ *     clears the buffer and hands the old storage to func_0205e84c.
+ */
 void func_0207599c(ds_ptr v_va, u32 count, ds_ptr value_va) {
     Vec *v = (v_va != 0u) ? DS_PTR(Vec, v_va) : NULL;
     s32 *value = (value_va != 0u) ? DS_PTR(s32, value_va) : NULL;
-    Buf b;
+    ds_ptr b_mark;
+    ds_ptr b_va;
+    Buf *b;
     s32 *dst;
+    ds_ptr old_begin_va;
     s32 *old_begin;
     s32 old_size, old_bytes, front, left;
     s32 tmp;
     s32 *cp;
     u32 new_cap;
 
-    b.begin    = 0;
-    b.size     = 0;
-    b.cap      = 0;
-    b.pos      = 0;
-    b.allocref = &v->cap;
-    new_cap    = func_02075784(v, v->size + count - v->cap, value);
+    b_mark = ds_stack_mark();
+    b_va = ds_stack_alloc((u32)sizeof(Buf));
+    b = DS_PTR(Buf, b_va);
+
+    b->begin    = 0;
+    b->size     = 0;
+    b->cap      = 0;
+    b->pos      = 0;
+    b->allocref = (ds_ptr)((u32)v_va + (u32)8);
+    new_cap    = func_02075784(v_va, (u32)(v->size + count - v->cap), value_va);
     {
         Tag t;
         t.b = 0;
         tag_use(&(Tag) {0}); // FAKE: see tag_use
-        func_02075b34(&b, new_cap, t);
+        func_02075b34(b_va, new_cap, (u32)t.b);
     }
 
     /* Fill the new copies after the slots reserved for the old elements. */
-    b.pos = v->size;
+    b->pos = v->size;
     tag_use(&(Tag) {0}); // FAKE: see tag_use
-    dst = b.begin + b.pos + b.size;
-    for (left = count; left != 0; left--) {
+    dst = DS_PTR(s32, (u32)b->begin + ((u32)b->pos + (u32)b->size) * (u32)ELEM_BYTES);
+    for (left = (s32)count; left != 0; left--) {
         *dst++ = *value;
     }
-    b.size += count;
+    b->size += (s32)count;
 
     /* Move the old elements in front of the copies and zero the old storage. */
-    old_begin = v->begin;
+    old_begin_va = v->begin;
+    old_begin = DS_PTR(s32, old_begin_va);
     old_size  = ptr_dist(old_begin, old_begin + v->size);
     tag_use(&(Tag) {0}); // FAKE: see tag_use
     old_bytes = old_size * ELEM_BYTES;
-    front     = b.pos - old_size;
-    b.pos     = front;
-    ds_memcpy(b.begin + front, old_begin, old_bytes);
-    ds_memset(old_begin, 0, old_bytes);
-    b.size += old_size;
+    front     = b->pos - old_size;
+    b->pos     = front;
+    ds_memcpy((ds_ptr)((u32)b->begin + (u32)front * (u32)ELEM_BYTES),
+              old_begin_va, (u32)old_bytes);
+    ds_memset(old_begin_va, 0, (u32)old_bytes);
+    b->size += old_size;
     tag_use(&(Tag) {0}); // FAKE: see tag_use
     v->size = 0;
 
     /* Swap the buffer into v; the buffer then owns the old storage. */
-    cp       = &b.cap; // FAKE: pointer local forces address-register swap
+    cp       = &b->cap; // FAKE: pointer local forces address-register swap
     tmp      = v->cap;
     v->cap   = *cp;
     *cp      = tmp;
     tmp      = (s32) v->begin;
-    v->begin = b.begin;
-    b.begin  = (s32 *) tmp;
+    v->begin = b->begin;
+    b->begin = (ds_ptr) tmp;
     tmp      = v->size;
-    v->size  = b.size;
-    b.size   = tmp;
-    func_02075b00(&b);
+    v->size  = b->size;
+    b->size  = tmp;
+    func_02075b00(b_va);
+    ds_stack_restore(b_mark);
 }

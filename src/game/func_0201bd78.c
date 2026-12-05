@@ -116,6 +116,8 @@ void func_0201bd78(ds_ptr obj_va, ds_ptr anim_va, s32 idx, u32 flags, ds_ptr pos
     u8 *dst;
     OamAttr2 ob;
     OamAttr01 oa;
+    OamBuf *oam_buf;
+    u32 buf_off;
     u32 w;
     u32 h;
     s32 dy;
@@ -128,12 +130,14 @@ void func_0201bd78(ds_ptr obj_va, ds_ptr anim_va, s32 idx, u32 flags, ds_ptr pos
     } else {
         buf = BUF_1;
     }
+    buf_off    = (u32)buf * (u32)sizeof(OamBuf);
+    oam_buf    = DS_PTR(OamBuf, (ds_ptr)((u32)DS_ADDR(data_02103374) + buf_off));
     frame      = (u8 *) anim->offsets + anim->offsets[idx];
     p          = frame + 10 + anim->nb * 6 + anim->na * 2;
     count      = frame[0];
     sx         = obj->sx;
     sy         = obj->sy;
-    obj->unk74 = DS_ADDR(data_02103a95)[buf * sizeof(OamBuf)];
+    obj->unk74 = DS_FIELD_R(u8, DS_ADDR(data_02103a95), buf_off);
     n          = count & PIECE_COUNT_MASK;
     if (n != 0) {
         dst = pc.raw.b;
@@ -189,12 +193,12 @@ void func_0201bd78(ds_ptr obj_va, ds_ptr anim_va, s32 idx, u32 flags, ds_ptr pos
             p += 4;
             if (y + OBJ_MAX_DIM >= 0 && y + OBJ_MAX_DIM <= OBJ_Y_SPAN) {
                 oa.y = (u8) y;
-                e    = DS_ADDR(data_02103374)[buf].oam[DS_ADDR(data_02103374)[buf].count];
+                e    = &oam_buf->oam[oam_buf->count];
                 e->a = oa;
                 e->b = ob;
-                DS_ADDR(data_02103374)[buf].count++;
+                oam_buf->count++;
             }
         }
     }
-    obj->unk75 = DS_ADDR(data_02103a95)[buf * sizeof(OamBuf)];
+    obj->unk75 = DS_FIELD_R(u8, DS_ADDR(data_02103a95), buf_off);
 }

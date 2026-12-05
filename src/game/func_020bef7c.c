@@ -67,11 +67,12 @@ void func_020bef7c(ds_ptr a0_va, ds_ptr a1_va, s32 a2) {
     s32 *p;
     int z, y, x;
     Vec3 *e;
+    ds_ptr tbl_va = DS_ADDR(data_0210e9f4);
 
-    z     = fx_mul(a0->vel.z, a2.v);
-    y     = fx_mul(a0->vel.y, a2.v);
-    x     = fx_mul(a0->vel.x, a2.v);
-    e     = DS_ADDR(data_0210e9f4)[a1->idx];
+    z     = fx_mul(a0->vel.z, a2);
+    y     = fx_mul(a0->vel.y, a2);
+    x     = fx_mul(a0->vel.x, a2);
+    e     = DS_PTR(Vec3, tbl_va) + a1->idx;
     z     = e->z + z;
     y     = e->y + y;
     x     = e->x + x;
@@ -79,7 +80,12 @@ void func_020bef7c(ds_ptr a0_va, ds_ptr a1_va, s32 a2) {
     cur.y = y;
     cur.z = z;
     if (a0->limit != 0) {
-        func_020111c4(&len, DS_ADDR(data_0210e9f4)[a1->idx]);
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr len_va = ds_stack_alloc((u32)sizeof(s32));
+        ds_ptr entry_va = (ds_ptr)((u32)tbl_va + (u32)a1->idx * (u32)sizeof(Vec3));
+        func_020111c4(len_va, entry_va);
+        len = DS_FIELD_R(s32, len_va, 0);
+        ds_stack_restore(mark);
         p = &len; // FAKE: pointer copy only so the null test below has something to test
         if (p && *p > a0->limit) { // FAKE: always-true null test keeps &len in a register (add r1,sp,#0; ldr r1,[r1])
             return;
@@ -88,9 +94,9 @@ void func_020bef7c(ds_ptr a0_va, ds_ptr a1_va, s32 a2) {
     z    = cur.z >> 4;
     y    = cur.y >> 4;
     x    = cur.x >> 4;
-    z    = fx_mul(z, a2.v);
-    y    = fx_mul(y, a2.v);
-    x    = fx_mul(x, a2.v);
+    z    = fx_mul(z, a2);
+    y    = fx_mul(y, a2);
+    x    = fx_mul(x, a2);
     z    = a1->pos.z + z;
     y    = a1->pos.y + y;
     x    = a1->pos.x + x;
@@ -101,5 +107,5 @@ void func_020bef7c(ds_ptr a0_va, ds_ptr a1_va, s32 a2) {
         vec_set(&a1->pos, &np);
         a1->dirty = 1;
     }
-    vec_set(DS_ADDR(data_0210e9f4)[a1->idx], &cur);
+    vec_set(e, &cur);
 }

@@ -48,10 +48,11 @@ s32 func_020782a8(ds_ptr self_va) {
         ok  = 0;
         y   = (u16) (s16) (s32) DS_GLOBAL(struct S_020782a8_Data, data_021044a4).f2c;
         for (i = 0; i < 3; i++) {
-            u16 g3 = DS_ADDR(data_020ee2da)[i].f3;
-            u16 g2 = DS_ADDR(data_020ee2da)[i].f2;
-            u16 g1 = DS_ADDR(data_020ee2da)[i].f1;
-            u16 g0 = DS_ADDR(data_020ee2da)[i].f0;
+            S_020782a8_Entry *e = &DS_PTR(S_020782a8_Entry, DS_ADDR(data_020ee2da))[i];
+            u16 g3 = e->f3;
+            u16 g2 = e->f2;
+            u16 g1 = e->f1;
+            u16 g0 = e->f0;
             if ((u32) (u16) (s16) (s32) DS_GLOBAL(struct S_020782a8_Data, data_021044a4).f2a >= (u32) g0 &&
                 (s32) (u16) (s16) (s32) DS_GLOBAL(struct S_020782a8_Data, data_021044a4).f2a < (s32) ((u32) g0 + (u32) g2) && (u32) y >= (u32) g1 &&
                 (s32) y < (s32) ((u32) g1 + (u32) g3)) {
@@ -67,19 +68,19 @@ s32 func_020782a8(ds_ptr self_va) {
             case 1:
                 self->f_d3 = 0xd;
                 self->f_d4 = 0;
-                func_0207a230(self);
+                func_0207a230(self_va);
                 ok = 1;
                 func_020b8f70(0xb6, 0);
                 break;
             case 0:
                 self->f_d3 = 0xd;
                 self->f_d4 = 1;
-                func_0207a3e0(self);
+                func_0207a3e0(self_va);
                 ok = 1;
                 func_020b8f70(0xb6, 0);
                 break;
             case 2:
-                func_020771bc(self, self->f_d2);
+                func_020771bc(self_va, self->f_d2);
                 ok = 1;
                 func_020b8f70(0xb4, 0);
                 break;
@@ -91,21 +92,21 @@ s32 func_020782a8(ds_ptr self_va) {
     if (func_0205d0d0(DS_ADDR(data_021027f8), 0x10, 4)) {
         self->f_d3 = 0xd;
         self->f_d4 = 0;
-        func_0207a230(self);
+        func_0207a230(self_va);
         func_020b8f70(0xb6, 0);
         return 1;
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), 0x20, 4)) {
         self->f_d3 = 0xd;
         self->f_d4 = 1;
-        func_0207a3e0(self);
+        func_0207a3e0(self_va);
         func_020b8f70(0xb6, 0);
         return 1;
     }
     if (!func_0205d0d0(DS_ADDR(data_021027f8), 0x01, 4)) {
         return 0;
     }
-    func_020771bc(self, self->f_d2);
+    func_020771bc(self_va, self->f_d2);
     func_020b8f70(0xb4, 0);
     return 1;
 }

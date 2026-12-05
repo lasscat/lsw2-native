@@ -59,15 +59,18 @@ s32 func_020780a4(ds_ptr self_va) {
         idx     = RECT_COUNT;
         handled = 0;
         point_y = (u16) (s16) (s32) DS_GLOBAL(Input, data_021044a4).f2c;
-        for (i = 0; i < RECT_COUNT; i++) {
-            u16 rh = DS_ADDR(data_020ee334)[i].h;
-            u16 rw = DS_ADDR(data_020ee334)[i].w;
-            u16 ry = DS_ADDR(data_020ee334)[i].y;
-            u16 rx = DS_ADDR(data_020ee334)[i].x;
-            if ((u16) (s16) (s32) DS_GLOBAL(Input, data_021044a4).f2a >= rx && (u16) (s16) (s32) DS_GLOBAL(Input, data_021044a4).f2a < rx + rw && point_y >= ry &&
-                point_y < ry + rh) {
-                idx = i;
-                i   = RECT_COUNT; /* leave the search loop */
+        {
+            Rect *rects = DS_PTR(Rect, DS_ADDR(data_020ee334));
+            for (i = 0; i < RECT_COUNT; i++) {
+                u16 rh = rects[i].h;
+                u16 rw = rects[i].w;
+                u16 ry = rects[i].y;
+                u16 rx = rects[i].x;
+                if ((u16) (s16) (s32) DS_GLOBAL(Input, data_021044a4).f2a >= rx && (u16) (s16) (s32) DS_GLOBAL(Input, data_021044a4).f2a < rx + rw && point_y >= ry &&
+                    point_y < ry + rh) {
+                    idx = i;
+                    i   = RECT_COUNT; /* leave the search loop */
+                }
             }
         }
         if (idx == RECT_COUNT) {
@@ -79,7 +82,7 @@ s32 func_020780a4(ds_ptr self_va) {
             case 2:
             case 3:
                 self->sel = idx;
-                func_0207759c(self);
+                func_0207759c(self_va);
                 handled = 1;
                 func_020b8f70(0xB4, 0);
                 break;
@@ -100,7 +103,7 @@ s32 func_020780a4(ds_ptr self_va) {
         if (self->sel >= SEL_COUNT) {
             self->sel = SEL_COUNT - 1;
         }
-        func_0207759c(self);
+        func_0207759c(self_va);
         func_020b8f70(0xB4, 0);
         return 1;
     }
@@ -109,7 +112,7 @@ s32 func_020780a4(ds_ptr self_va) {
         if (self->sel >= SEL_COUNT) {
             self->sel = 0;
         }
-        func_0207759c(self);
+        func_0207759c(self_va);
         func_020b8f70(0xB4, 0);
         return 1;
     }

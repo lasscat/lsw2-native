@@ -86,7 +86,7 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 
 static inline void light_idx(s32 n, const Vec3 *dir, Color color) {
     DS_GLOBAL(Data874, data_027e0874).lights[n].color = color;
-    vec_set(DS_ADDR(data_027e0874).lights[n].dir, dir);
+    vec_set(&DS_PTR(Data874, DS_ADDR(data_027e0874))->lights[n].dir, dir);
 }
 
 void func_020932e8(ds_ptr arg0_va) {
@@ -99,24 +99,29 @@ void func_020932e8(ds_ptr arg0_va) {
     Vec3 fill_dir;
     LightTable *table;
     u32 i;
+    ds_ptr mark;
+    ds_ptr z_va;
 
     white.c.r = COLOR_MAX;
     white.c.g = COLOR_MAX;
     white.c.b = COLOR_MAX;
     white.c.a = 0;
     black.raw = 0;
-    func_02007f24(&z, 0.9);
+    mark = ds_stack_mark();
+    z_va = ds_stack_alloc((u32)sizeof(s32));
+    func_02007f24(z_va, 0.9);
+    z = DS_FIELD_R(s32, z_va, 0);
     fill_dir.z = z;
     fill_dir.x = DS_GLOBAL(s32, data_020ff9a8);
     fill_dir.y = DS_GLOBAL(s32, data_020ff9a8);
-    table      = arg0->table;
+    table      = DS_PTR(LightTable, arg0->table);
     if (table != NULL) {
-        for (i = 0; i < arg0->table->count; i++) {
-            const Vec3 *src = &arg0->table->entries[i].dir;
-            light_idx(i, src, *(Color *) &arg0->colors[i]);
+        for (i = 0; i < table->count; i++) {
+            const Vec3 *src = &table->entries[i].dir;
+            light_idx((s32)i, src, *(Color *) &arg0->colors[i]);
         }
         /* Lights the table leaves out; the cases fall through. */
-        switch (arg0->table->count) {
+        switch (table->count) {
             case 1:
                 light_idx(1, &fill_dir, black);
             case 2:
@@ -124,14 +129,21 @@ void func_020932e8(ds_ptr arg0_va) {
             case 3:
                 light_idx(3, &fill_dir, black);
         }
-        NNS_G3dGlbMaterialColorDiffAmb(white.raw, arg0->table->ambient, 0);
+        NNS_G3dGlbMaterialColorDiffAmb(white.raw, table->ambient, 0);
         NNS_G3dGlbMaterialColorSpecEmi(SPECULAR_COLOR, 0, 1);
     } else {
+        ds_ptr c_mark = ds_stack_mark();
+        ds_ptr diffuse_va = ds_stack_alloc((u32)sizeof(Color));
+        ds_ptr ambient_va = ds_stack_alloc((u32)sizeof(Color));
         ambient.c.r = GREY_LEVEL;
         ambient.c.g = GREY_LEVEL;
         ambient.c.b = GREY_LEVEL;
         ambient.c.a = 0;
         diffuse.raw = white.raw;
-        func_020ac130(DS_ADDR(data_027e0874), &diffuse, &ambient);
+        *DS_PTR(Color, ambient_va) = ambient;
+        *DS_PTR(Color, diffuse_va) = diffuse;
+        func_020ac130(DS_ADDR(data_027e0874), diffuse_va, ambient_va);
+        ds_stack_restore(c_mark);
     }
+    ds_stack_restore(mark);
 }

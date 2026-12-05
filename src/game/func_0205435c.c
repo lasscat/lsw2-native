@@ -18,6 +18,7 @@ enum {
  * rows past 32 continue below when mode is 2 or 3, and the corner part runs when mode is 3. */
 void func_0205435c(ds_ptr src, s32 n, ds_ptr base, s32 mode, s32 p, ds_ptr hdr_va, u32 add, u32 add2) {
     s16 *hdr = (hdr_va != 0u) ? DS_PTR(s16, hdr_va) : NULL;
+    const P4 *pp = (const P4 *)&p;
     u16 *s;
     s32 cols;
     s32 h;
@@ -30,17 +31,17 @@ void func_0205435c(ds_ptr src, s32 n, ds_ptr base, s32 mode, s32 p, ds_ptr hdr_v
     s32 w;
     s32 t;
 
-    y   = p.y;
-    d   = base;
+    y   = pp->y;
+    d   = DS_PTR(u16, base);
     off = y * n;
-    s   = src + (p.x + off);
+    s   = DS_PTR(u16, (u32) src + (u32) (pp->x + off) * 2);
     d += hdr[0] + hdr[1] * BLOCK_W;
-    cols = p.cols;
+    cols = pp->cols;
     w    = BLOCK_W - hdr[0];
     if (cols < w) {
         w = cols;
     }
-    rows = p.rows;
+    rows = pp->rows;
     h    = BLOCK_W - hdr[1];
     if (rows < h) {
         h = rows;
@@ -57,15 +58,15 @@ void func_0205435c(ds_ptr src, s32 n, ds_ptr base, s32 mode, s32 p, ds_ptr hdr_v
         }
     }
     if (hdr[0] + cols >= BLOCK_W && (mode == 1 || mode == 3)) {
-        d = base + 0x3e0 + hdr[1] * BLOCK_W;
+        d = DS_PTR(u16, (u32) base + 0x7c0 + (u32) hdr[1] * 64);
         w = cols - w;
         if (w >= BLOCK_W) {
             w = BLOCK_W;
         }
         if (hdr[0] < BLOCK_W) {
-            s = src + BLOCK_W - hdr[0];
+            s = DS_PTR(u16, (u32) src + (u32) (BLOCK_W - hdr[0]) * 2);
         } else {
-            s = src + off + p.x;
+            s = DS_PTR(u16, (u32) src + (u32) off * 2 + (u32) pp->x * 2);
             d += hdr[0];
         }
         for (i = h; i > 0; i--) {
@@ -77,10 +78,10 @@ void func_0205435c(ds_ptr src, s32 n, ds_ptr base, s32 mode, s32 p, ds_ptr hdr_v
             d += BLOCK_W - w;
             s += n - w;
         }
-        d += p.x;
+        d += pp->x;
     }
     if (hdr[1] + rows >= BLOCK_W && (mode == 2 || mode == 3)) {
-        s = src + (y + h) * n + p.x;
+        s = DS_PTR(u16, (u32) src + (u32) (y + h) * (u32) n * 2 + (u32) pp->x * 2);
         w = BLOCK_W - hdr[0];
         if (cols < w) {
             w = cols;

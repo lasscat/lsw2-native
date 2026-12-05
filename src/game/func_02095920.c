@@ -66,37 +66,40 @@ static inline u32 PACK_TC(s32 s, s32 t) {
 void func_02095920(ds_ptr self, ds_ptr e_va, ds_ptr mtx_va, u32 tex_addr, u32 pltt_addr) {
     Ent *e = (e_va != 0u) ? DS_PTR(Ent, e_va) : NULL;
     Blk *mtx = (mtx_va != 0u) ? DS_PTR(Blk, mtx_va) : NULL;
-    u32 teximage;
-    u32 pltt_base;
-    u32 polyattr;
-    u32 begin;
-    u32 tc0;
-    s32 vtx[2];
-    u32 tc1;
-    u32 xy1;
-    u32 tc2;
-    u32 xy2;
-    u32 tc3;
-    u32 xy3;
+    ds_ptr locals_mark = ds_stack_mark();
+    u8 *base = DS_PTR(u8, ds_stack_alloc(0x34));
+    u32 *teximage = (u32 *) (base + 0x30);
+    u32 *pltt_base = (u32 *) (base + 0x2c);
+    u32 *polyattr = (u32 *) (base + 0x28);
+    u32 *begin = (u32 *) (base + 0x24);
+    u32 *tc0 = (u32 *) (base + 0x20);
+    s32 *vtx = (s32 *) (base + 0x18);
+    u32 *tc1 = (u32 *) (base + 0x14);
+    u32 *xy1 = (u32 *) (base + 0x10);
+    u32 *tc2 = (u32 *) (base + 0xc);
+    u32 *xy2 = (u32 *) (base + 0x8);
+    u32 *tc3 = (u32 *) (base + 0x4);
+    u32 *xy3 = (u32 *) (base + 0x0);
     s32 alpha;
     s32 tile_s;
     s32 tile_t;
     s32 tile_size;
 
-    func_01ffac98((Mtx44 *) func_020ace3c((s32) (func_020aaea8() + 0x4c)), &e->pos, (Vec3 *) &mtx->m[9]);
-    NNS_G3dGeBufferOP_N(GX_OP_MTX_LOAD_4x3, mtx, 12);
-    teximage = TEXIMAGE_BITS | (tex_addr >> 3);
-    NNS_G3dGeBufferOP_N(GX_OP_TEXIMAGE_PARAM, &teximage, 1);
-    pltt_base = pltt_addr >> 4;
-    NNS_G3dGeBufferOP_N(GX_OP_PLTT_BASE, &pltt_base, 1);
+    func_01ffac98((ds_ptr) func_020ace3c((s32) (func_020aaea8() + 0x4c)),
+                  e_va, mtx_va + 0x24);
+    NNS_G3dGeBufferOP_N(GX_OP_MTX_LOAD_4x3, ds_host_to_va(mtx), 12);
+    *teximage = TEXIMAGE_BITS | (tex_addr >> 3);
+    NNS_G3dGeBufferOP_N(GX_OP_TEXIMAGE_PARAM, ds_host_to_va(teximage), 1);
+    *pltt_base = pltt_addr >> 4;
+    NNS_G3dGeBufferOP_N(GX_OP_PLTT_BASE, ds_host_to_va(pltt_base), 1);
     alpha = ALPHA_OPAQUE;
     if (e->flags & ENT_FLAG_ALPHA) {
         if (e->b22 < ALPHA_OPAQUE) {
             alpha = e->b22;
         }
     }
-    polyattr = POLYGON_ATTR_BITS | (alpha << 16);
-    NNS_G3dGeBufferOP_N(GX_OP_POLYGON_ATTR, &polyattr, 1);
+    *polyattr = POLYGON_ATTR_BITS | (alpha << 16);
+    NNS_G3dGeBufferOP_N(GX_OP_POLYGON_ATTR, ds_host_to_va(polyattr), 1);
     tile_s    = 0;
     tile_t    = 0;
     tile_size = TILE_SIZE_4x4;
@@ -138,24 +141,25 @@ void func_02095920(ds_ptr self, ds_ptr e_va, ds_ptr mtx_va, u32 tex_addr, u32 pl
         tile_s = (e->b24 & 3) << 16;
         tile_t = (e->b24 >> 2) << 16;
     }
-    begin = GX_BEGIN_QUADS;
-    NNS_G3dGeBufferOP_N(GX_OP_BEGIN_VTXS, &begin, 1);
-    tc0 = PACK_TC(tile_s, tile_t + tile_size);
-    NNS_G3dGeBufferOP_N(GX_OP_TEXCOORD, &tc0, 1);
+    *begin = GX_BEGIN_QUADS;
+    NNS_G3dGeBufferOP_N(GX_OP_BEGIN_VTXS, ds_host_to_va(begin), 1);
+    *tc0 = PACK_TC(tile_s, tile_t + tile_size);
+    NNS_G3dGeBufferOP_N(GX_OP_TEXCOORD, ds_host_to_va(tc0), 1);
     vtx[0] = QUAD_VTX0_XY;
     vtx[1] = 0;
-    NNS_G3dGeBufferOP_N(GX_OP_VTX_16, vtx, 2);
-    tc1 = PACK_TC(tile_s + tile_size, tile_t + tile_size);
-    NNS_G3dGeBufferOP_N(GX_OP_TEXCOORD, &tc1, 1);
-    xy1 = QUAD_VTX1_XY;
-    NNS_G3dGeBufferOP_N(GX_OP_VTX_XY, &xy1, 1);
-    tc2 = PACK_TC(tile_s + tile_size, tile_t);
-    NNS_G3dGeBufferOP_N(GX_OP_TEXCOORD, &tc2, 1);
-    xy2 = QUAD_VTX2_XY;
-    NNS_G3dGeBufferOP_N(GX_OP_VTX_XY, &xy2, 1);
-    tc3 = PACK_TC(tile_s, tile_t);
-    NNS_G3dGeBufferOP_N(GX_OP_TEXCOORD, &tc3, 1);
-    xy3 = QUAD_VTX3_XY;
-    NNS_G3dGeBufferOP_N(GX_OP_VTX_XY, &xy3, 1);
-    NNS_G3dGeBufferOP_N(GX_OP_END_VTXS, NULL, 0);
+    NNS_G3dGeBufferOP_N(GX_OP_VTX_16, ds_host_to_va(vtx), 2);
+    *tc1 = PACK_TC(tile_s + tile_size, tile_t + tile_size);
+    NNS_G3dGeBufferOP_N(GX_OP_TEXCOORD, ds_host_to_va(tc1), 1);
+    *xy1 = QUAD_VTX1_XY;
+    NNS_G3dGeBufferOP_N(GX_OP_VTX_XY, ds_host_to_va(xy1), 1);
+    *tc2 = PACK_TC(tile_s + tile_size, tile_t);
+    NNS_G3dGeBufferOP_N(GX_OP_TEXCOORD, ds_host_to_va(tc2), 1);
+    *xy2 = QUAD_VTX2_XY;
+    NNS_G3dGeBufferOP_N(GX_OP_VTX_XY, ds_host_to_va(xy2), 1);
+    *tc3 = PACK_TC(tile_s, tile_t);
+    NNS_G3dGeBufferOP_N(GX_OP_TEXCOORD, ds_host_to_va(tc3), 1);
+    *xy3 = QUAD_VTX3_XY;
+    NNS_G3dGeBufferOP_N(GX_OP_VTX_XY, ds_host_to_va(xy3), 1);
+    NNS_G3dGeBufferOP_N(GX_OP_END_VTXS, 0, 0);
+    ds_stack_restore(locals_mark);
 }

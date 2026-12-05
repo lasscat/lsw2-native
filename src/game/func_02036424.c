@@ -69,8 +69,8 @@ static inline void vec_from16(Vec3 *d, Src **p) {
 }
 
 static inline s32 state_id(void) {
-    if (DS_GLOBAL(StateMgr, data_02102900).cur != NULL) {
-        return DS_GLOBAL(StateMgr, data_02102900).cur->id;
+    if (DS_GLOBAL(StateMgr, data_02102900).cur != 0) {
+        return DS_PTR(StateObj, DS_GLOBAL(StateMgr, data_02102900).cur)->id;
     }
     return 0;
 }
@@ -130,27 +130,29 @@ void func_02036424(ds_ptr self_va) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
     if (DS_GLOBAL(s32, data_027e02a8) & 0x40) {
         u8 i;
-        Part *me   = self->part;
-        u8 enabled = DS_ADDR(data_021027f8)[0x2A];
-        Src **sp;
+        Part *me   = DS_PTR(Part, self->part);
+        u8 enabled = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A);
+        ds_ptr sp_slot;
+        Src *sp_val;
         s32 ang;
         Vec3 v;
         Rot3 r;
 
         for (i = 0; i < 4; i++) {
-            if (me == DS_GLOBAL(Mgr, data_0210930c).ptrs[i] && enabled) {
+            if (me == DS_PTR(Part, DS_GLOBAL(Mgr, data_0210930c).ptrs[i]) && enabled) {
                 func_020a3458(func_020aaeb4(), 1);
                 break;
             }
         }
-        sp = func_02090668(DS_GLOBAL(Mgr, data_0210930c).anim, self->anim_id, 0);
-        vec_from16(&v, sp);
-        sync_pos(self->part, &v);
-        ang   = (*sp)->ang;
+        sp_slot = func_02090668(DS_GLOBAL(Mgr, data_0210930c).anim, self->anim_id, 0);
+        sp_val  = DS_PTR(Src, DS_PTR(ds_ptr, sp_slot)[0]);
+        vec_from16(&v, &sp_val);
+        sync_pos(DS_PTR(Part, self->part), &v);
+        ang   = sp_val->ang;
         r.x.v = 0;
         r.y.v = (s32) (((s64) ang * 0x28BE60DB9391LL + 0x080000000000LL) >> 44);
         r.z.v = 0;
-        sync_ang(self->part, &r);
+        sync_ang(DS_PTR(Part, self->part), &r);
         self->flags |= 1;
     } else {
         if (state_id() == 0x1E) {

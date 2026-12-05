@@ -42,35 +42,50 @@ typedef struct {
 
 ds_ptr func_020bf198(ds_ptr self_va, ds_ptr in) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    u32 *body = func_020be664(self, in);
-    Spec spec;
-    V3 vec;
+    ds_ptr stack_mark;
+    ds_ptr body_va;
+    ds_ptr spec_va;
+    ds_ptr vec_va;
+    ds_ptr ret;
+    u32 *body;
+    Spec *spec;
+    V3 *vec;
     Xform xf;
     u16 pitch;
-    spec.a           = 0;
-    spec.b           = 0;
-    spec.yaw         = 0;
-    spec.yawSpread   = 0;
-    spec.pitch       = 0;
-    spec.pitchSpread = 0;
-    spec.a           = body[0];
-    spec.yaw         = ((u16 *) body)[2];
+
+    stack_mark = ds_stack_mark();
+    body_va = func_020be664(self_va, in);
+    body = DS_PTR(u32, body_va);
+    spec_va = ds_stack_alloc((u32)sizeof(Spec));
+    vec_va = ds_stack_alloc((u32)sizeof(V3));
+    spec = DS_PTR(Spec, spec_va);
+    vec = DS_PTR(V3, vec_va);
+    spec->a           = 0;
+    spec->b           = 0;
+    spec->yaw         = 0;
+    spec->yawSpread   = 0;
+    spec->pitch       = 0;
+    spec->pitchSpread = 0;
+    spec->a           = body[0];
+    spec->yaw         = ((u16 *) body)[2];
     xf.rot.y         = 0; // FAKE: dead store placed between the yaw and pitch reads to steer scheduling
     pitch          = ((u16 *) body)[3]; // FAKE: pitch read into a local so the next two dead stores sit between load and store
     xf.rot.w       = 0; // FAKE: dead store placed to steer scheduling
     xf.rot.z       = 0; // FAKE: dead store placed to steer scheduling
-    spec.pitch     = pitch;
-    spec.b         = spec.a;
-    spec.yawSpread = 0;
+    spec->pitch     = pitch;
+    spec->b         = spec->a;
+    spec->yawSpread = 0;
     xf.rot.x       = 0; // FAKE: dead store placed between the spread stores to steer scheduling
-    spec.pitchSpread = 0;
-    func_020bd75c(&vec, &spec);
-    xf.pos = vec;
+    spec->pitchSpread = 0;
+    func_020bd75c(vec_va, spec_va);
+    xf.pos = *vec;
     if (&self->v != &xf.pos) {
         self->v.x = xf.pos.x;
         self->v.y = xf.pos.y;
         self->v.z = xf.pos.z;
     }
     self->w = body[2];
-    return body + 3;
+    ret = (ds_ptr)((u32)body_va + 12u);
+    ds_stack_restore(stack_mark);
+    return ret;
 }

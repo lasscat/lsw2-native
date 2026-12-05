@@ -26,55 +26,68 @@ enum {
  * Returns the number of listed slots, drawn or not.
  *
  * Unknown: what func_02072404 does when only the local console is present, and what the setup
- * calls on arg0 + 0x28 / arg0 + 0x64 configure. The block-local `slots` alias (pointer to the
- * global pointer) is the form that gives the original register assignment.
+ * calls on arg0 + 0x28 / arg0 + 0x64 configure. The global pointer at data_02107860 holds the
+ * DS address of the slot records, mirroring the original register assignment.
  */
 u8 func_02072250(ds_ptr arg0) {
     u16 slot_arg;
     u8 count;
     s32 i;
     u32 mask;
-    u8 owner[0x50];
+    ds_ptr owner_mark;
+    ds_ptr owner_va;
+    u8 *owner;
 
     slot_arg = SLOT_ARG_FIRST;
     mask     = func_020b01cc(0) | 1;
     mask &= 0xffff;
-    if (*(u16 *) (DS_ADDR(data_02104d2c) + CACHE_SLOT_MASK) == mask) {
-        return DS_ADDR(data_02104d2c)[CACHE_SLOT_COUNT];
+    if (DS_FIELD_R(u16, DS_ADDR(data_02104d2c), CACHE_SLOT_MASK) == mask) {
+        return DS_FIELD_R(u8, DS_ADDR(data_02104d2c), CACHE_SLOT_COUNT);
     }
     if (mask == 1) {
         func_02072404(arg0, 1);
     }
-    *(u16 *) (DS_ADDR(data_02104d2c) + CACHE_SLOT_MASK) = mask;
+    DS_FIELD_W(u16, DS_ADDR(data_02104d2c), CACHE_SLOT_MASK, mask);
     func_02053c2c(arg0 + 0x28, 0, 4, 0x20, 0xD, 0);
     func_02065600(arg0 + 0x64, 3);
     func_0206574c(arg0 + 0x64, 9, -2);
     count = 0;
+    owner_mark = ds_stack_mark();
+    owner_va = ds_stack_alloc((u32)0x50);
+    owner = DS_PTR(u8, owner_va);
     for (i = 0; i < func_02073044(); i++) {
         if (i == 0 || (mask & (1 << i))) {
-            u8 **slots = DS_ADDR(data_02107860);
+            ds_ptr slots_va = DS_GLOBAL(ds_ptr, data_02107860);
             u8 *name;
+            ds_ptr name_va;
             s16 slot;
             if (i == 0) {
                 /* owner record: name at +4, its length (u16) at +0x18 */
-                OS_GetOwnerInfo(owner);
-                func_0209bd08(*slots, (u8) i, owner + 4, (u8) * (u16 *) (owner + 0x18));
+                OS_GetOwnerInfo(owner_va);
+                func_0209bd08((s32)slots_va, (u8) i, (s32)((u32)owner_va + (u32)4),
+                              (u8) * (u16 *) (owner + 0x18));
             } else {
                 /* child user record: length at +1, name at +2 */
-                u8 *user = MB_CommGetChildUser((u16) i);
-                func_0209bd08(*slots, (u8) i, user + 2, user[1]);
+                s32 user_va = MB_CommGetChildUser((u16) i);
+                u8 *user = DS_PTR(u8, user_va);
+                func_0209bd08((s32)slots_va, (u8) i, (s32)((u32)user_va + (u32)2), user[1]);
             }
             slot = (u8) i;
-            name = *slots + SLOT_NAME + slot * SLOT_STRIDE;
+            name_va = (ds_ptr)((u32)slots_va + (u32)SLOT_NAME + (u32)slot * (u32)SLOT_STRIDE);
+            name = DS_PTR(u8, name_va);
             if (*name != 0) {
-                func_02065be8(arg0 + 0x64, slot_arg, DS_ADDR(data_020ee008)[i * 2], DS_ADDR(data_020ee008)[i * 2 + 1], name, 0);
+                func_02065be8(arg0 + 0x64, slot_arg,
+                              DS_FIELD_R(s16, DS_ADDR(data_020ee008), (u32)i * (u32)4),
+                              DS_FIELD_R(s16, DS_ADDR(data_020ee008), (u32)i * (u32)4 + (u32)2),
+                              name_va, 0);
             } else {
-                *(u16 *) (DS_ADDR(data_02104d2c) + CACHE_SLOT_MASK) = 0;
+                DS_FIELD_W(u16, DS_ADDR(data_02104d2c), CACHE_SLOT_MASK, 0);
             }
             count++;
         }
         slot_arg = (u16) (slot_arg + SLOT_ARG_STEP);
     }
-    DS_ADDR(data_02104d2c)[CACHE_SLOT_COUNT] = count;
+    DS_FIELD_W(u8, DS_ADDR(data_02104d2c), CACHE_SLOT_COUNT, count);
+    ds_stack_restore(owner_mark);
     return count & 0xff;
 }

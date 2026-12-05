@@ -59,76 +59,85 @@ typedef struct {
 void func_020910bc(ds_ptr self) {
     u32 group_count;
     u32 entry_total;
-    Item *group;
+    s32 group_va;
     u32 i;
     u32 base;
-    Vec *vec;
+    ds_ptr vec_va;
+    ds_ptr pos_mark;
+    ds_ptr pos_va;
+    Vec3 *pos;
 
     group_count = func_02090708(DS_FIELD_R(ds_ptr, self, 0x68));
-    if (group_count == 0) {
+    if (group_count == 0u) {
         return;
     }
     entry_total = 0;
     for (i = 0; i < group_count; i++) {
-        group = func_02090718(DS_FIELD_R(ds_ptr, self, 0x68), i);
-        entry_total += group->n;
+        group_va = func_02090718(DS_FIELD_R(ds_ptr, self, 0x68), (s32)i);
+        entry_total += DS_FIELD_R(u8, group_va, 8);
     }
-    vec = func_0205e80c(VEC_ALLOC_SIZE, 3, 4);
-    if (vec != NULL) {
+    vec_va = func_0205e80c(VEC_ALLOC_SIZE, 3, 4);
+    if (vec_va != 0u) {
+        Vec *vec = DS_PTR(Vec, vec_va);
         vec->data     = 0;
         vec->size     = 0;
         vec->capacity = 0;
         vec->extra    = 0;
     }
-    DS_FIELD_W(ds_ptr, self, 0x3c, vec);
-    if (entry_total + 1 > vec->capacity) {
-        func_02093d88(vec, entry_total + 1);
+    DS_FIELD_W(ds_ptr, self, 0x3c, vec_va);
+    if (entry_total + 1u > DS_FIELD_R(u32, vec_va, 8)) {
+        func_02093d88(vec_va, entry_total + 1u);
     }
-    func_02095f28(self + TABLE_OFFSET);
+    func_02095f28((s32)((u32)self + (u32)TABLE_OFFSET));
     base = 0;
+    pos_mark = ds_stack_mark();
+    pos_va = ds_stack_alloc((u32)sizeof(Vec3));
+    pos = DS_PTR(Vec3, pos_va);
     for (i = 0; i < group_count; i++) {
         u32 j;
-        group = func_02090718(DS_FIELD_R(ds_ptr, self, 0x68), i);
-        for (j = 0; j < group->n; j++) {
-            Entry *entry = func_02067b7c(group, j);
-            Vec3 pos;
+        group_va = func_02090718(DS_FIELD_R(ds_ptr, self, 0x68), (s32)i);
+        for (j = 0; j < DS_FIELD_R(u8, group_va, 8); j++) {
+            ds_ptr entry_va = (ds_ptr)func_02067b7c((ds_ptr)group_va, j);
+            Entry *entry = DS_PTR(Entry, entry_va);
             u32 k;
+            ds_ptr node_va;
             Obj *node;
 
             {
                 s32 z = entry->z << FX_SHIFT;
                 s32 y = entry->y << FX_SHIFT;
                 s32 x = entry->x << FX_SHIFT;
-                pos.x = x;
-                pos.y = y;
-                pos.z = z;
+                pos->x = x;
+                pos->y = y;
+                pos->z = z;
             }
-            node = func_0205e80c(NODE_ALLOC_SIZE, 3, 4);
-            if (node != NULL) {
+            node_va = func_0205e80c(NODE_ALLOC_SIZE, 3, 4);
+            if (node_va != 0u) {
                 Fx s;
                 s.v  = entry->scale << FX_SHIFT;
-                node = func_02074c3c(node, &pos, s);
+                func_02074c3c(node_va, pos_va, s.v);
             }
+            node = DS_PTR(Obj, node_va);
             if (entry->flag != 0) {
-                func_02095fc4(self + TABLE_OFFSET, entry->flag, j, NO_SLOT);
+                func_02095fc4((s32)((u32)self + (u32)TABLE_OFFSET), entry->flag, (s32)j, NO_SLOT);
             }
             for (k = 0; k < entry->count; k++) {
-                u32 t;
+                u32 t = 0;
                 u8 c;
-                t = 0;
                 if (k < IDX_COUNT) {
                     t = entry->idx[k];
                 }
-                c                  = DS_ADDR(data_020f50dc)[t];
+                c                  = DS_FIELD_R(u8, DS_ADDR(data_020f50dc), (u32)t);
                 node->p[node->n].a = base + entry->off[k];
                 node->p[node->n].b = c;
                 node->n++;
                 if (k < SUB_COUNT && entry->sub[k] != 0) {
-                    func_02095fc4(self + TABLE_OFFSET, entry->sub[k], j, k);
+                    func_02095fc4((s32)((u32)self + (u32)TABLE_OFFSET), entry->sub[k], (s32)j, (s32)k);
                 }
             }
-            func_02075064(DS_FIELD_R(ds_ptr, self, 0x3c), (u32) node, base + j);
+            func_02075064(DS_FIELD_R(ds_ptr, self, 0x3c), node_va, base + j);
         }
-        base += group->n;
+        base += DS_FIELD_R(u8, group_va, 8);
     }
+    ds_stack_restore(pos_mark);
 }

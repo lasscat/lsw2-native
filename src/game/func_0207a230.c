@@ -55,7 +55,8 @@ void func_0207a230(ds_ptr o_va) {
                 if (o->pos_mode1[j] > last_index(o->mode)) {
                     o->pos_mode1[j] = 0;
                 }
-                while (DS_ADDR(data_020eedac)[o->pos_mode1[j] * RECORD_SIZE] == RECORD_KIND_SKIP) {
+                while (DS_FIELD_R(u8, DS_ADDR(data_020eedac),
+                                  (u32) o->pos_mode1[j] * RECORD_SIZE) == RECORD_KIND_SKIP) {
                     o->pos_mode1[j]++;
                     if (o->pos_mode1[j] > last_index(o->mode)) {
                         o->pos_mode1[j] = 0;

@@ -40,7 +40,7 @@ void func_02027388(ds_ptr out_va, ds_ptr keys_va, ds_ptr weights_va, u32 count) 
         Ang quotient;
     } l;
 
-    func_0202732c(out);
+    func_0202732c(out_va);
     angle_sum        = 0;
     f2_sum           = 0;
     angle_weight_sum = 0;

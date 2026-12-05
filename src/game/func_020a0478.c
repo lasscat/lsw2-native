@@ -88,13 +88,14 @@ static inline void obj_update_rot(Obj *o) {
     o->curRot.x.v = angle_get(&o->rot.x).v;
     o->curRot.y.v = angle_get(&o->rot.y).v;
     o->curRot.z.v = angle_get(&o->rot.z).v;
-    func_01ffa9e8(&o->rotMtx, &o->rot.x);
+    func_01ffa9e8(ds_host_to_va(&o->rotMtx), ds_host_to_va(&o->rot.x));
     o->flags = -1;
 }
 
 void func_020a0478(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    if (self->mode[DS_ADDR(data_021027f8)[REC_INDEX_OFFSET]] == MODE_ONE && self->f23e == 1) {
+    u8 rec_index = DS_PTR(u8, DS_ADDR(data_021027f8))[REC_INDEX_OFFSET];
+    if (self->mode[rec_index] == MODE_ONE && self->f23e == 1) {
         Vec3 p;
         s32 z = self->pos.z + self->offset.z;
         s32 y = self->pos.y + self->offset.y;

@@ -46,7 +46,9 @@ void func_0204da60(ds_ptr out_va, ds_ptr b_va, ds_ptr a_va) {
     Vec3 *b = (b_va != 0u) ? DS_PTR(Vec3, b_va) : NULL;
     Vec3 *a = (a_va != 0u) ? DS_PTR(Vec3, a_va) : NULL;
     Word w;
-    Vec3 v;
+    ds_ptr mark;
+    ds_ptr v_va;
+    Vec3 *v;
     s64 t;
     s32 pz;
     s32 dot;
@@ -57,14 +59,17 @@ void func_0204da60(ds_ptr out_va, ds_ptr b_va, ds_ptr a_va) {
     s32 py;
     s64 u;
 
+    mark = ds_stack_mark();
+    v_va = ds_stack_alloc(0xc);
+    v = DS_PTR(Vec3, v_va);
     w.v = 0;
-    func_0200d6d0(&v, b, w);
-    if (vec_is_zero(&v)) {
+    func_0200d6d0((s32) v_va, (s32) b_va, w.v);
+    if (vec_is_zero(v)) {
         cx = DS_GLOBAL(Vec3, data_020ff9b4).x;
         cy = DS_GLOBAL(Vec3, data_020ff9b4).y;
         cz = DS_GLOBAL(Vec3, data_020ff9b4).z;
     } else {
-        t   = (s64) v.x * a->x + (s64) v.y * a->y + (s64) v.z * a->z;
+        t   = (s64) v->x * a->x + (s64) v->y * a->y + (s64) v->z * a->z;
         dot = (s32) ((t + FX_HALF) >> FX_FRAC_BITS);
         dot = DS_GLOBAL(Vec3, data_020fe498).y - dot;
         t   = ((s64) a->z * dot + FX_HALF) >> FX_FRAC_BITS;
@@ -75,9 +80,9 @@ void func_0204da60(ds_ptr out_va, ds_ptr b_va, ds_ptr a_va) {
         // FAKE: x rounds in a split statement (z/y are one-line); the uniform spelling changes schedule and registers
         t = (s64) a->x * dot;
         t += FX_HALF;
-        cx = v.x + (s32) (t >> FX_FRAC_BITS);
-        cy = v.y + py;
-        cz = v.z + pz;
+        cx = v->x + (s32) (t >> FX_FRAC_BITS);
+        cy = v->y + py;
+        cz = v->z + pz;
     }
     u = (s64) a->z * b->z + FX_HALF;
     q = (s32) (u >> FX_FRAC_BITS);
@@ -89,4 +94,5 @@ void func_0204da60(ds_ptr out_va, ds_ptr b_va, ds_ptr a_va) {
     out->x = cx >> 1;
     out->y = cy >> 1;
     out->z = cz >> 1;
+    ds_stack_restore(mark);
 }

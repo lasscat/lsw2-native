@@ -28,103 +28,98 @@ enum {
     S32_MAX = 0x7FFFFFFF
 };
 
-typedef struct Node {
-    ds_ptr owner;
-    ds_ptr prev;
-    ds_ptr next;} Node;
-
-typedef struct Pool {
-    u8 pad[0x4F8];
-    s32 count;
-    ds_ptr head;
-    ds_ptr tail;
-    ds_ptr free_list;} Pool;
-
-static inline s32 vec_ne(const s32 *a, const s32 *b) {
-    if (a[0] != b[0] || a[1] != b[1] || a[2] != b[2]) {
+static inline s32 vec_ne(ds_ptr a_va, ds_ptr b_va) {
+    if (DS_FIELD_R(s32, a_va, 0) != DS_FIELD_R(s32, b_va, 0)
+        || DS_FIELD_R(s32, a_va, 4) != DS_FIELD_R(s32, b_va, 4)
+        || DS_FIELD_R(s32, a_va, 8) != DS_FIELD_R(s32, b_va, 8)) {
         return 1;
     }
     return 0;
 }
 
-static inline void zero_words(s32 *p, s32 n) {
-    s32 j;
-    for (j = 0; j < n; j++) {
-        p[j] = 0;
+/* All links in the pool and nodes are 32-bit DS addresses. */
+static inline ds_ptr pool_push(ds_ptr pool_va) {
+    ds_ptr node_va = DS_FIELD_R(ds_ptr, pool_va, 0x504);
+    ds_ptr tail_va = DS_FIELD_R(ds_ptr, pool_va, 0x500);
+    ds_ptr next_va;
+
+    DS_FIELD_W(ds_ptr, pool_va, 0x504, DS_FIELD_R(ds_ptr, node_va, 4));
+    next_va = DS_FIELD_R(ds_ptr, tail_va, 8);
+    if (next_va != 0u) {
+        DS_FIELD_W(ds_ptr, next_va, 4, node_va);
     }
+    next_va = DS_FIELD_R(ds_ptr, tail_va, 8);
+    DS_FIELD_W(ds_ptr, node_va, 8, next_va);
+    DS_FIELD_W(ds_ptr, node_va, 4, tail_va);
+    DS_FIELD_W(ds_ptr, tail_va, 8, node_va);
+    /* ARM skips this block when tail != head AND count != 0. */
+    if (tail_va == DS_FIELD_R(ds_ptr, pool_va, 0x4fc)
+        || DS_FIELD_R(s32, pool_va, 0x4f8) == 0) {
+        ds_ptr t = DS_FIELD_R(ds_ptr, pool_va, 0x500);
+        DS_FIELD_W(ds_ptr, node_va, 8, t);
+        DS_FIELD_W(ds_ptr, pool_va, 0x4fc, node_va);
+    }
+    DS_FIELD_W(s32, pool_va, 0x4f8, DS_FIELD_R(s32, pool_va, 0x4f8) + 1);
+    return node_va;
 }
 
-static inline Node *pool_push(Pool *pool) {
-    Node *node;
-    Node *tail;
-
-    node            = pool->free_list;
-    tail            = pool->tail;
-    pool->free_list = node->prev;
-    if (tail->next != NULL) {
-        tail->next->prev = node;
-    }
-    node->next = tail->next;
-    node->prev = tail;
-    tail->next = node;
-    if (tail == pool->head || pool->count == 0) {
-        node->next = pool->tail;
-        pool->head = node;
-    }
-    pool->count = pool->count + 1;
-    return node;
-}
-
-static inline void vec_set(s32 *d, const s32 *s) {
-    if (d != s) {
-        d[0] = s[0];
-        d[1] = s[1];
-        d[2] = s[2];
+static inline void vec_set(ds_ptr d_va, ds_ptr s_va) {
+    if (d_va != s_va) {
+        DS_FIELD_W(s32, d_va, 0, DS_FIELD_R(s32, s_va, 0));
+        DS_FIELD_W(s32, d_va, 4, DS_FIELD_R(s32, s_va, 4));
+        DS_FIELD_W(s32, d_va, 8, DS_FIELD_R(s32, s_va, 8));
     }
 }
-
-typedef struct Obj {
-    u8 pad[0x68];
-    Node nodes[NODE_COUNT];} Obj;
 
 ds_ptr func_020bbfe8(ds_ptr arg0) {
-    u8 *self = arg0;
-    u16 rot[3];
-    s32 scale[3];
+    ds_ptr self_va = arg0;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr base = ds_stack_alloc(20u);
+    ds_ptr rot_va = base;                       /* ARM sp+0  */
+    ds_ptr scale_va = (ds_ptr) ((u32) base + 8u); /* ARM sp+8 */
     s32 i;
-    Node *node;
+    s32 j;
+    ds_ptr node_va;
 
-    scale[0] = FX_ONE;
-    scale[1] = FX_ONE;
-    scale[2] = FX_ONE;
-    rot[0]   = 0;
-    rot[1]   = 0;
-    rot[2]   = 0;
-    func_020acc48(self, DS_ADDR(data_020ff9b4), rot, scale);
-    DS_FIELD_W(s32, self, 0x48, 0);
-    DS_FIELD_W(s32, self, 0x64, 0);
+    /* rot and scale are passed to func_020acc48 as DS addresses. */
+    DS_FIELD_W(s32, scale_va, 0, FX_ONE);
+    DS_FIELD_W(s32, scale_va, 4, FX_ONE);
+    DS_FIELD_W(s32, scale_va, 8, FX_ONE);
+    DS_FIELD_W(u16, rot_va, 0, 0u);
+    DS_FIELD_W(u16, rot_va, 2, 0u);
+    DS_FIELD_W(u16, rot_va, 4, 0u);
+    func_020acc48(self_va, DS_ADDR(data_020ff9b4), rot_va, scale_va);
+
+    DS_FIELD_W(s32, self_va, 0x48, 0);
+    DS_FIELD_W(s32, self_va, 0x64, 0);
     for (i = 0; i < NODE_COUNT - 1; i++) {
-        ((Obj *) self)->nodes[i].prev = (Node *) ((u8 *) ((Obj *) self)->nodes + (i + 1) * sizeof(Node));
+        ds_ptr next_va = (ds_ptr) ((u32) self_va + 0x68u + (u32) (i + 1) * 12u);
+        DS_FIELD_W(ds_ptr, self_va, 0x6cu + (u32) i * 12u, next_va);
     }
-    DS_FIELD_W(s32, self, 0x360, 0);
-    DS_FIELD_W(s32, self, 0x36C, 0);
-    DS_FIELD_W(s32, self, 0x370, 0);
-    DS_FIELD_W(s32, self, 0x374, 0);
-    DS_FIELD_W(s32, self, 0x378, 0);
-    DS_FIELD_W(ds_ptr, self, 0x37C, (u8 *) ((Obj *) self)->nodes + NODE_COUNT * sizeof(Node));
-    DS_FIELD_W(ds_ptr, self, 0x380, self + 0x68);
-    DS_FIELD_W(s32, self, 0x384, 0);
-    DS_FIELD_W(s32, self, 0x388, 0);
-    DS_FIELD_W(s32, self, 0x38C, S32_MAX);
-    DS_FIELD_W(s32, self, 0x398, 0);
-    DS_FIELD_W(u8, self, 0x39C, 1);
+    DS_FIELD_W(s32, self_va, 0x360, 0);
+    DS_FIELD_W(s32, self_va, 0x36c, 0);
+    DS_FIELD_W(s32, self_va, 0x370, 0);
+    DS_FIELD_W(s32, self_va, 0x374, 0);
+    DS_FIELD_W(s32, self_va, 0x378, 0);
+    DS_FIELD_W(ds_ptr, self_va, 0x37c,
+               (ds_ptr) ((u32) self_va + 0x68u + (u32) NODE_COUNT * 12u));
+    DS_FIELD_W(ds_ptr, self_va, 0x380,
+               (ds_ptr) ((u32) self_va + 0x68u));
+    DS_FIELD_W(s32, self_va, 0x384, 0);
+    DS_FIELD_W(s32, self_va, 0x388, 0);
+    DS_FIELD_W(s32, self_va, 0x38c, S32_MAX);
+    DS_FIELD_W(s32, self_va, 0x398, 0);
+    DS_FIELD_W(u8, self_va, 0x39c, 1);
 
-    node        = pool_push(DS_ADDR(data_0210e1ec));
-    node->owner = self;
-    zero_words((s32 *) (self + 0x4C), 6);
-    if (vec_ne((s32 *) (self + 0x24), DS_ADDR(data_020ff9b4))) {
-        vec_set((s32 *) (self + 0x24), DS_ADDR(data_020ff9b4));
-        DS_FIELD_W(u8, self, 0x45, 1);
+    node_va = pool_push(DS_ADDR(data_0210e1ec));
+    DS_FIELD_W(ds_ptr, node_va, 0, self_va);
+    for (j = 0; j < 6; j++) {
+        DS_FIELD_W(s32, self_va, 0x4cu + (u32) j * 4u, 0);
     }
-    return self;
+    if (vec_ne(self_va + 0x24u, DS_ADDR(data_020ff9b4))) {
+        vec_set(self_va + 0x24u, DS_ADDR(data_020ff9b4));
+        DS_FIELD_W(u8, self_va, 0x45, 1);
+    }
+    ds_stack_restore(mark);
+    return self_va;
 }

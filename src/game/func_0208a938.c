@@ -48,30 +48,28 @@ typedef struct {
     u8 f8e;} Obj;
 
 /* Stores owner in link->first; a non-NULL owner also gets link pushed onto its
- * first chain (same node idiom as func_0202ceec). */
-static inline void link_set(Node *link, void *owner) {
-    Node *o = owner; // FAKE: void * param copied to a Node * local so the NULL test is not constant-folded
-
-    if (o != NULL) { // FAKE: the only caller passes NULL; keeps the target's cmp #0 / block split
-        link->first  = o;
-        link->second = o->first;
-        o->first     = link;
+ * first chain (same node idiom as func_0202ceec). Addresses are 32-bit DS pointers. */
+static inline void link_set(ds_ptr link_va, ds_ptr owner_va) {
+    if (owner_va != 0u) {
+        DS_FIELD_W(ds_ptr, link_va, 0, owner_va);
+        DS_FIELD_W(ds_ptr, link_va, 4, DS_FIELD_R(ds_ptr, owner_va, 0));
+        DS_FIELD_W(ds_ptr, owner_va, 0, link_va);
     } else {
-        link->first  = o; // FAKE: first stored in both arms so it is hoisted and kept as add r1,#0x6c; str [r1]
-        link->second = NULL;
+        DS_FIELD_W(ds_ptr, link_va, 0, 0u);
+        DS_FIELD_W(ds_ptr, link_va, 4, 0u);
     }
 }
 
-/* Base init (func_0206d0d8), vtable DS_GLOBAL(ds_ptr, data_020ff454), then member defaults; returns self. */
+/* Base init (func_0206d0d8), vtable DS_ADDR(data_020ff454), then member defaults; returns self. */
 ds_ptr func_0208a938(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
     u32 i;
-    Node *n;
+    ds_ptr pair_va = (ds_ptr)((u32)self_va + (u32)8);
 
-    func_0206d0d8(self, 0);
+    func_0206d0d8(self_va, 0);
     self->vtbl = DS_ADDR(data_020ff454);
-    func_020534e0(self->pair);
-    func_0206549c(&self->idx);
+    func_020534e0(pair_va);
+    func_0206549c((ds_ptr)((u32)self_va + (u32)0x10));
     self->f40 = 0;
     self->f44 = 0;
     self->f48 = 0;
@@ -79,15 +77,14 @@ ds_ptr func_0208a938(ds_ptr self_va) {
         self->pairs[i].a = 0;
         self->pairs[i].b = 0;
     }
-    n = &self->node; // FAKE: member address through a local; link_set(&self->node, NULL) folds every store onto r4
-    link_set(n, NULL);
+    link_set((ds_ptr)((u32)self_va + (u32)0x6c), 0u);
     self->f7c = 0x80000000;
     {
         HalfWord h = {0};
         func_02053f44(DS_ADDR(data_02101b78), 0x1000);
-        func_020534f4(self->pair, 0, 1, h);
+        func_020534f4(pair_va, 0, 1, h.v);
     }
-    func_020536a8(self->pair, 0);
+    func_020536a8(pair_va, 0);
     self->f80 = 0;
     self->f85 = 3;
     self->f78 = 20;
@@ -102,12 +99,12 @@ ds_ptr func_0208a938(ds_ptr self_va) {
     self->f8c = 0xff;
     self->f8d = 4;
     self->f74 = 0;
-    func_0205e624(self->buf, 0, 0x10);
+    func_0205e624((ds_ptr)((u32)self_va + (u32)0x54), 0, 0x10);
     self->f64        = 0;
     self->f68        = 0;
     self->pairs[0].c = 0x80;
     self->pairs[0].d = 0x94;
     self->pairs[1].c = 8;
     self->pairs[1].d = 0xa0;
-    return self;
+    return self_va;
 }

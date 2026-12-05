@@ -61,23 +61,20 @@ static inline void set_pos(Obj *o, const Vec3 *s) {
 }
 /* Fills a transform block from self's position, a yaw-only rotation and a
    unit scale (func_020accac copies pos, rot and scale into it), then creates
-   an object of the given kind from it. */
-static inline Obj *make_obj(Owner *self, u32 kind, Vec3 *scale) {
-    Rot3 rot;
-    Mtx mtx;
-
+   an object of the given kind from it. Returns the raw ds_ptr of that object. */
+static inline ds_ptr make_obj(Owner *self, u32 kind, Vec3 *scale, Mtx *mtx, Rot3 *rot) {
     scale->x = FX32_ONE;
     scale->y = FX32_ONE;
     scale->z = FX32_ONE;
-    rot.x    = 0;
-    rot.y    = self->yaw;
-    rot.z    = 0;
-    func_020accac(&mtx, &self->pos, &rot, scale);
-    return func_02015138(kind, 0, &mtx);
+    rot->x    = 0;
+    rot->y    = self->yaw;
+    rot->z    = 0;
+    func_020accac(ds_host_to_va(mtx), ds_host_to_va(&self->pos), ds_host_to_va(rot), ds_host_to_va(scale));
+    return func_02015138(kind, 0, ds_host_to_va(mtx));
 }
 
-static inline s32 has_parent(Parent *p) {
-    return p != NULL;
+static inline s32 has_parent(ds_ptr p) {
+    return p != 0;
 }
 static inline Vec3 *owner_pos(Owner *o) {
     return &o->pos;
@@ -88,26 +85,35 @@ static inline Vec3 *owner_pos(Owner *o) {
    func_02001990(obj, 1). Kind 0x14d also calls func_02001990(self, 0). */
 void func_0202532c(ds_ptr self_va) {
     Owner *self = (self_va != 0u) ? DS_PTR(Owner, self_va) : NULL;
-    Vec3 scale;
+    ds_ptr locals_mark = ds_stack_mark();
+    u8 *base = DS_PTR(u8, ds_stack_alloc(0x14c));
+    Rot3 *rot = (Rot3 *) (base + 0x18);
+    Vec3 *scale = (Vec3 *) (base + 0x20);
+    Mtx *mtx = (Mtx *) (base + 0x104);
+    ds_ptr obj;
+    Obj *obj_ent;
 
     if (self->kind == 0x14d) {
-        self->obj = make_obj(self, 0x19c, &scale);
-        func_02001990(self, 0);
+        self->obj = make_obj(self, 0x19c, scale, mtx, rot);
+        func_02001990(self_va, 0);
     } else if (self->kind == 0xda) {
-        self->obj = make_obj(self, 0x19e, &scale);
+        self->obj = make_obj(self, 0x19e, scale, mtx, rot);
     } else if (self->kind == 0x161) {
-        self->obj = make_obj(self, 0x199, &scale);
+        self->obj = make_obj(self, 0x199, scale, mtx, rot);
     } else {
-        self->obj = make_obj(self, 0x19b, &scale);
+        self->obj = make_obj(self, 0x19b, scale, mtx, rot);
     }
+    obj = self->obj;
+    obj_ent = DS_PTR(Obj, obj);
     if (has_parent(self->parent)) {
-        Parent *parent = self->parent;
-        set_pos(self->obj, &parent->pos);
+        Parent *parent = DS_PTR(Parent, self->parent);
+        set_pos(obj_ent, &parent->pos);
     } else {
-        set_pos(self->obj, owner_pos(self));
+        set_pos(obj_ent, owner_pos(self));
     }
-    self->obj->state = 0xd;
-    self->obj->flags &= ~0x221;
-    self->obj->flags |= 0x1000000;
-    func_02001990(self->obj, 1);
+    obj_ent->state = 0xd;
+    obj_ent->flags &= ~0x221;
+    obj_ent->flags |= 0x1000000;
+    func_02001990(obj, 1);
+    ds_stack_restore(locals_mark);
 }

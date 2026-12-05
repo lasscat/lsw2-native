@@ -29,21 +29,25 @@ static inline void Vec3_set(Vec3 *v, s32 x, s32 y, s32 z) {
 }
 
 void func_0205627c(s32 arg0, s32 arg1) {
-    u8 *keys = (u8 *) arg1;
+    u8 *keys = DS_PTR(u8, arg1);
     s32 obj;
-    Vec3 value;
+    ds_ptr mark;
+    ds_ptr value_va;
+    ds_ptr angle_va;
     Vec3 *slot;
     s32 changed;
-    Halfword angle;
     Halfword angle_copy;
 
     obj = func_02067080(arg0, keys[6], keys[7]);
     if (obj == 0) {
         return;
     }
-    Vec3_set(&value, (s32) * (s16 *) (keys + 0) << FX32_SHIFT, (s32) * (s16 *) (keys + 2) << FX32_SHIFT,
+    mark = ds_stack_mark();
+    value_va = ds_stack_alloc(0xc);
+    angle_va = ds_stack_alloc(0x2);
+    slot = DS_PTR(Vec3, value_va);
+    Vec3_set(slot, (s32) * (s16 *) (keys + 0) << FX32_SHIFT, (s32) * (s16 *) (keys + 2) << FX32_SHIFT,
              (s32) * (s16 *) (keys + 4) << FX32_SHIFT);
-    slot = &value;
     if (DS_FIELD_R(s32, obj, 0xb0) != slot->x || DS_FIELD_R(s32, obj, 0xb4) != slot->y ||
         DS_FIELD_R(s32, obj, 0xb8) != slot->z) {
         changed = 1;
@@ -51,17 +55,18 @@ void func_0205627c(s32 arg0, s32 arg1) {
         changed = 0;
     }
     if (changed != 0) {
-        if ((s32 *) ((u8 *) obj + 0xb0) != (s32 *) slot) {
+        if ((ds_ptr) obj + 0xb0 != value_va) {
             DS_FIELD_W(s32, obj, 0xb0, slot->x);
             DS_FIELD_W(s32, obj, 0xb4, slot->y);
             DS_FIELD_W(s32, obj, 0xb8, slot->z);
         }
         DS_FIELD_W(u8, obj, 0xd1, 1);
     }
-    func_02098440(&angle.value, keys[8]);
-    angle_copy = angle;
+    func_02098440(angle_va, keys[8]);
+    angle_copy.value = DS_FIELD_R(u16, angle_va, 0);
     if (DS_FIELD_R(u16, obj, 0xca) != angle_copy.value) {
         DS_FIELD_W(u16, obj, 0xca, angle_copy.value);
         DS_FIELD_W(u8, obj, 0xd0, 1);
     }
+    ds_stack_restore(mark);
 }

@@ -84,34 +84,39 @@ enum {
  * DS_GLOBAL(s32, data_02101ad4).
  */
 void func_02089e60(ds_ptr self_va) {
-    Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    u8 seen[0x168];
-    Node *node;
+    Self *self = DS_PTR(Self, self_va);
+    ds_ptr seen_va;
+    ds_ptr mark;
+    ds_ptr node_va;
     s8 zone;
     u8 i;
     u16 k;
 
     if (self->cur == -1) {
-        func_0208a31c(self, 0, -1);
-        func_0208a31c(self, 1, -1);
+        func_0208a31c(self_va, 0, -1);
+        func_0208a31c(self_va, 1, -1);
         return;
     }
     func_02001688(0);
-    zone = func_0208a5b4(self);
+    zone = func_0208a5b4(self_va);
     if (zone != -1 && self->busy == 0 && self->zones[zone].active != 0) {
-        func_0208a114(self, zone);
+        func_0208a114(self_va, zone);
     }
     func_02085638(DS_ADDR(data_02104d94), self->f_2868);
     for (i = 0; i < 4; i++) {
-        func_0208a31c(self, i, zone);
+        func_0208a31c(self_va, i, zone);
     }
     for (i = 0; i < 4; i++) {
-        if (DS_GLOBAL(Globals, data_0210930c).ents[i] != NULL) {
-            if (*(s32 *) ((u8 *) self + (s32) i * SLOT_SIZE + SLOT_ORDER_OFS) == -1) {
-                *(s32 *) ((u8 *) self + (s32) i * SLOT_SIZE + SLOT_ORDER_OFS) = self->counter;
+        ds_ptr ent_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c),
+                                  0x4c + (u32) i * 4u);
+        ds_ptr slot_va = (ds_ptr) ((u32) self_va + (u32) i * SLOT_SIZE
+                                   + SLOT_ORDER_OFS);
+        if (ent_va != 0u) {
+            if (DS_FIELD_R(s32, slot_va, 0) == -1) {
+                DS_FIELD_W(s32, slot_va, 0, self->counter);
                 self->counter++;
             }
-            DS_GLOBAL(Globals, data_0210930c).ents[i]->order = *(s32 *) ((u8 *) self + (s32) i * SLOT_SIZE + SLOT_ORDER_OFS);
+            DS_FIELD_W(s32, ent_va, 0x1b4, DS_FIELD_R(s32, slot_va, 0));
         }
     }
     if (zone == -1 || self->busy != 0 || self->zones[zone].active == 0) {
@@ -119,21 +124,39 @@ void func_02089e60(ds_ptr self_va) {
         self->busy = 0;
         return;
     }
-    func_0205e624(seen, 0, sizeof(seen));
+
+    /* seen[0x168] is passed to both callees as a DS address (ARM sp+0). */
+    mark = ds_stack_mark();
+    seen_va = ds_stack_alloc(360u);
+    func_0205e624(seen_va, 0u, 360u);
+
     if (zone != -1) {
-        for (node = *(Node **) (DS_ADDR(data_021019f4)[DS_GLOBAL(s32, data_027e02a4)] + 4); node != NULL; node = node->next) {
-            func_0208a738(self, zone, node->value, seen);
+        ds_ptr row_va = (ds_ptr) (DS_ADDR(data_021019f4)
+                                  + (u32) DS_GLOBAL(s32, data_027e02a4) * 56u);
+        ds_ptr level_va;
+
+        for (node_va = DS_FIELD_R(ds_ptr, row_va, 4);
+             node_va != 0u;
+             node_va = DS_FIELD_R(ds_ptr, node_va, 4)) {
+            func_0208a738(self_va, zone,
+                          DS_FIELD_R(ds_ptr, node_va, 0), seen_va);
         }
-        for (node = DS_GLOBAL(Globals, data_0210930c).level->list; node != NULL; node = node->next) {
-            func_0208a738(self, zone, node->value, seen);
+        level_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68);
+        for (node_va = DS_FIELD_R(ds_ptr, level_va, 0x394);
+             node_va != 0u;
+             node_va = DS_FIELD_R(ds_ptr, node_va, 4)) {
+            func_0208a738(self_va, zone,
+                          DS_FIELD_R(ds_ptr, node_va, 0), seen_va);
         }
-        for (k = *(u16 *) ((u8 *) self + (s32) zone * ZONE_SIZE + ZONE_FIRST_OFS);
-             k < *(s16 *) ((u8 *) self + (s32) zone * ZONE_SIZE + ZONE_END_OFS); k++) {
-            if (seen[k] == 0) {
-                func_0208a60c(self, k);
+        for (k = DS_FIELD_R(u16, self_va, (u32) zone * ZONE_SIZE + ZONE_FIRST_OFS);
+             (s32) k < DS_FIELD_R(s16, self_va, (u32) zone * ZONE_SIZE + ZONE_END_OFS);
+             k = (u16) (k + 1u)) {
+            if (DS_FIELD_R(u8, seen_va, k) == 0u) {
+                func_0208a60c(self_va, k);
             }
         }
     }
     DS_GLOBAL(s32, data_02101ad4) = self->counter;
     func_020016c0();
+    ds_stack_restore(mark);
 }

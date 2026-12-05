@@ -2,107 +2,103 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Link {
-    ds_ptr head;
-    ds_ptr next;} Link;
+/* Intrusive list slots and links hold 32-bit DS addresses. */
+typedef void (*Method)(ds_ptr);
 
-typedef struct Owner {
-    u32 f0;
-    ds_ptr head;} Owner;
-
-typedef struct Obj {
-    u8 pad0[8];
-    s32 f08;
-    u8 pad0C[0x50];
-    ds_ptr f5C;
-    ds_ptr f60;
-    u8 pad64[8];
-    Link link;
-    u32 f74;
-    u32 f78;
-    u8 pad7C[0x10];
-    u8 f8C;
-    u8 f8D;
-    u8 f8E;} Obj;
-
-static inline Owner *link_owner(Link *l) {
-    Owner *o = (Owner *) l->head;
-    if (o != NULL) {
-        o = (Owner *) ((u8 *) o - 4);
-    }
-    return o;
-}
-
-static inline void link_unlink(Link *l) {
-    Link *cur;
-    Link **p = l->head;
-    if (p != NULL) {
-        cur = *p;
-        while (cur != l) {
-            p   = &cur->next;
-            cur = cur->next;
+/* Remove the link at l_va from the chain whose owner->head fields point at it. */
+static inline void link_unlink(ds_ptr l_va) {
+    ds_ptr p_va = DS_FIELD_R(ds_ptr, l_va, 0);
+    if (p_va != 0u) {
+        ds_ptr cur = DS_FIELD_R(ds_ptr, p_va, 0);
+        while (cur != l_va) {
+            p_va = (ds_ptr) ((u32) cur + 4u);
+            cur = DS_FIELD_R(ds_ptr, cur, 4);
         }
-        *p = l->next;
+        DS_FIELD_W(ds_ptr, p_va, 0, DS_FIELD_R(ds_ptr, l_va, 4));
     }
 }
 
-static inline void link_set(Link *l, Owner *owner) {
-    Link **nh = (Link **) owner;
-    if (owner != NULL) {
-        nh = &owner->head;
-    }
-    link_unlink(l);
-    if (nh != NULL) {
-        l->head = nh;
-        l->next = *nh;
-        *nh     = l;
+static inline void link_set(ds_ptr l_va, ds_ptr nh_va) {
+    link_unlink(l_va);
+    if (nh_va != 0u) {
+        DS_FIELD_W(ds_ptr, l_va, 0, nh_va);
+        DS_FIELD_W(ds_ptr, l_va, 4, DS_FIELD_R(ds_ptr, nh_va, 0));
+        DS_FIELD_W(ds_ptr, nh_va, 0, l_va); /* &l->head == l_va */
     } else {
-        l->head = NULL;
-        l->next = NULL;
+        DS_FIELD_W(ds_ptr, l_va, 0, 0u);
+        DS_FIELD_W(ds_ptr, l_va, 4, 0u);
     }
 }
 
 void func_0208b54c(ds_ptr self_va, ds_ptr arg1_va) {
-    Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    u8 *arg1 = (arg1_va != 0u) ? DS_PTR(u8, arg1_va) : NULL;
-    Link tmp;
+    ds_ptr link_va = (ds_ptr) ((u32) self_va + 0x6cu);
+    ds_ptr mark;
+    ds_ptr tmp_va;
     s32 base;
-    s16 *q;
+    ds_ptr q_va;
+    u32 nh;
     u32 i;
+    u8 count;
 
-    if (self->f78 & 0x14) {
+    if ((DS_FIELD_R(u32, self_va, 0x78) & 0x14u) != 0u) {
         return;
     }
-    if (arg1 == NULL) {
-        link_set(&self->link, NULL);
-        base = func_02053b14(&self->f08);
-        q    = (s16 *) (base + 0x5a0);
-        q -= ((u32) self->f8D >> 1) * 2;
-        for (i = 0; i < self->f8D; i++) {
-            q[0]    = 0x40;
-            q[1]    = 0x40;
-            q[0x20] = 0x40;
-            q[0x21] = 0x40;
-            q += 2;
+    if (arg1_va == 0u) {
+        link_set(link_va, 0u);
+        base = func_02053b14((u32) self_va + 8u);
+        count = DS_FIELD_R(u8, self_va, 0x8d);
+        q_va = (ds_ptr) ((u32) base + 0x5a0u
+                         - ((u32) count >> 1) * 4u);
+        for (i = 0; i < count; i++) {
+            DS_FIELD_W(u16, q_va, 0, 0x40u);
+            DS_FIELD_W(u16, q_va, 2, 0x40u);
+            DS_FIELD_W(u16, q_va, 0x40u, 0x40u);
+            DS_FIELD_W(u16, q_va, 0x42u, 0x40u);
+            q_va = (ds_ptr) ((u32) q_va + 4u);
         }
-        if (self->f5C != NULL) {
-            ((void (*)(void *))(*(void ***) self->f5C)[1])(self->f5C);
+        {
+            ds_ptr obj_va = DS_FIELD_R(ds_ptr, self_va, 0x5cu);
+            if (obj_va != 0u) {
+                DS_VCALL(obj_va, 4, Method, obj_va);
+            }
+            DS_FIELD_W(ds_ptr, self_va, 0x5cu, 0u);
+            obj_va = DS_FIELD_R(ds_ptr, self_va, 0x60u);
+            if (obj_va != 0u) {
+                DS_VCALL(obj_va, 4, Method, obj_va);
+            }
+            DS_FIELD_W(ds_ptr, self_va, 0x60u, 0u);
         }
-        self->f5C = NULL;
-        if (self->f60 != NULL) {
-            ((void (*)(void *))(*(void ***) self->f60)[1])(self->f60);
-        }
-        self->f60 = NULL;
-        self->f78 &= ~8;
+        DS_FIELD_W(u32, self_va, 0x78,
+                   DS_FIELD_R(u32, self_va, 0x78) & ~8u);
     } else {
-        func_0202d790(&tmp, arg1);
-        link_set(&self->link, link_owner(&tmp));
-        link_unlink(&tmp);
-        self->f8D = *(s16 *) ((u8 *) link_owner(&self->link) + 0x6b8);
-        self->f8C = 0xff;
-        self->f78 |= 8;
-        func_0208b76c(self, arg1[0x6bb], 1);
+        mark = ds_stack_mark();
+        tmp_va = ds_stack_alloc(8u); /* ARM sp+0: Link passed as a DS address */
+        func_0202d790(tmp_va, arg1_va);
+
+        /* link_owner(&tmp): owner = tmp.head - 4, then &owner->head = +4. */
+        nh = DS_FIELD_R(ds_ptr, tmp_va, 0);
+        if (nh != 0u) {
+            nh -= 4u;
+            if (nh != 0u) {
+                nh += 4u;
+            }
+        }
+        link_set(link_va, (ds_ptr) nh);
+        link_unlink(tmp_va);
+
+        {
+            ds_ptr head_va = DS_FIELD_R(ds_ptr, link_va, 0);
+            ds_ptr owner_va = (head_va != 0u)
+                            ? (ds_ptr) ((u32) head_va - 4u) : 0u;
+            DS_FIELD_W(u8, self_va, 0x8d,
+                       (u8) DS_FIELD_R(s16, owner_va, 0x6b8));
+        }
+        DS_FIELD_W(u8, self_va, 0x8c, 0xffu);
+        DS_FIELD_W(u32, self_va, 0x78,
+                   DS_FIELD_R(u32, self_va, 0x78) | 8u);
+        func_0208b76c(self_va, DS_FIELD_R(u8, arg1_va, 0x6bb), 1u);
+        ds_stack_restore(mark);
     }
-    self->f8E = 0xff;
-    self->f8C = 0xff;
+    DS_FIELD_W(u8, self_va, 0x8e, 0xffu);
+    DS_FIELD_W(u8, self_va, 0x8c, 0xffu);
 }

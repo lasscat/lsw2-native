@@ -30,47 +30,51 @@ typedef struct {
 
 void func_02046e80(ds_ptr obj_va, s32 flag) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    s32 b, a, c;
-    s32 *pb, *pc;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr scratch = ds_stack_alloc(12);
+    s32 *pa = DS_PTR(s32, scratch + 4);
+    s32 *pb = DS_PTR(s32, scratch + 8);
+    s32 *pc = DS_PTR(s32, scratch);
     if (flag != 0) {
         obj->f18 = 1;
         obj->f1b = 0;
         func_020b95bc(0xb0, obj->in);
-        func_02007f24(&a, 1.4);
-        func_02007f24(&b, 1.55);
-        pb = &b;
-        if (pb) { // FAKE: always-true null test keeps &b in a register
-            obj->in->val64 = (s32) (((s64) *pb * a + 0x800) >> 12);
+        func_02007f24(scratch + 4, 1.4);
+        func_02007f24(scratch + 8, 1.55);
+        if (pb) { // FAKE: always-true null test keeps the b pointer in a register
+            DS_PTR(Inner, obj->in)->val64 = (s32) (((s64) *pb * *pa + 0x800) >> 12);
         }
         obj->f14 = 0;
         {
-            s32 p = ((Mgr *) *(void **) (DS_ADDR(data_02106d90) + 0xad0))->f10;
+            s32 p = DS_PTR(Mgr, DS_PTR(ds_ptr, DS_ADDR(data_02106d90) + 0xad0)[0])->f10;
             if (p != 0) {
-                u32 i = obj->in->slot;
+                u32 i = DS_PTR(Inner, obj->in)->slot;
                 if (i < 4) {
                     func_0209d0fc(p, i);
                 }
             }
         }
     }
-    if (obj->in->state != 0x69) {
+    if (DS_PTR(Inner, obj->in)->state != 0x69) {
+        ds_stack_restore(mark);
         return;
     }
-    if (obj->f20 == NULL) {
+    if (obj->f20 == 0) {
         obj->f20 = func_020b95bc(0x4d, obj->in);
     }
     if (obj->f18 != 0) {
         obj->f14 = obj->f14 + 1;
-        func_02007f24(&c, 0.115);
-        pc = &c;
-        if (pc) { // FAKE: always-true null test keeps &c in a register
+        func_02007f24(scratch, 0.115);
+        if (pc) { // FAKE: always-true null test keeps the c pointer in a register
             s32 n          = *pc;
             n              = -n;
-            obj->in->val64 = (s32) (((s64) n * 0x2000 + 0x800) >> 12);
+            DS_PTR(Inner, obj->in)->val64 = (s32) (((s64) n * 0x2000 + 0x800) >> 12);
         }
     }
-    if ((obj->in->flags5ce & 2) == 0 && obj->f14 < 0x28) {
+    if ((DS_PTR(Inner, obj->in)->flags5ce & 2) == 0 && obj->f14 < 0x28) {
+        ds_stack_restore(mark);
         return;
     }
     obj->f18 = 0;
+    ds_stack_restore(mark);
 }

@@ -64,11 +64,11 @@ static inline Ang ang_make(u16 v) {
 }
 
 static inline s32 ang_sin(Ang a) {
-    return DS_ADDR(data_020f88c4)[(a.v >> 4) * 2];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[(a.v >> 4) * 2];
 }
 
 static inline s32 ang_cos(Ang a) {
-    return DS_ADDR(data_020f88c4)[(a.v >> 4) * 2 + 1];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[(a.v >> 4) * 2 + 1];
 }
 
 static inline s32 fx_div(s32 a, Fx b) {

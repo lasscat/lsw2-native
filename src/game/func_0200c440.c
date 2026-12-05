@@ -76,12 +76,31 @@ static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
 
 void func_0200c440(ds_ptr self_va) {
     Actor *self = (self_va != 0u) ? DS_PTR(Actor, self_va) : NULL;
+    ds_ptr mark;
+    ds_ptr id_va;
+    ds_ptr mtx_va;
+    ds_ptr sc_va;
+    ds_ptr cmd_va;
+    ds_ptr slot_va;
+    ds_ptr rot_va;
+    ds_ptr model_va;
+    u32 *idp;
+    u32 *cmdp;
+    Vec3 *scp;
     u32 i;
-    func_0200c66c(self);
-    func_02010644(self);
-    func_0200c38c(self);
+
+    func_0200c66c(self_va);
+    func_02010644(self_va);
+    func_0200c38c(self_va);
+    mark   = ds_stack_mark();
+    id_va  = ds_stack_alloc(sizeof(u32));
+    mtx_va = ds_stack_alloc(9 * sizeof(s32));
+    sc_va  = ds_stack_alloc(sizeof(Vec3));
+    cmd_va = ds_stack_alloc(sizeof(u32));
+    idp  = DS_PTR(u32, id_va);
+    cmdp = DS_PTR(u32, cmd_va);
+    scp  = DS_PTR(Vec3, sc_va);
     for (i = 0; i < 12; i++) {
-        u32 id;
         u32 f;
         u32 cmd;
 
@@ -94,14 +113,15 @@ void func_0200c440(ds_ptr self_va) {
                 self->slots[i].visible == 0) {
                 continue;
             }
-            id = self->blobs[bi].b32;
+            *idp = self->blobs[bi].b32;
         }
 
-        NNS_G3dGeBufferOP_N(0x14, &id, 1);
+        NNS_G3dGeBufferOP_N(0x14, id_va, 1);
+        slot_va = self_va + 0x1bc + (u32) i * 0x28;
+        rot_va  = slot_va + 12;
         if (self->slots[i].rotDirty != 0) {
-            s32 mtx[9];
-            func_01ffa6f8(mtx, &self->slots[i].rot);
-            NNS_G3dGeBufferOP_N(0x1a, mtx, 9);
+            func_01ffa6f8(mtx_va, rot_va);
+            NNS_G3dGeBufferOP_N(0x1a, mtx_va, 9);
             {
                 Ang zx, zy, zz;
                 int zero = ang_eq(&self->slots[i].rot.x, *ang_init(&zx, 0)) &&
@@ -116,26 +136,27 @@ void func_0200c440(ds_ptr self_va) {
             Vec3 *scale = &self->slots[i].scale;
             Vec3 one;
             if (vec_ne(scale, v3_set(&one, 0x1000, 0x1000, 0x1000))) {
-                Vec3 sc;
-                v3_set(&sc, scale->x, scale->y, scale->z);
-                NNS_G3dGeBufferOP_N(0x1b, &sc, 3);
+                v3_set(scp, scale->x, scale->y, scale->z);
+                NNS_G3dGeBufferOP_N(0x1b, sc_va, 3);
             }
         }
-        if (self->slots[i].model->flags & 1) {
-            Model *m  = self->slots[i].model;
-            s32 *dst  = m->dst;
-            Vec3 *src = m->src;
-            dst[2]    = src->x;
-            dst[6]    = src->y;
-            dst[11]   = src->z;
-            func_020ab958(m->sub);
+        model_va = DS_FIELD_R(ds_ptr, slot_va, 0x14);
+        if (DS_FIELD_R(u16, model_va, 0x18) & 1) {
+            ds_ptr dst_va = DS_FIELD_R(ds_ptr, model_va, 0x10);
+            ds_ptr src_va = DS_FIELD_R(ds_ptr, model_va, 0xc);
+            DS_FIELD_W(s32, dst_va, 8, DS_FIELD_R(s32, src_va, 0));
+            DS_FIELD_W(s32, dst_va, 24, DS_FIELD_R(s32, src_va, 4));
+            DS_FIELD_W(s32, dst_va, 44, DS_FIELD_R(s32, src_va, 8));
+            func_020ab958(model_va + 4);
         }
         f = 0x8000;
         if (self->slots[i].noFog != 0) {
             f = 0;
         }
         cmd = (DS_GLOBAL(Data874, data_027e0874).v56 << 24) | (f | 0x8f) | (self->alpha << 16);
-        NNS_G3dGeBufferOP_N(0x29, &cmd, 1);
-        NNS_G3dDraw(self->slots[i].model->draw);
+        *cmdp = cmd;
+        NNS_G3dGeBufferOP_N(0x29, cmd_va, 1);
+        NNS_G3dDraw(model_va + 0x20);
     }
+    ds_stack_restore(mark);
 }

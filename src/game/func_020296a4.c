@@ -25,14 +25,14 @@ typedef struct {
     Fx dy;
     Fx dz;} D3;
 
-static inline void face_to(void *obj, V3 *b, Q2 *q, D3 *l, u16 *ang) {
+static inline void face_to(ds_ptr obj_va, V3 *b, Q2 *q, D3 *l, ds_ptr ang_va) {
     s32 v0;
     s32 v1;
     s32 v2;
 
-    v2      = b->z - DS_FIELD_R(s32, obj, 0xb8);
-    v1      = b->y - DS_FIELD_R(s32, obj, 0xb4);
-    v0      = b->x - DS_FIELD_R(s32, obj, 0xb0);
+    v2      = b->z - DS_FIELD_R(s32, obj_va, 0xb8);
+    v1      = b->y - DS_FIELD_R(s32, obj_va, 0xb4);
+    v0      = b->x - DS_FIELD_R(s32, obj_va, 0xb0);
     l->dz.v = v2;
     l->dy.v = v1;
     l->dx.v = v0;
@@ -41,8 +41,8 @@ static inline void face_to(void *obj, V3 *b, Q2 *q, D3 *l, u16 *ang) {
     l->dz.v = v2; // FAKE: repeated stores keep the original store order
     q->qz   = l->dz;
     q->qx   = l->dx;
-    *ang    = func_020985d8(l->dx.v, l->dz.v);
-    func_0204a5f8((u8 *) obj + 0x5ce, ang);
+    *DS_PTR(u16, ang_va) = func_020985d8(l->dx.v, l->dz.v);
+    func_0204a5f8((ds_ptr)((u32)obj_va + (u32)0x5ce), ang_va);
 }
 
 s32 func_020296a4(ds_ptr arg0, ds_ptr arg1, u32 arg2) {
@@ -50,24 +50,33 @@ s32 func_020296a4(ds_ptr arg0, ds_ptr arg1, u32 arg2) {
         Q2 q[3];
         D3 d[3];
     } loc;
-    u16 a1, a2, a3;
-    void *p = DS_FIELD_R(ds_ptr, arg1, 0x5f8);
+    ds_ptr p = DS_FIELD_R(ds_ptr, arg1, 0x5f8);
 
-    if (p == NULL || !(DS_FIELD_R(u8, p, 0xc) & 2) || DS_FIELD_R(u8, arg1, 0x5d6) != 0 || (DS_GLOBAL(u32, data_02104d90) & 1)) {
+    if (p == 0u || !(DS_FIELD_R(u8, p, 0xc) & 2) || DS_FIELD_R(u8, arg1, 0x5d6) != 0 ||
+        (DS_GLOBAL(u32, data_02104d90) & 1)) {
         return 0;
     }
     if (arg2 & 2) {
+        ds_ptr ang_mark = ds_stack_mark();
+        ds_ptr a1_va = ds_stack_alloc((u32)2);
         func_0202969c(arg0, 3);
         func_02004b78((s32) arg1, 0xb);
-        face_to(arg1, (V3 *) (arg0 + 0x64), &loc.q[2], &loc.d[2], &a1);
+        face_to(arg1, DS_PTR(V3, (u32)arg0 + (u32)0x64), &loc.q[2], &loc.d[2], a1_va);
+        ds_stack_restore(ang_mark);
     } else if (arg2 & 0xc) {
+        ds_ptr ang_mark = ds_stack_mark();
+        ds_ptr a2_va = ds_stack_alloc((u32)2);
         func_0202969c(arg0, 4);
         func_02004b78((s32) arg1, 0xb);
-        face_to(arg1, (V3 *) (arg0 + 0x64), &loc.q[1], &loc.d[1], &a2);
+        face_to(arg1, DS_PTR(V3, (u32)arg0 + (u32)0x64), &loc.q[1], &loc.d[1], a2_va);
+        ds_stack_restore(ang_mark);
     } else if (arg2 & 0x10) {
+        ds_ptr ang_mark = ds_stack_mark();
+        ds_ptr a3_va = ds_stack_alloc((u32)2);
         func_0202969c(arg0, 6);
         func_02004b78((s32) arg1, 0x2e);
-        face_to(arg1, (V3 *) (arg0 + 0x64), &loc.q[0], &loc.d[0], &a3);
+        face_to(arg1, DS_PTR(V3, (u32)arg0 + (u32)0x64), &loc.q[0], &loc.d[0], a3_va);
+        ds_stack_restore(ang_mark);
     } else if (arg2 & 0x20) {
         if (DS_FIELD_R(s32, arg1, 0x6ac) != 0) {
             func_0202969c(arg0, 5);

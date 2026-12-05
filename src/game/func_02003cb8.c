@@ -84,23 +84,27 @@ static inline void vec_scale(Vec3 *d, const Vec3 *s, s32 f) {
  * (changed or not), func_02010b7c(obj, 1) is called. */
 void func_02003cb8(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
+    ds_ptr stack_mark;
+    ds_ptr s_va;
+    s32 *s;
     s32 changed = 0;
 
+    stack_mark = ds_stack_mark();
+    s_va = ds_stack_alloc((u32)sizeof(s32));
+    s = DS_PTR(s32, s_va);
     if (obj->kind >= KIND_FIRST && obj->kind <= KIND_LAST) {
-        if (DS_ADDR(data_020fec74)[obj->kind].flag == 0) {
+        if (DS_FIELD_PTR(KindInfo, DS_ADDR(data_020fec74), (u32)obj->kind * 12u)->flag == 0) {
             obj->unk42 = 1;
         }
         if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != MODE_A && func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != MODE_B) {
-            s32 s;
-            func_02007f24(&s, 6.25);
-            obj_set_uniform(obj, s);
+            func_02007f24(s_va, 6.25);
+            obj_set_uniform(obj, *s);
             changed = 1;
         }
     } else if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) == MODE_A ||
                func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) == MODE_B) {
-        s32 s;
-        func_02007f24(&s, 0.16);
-        obj_set_uniform(obj, s);
+        func_02007f24(s_va, 0.16);
+        obj_set_uniform(obj, *s);
         changed = 1;
     }
 
@@ -112,15 +116,15 @@ void func_02003cb8(ds_ptr obj_va) {
     }
 
     if (func_020867ec(DS_ADDR(data_02104d90), FLAG_QUARTER) != 0 && obj->unkC != 1) {
-        s32 s;
         Vec3 v;
-        func_02007f24(&s, 0.25);
-        vec_scale(&v, &obj->scale, s);
+        func_02007f24(s_va, 0.25);
+        vec_scale(&v, &obj->scale, *s);
         obj_set_scale(obj, &v);
         changed = 1;
     }
 
     if (changed) {
-        func_02010b7c(obj, 1);
+        func_02010b7c(obj_va, 1);
     }
+    ds_stack_restore(stack_mark);
 }

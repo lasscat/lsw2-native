@@ -21,21 +21,11 @@ static inline void tri_set(Tri *d, const Tri *s) {
     }
 }
 
-static inline void tri_sub(Tri *out, const Tri *a, const Tri *b) {
-    Tri t;
-    s32 z = a->z - b->z;
-    s32 y = a->y - b->y;
-    s32 x = a->x - b->x;
-    t.x   = x;
-    t.y   = y;
-    t.z   = z;
-    tri_set(out, &t);
-}
-
-/* Rotates (x, z) of v about the Y axis by -a using the sin/cos table, 20.12 rounding. */
+/* Rotates (x, z) of v about the Y axis by -a using the s16 sin/cos table at data_020f88c4. */
 static inline void tri_roty(Tri *v, Ang a) {
-    s32 s = DS_ADDR(data_020f88c4)[((u16) -a.v >> 4) * 2];
-    s32 c = DS_ADDR(data_020f88c4)[((u16) -a.v >> 4) * 2 + 1];
+    u32 idx = (u32)((u16) -a.v >> 4) * 2u;
+    s32 s = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (idx + 1u) * 2u);
+    s32 c = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), idx * 2u);
     s32 x = v->x;
     s32 z = v->z;
     s32 nx;
@@ -67,14 +57,16 @@ static inline void tri_scale(Tri *v, const Fx *s) {
     v->z = fx_mul(v->z, *s);
 }
 
-static inline void toggle(s32 *p) {
-    *p = !*p;
-}
-
+/* func_02007f24 writes the fixed-point result to a DS address. */
 static inline s32 fx_from(f64 d) {
-    s32 t;
-    func_02007f24(&t, d);
-    return t;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr va = ds_stack_alloc((u32)4);
+    s32 *t = DS_PTR(s32, va);
+    s32 r;
+    func_02007f24(va, d);
+    r = *t;
+    ds_stack_restore(mark);
+    return r;
 }
 
 enum {
@@ -106,30 +98,40 @@ void func_0209b27c(ds_ptr arg0, ds_ptr ref, ds_ptr target) {
     s8 level;
     s32 sx;
     s32 sz;
+    ds_ptr scale_mark;
+    ds_ptr scale_va;
+    s32 *scale_out;
+    Ang ang;
 
     func_02001688(0);
-    obj = DS_ADDR(data_02109358)[DS_ADDR(data_021027f8)[0x2a]];
+    obj = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358),
+                     (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a) * 4u);
     px  = DS_FIELD_R(s32, obj, 0xb0);
     py  = DS_FIELD_R(s32, obj, 0xb4);
     pz  = DS_FIELD_R(s32, obj, 0xb8);
     v.x = 0;
     v.y = 0;
     v.z = 0;
-    tri_set(&v, DS_ADDR(data_020ff9b4));
+    tri_set(&v, DS_PTR(Tri, DS_ADDR(data_020ff9b4)));
     vis = 1;
     {
         Tri t;
-        s32 z = pz - ref->z;
-        s32 y = py - ref->y;
-        s32 x = px - ref->x;
+        s32 z = pz - DS_FIELD_R(s32, ref, 8);
+        s32 y = py - DS_FIELD_R(s32, ref, 4);
+        s32 x = px - DS_FIELD_R(s32, ref, 0);
         t.x   = x;
         t.y   = y;
         t.z   = z;
         tri_set(&v, &t);
     }
-    tri_roty(&v, *(Ang *) (obj + 0xca));
+    ang.v = DS_FIELD_R(u16, obj, 0xca);
+    tri_roty(&v, ang);
 
-    func_02007f24(&scale.v, 0.25);
+    scale_mark = ds_stack_mark();
+    scale_va = ds_stack_alloc((u32)4);
+    scale_out = DS_PTR(s32, scale_va);
+    func_02007f24(scale_va, 0.25);
+    scale.v = *scale_out;
     tri_scale(&v, &scale);
     sx = v.x + CENTRE_X;
     sz = v.z + CENTRE_Z;
@@ -154,7 +156,7 @@ void func_0209b27c(ds_ptr arg0, ds_ptr ref, ds_ptr target) {
         DS_FIELD_W(s32, target, 0x4c, sx);
         DS_FIELD_W(s32, target, 0x50, sz);
         level                          = 4;
-        level -= FX_Div(DS_FIELD_R(s32, obj, 0xb4) - ref->y, DY_STEP) >> 12;
+        level -= FX_Div(DS_FIELD_R(s32, obj, 0xb4) - DS_FIELD_R(s32, ref, 4), DY_STEP) >> 12;
         if (level <= 0) {
             level = 0;
         }
@@ -171,4 +173,5 @@ void func_0209b27c(ds_ptr arg0, ds_ptr ref, ds_ptr target) {
         DS_GLOBAL(s32, data_027e02a4) = 0;
     }
     func_020016c0();
+    ds_stack_restore(scale_mark);
 }

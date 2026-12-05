@@ -58,13 +58,14 @@ void func_0206e4ac(ds_ptr obj_va) {
     if (DS_GLOBAL(Data, data_021044a4).b4) {
         s32 touched = NUM_RECTS;
         s32 i;
+        Rect *rects = DS_PTR(Rect, DS_ADDR(data_020fe920));
         for (i = 0; i < NUM_RECTS; i++) {
             u16 touch_y = (u16) (s16) (s32) DS_GLOBAL(Data, data_021044a4).f2c;
             u16 touch_x = (u16) (s16) (s32) DS_GLOBAL(Data, data_021044a4).f2a;
-            u16 h       = DS_ADDR(data_020fe920)[i].h;
-            u16 w       = DS_ADDR(data_020fe920)[i].w;
-            u16 y       = DS_ADDR(data_020fe920)[i].y;
-            u16 x       = DS_ADDR(data_020fe920)[i].x;
+            u16 h       = rects[i].h;
+            u16 w       = rects[i].w;
+            u16 y       = rects[i].y;
+            u16 x       = rects[i].x;
             if (touch_x >= x && touch_x < x + w && touch_y >= y && touch_y < y + h) {
                 touched = i;
                 break;
@@ -85,19 +86,19 @@ void func_0206e4ac(ds_ptr obj_va) {
             }
         }
         if (hit) {
-            func_0206e6cc(obj, obj->f25);
+            func_0206e6cc(obj_va, obj->f25);
             obj->f28 = 6;
             obj->f26 = 8;
         }
     } else if (func_0205d0d0(DS_ADDR(data_021027f8), PAD_UP, 4) != 0) {
         if (obj->f25 == 1) {
             obj->f25 = 0;
-            func_0206e6cc(obj, 0);
+            func_0206e6cc(obj_va, 0);
         }
     } else if (func_0205d0d0(DS_ADDR(data_021027f8), PAD_DOWN, 4) != 0) {
         if (obj->f25 == 0 && obj->f24 != 0) {
             obj->f25 = 1;
-            func_0206e6cc(obj, 1);
+            func_0206e6cc(obj_va, 1);
         }
     } else if (func_0205d0d0(DS_ADDR(data_021027f8), PAD_A, 4) != 0) {
         obj->f28 = 6;

@@ -62,41 +62,46 @@ enum {
  */
 void func_020b9ab0(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    Xform t;
-    Vec3 m[3];
     Src *s;
-    Ent *e = DS_ADDR(data_02109358)[DS_ADDR(data_021027f8)[0x2a]];
+    ds_ptr mark = ds_stack_mark();
+    /* Locals passed as DS addresses: m at sp+12, t at sp+48 (t.rot at sp+72). */
+    ds_ptr m_va = ds_stack_alloc(sizeof(Vec3) * 3);
+    ds_ptr t_va = ds_stack_alloc(sizeof(Xform));
+    Vec3 *m = DS_PTR(Vec3, m_va);
+    Xform *t = DS_PTR(Xform, t_va);
+    ds_ptr e = DS_PTR(ds_ptr, DS_ADDR(data_02109358))[DS_PTR(u8, DS_ADDR(data_021027f8))[0x2a]];
 
     if (e != 0) {
-        Vec3 *q = &e->pos;
+        Vec3 *q = &DS_PTR(Ent, e)->pos;
         if (&obj->pos != q) {
             obj->pos.x = q->x;
             obj->pos.y = q->y;
             obj->pos.z = q->z;
         }
     }
-    t.rot.x.v = 0;
-    t.pos.x   = 0;
-    t.pos.y   = 0;
-    t.pos.z   = 0;
-    t.scale.x = FX_ONE;
-    t.scale.y = FX_ONE;
-    t.scale.z = FX_ONE;
-    t.rot.y.v = 0;
-    t.rot.z.v = 0;
-    t.dirty   = 1;
-    t.flag    = 1;
-    s         = func_020aaeb4();
-    if (!rot_eq(&s->rot, &t.rot)) {
-        rot_set(&t.rot, &s->rot);
-        t.dirty = 1;
+    t->rot.x.v = 0;
+    t->pos.x   = 0;
+    t->pos.y   = 0;
+    t->pos.z   = 0;
+    t->scale.x = FX_ONE;
+    t->scale.y = FX_ONE;
+    t->scale.z = FX_ONE;
+    t->rot.y.v = 0;
+    t->rot.z.v = 0;
+    t->dirty   = 1;
+    t->flag    = 1;
+    s          = DS_PTR(Src, func_020aaeb4());
+    if (!rot_eq(&s->rot, &t->rot)) {
+        rot_set(&t->rot, &s->rot);
+        t->dirty = 1;
     }
-    if (t.dirty) {
-        t.flag  = 1;
-        t.dirty = 0;
-        func_01ffa6f8(m, &t.rot);
+    if (t->dirty) {
+        t->flag  = 1;
+        t->dirty = 0;
+        func_01ffa6f8(ds_host_to_va(m), ds_host_to_va(&t->rot));
     }
     obj->out.x = (s32) (((s64) m[0].x << FX_SHIFT) >> FX_SHIFT);
     obj->out.y = (s32) (((s64) m[0].y << FX_SHIFT) >> FX_SHIFT);
     obj->out.z = (s32) (((s64) m[0].z << FX_SHIFT) >> FX_SHIFT);
+    ds_stack_restore(mark);
 }

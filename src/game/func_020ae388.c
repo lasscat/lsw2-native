@@ -49,8 +49,8 @@ void func_020ae388(ds_ptr arg0) {
             } else if (DS_FIELD_R(s32, DS_ADDR(data_0210b320), 0x44) == 4) {
                 s32 result = WM_StartDataSharing(
                     DS_ADDR(data_0210b720), DS_PORT,
-                    (u16) (DS_ADDR(data_0210b720)[0xf] -
-                           DS_ADDR(data_0210b720)), // FAKE: 0xf folded only in the backend, so aidBitmap (r2) is set before port (r1)
+                    (u16) (DS_PTR(u8, DS_ADDR(data_0210b720) + 0xf) -
+                           DS_PTR(u8, DS_ADDR(data_0210b720))), /* aidBitmap (r2) = 0xf */
                     DS_DATA_LENGTH, DS_FIELD_R(u8, DS_ADDR(data_0210b320), 0));
                 if (result != 0) {
                     func_020ad8b4(result);
@@ -68,7 +68,7 @@ void func_020ae388(ds_ptr arg0) {
         case 3:
             break;
         default:
-            func_020ad528(DS_ADDR(data_0210014c), *((u16 *) arg0 + 2));
+            func_020ad528(DS_ADDR(data_0210014c), DS_FIELD_R(u16, arg0, 4));
             break;
     }
     DS_FIELD_W(s32, DS_ADDR(data_0210b320), 0x48, 0x2D);

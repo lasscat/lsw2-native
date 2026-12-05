@@ -26,8 +26,8 @@ static inline void rotX(V3 *v, Ang ang) {
     int i;
     i = ang.v >> 4;
     i *= 2;
-    s  = DS_ADDR(data_020f88c4)[i];
-    c  = DS_ADDR(data_020f88c4)[i + 1];
+    s  = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) i * 2u);
+    c  = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) (i + 1) * 2u);
     y  = v->y;
     z  = v->z;
     t  = (s32) (((s64) z * s + 0x800) >> 12);
@@ -45,8 +45,8 @@ static inline void rotY(V3 *v, Ang ang) {
     int i;
     i = ang.v >> 4;
     i *= 2;
-    s  = DS_ADDR(data_020f88c4)[i];
-    c  = DS_ADDR(data_020f88c4)[i + 1];
+    s  = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) i * 2u);
+    c  = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) (i + 1) * 2u);
     x  = v->x;
     z  = v->z;
     t  = (s32) (((s64) z * s + 0x800) >> 12);
@@ -79,9 +79,9 @@ static inline void rotB(V3 *v, Ang a, Ang *pb) {
 void func_020bdb40(ds_ptr out_va, ds_ptr spec) {
     V3 *out = (out_va != 0u) ? DS_PTR(V3, out_va) : NULL;
     Ang a, b;
-    out->x = DS_ADDR(data_020ff9b4)[0];
-    out->y = DS_ADDR(data_020ff9b4)[1];
-    out->z = DS_ADDR(data_020ff9b4)[2];
+    out->x = DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0u);
+    out->y = DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 4u);
+    out->z = DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 8u);
     out->y = func_02062ab4(DS_FIELD_R(s32, spec, 0x68), DS_FIELD_R(s32, spec, 0x6C));
     setang(&a, 0, HALF_TURN);
     rotB(out, a, &b);

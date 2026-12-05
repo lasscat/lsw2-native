@@ -15,22 +15,30 @@ typedef struct {
 void func_0202765c(ds_ptr arg0, ds_ptr arg1, s32 arg2, ds_ptr arg3_va, s32 arg4, u8 arg5, u8 arg6, ds_ptr arg7_va) {
     u8 *arg3 = (arg3_va != 0u) ? DS_PTR(u8, arg3_va) : NULL;
     u8 *arg7 = (arg7_va != 0u) ? DS_PTR(u8, arg7_va) : NULL;
+    ds_ptr locals_mark = ds_stack_mark();
+    u8 *basep = DS_PTR(u8, ds_stack_alloc(0x18));
+    OutVec *out = (OutVec *) (basep + 0x0);
+    s32 *v = (s32 *) (basep + 0xc);
     UnkVal md;
-    OutVec out;
-    s32 v[3];
-    u8 *base;
-    s32 *node;
-    s16 *pv;
+    ds_ptr base;
+    ds_ptr node;
+    ds_ptr pv;
     s32 a, b, c;
     u8 changed;
 
-    base = (u8 *) DS_FIELD_R(s32, DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x38C), 4), 0x34);
+    base = DS_FIELD_R(ds_ptr,
+                      DS_FIELD_R(ds_ptr,
+                                 DS_FIELD_R(ds_ptr,
+                                            DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68),
+                                            0x38C),
+                                 4),
+                      0x34);
     md.v = 0xf000;
-    pv   = (s16 *) func_02067b0c((s32 *) (base + arg2 * 8), *arg3);
-    node = (s32 *) (base + arg2 * 8);
-    c    = pv[2] << 12;
-    b    = pv[1] << 12;
-    a    = pv[0] << 12;
+    node = base + ((u32) arg2 << 3);
+    pv   = (ds_ptr) func_02067b0c(node, *arg3);
+    c    = DS_FIELD_R(s16, pv, 4) << 12;
+    b    = DS_FIELD_R(s16, pv, 2) << 12;
+    a    = DS_FIELD_R(s16, pv, 0) << 12;
     v[0] = a;
     v[1] = b;
     v[2] = c;
@@ -40,12 +48,12 @@ void func_0202765c(ds_ptr arg0, ds_ptr arg1, s32 arg2, ds_ptr arg3_va, s32 arg4,
         *arg7 = 0;
     }
     if (arg6 == 0) {
-        if (func_0200aef8(v, (s32 *) (arg1 + 0xB0), md)) {
+        if (func_0200aef8(ds_host_to_va(v), arg1 + 0xB0, md.v)) {
             goto do_switch;
         }
     }
     if (arg6 != 0) {
-        if (func_0201eec4(v, (s32 *) (arg1 + 0xB0), md)) {
+        if (func_0201eec4(ds_host_to_va(v), arg1 + 0xB0, md.v)) {
             goto do_switch;
         }
     }
@@ -57,25 +65,26 @@ do_switch:
             if (arg5) {
                 u32 max;
                 *arg3 = *arg3 + 1;
-                max   = func_02067b18((void *) node);
+                max   = func_02067b18(node);
                 if (*arg3 >= max) {
                     *arg3 = 0;
                 }
             } else {
                 *arg3 = *arg3 - 1;
                 if (*arg3 == 0) {
-                    *arg3 = func_02067b18((void *) node) - 1;
+                    *arg3 = func_02067b18(node) - 1;
                 }
             }
             break;
         case 1:
         case 4:
             if (arg5) {
-                u32 max = func_02067b18((void *) node);
+                u32 max = func_02067b18(node);
                 if (*arg3 >= max - 1) {
                     if (arg7) {
                         *arg7 = 1;
                     }
+                    ds_stack_restore(locals_mark);
                     return;
                 }
                 *arg3 = *arg3 + 1;
@@ -84,6 +93,7 @@ do_switch:
                     if (arg7) {
                         *arg7 = 1;
                     }
+                    ds_stack_restore(locals_mark);
                     return;
                 }
                 *arg3 = *arg3 - 1;
@@ -92,7 +102,7 @@ do_switch:
         case 2:
         case 5:
             if (arg5) {
-                u32 max = func_02067b18((void *) node);
+                u32 max = func_02067b18(node);
                 if (*arg3 < max - 1) {
                     *arg3 = *arg3 + 1;
                 } else {
@@ -110,9 +120,10 @@ do_switch:
             break;
     }
 end:
-    func_020274e8(&out, arg1, v);
-    func_02027348(arg0, &out);
+    func_020274e8(ds_host_to_va(out), arg1, ds_host_to_va(v));
+    func_02027348(arg0, ds_host_to_va(out));
     if (changed == 1) {
         DS_FIELD_W(u8, arg0, 3, 1);
     }
+    ds_stack_restore(locals_mark);
 }

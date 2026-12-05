@@ -23,7 +23,6 @@ typedef struct {
 void func_0206b3e4(ds_ptr self_va, s32 first) {
     Menu *self = (self_va != 0u) ? DS_PTR(Menu, self_va) : NULL;
     u16 ids[3];
-    s16 rect[2];
     s32 h;
     u32 i;
     u32 y;
@@ -31,10 +30,12 @@ void func_0206b3e4(ds_ptr self_va, s32 first) {
     s32 id;
     s32 v;
     s32 row;
+    ds_ptr rect_va;
+    ds_ptr mark;
 
-    ids[0] = DS_ADDR(data_020edea4)[4];
-    ids[1] = DS_ADDR(data_020edea4)[5];
-    ids[2] = DS_ADDR(data_020edea4)[6];
+    ids[0] = DS_FIELD_R(u16, DS_ADDR(data_020edea4), 8u);
+    ids[1] = DS_FIELD_R(u16, DS_ADDR(data_020edea4), 10u);
+    ids[2] = DS_FIELD_R(u16, DS_ADDR(data_020edea4), 12u);
     if (first != 0) {
         func_0206574c(self->gfx, 6, -2);
         self->base = func_02065be8(self->gfx, 1, 0x80, 8, func_02066708(0x4D), 1);
@@ -42,6 +43,8 @@ void func_0206b3e4(ds_ptr self_va, s32 first) {
     MIi_CpuClearFast(0, func_02053b14(self->unk10) + 0x100, 0x3C0);
     h = self->base;
     i = 0;
+    mark    = ds_stack_mark();
+    rect_va = ds_stack_alloc(2u * (u32) sizeof(s16));
     if (i < self->count) {
         y   = 0x28;
         ent = self->entries;
@@ -52,9 +55,9 @@ void func_0206b3e4(ds_ptr self_va, s32 first) {
                 func_0206574c(self->gfx, 0, -2);
             }
             if (i <= 1) {
-                v = DS_ADDR(data_02104364)[10];
+                v = DS_FIELD_R(u8, DS_ADDR(data_02104364), 10u);
                 if (i == 1) {
-                    v = DS_ADDR(data_02104364)[9];
+                    v = DS_FIELD_R(u8, DS_ADDR(data_02104364), 9u);
                 }
                 func_020661b4(self->gfx, v);
                 row = y >> 3;
@@ -65,9 +68,10 @@ void func_0206b3e4(ds_ptr self_va, s32 first) {
             id = ids[i];
             h  = func_02065be8(self->gfx, h, 0x80, y, func_02066708(id), 1);
             if (self->done == 0) {
-                rect[0] = 0x80;
-                rect[1] = y;
-                func_02064b3c(ent, rect, self->gfx, id, 1);
+                DS_FIELD_W(s16, rect_va, 0u, 0x80);
+                DS_FIELD_W(s16, rect_va, 2u, (s16) y);
+                func_02064b3c(ds_host_to_va(ent), rect_va,
+                              self->gfx, id, 1);
             }
             y += 0x1E;
             ent += 12;
@@ -75,4 +79,5 @@ void func_0206b3e4(ds_ptr self_va, s32 first) {
         } while (i < self->count);
     }
     self->done = 1;
+    ds_stack_restore(mark);
 }

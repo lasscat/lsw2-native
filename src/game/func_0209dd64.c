@@ -45,49 +45,51 @@ enum {
  * changed, resets the sub-object at 0x30 and starts the mode's resource. */
 void func_0209dd64(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Mgr **pp;
+    ds_ptr *pp = DS_PTR(ds_ptr, DS_ADDR(data_02107860));
 
-    func_0209df00(self);
-    pp = DS_ADDR(data_02107860); // FAKE: cached address of the manager pointer (keeps its literal in a callee-saved register)
-    if (self->fb0 != (*pp)->f3c || self->fb4 != (*pp)->f34 ||
-        self->fb4 !=
-            (*pp)->f34 || // FAKE: repeated compare (folded away); keeps the 0x34 load live first so it colours r1 (cmp r0, r1)
-        self->fb5 != (*pp)->f40) {
-        func_0209e1ac(self);
-        if (self->fb5 != (*pp)->f40) {
-            func_0205365c(self->f30, 0);
-            switch ((*pp)->f40) {
+    func_0209df00(self_va);
+    if (self->fb0 != DS_PTR(Mgr, *pp)->f3c || self->fb4 != DS_PTR(Mgr, *pp)->f34 ||
+        self->fb4 != DS_PTR(Mgr, *pp)->f34 || // FAKE: repeated compare (folded away); keeps the 0x34 load live
+        self->fb5 != DS_PTR(Mgr, *pp)->f40) {
+        func_0209e1ac(self_va);
+        if (self->fb5 != DS_PTR(Mgr, *pp)->f40) {
+            ds_ptr call_mark;
+            ds_ptr out_va;
+            ds_ptr pair_va;
+            s32 desc = 0;
+            func_0205365c((ds_ptr)((u32)self_va + (u32)0x30), 0);
+            switch (DS_PTR(Mgr, *pp)->f40) {
                 case MGR_MODE_5: {
-                    Out out;
-                    Pair pair;
-                    Desc desc;
-                    pair.a = 0;
-                    pair.b = 0;
-                    desc.a = 0;
-                    desc.b = 0;
-                    desc.c = 0;
-                    desc.d = 0;
-                    func_02054c80(&out, self->f30, RES_ID_MODE_5, 0, 0, 0, 0, RES_FLAGS, &pair, desc);
+                    Pair *pair;
+                    call_mark = ds_stack_mark();
+                    out_va = ds_stack_alloc((u32)sizeof(Out));
+                    pair_va = ds_stack_alloc((u32)sizeof(Pair));
+                    pair = DS_PTR(Pair, pair_va);
+                    pair->a = 0;
+                    pair->b = 0;
+                    func_02054c80(out_va, (ds_ptr)((u32)self_va + (u32)0x30),
+                                  RES_ID_MODE_5, 0, 0, 0, 0, RES_FLAGS, pair_va, desc);
+                    ds_stack_restore(call_mark);
                     break;
                 }
                 case MGR_MODE_4: {
-                    Out out;
-                    Pair pair;
-                    Desc desc;
-                    pair.a = 0;
-                    pair.b = 0;
-                    desc.a = 0;
-                    desc.b = 0;
-                    desc.c = 0;
-                    desc.d = 0;
-                    func_02054c80(&out, self->f30, RES_ID_MODE_4, 0, 0, 0, 0, RES_FLAGS, &pair, desc);
+                    Pair *pair;
+                    call_mark = ds_stack_mark();
+                    out_va = ds_stack_alloc((u32)sizeof(Out));
+                    pair_va = ds_stack_alloc((u32)sizeof(Pair));
+                    pair = DS_PTR(Pair, pair_va);
+                    pair->a = 0;
+                    pair->b = 0;
+                    func_02054c80(out_va, (ds_ptr)((u32)self_va + (u32)0x30),
+                                  RES_ID_MODE_4, 0, 0, 0, 0, RES_FLAGS, pair_va, desc);
+                    ds_stack_restore(call_mark);
                     break;
                 }
             }
         }
     }
     func_02072f94();
-    self->fb0 = (*pp)->f3c;
-    self->fb4 = (*pp)->f34;
-    self->fb5 = (*pp)->f40;
+    self->fb0 = DS_PTR(Mgr, *pp)->f3c;
+    self->fb4 = DS_PTR(Mgr, *pp)->f34;
+    self->fb5 = DS_PTR(Mgr, *pp)->f40;
 }

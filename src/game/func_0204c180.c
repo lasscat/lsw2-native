@@ -59,7 +59,8 @@ void func_0204c180(ds_ptr out, ds_ptr m_va, s32 v) {
     struct {
         Fx x, y, z;
     } t;
-    const Vec3 *pv = &v;
+    const Vec3 *pv = (const Vec3 *)&v;
+    Vec3 *pout     = DS_PTR(Vec3, out);
     t.x.v          = fxmul(pv->x, m->b);
     t.x.v          = fxmul(t.x.v, m->c);
     t.y.v          = fxmul(pv->y, m->a);
@@ -69,35 +70,35 @@ void func_0204c180(ds_ptr out, ds_ptr m_va, s32 v) {
     if (gt(&t.x, &t.y)) {
         if (gt(&t.x, &t.z)) {
             if (t.x.v > 0) {
-                axis(out, FX_ONE, 0, 0);
+                axis(pout, FX_ONE, 0, 0);
                 return;
             } else {
-                axis(out, -FX_ONE, 0, 0);
+                axis(pout, -FX_ONE, 0, 0);
                 return;
             }
         }
         if (t.z.v > 0) {
-            axis(out, 0, 0, FX_ONE);
+            axis(pout, 0, 0, FX_ONE);
             return;
         } else {
-            axis(out, 0, 0, -FX_ONE);
+            axis(pout, 0, 0, -FX_ONE);
             return;
         }
     } else {
         if (gt(&t.y, &t.z)) {
             if (t.y.v > 0) {
-                axis(out, 0, FX_ONE, 0);
+                axis(pout, 0, FX_ONE, 0);
                 return;
             } else {
-                axis(out, 0, -FX_ONE, 0);
+                axis(pout, 0, -FX_ONE, 0);
                 return;
             }
         }
         if (t.z.v > 0) {
-            axis(out, 0, 0, FX_ONE);
+            axis(pout, 0, 0, FX_ONE);
             return;
         } else {
-            axis(out, 0, 0, -FX_ONE);
+            axis(pout, 0, 0, -FX_ONE);
             return;
         }
     }

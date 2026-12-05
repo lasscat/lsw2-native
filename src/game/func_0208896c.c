@@ -90,7 +90,7 @@ void func_0208896c(ds_ptr p_va) {
     u8 j3;
     s32 n;
 
-    func_0205e624(p, -1, 0x2a6c);
+    func_0205e624(p_va, -1, 0x2a6c);
     p->f286d = 0;
     p->f286e = 0;
     p->f286f = 0;
@@ -99,7 +99,7 @@ void func_0208896c(ds_ptr p_va) {
     for (i = 0; i < 4; i++) {
         p->b[i].g24 = 0x64;
         p->b[i].g3f = 0;
-        if (&p->b[i].t != DS_ADDR(data_020ff9b4)) {
+        if (&p->b[i].t != DS_PTR(Triple, DS_ADDR(data_020ff9b4))) {
             p->b[i].t.f00 = DS_GLOBAL(Triple, data_020ff9b4).f00;
             p->b[i].t.f04 = DS_GLOBAL(Triple, data_020ff9b4).f04;
             p->b[i].t.f08 = DS_GLOBAL(Triple, data_020ff9b4).f08;
@@ -114,7 +114,7 @@ void func_0208896c(ds_ptr p_va) {
     }
 
     for (i2 = 0; i2 < 360; i2++) {
-        func_020891fc(&p->a[i2]);
+        func_020891fc((s32)ds_host_to_va(&p->a[i2]));
     }
 
     for (i3 = 0; i3 < 180; i3++) {

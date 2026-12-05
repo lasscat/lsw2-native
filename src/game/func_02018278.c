@@ -36,8 +36,8 @@ static inline u16 ang_sub_v(Ang *a, Ang b) {
 /* Rotates out (x, z) about the Y axis by ang using the sin/cos table, fx 20.12 rounding. */
 static inline void rot_y(V3 *out, u16 ang) {
     s32 s, c, x, z, nx, t;
-    s  = DS_ADDR(data_020f88c4)[(ang >> 4) * 2];
-    c  = DS_ADDR(data_020f88c4)[(ang >> 4) * 2 + 1];
+    s  = DS_PTR(s16, DS_ADDR(data_020f88c4))[(ang >> 4) * 2];
+    c  = DS_PTR(s16, DS_ADDR(data_020f88c4))[(ang >> 4) * 2 + 1];
     x  = out->x;
     z  = out->z;
     t  = (s32) (((s64) z * s + 0x800) >> 12);
@@ -58,9 +58,15 @@ static inline void rot_y(V3 *out, u16 ang) {
 void func_02018278(ds_ptr out_va, ds_ptr obj, s32 arg2, s32 lo, s32 hi, s32 rlo, s32 rhi) {
     V3 *out = (out_va != 0u) ? DS_PTR(V3, out_va) : NULL;
     Ang base;
+    ds_ptr mark;
+    ds_ptr base_va;
     s32 deg, dist;
 
-    func_0201811c(&base.v, obj, arg2, 0);
+    mark = ds_stack_mark();
+    base_va = ds_stack_alloc(0x2);
+    func_0201811c(base_va, obj, arg2, 0);
+    base.v = DS_FIELD_R(u16, base_va, 0);
+    ds_stack_restore(mark);
     deg = func_02062a7c(lo, hi);
     if (func_02062a7c(0, 1) == 1) {
         base.v = ang_sub_v(&base, (Ang) {deg * ANG_FULL_TURN / DEGREES_PER_TURN});

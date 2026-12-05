@@ -38,16 +38,16 @@ enum {
 
 void func_0209ec08(ds_ptr self) {
     s32 idx;
-    u8 *state;
+    ds_ptr state;
     u32 kind;
     Xform xf;
 
-    state = DS_ADDR(data_02109358)[DS_ADDR(data_021027f8)[0x2A]];
-    kind  = state[0x6BB];
+    state = DS_PTR(u32, DS_ADDR(data_02109358))[DS_PTR(u8, DS_ADDR(data_021027f8))[0x2A]];
+    kind  = DS_FIELD_R(u8, state, 0x6BB);
     if (kind >= ROW_KIND_FIRST && kind <= ROW_KIND_LAST) {
         idx = kind - ROW_KIND_FIRST;
         if (DS_FIELD_R(u8, self, 0x32) != idx) {
-            clearDataAndInstructionCache(DS_FIELD_R(ds_ptr, self, 0x14), DS_ADDR(data_020f7804).rows[idx]);
+            clearDataAndInstructionCache(DS_FIELD_R(ds_ptr, self, 0x14), DS_ADDR(data_020f7804) + 2u + (u32)idx * 6u);
             DS_FIELD_W(u8, self, 0x32, idx);
         }
     }
@@ -55,5 +55,5 @@ void func_0209ec08(ds_ptr self) {
     xf.ax   = 0x8000;
     xf.sx.v = 0x1000;
     xf.sy.v = 0x1000;
-    func_0201a934(DS_FIELD_R(ds_ptr, self, 0x14), xf.sx, xf.sy, ang_sub(0x8000, DS_FIELD_R(u16, state, 0xCA)));
+    func_0201a934(DS_FIELD_R(ds_ptr, self, 0x14), xf.sx.v, xf.sy.v, ang_sub(0x8000, DS_FIELD_R(u16, state, 0xCA)));
 }

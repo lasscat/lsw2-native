@@ -11,61 +11,63 @@ typedef struct RbNode {
     ds_ptr right;
     u32 parent_color; /* parent pointer, bit 0 = red */} RbNode;
 
-static inline RbNode *parent_of(RbNode *n) {
-    return (RbNode *) (n->parent_color & ~RB_RED);
+static inline ds_ptr parent_of(ds_ptr n) {
+    return DS_PTR(RbNode, n)->parent_color & ~(u32)RB_RED;
 }
 
-static inline s32 is_red(RbNode *n) {
-    return (n->parent_color & RB_RED) ? 1 : 0;
+static inline s32 is_red(ds_ptr n) {
+    return (DS_PTR(RbNode, n)->parent_color & RB_RED) ? 1 : 0;
 }
 
 /* Red-black tree insert fixup: x is the newly inserted node, root is the tree
    root (passed by address to the rotations func_0205bcbc / func_0205bd38). */
 void func_0205b644(ds_ptr x_va, ds_ptr root_va, ...) {
-    RbNode *x = (x_va != 0u) ? DS_PTR(RbNode, x_va) : NULL;
-    RbNode *root = (root_va != 0u) ? DS_PTR(RbNode, root_va) : NULL;
-    RbNode *p;
-    RbNode *g;
-    RbNode *u;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr root_slot = ds_stack_alloc(sizeof(ds_ptr));
+    ds_ptr x = x_va;
+    ds_ptr p;
+    ds_ptr g;
+    ds_ptr u;
 
-    x->parent_color |= RB_RED;
-    // FAKE: no-op re-read of root through its address keeps the loop test's root load separate from the final one
-    while (x != *(RbNode **) &root && is_red(parent_of(x)) == 1) {
+    DS_PTR(ds_ptr, root_slot)[0] = root_va;
+    DS_PTR(RbNode, x)->parent_color |= RB_RED;
+    while (x != DS_PTR(ds_ptr, root_slot)[0] && is_red(parent_of(x)) == 1) {
         p = parent_of(x);
         g = parent_of(p);
-        if (p == g->left) {
-            u = g->right;
+        if (p == DS_PTR(RbNode, g)->left) {
+            u = DS_PTR(RbNode, g)->right;
             if (u != 0 && is_red(u) == 1) {
-                p->parent_color &= ~RB_RED;
-                u->parent_color &= ~RB_RED;
+                DS_PTR(RbNode, p)->parent_color &= ~RB_RED;
+                DS_PTR(RbNode, u)->parent_color &= ~RB_RED;
                 x = parent_of(parent_of(x));
-                x->parent_color |= RB_RED;
+                DS_PTR(RbNode, x)->parent_color |= RB_RED;
             } else {
-                if (x == p->right) {
+                if (x == DS_PTR(RbNode, p)->right) {
                     x = p;
-                    func_0205bcbc(x, (void **) &root);
+                    func_0205bcbc(x, root_slot);
                 }
-                parent_of(x)->parent_color &= ~RB_RED;
-                parent_of(parent_of(x))->parent_color |= RB_RED;
-                func_0205bd38(parent_of(parent_of(x)), (void **) &root);
+                DS_PTR(RbNode, parent_of(x))->parent_color &= ~RB_RED;
+                DS_PTR(RbNode, parent_of(parent_of(x)))->parent_color |= RB_RED;
+                func_0205bd38(parent_of(parent_of(x)), root_slot);
             }
         } else {
-            u = g->left;
+            u = DS_PTR(RbNode, g)->left;
             if (u != 0 && is_red(u) == 1) {
-                p->parent_color &= ~RB_RED;
-                u->parent_color &= ~RB_RED;
+                DS_PTR(RbNode, p)->parent_color &= ~RB_RED;
+                DS_PTR(RbNode, u)->parent_color &= ~RB_RED;
                 x = parent_of(parent_of(x));
-                x->parent_color |= RB_RED;
+                DS_PTR(RbNode, x)->parent_color |= RB_RED;
             } else {
-                if (x == p->left) {
+                if (x == DS_PTR(RbNode, p)->left) {
                     x = p;
-                    func_0205bd38(x, (void **) &root);
+                    func_0205bd38(x, root_slot);
                 }
-                parent_of(x)->parent_color &= ~RB_RED;
-                parent_of(parent_of(x))->parent_color |= RB_RED;
-                func_0205bcbc(parent_of(parent_of(x)), (void **) &root);
+                DS_PTR(RbNode, parent_of(x))->parent_color &= ~RB_RED;
+                DS_PTR(RbNode, parent_of(parent_of(x)))->parent_color |= RB_RED;
+                func_0205bcbc(parent_of(parent_of(x)), root_slot);
             }
         }
     }
-    root->parent_color &= ~RB_RED;
+    DS_PTR(RbNode, DS_PTR(ds_ptr, root_slot)[0])->parent_color &= ~RB_RED;
+    ds_stack_restore(mark);
 }

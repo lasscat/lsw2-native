@@ -24,13 +24,16 @@ typedef struct {
 
 void func_02017310(ds_ptr self_va) {
     Ent *self = (self_va != 0u) ? DS_PTR(Ent, self_va) : NULL;
-    s32 v[3];
+    ds_ptr locals_mark = ds_stack_mark();
+    u8 *base = DS_PTR(u8, ds_stack_alloc(0xfc));
+    s32 *v = (s32 *) (base + 0x18);
+    u16 *p = (u16 *) (base + 0x10);
+    Tpl *t = (Tpl *) (base + 0xb4);
     u16 type = self->type;
 
     if (type == 0x74) {
-        u16 p[4];
-        Tpl t;
-        Ent *obj;
+        ds_ptr obj;
+        Ent *obj_ent;
         s32 *sp;
         int var;
         v[0] = 0x1000;
@@ -39,27 +42,28 @@ void func_02017310(ds_ptr self_va) {
         p[0] = 0;
         p[1] = self->tpl.w[1];
         p[2] = 0;
-        func_020accac(&t, &self->tpl.pos, p, v);
-        obj = func_02015138(0x7f, 0, &t);
+        func_020accac(ds_host_to_va(t), ds_host_to_va(&self->tpl.pos), ds_host_to_va(p), ds_host_to_va(v));
+        obj = func_02015138(0x7f, 0, ds_host_to_va(t));
+        obj_ent = DS_PTR(Ent, obj);
         sp  = (s32 *) &self->tpl.pos;
-        if ((obj->tpl.pos.x != sp[0]) || (obj->tpl.pos.y != sp[1]) || (obj->tpl.pos.z != sp[2])) {
+        if ((obj_ent->tpl.pos.x != sp[0]) || (obj_ent->tpl.pos.y != sp[1]) || (obj_ent->tpl.pos.z != sp[2])) {
             var = 1;
         } else {
             var = 0;
         }
         if (var == 0) {
+            ds_stack_restore(locals_mark);
             return;
         }
-        if ((void *) &obj->tpl.pos != (void *) sp) {
-            obj->tpl.pos.x = sp[0];
-            obj->tpl.pos.y = sp[1];
-            obj->tpl.pos.z = sp[2];
+        if ((void *) &obj_ent->tpl.pos != (void *) sp) {
+            obj_ent->tpl.pos.x = sp[0];
+            obj_ent->tpl.pos.y = sp[1];
+            obj_ent->tpl.pos.z = sp[2];
         }
-        obj->tpl.f[1] = 1;
+        obj_ent->tpl.f[1] = 1;
     } else if (type == 0x75) {
-        u16 p[4];
-        Tpl t;
-        Ent *obj;
+        ds_ptr obj;
+        Ent *obj_ent;
         s32 *sp;
         int var;
         v[0] = 0x1000;
@@ -68,27 +72,28 @@ void func_02017310(ds_ptr self_va) {
         p[0] = 0;
         p[1] = self->tpl.w[1];
         p[2] = 0;
-        func_020accac(&t, &self->tpl.pos, p, v);
-        obj = func_02015138(0x80, 0, &t);
+        func_020accac(ds_host_to_va(t), ds_host_to_va(&self->tpl.pos), ds_host_to_va(p), ds_host_to_va(v));
+        obj = func_02015138(0x80, 0, ds_host_to_va(t));
+        obj_ent = DS_PTR(Ent, obj);
         sp  = (s32 *) &self->tpl.pos;
-        if ((obj->tpl.pos.x != sp[0]) || (obj->tpl.pos.y != sp[1]) || (obj->tpl.pos.z != sp[2])) {
+        if ((obj_ent->tpl.pos.x != sp[0]) || (obj_ent->tpl.pos.y != sp[1]) || (obj_ent->tpl.pos.z != sp[2])) {
             var = 1;
         } else {
             var = 0;
         }
         if (var == 0) {
+            ds_stack_restore(locals_mark);
             return;
         }
-        if ((void *) &obj->tpl.pos != (void *) sp) {
-            obj->tpl.pos.x = sp[0];
-            obj->tpl.pos.y = sp[1];
-            obj->tpl.pos.z = sp[2];
+        if ((void *) &obj_ent->tpl.pos != (void *) sp) {
+            obj_ent->tpl.pos.x = sp[0];
+            obj_ent->tpl.pos.y = sp[1];
+            obj_ent->tpl.pos.z = sp[2];
         }
-        obj->tpl.f[1] = 1;
+        obj_ent->tpl.f[1] = 1;
     } else if (type == 0x6f) {
-        u16 p[4];
-        Tpl t;
-        Ent *obj;
+        ds_ptr obj;
+        Ent *obj_ent;
         s32 *sp;
         int var;
         v[0] = 0x1000;
@@ -97,22 +102,25 @@ void func_02017310(ds_ptr self_va) {
         p[0] = 0;
         p[1] = self->tpl.w[1];
         p[2] = 0;
-        func_020accac(&t, &self->tpl.pos, p, v);
-        obj = func_02015138(0x7e, 0, &t);
+        func_020accac(ds_host_to_va(t), ds_host_to_va(&self->tpl.pos), ds_host_to_va(p), ds_host_to_va(v));
+        obj = func_02015138(0x7e, 0, ds_host_to_va(t));
+        obj_ent = DS_PTR(Ent, obj);
         sp  = (s32 *) &self->tpl.pos;
-        if ((obj->tpl.pos.x != sp[0]) || (obj->tpl.pos.y != sp[1]) || (obj->tpl.pos.z != sp[2])) {
+        if ((obj_ent->tpl.pos.x != sp[0]) || (obj_ent->tpl.pos.y != sp[1]) || (obj_ent->tpl.pos.z != sp[2])) {
             var = 1;
         } else {
             var = 0;
         }
         if (var == 0) {
+            ds_stack_restore(locals_mark);
             return;
         }
-        if ((void *) &obj->tpl.pos != (void *) sp) {
-            obj->tpl.pos.x = sp[0];
-            obj->tpl.pos.y = sp[1];
-            obj->tpl.pos.z = sp[2];
+        if ((void *) &obj_ent->tpl.pos != (void *) sp) {
+            obj_ent->tpl.pos.x = sp[0];
+            obj_ent->tpl.pos.y = sp[1];
+            obj_ent->tpl.pos.z = sp[2];
         }
-        obj->tpl.f[1] = 1;
+        obj_ent->tpl.f[1] = 1;
     }
+    ds_stack_restore(locals_mark);
 }

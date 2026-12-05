@@ -50,7 +50,7 @@ enum {
 };
 
 /* Called by func_02068d74 (screen setup).  For each of the 8 items of the screen's group, picks an entry id
- * (from the per-mode table DS_ADDR(data_020eddb2), or from the player objects in DS_GLOBAL(Globals, data_0210930c) when f35 is set),
+ * (from the per-mode table data_020eddb2, or from the player objects in data_0210930c when f35 is set),
  * updates the item's 4-bit field at bit 12 of f14 (non-f35 mode), calls func_02068e34 with the entry data
  * (accumulating its return value and a running u16 counter) and sets or clears bit 0 of the item flags
  * depending on whether the item had a valid entry. */
@@ -65,15 +65,18 @@ void func_02068fbc(ds_ptr self_va) {
     u32 j = 4;
 
     for (i = 0; i < ENTRY_COUNT; i++) {
-        u8 *tbl = DS_ADDR(data_020eddb2)[self->f20 * 8];
-        flag    = 0;
-        v       = tbl[i];
+        u8 *tbl = DS_PTR(u8, DS_ADDR(data_020eddb2) + (u32) self->f20 * 8u);
+        Item *it = DS_PTR(Item, DS_FIELD_R(ds_ptr, self->group,
+                                           (u32) i * 4u + 8u));
+        flag = 0;
+        v    = tbl[i];
         if (self->f35 != 0) {
             Item *o;
             if (i >= PLAYER_SLOTS) {
                 return;
             }
-            o = DS_GLOBAL(Globals, data_0210930c).slots[i];
+            o = DS_PTR(Item, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c),
+                                        (u32) i * 4u + 0x4cu));
             if (o != NULL && (o->flags & SLOT_STATE_MASK) == SLOT_STATE_SET) {
                 v = o->f6bb;
             } else {
@@ -86,22 +89,22 @@ void func_02068fbc(ds_ptr self_va) {
                     nib = NIB_SPECIAL;
                 }
             }
-            self->group->items[i]->f14.nib = nib;
+            it->f14.nib = nib;
         }
         if (v < ENTRY_NONE) {
             if (func_02086534(DS_ADDR(data_02104d90), v) != 0 || func_02086204(DS_ADDR(data_02104d90), 10) == 0) {
-                Item *it = self->group->items[i];
-                acc += func_02068e34(acc, it->f4c >> 12, it->f50 >> 12, (u16) j++, self->f18,
+                acc += func_02068e34(acc, it->f4c >> 12, it->f50 >> 12,
+                                     (u16) j++, self->f18,
                                      DS_ADDR(data_020ef57c) + v * ENTRY_SIZE + ENTRY_DATA_OFS, 2);
             } else {
-                acc += func_02068e34(acc, self->group->items[i]->f4c >> 12, self->group->items[i]->f50 >> 12, (u16) j++,
-                                     self->f18, DS_ADDR(data_020eddac), 2);
+                acc += func_02068e34(acc, it->f4c >> 12, it->f50 >> 12,
+                                     (u16) j++, self->f18,
+                                     DS_ADDR(data_020eddac), 2);
             }
             flag = 1;
         }
         {
-            Item *it = self->group->items[i];
-            u32 f    = it->flags;
+            u32 f = it->flags;
             if (flag) {
                 f |= 1;
             } else {

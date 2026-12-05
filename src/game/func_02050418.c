@@ -115,5 +115,5 @@ void func_02050418(ds_ptr out, ds_ptr s_va, ds_vec3 v) {
     w.z.v = FxMulR(&v.z, &s->sx);
     w.z.v = FxMulR(&w.z.v, &s->sy);
 
-    Axis(out, &w);
+    Axis(DS_PTR(Vec3, out), &w);
 }

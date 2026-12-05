@@ -34,6 +34,7 @@ enum {
 };
 
 /* sin/cos table: pairs {sin, cos} indexed by (angle >> 4) * 2 */
+#define SINTBL DS_PTR(const s16, DS_ADDR(data_020f88c4))
 
 static inline void vec_set(Vec3 *d, const Vec3 *s) {
     if (d != s) {
@@ -56,8 +57,8 @@ static inline void rotX(Vec3 *v, u16 ang) {
     int i;
     i = ang >> 4;
     i *= 2;
-    s    = DS_ADDR(data_020f88c4)[i];
-    c    = DS_ADDR(data_020f88c4)[i + 1];
+    s    = SINTBL[i];
+    c    = SINTBL[i + 1];
     y    = v->y;
     z    = v->z;
     t    = (s32) (((s64) z * s + FX32_HALF) >> FX32_SHIFT);
@@ -74,8 +75,8 @@ static inline void rotY(Vec3 *v, u16 ang) {
     int i;
     i = ang >> 4;
     i *= 2;
-    s    = DS_ADDR(data_020f88c4)[i];
-    c    = DS_ADDR(data_020f88c4)[i + 1];
+    s    = SINTBL[i];
+    c    = SINTBL[i + 1];
     x    = v->x;
     z    = v->z;
     v->z = (s32) (((s64) z * s + FX32_HALF) >> FX32_SHIFT);
@@ -93,7 +94,7 @@ static inline void vadd(Vec3 *d, const Vec3 *a, const Vec3 *b) {
 }
 
 static inline void transform1(Obj *obj, Vec3 *out, const Vec3 *in) {
-    Base *b = obj->base;
+    Base *b = DS_PTR(Base, obj->base);
     Vec3 p;
     Vec3 v;
     p.y = b->pos.y;
@@ -112,7 +113,7 @@ static inline void transform1(Obj *obj, Vec3 *out, const Vec3 *in) {
 }
 
 static inline void transform(Obj *obj, Vec3 *out, const Vec3 *in) {
-    Base *b = obj->base;
+    Base *b = DS_PTR(Base, obj->base);
     Vec3 v;
     v.x = in->x;
     v.y = in->y;
@@ -132,9 +133,11 @@ static inline void transform(Obj *obj, Vec3 *out, const Vec3 *in) {
  */
 void func_020a09a0(ds_ptr obj_va) {
     Obj *obj = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
-    Vec3 out;
     Vec3 pos;
     Vec3 tmp;
+    ds_ptr mark;
+    ds_ptr out_va;
+    Vec3 *out;
 
     if (obj->base == 0) {
         return;
@@ -144,9 +147,12 @@ void func_020a09a0(ds_ptr obj_va) {
         vec_set(&obj->pos, &pos);
         obj->f49 = 1;
     }
-    out.x = 0;
-    out.y = 0;
-    out.z = 0;
+    mark = ds_stack_mark();
+    out_va = ds_stack_alloc((u32)sizeof(Vec3));
+    out = DS_PTR(Vec3, out_va);
+    out->x = 0;
+    out->y = 0;
+    out->z = 0;
     {
         Vec3 d;
         d.x = 0;
@@ -154,6 +160,7 @@ void func_020a09a0(ds_ptr obj_va) {
         d.z = 0x1e000;
         transform(obj, &tmp, &d);
     }
-    vec_set(&out, &tmp);
-    func_020a019c(obj, &out);
+    vec_set(out, &tmp);
+    func_020a019c(obj_va, out_va);
+    ds_stack_restore(mark);
 }

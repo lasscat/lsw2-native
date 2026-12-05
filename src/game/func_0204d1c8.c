@@ -39,7 +39,7 @@ void func_0204d1c8(ds_ptr self_va, s32 unused, ds_ptr a_va, ds_ptr b_va) {
     if (v != self->p2c) {
         UnkVal t;
         t.v = v;
-        func_0204d250(self, t);
+        func_0204d250(self_va, t.v);
     }
     m = a->p14;
     m *= b->p34;
@@ -49,6 +49,6 @@ void func_0204d1c8(ds_ptr self_va, s32 unused, ds_ptr a_va, ds_ptr b_va) {
     if (v != self->p20) {
         UnkVal t;
         t.v = v;
-        func_0204d27c(self, t);
+        func_0204d27c(self_va, t.v);
     }
 }

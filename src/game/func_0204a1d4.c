@@ -3,9 +3,9 @@
 #include "game_protos.h"
 
 s32 func_0204a1d4(ds_ptr arg0, ds_ptr arg1, s32 arg2) {
-    u8 *table;
+    ds_ptr table;
 
-    table = (u8 *) func_0207f478(DS_FIELD_R(u8, arg0, 0xB));
+    table = (ds_ptr)func_0207f478(DS_FIELD_R(u8, arg0, 0xB));
 
     switch (arg2) {
         case 0:
@@ -81,13 +81,13 @@ s32 func_0204a1d4(ds_ptr arg0, ds_ptr arg1, s32 arg2) {
             func_020929a0(DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 0xC));
             return 1;
         case 7:
-            if (DS_ADDR(data_020f6bab)[DS_FIELD_R(u8, arg1, 0x6C3) * 0x24] != 0 || (DS_FIELD_R(u8, arg1, 0x6C4) & 2)) {
+            if (DS_PTR(u8, DS_ADDR(data_020f6bab))[DS_FIELD_R(u8, arg1, 0x6C3) * 0x24] != 0 || (DS_FIELD_R(u8, arg1, 0x6C4) & 2)) {
                 return 0;
             }
             break;
     }
 
-    if (DS_FIELD_R(u8, table + arg2 * 8, 3) >= DS_FIELD_R(u8, arg0, 9)) {
+    if (DS_FIELD_R(u8, table + ((u32)arg2 << 3), 3) >= DS_FIELD_R(u8, arg0, 9)) {
         DS_FIELD_W(u8, arg0, 9, arg2);
         return 1;
     }

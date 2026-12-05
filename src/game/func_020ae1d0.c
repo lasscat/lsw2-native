@@ -27,7 +27,7 @@ enum {
  * "StartParent - child (aid %x) disconnected" and "unknown indicate, state = %d"
  * name the aid and state fields; bit is the child's bit in the connect bitmap. */
 void func_020ae1d0(ds_ptr arg) {
-    WmCb *cb      = (WmCb *) arg;
+    WmCb *cb      = DS_PTR(WmCb, arg);
     const u16 bit = (u16) (1 << cb->aid);
 
     if (cb->err != 0) {

@@ -52,25 +52,28 @@ static inline void vec_set(Vec *d, const Vec *s) {
 
 void func_0201755c(ds_ptr self_va) {
     Ent *self = (self_va != 0u) ? DS_PTR(Ent, self_va) : NULL;
-    Vec pos;
-    s32 v[3];
+    ds_ptr locals_mark = ds_stack_mark();
+    u8 *base = DS_PTR(u8, ds_stack_alloc(0x108));
+    u16 *p = (u16 *) (base + 0x10);
+    s32 *v = (s32 *) (base + 0x18);
+    Vec *pos = (Vec *) (base + 0x24);
+    u8 *t = base + 0xc0;
     int i;
 
-    pos.x = self->pos.x;
-    pos.y = self->pos.y;
-    pos.z = self->pos.z;
+    pos->x = self->pos.x;
+    pos->y = self->pos.y;
+    pos->z = self->pos.z;
     for (i = 0; i < 2; i++) {
         u16 type;
         if (i != 0) {
-            pos.x += PASS_X_SHIFT;
+            pos->x += PASS_X_SHIFT;
         }
         type = self->type;
         if (type == SELF_TYPE_A) {
-            u16 p[4];
-            u8 t[0x48];
-            Obj *obj;
+            ds_ptr obj;
+            Obj *obj_ent;
             if (i != 0) {
-                pos.x += PASS_X_SHIFT;
+                pos->x += PASS_X_SHIFT;
             }
             v[0] = 0x1000;
             v[1] = 0x1000;
@@ -78,44 +81,46 @@ void func_0201755c(ds_ptr self_va) {
             p[0] = 0;
             p[1] = self->w1;
             p[2] = 0;
-            func_020accac(t, &pos, p, v);
-            obj = func_02015138(COMPANION_A, 0, t);
-            if (vec_ne(&obj->pos, &pos)) {
-                vec_set(&obj->pos, &pos);
-                obj->f1 = 1;
+            func_020accac(ds_host_to_va(t), ds_host_to_va(pos), ds_host_to_va(p), ds_host_to_va(v));
+            obj = func_02015138(COMPANION_A, 0, ds_host_to_va(t));
+            obj_ent = DS_PTR(Obj, obj);
+            if (vec_ne(&obj_ent->pos, pos)) {
+                vec_set(&obj_ent->pos, pos);
+                obj_ent->f1 = 1;
             }
         } else if (type == SELF_TYPE_C) {
-            u16 p[4];
-            u8 t[0x48];
-            Obj *obj;
+            ds_ptr obj;
+            Obj *obj_ent;
             v[0] = 0x1000;
             v[1] = 0x1000;
             v[2] = 0x1000;
             p[0] = 0;
             p[1] = self->w1;
             p[2] = 0;
-            func_020accac(t, &pos, p, v);
-            obj = func_02015138(COMPANION_C, 0, t);
-            if (vec_ne(&obj->pos, &pos)) {
-                vec_set(&obj->pos, &pos);
-                obj->f1 = 1;
+            func_020accac(ds_host_to_va(t), ds_host_to_va(pos), ds_host_to_va(p), ds_host_to_va(v));
+            obj = func_02015138(COMPANION_C, 0, ds_host_to_va(t));
+            obj_ent = DS_PTR(Obj, obj);
+            if (vec_ne(&obj_ent->pos, pos)) {
+                vec_set(&obj_ent->pos, pos);
+                obj_ent->f1 = 1;
             }
         } else if (type == SELF_TYPE_B) {
-            u16 p[4];
-            u8 t[0x48];
-            Obj *obj;
+            ds_ptr obj;
+            Obj *obj_ent;
             v[0] = 0x1000;
             v[1] = 0x1000;
             v[2] = 0x1000;
             p[0] = 0;
             p[1] = self->w1;
             p[2] = 0;
-            func_020accac(t, &pos, p, v);
-            obj = func_02015138(COMPANION_B, 0, t);
-            if (vec_ne(&obj->pos, &pos)) {
-                vec_set(&obj->pos, &pos);
-                obj->f1 = 1;
+            func_020accac(ds_host_to_va(t), ds_host_to_va(pos), ds_host_to_va(p), ds_host_to_va(v));
+            obj = func_02015138(COMPANION_B, 0, ds_host_to_va(t));
+            obj_ent = DS_PTR(Obj, obj);
+            if (vec_ne(&obj_ent->pos, pos)) {
+                vec_set(&obj_ent->pos, pos);
+                obj_ent->f1 = 1;
             }
         }
     }
+    ds_stack_restore(locals_mark);
 }

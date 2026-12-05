@@ -67,10 +67,12 @@ static inline int in_rect(const Rect *r, u16 ux, u16 uy) {
 
 void func_0209df00(ds_ptr arg0_va) {
     Menu *arg0 = (arg0_va != 0u) ? DS_PTR(Menu, arg0_va) : NULL;
+    ds_ptr vobj;
     u8 i;
     u32 sel;
 
-    if (((s32(*)(VObj *)) DS_GLOBAL(ds_ptr, data_021092f4)->vtbl[7])(DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
+    vobj = DS_GLOBAL(ds_ptr, data_021092f4);
+    if (DS_VCALL(vobj, 0x1c, s32 (*)(ds_ptr), vobj) != 0) {
         return;
     }
     if (DS_GLOBAL(Input, data_021044a4).touching) {
@@ -78,21 +80,21 @@ void func_0209df00(ds_ptr arg0_va) {
         for (i = 0; i < ENTRY_COUNT; i++) {
             u16 ty = touch_y();
             u16 tx = touch_x();
-            if (in_rect(DS_ADDR(data_020f77e4)[i], tx, ty)) {
+            if (in_rect(DS_FIELD_PTR(const Rect, DS_ADDR(data_020f77e4), (u32) i << 3), tx, ty)) {
                 sel = i;
                 break;
             }
             if (i < LR_RECT_COUNT) {
-                if (in_rect(DS_ADDR(data_020f77c4)[i], tx, ty)) {
+                if (in_rect(DS_FIELD_PTR(const Rect, DS_ADDR(data_020f77c4), (u32) i << 3), tx, ty)) {
                     sel       = i;
                     arg0->sel = i;
-                    func_0209e338(arg0, -1);
+                    func_0209e338(arg0_va, -1);
                     break;
                 }
-                if (in_rect(DS_ADDR(data_020f77a4)[i], tx, ty)) {
+                if (in_rect(DS_FIELD_PTR(const Rect, DS_ADDR(data_020f77a4), (u32) i << 3), tx, ty)) {
                     sel       = i;
                     arg0->sel = i;
-                    func_0209e338(arg0, 1);
+                    func_0209e338(arg0_va, 1);
                     break;
                 }
             }
@@ -101,10 +103,10 @@ void func_0209df00(ds_ptr arg0_va) {
             return;
         }
         if (arg0->sel == sel) {
-            func_0209e338(arg0, 0);
+            func_0209e338(arg0_va, 0);
         }
         arg0->sel = sel;
-        func_0209e1ac(arg0);
+        func_0209e1ac(arg0_va);
         return;
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_UP, CUR_RECORD) != 0) {
@@ -112,7 +114,7 @@ void func_0209df00(ds_ptr arg0_va) {
         if (arg0->sel >= ENTRY_COUNT) {
             arg0->sel = ENTRY_COUNT - 1;
         }
-        func_0209e1ac(arg0);
+        func_0209e1ac(arg0_va);
         return;
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_DOWN, CUR_RECORD) != 0) {
@@ -120,18 +122,18 @@ void func_0209df00(ds_ptr arg0_va) {
         if (arg0->sel >= ENTRY_COUNT) {
             arg0->sel = 0;
         }
-        func_0209e1ac(arg0);
+        func_0209e1ac(arg0_va);
         return;
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_LEFT, CUR_RECORD) != 0) {
-        func_0209e338(arg0, -1);
+        func_0209e338(arg0_va, -1);
         return;
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_RIGHT, CUR_RECORD) != 0) {
-        func_0209e338(arg0, 1);
+        func_0209e338(arg0_va, 1);
         return;
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_A, CUR_RECORD) != 0) {
-        func_0209e338(arg0, 0);
+        func_0209e338(arg0_va, 0);
     }
 }

@@ -6,7 +6,7 @@
  * Names and types are inferred from the binary.
  */
 void func_0207d684(ds_ptr arg0) {
-    void *self = arg0;
+    ds_ptr self = arg0;
 
     switch (DS_FIELD_R(u8, self, 0x27)) {
         case 2:

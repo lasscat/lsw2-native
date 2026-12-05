@@ -56,24 +56,39 @@ static inline u32 row_of(s32 n) {
 
 void func_0208477c(ds_ptr self_va, s32 arg1) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    s32 char_budget;
-    s32 x;
-    u8 line[0x40];
-    u8 justified[0xC0];
+    ds_ptr font;
+    ds_ptr mark;
+    ds_ptr char_budget_va;
+    ds_ptr line_va;
+    ds_ptr justified_va;
+    u8 *line;
+    u8 *justified;
     u32 row;
     u32 tile;
     u8 *text;
+    ds_ptr line_end;
+    ds_ptr str;
 
-    if (self->cur == NULL && self->index < self->count) {
+    /* ARM: font = sl + 0xd8 + 0xc00 = self_va + 0xcd8 (offset of Self.font). */
+    font = (ds_ptr)(self_va + 0xCD8);
+    mark = ds_stack_mark();
+    char_budget_va = ds_stack_alloc(4);
+    line_va        = ds_stack_alloc(0x40);
+    justified_va   = ds_stack_alloc(0xC0);
+    line      = DS_PTR(u8, line_va);
+    justified = DS_PTR(u8, justified_va);
+    *DS_PTR(s32, char_budget_va) = 0x7FFFFFFF;
+
+    if (self->cur == 0 && self->index < self->count) {
         self->cur = func_02066708(self->base + self->index);
         if (self->colour_codes) {
-            func_0206574c(self->font, COLOUR_DEFAULT, COLOUR_KEEP);
-            text = self->cur;
+            func_0206574c(font, COLOUR_DEFAULT, COLOUR_KEEP);
+            text = DS_PTR(u8, self->cur);
             if (text[0] == '^') {
                 if (text[1] == '1') {
-                    func_0206574c(self->font, COLOUR_CODE_1, COLOUR_KEEP);
+                    func_0206574c(font, COLOUR_CODE_1, COLOUR_KEEP);
                 } else {
-                    func_0206574c(self->font, COLOUR_CODE_OTHER, COLOUR_KEEP);
+                    func_0206574c(font, COLOUR_CODE_OTHER, COLOUR_KEEP);
                 }
                 self->cur += 2;
             }
@@ -81,37 +96,36 @@ void func_0208477c(ds_ptr self_va, s32 arg1) {
         self->index++;
     }
     row         = row_of(arg1);
-    char_budget = 0x7FFFFFFF;
     tile        = row * 64;
-    func_020660e4(self->font, 0, row * 2, MAP_LAST_COLUMN, 0);
-    func_020660e4(self->font, 0, row * 2 + 1, MAP_LAST_COLUMN, 0);
+    func_020660e4(font, 0, row * 2, MAP_LAST_COLUMN, 0);
+    func_020660e4(font, 0, row * 2 + 1, MAP_LAST_COLUMN, 0);
     if (self->skip_draw) {
+        ds_stack_restore(mark);
         return;
     }
     if (!self->colour_codes && self->index > 2) {
-        u8 *str         = justified;
         u32 space_count = 0;
         s32 align       = ALIGN_CENTRE;
-        u8 *line_end;
+        s32 x;
         x        = CENTRE_X;
-        line_end = func_020658e4(self->font, self->cur, LINE_WIDTH);
-        if (line_end != NULL) {
-            u32 line_len = line_end - self->cur;
+        line_end = func_020658e4(font, self->cur, LINE_WIDTH);
+        if (line_end != 0) {
+            u32 line_len = (u32)line_end - self->cur;
             u32 i;
             u32 pad_per_space;
-            func_0205e6e0(line, self->cur, line_len);
+            func_0205e6e0((s32)line_va, (s32)self->cur, (s32)line_len);
             line[line_len] = 0;
             for (i = 0; i < line_len; i++) {
                 if (line[i] == ' ') {
                     space_count++;
                 }
             }
-            pad_per_space = (u32) (LINE_WIDTH - func_02065840(self->font, line)) / space_count;
+            pad_per_space = (u32) (LINE_WIDTH - func_02065840(font, line_va)) / space_count;
             self->cur     = line_end;
-            if (*line_end == ' ' || *line_end == '\n') {
+            if (*DS_PTR(u8, line_end) == ' ' || *DS_PTR(u8, line_end) == '\n') {
                 self->cur++;
             }
-            if (*line_end == '\n') {
+            if (*DS_PTR(u8, line_end) == '\n') {
                 x     = LEFT_X;
                 align = ALIGN_LEFT;
             }
@@ -129,18 +143,21 @@ void func_0208477c(ds_ptr self_va, s32 arg1) {
                     }
                 }
                 *dst = 0;
+                str = justified_va;
             } else {
-                str = line;
+                str = line_va;
             }
         } else {
             str = self->cur;
         }
-        func_02065be8(self->font, tile + 1, x, row * 16, str, align);
+        func_02065be8(font, tile + 1, x, row * 16, str, align);
     } else {
-        func_02065af8(self->font, tile + 1, CENTRE_X, row * 16, LINE_WIDTH, &self->cur, 1, &char_budget);
+        func_02065af8(font, tile + 1, CENTRE_X, row * 16, LINE_WIDTH,
+                      ds_host_to_va(&self->cur), 1, char_budget_va);
     }
     self->draw_count++;
-    if (*self->cur == 0) {
-        self->cur = NULL;
+    if (*DS_PTR(u8, self->cur) == 0) {
+        self->cur = 0;
     }
+    ds_stack_restore(mark);
 }

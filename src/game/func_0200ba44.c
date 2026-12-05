@@ -47,18 +47,19 @@ static inline u16 rgb_scale(u16 raw, s32 k) {
 }
 
 static inline void light_set(s32 i, const Light *src, u16 color) {
-    DS_ADDR(data_027e0874)[i].color = color;
-    if (DS_ADDR(data_027e0874)[i] != src) {
-        DS_ADDR(data_027e0874)[i].dir.x = src->dir.x;
-        DS_ADDR(data_027e0874)[i].dir.y = src->dir.y;
-        DS_ADDR(data_027e0874)[i].dir.z = src->dir.z;
+    Light *dst = DS_FIELD_PTR(Light, DS_ADDR(data_027e0874), (u32)i * 16u);
+    dst->color = color;
+    if (dst != src) {
+        dst->dir.x = src->dir.x;
+        dst->dir.y = src->dir.y;
+        dst->dir.z = src->dir.z;
     }
 }
 
 static inline void lights_scale(s32 k) {
     s32 i;
     for (i = 0; i < LIGHT_COUNT; i++) {
-        const Light *l = DS_ADDR(data_027e0874)[i];
+        const Light *l = DS_FIELD_PTR(Light, DS_ADDR(data_027e0874), (u32)i * 16u);
         light_set(i, l, rgb_scale(l->color, k));
     }
 }

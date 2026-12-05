@@ -70,13 +70,21 @@ s32 func_0201bb68(ds_ptr self_va) {
     sub = self->f45 & 2;
     fy  = self->f58;
     if (self->f44 == 0) {
+        ds_ptr mark   = ds_stack_mark();
+        ds_ptr argbuf = ds_stack_alloc(0xc);
         pos[0]    = fx >> 12;
         pos[1]    = fy >> 12;
         a.x       = pos[0];
         self->a.x = a.x;
         a.y       = (u8) pos[1];
         self->a.y = a.y;
-        func_0201bd78(self, func_0205ab44(self->f20[1]), self->f1b, (u8) sub, pos, self->f42, &a);
+        DS_PTR(s16, argbuf)[0] = pos[0];
+        DS_PTR(s16, argbuf)[1] = pos[1];
+        DS_PTR(u32, argbuf)[1] = ((u32 *) &a)[0];
+        DS_PTR(u32, argbuf)[2] = ((u32 *) &a)[1];
+        func_0201bd78(self_va, func_0205ab44(DS_PTR(u16, self->f20)[1]), self->f1b,
+                      (u8) sub, argbuf, self->f42, (u32) argbuf + 4);
+        ds_stack_restore(mark);
     } else {
         set_xy(&self->a, fx >> 12, (u8) (fy >> 12));
         self->a.id = self->f42;
@@ -84,7 +92,7 @@ s32 func_0201bb68(ds_ptr self_va) {
         if (n > 0) {
             do {
                 enum Screen scr = (self->flags8 & 0x80000000) ? SCR_MAIN : SCR_SUB;
-                Slot *s         = DS_ADDR(data_02103374)[scr];
+                Slot *s         = &DS_PTR(Slot, DS_ADDR(data_02103374))[scr];
                 Entry *e        = (Entry *) s + s->count;
                 n--;
                 e->w[0] = ((u32 *) &self->a)[0];

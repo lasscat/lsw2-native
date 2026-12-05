@@ -172,11 +172,11 @@ static inline void vec_normalize(Vec2 *v) {
 }
 
 static inline void self_set_ang_y(Self *s, u16 y) {
-    obj_set_ang_yd2(s->obj, y);
+    obj_set_ang_yd2(DS_PTR(Obj, s->obj), y);
 }
 
 static inline void self_set_ang_xv(Self *s, Half v) {
-    obj_set_ang_x(s->obj, v);
+    obj_set_ang_x(DS_PTR(Obj, s->obj), v);
 }
 
 s32 func_020765e4(ds_ptr self_va) {
@@ -188,22 +188,25 @@ s32 func_020765e4(ds_ptr self_va) {
         if (tx >= HOLD_X_MIN && (s32) tx < HOLD_X_END && ty >= HOLD_Y_MIN && (s32) ty < HOLD_Y_END) {
             touched = 1;
             if (self->timer == HOLD_FRAMES) {
-                func_02076bc0(self, 1);
+                func_02076bc0(self_va, 1);
             }
             self->timer--;
             if (self->timer == 0) {
                 return 1;
             }
         } else {
-            Vec2 a;
-            Vec2 b;
-            a.x = 0;
-            a.y = 0;
-            b.x = 0;
-            b.y = 0;
-            if (func_020648e4(DS_ADDR(data_021044a4), &a, &b)) {
-                s32 dy      = b.y - a.y;
-                s32 dx      = b.x - a.x;
+            ds_ptr mark = ds_stack_mark();
+            ds_ptr a_va = ds_stack_alloc((u32)sizeof(Vec2));
+            ds_ptr b_va = ds_stack_alloc((u32)sizeof(Vec2));
+            Vec2 *a = DS_PTR(Vec2, a_va);
+            Vec2 *b = DS_PTR(Vec2, b_va);
+            a->x = 0;
+            a->y = 0;
+            b->x = 0;
+            b->y = 0;
+            if (func_020648e4(DS_ADDR(data_021044a4), a_va, b_va)) {
+                s32 dy      = b->y - a->y;
+                s32 dx      = b->x - a->x;
                 self->speed = FX_Sqrt(fx_sumsq_r(dx, dy).v);
                 self->dir.x = dx;
                 self->dir.y = dy;
@@ -211,10 +214,11 @@ s32 func_020765e4(ds_ptr self_va) {
             } else {
                 self->speed = 0;
             }
+            ds_stack_restore(mark);
         }
     }
     if (!touched && self->timer != HOLD_FRAMES) {
-        func_02076bc0(self, 0);
+        func_02076bc0(self_va, 0);
         self->timer = HOLD_FRAMES;
     }
     if (self->speed > 0) {
@@ -224,9 +228,9 @@ s32 func_020765e4(ds_ptr self_va) {
         Half ny;
         mv.y.v = FxMul(self->dir.y, self->speed);
         mv.x.v = FxMul(self->dir.x, self->speed);
-        oy     = self->obj->ang.y;
+        oy     = DS_PTR(Obj, self->obj)->ang.y;
         ny     = half_add(oy.v, fx_to_ang(mv.x.v));
-        nx.v   = half_add_fxp4(self->obj->ang.x.v, &mv.y);
+        nx.v   = half_add_fxp4(DS_PTR(Obj, self->obj)->ang.x.v, &mv.y);
         self_set_ang_y(self, ny.v);
         self_set_ang_xv(self, nx);
         self->speed += -SPEED_DECAY;

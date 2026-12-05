@@ -60,13 +60,14 @@ enum {
  * The row's 0 terminator is skipped on exit.
  */
 void func_020b5d3c(void) {
+    Snd *snd = DS_PTR(Snd, DS_GLOBAL(ds_ptr, data_0210daf0));
     s32 i;
 
-    for (i = DS_GLOBAL(ds_ptr, data_0210daf0)->numVoices - 1; i >= 0; i--) {
-        DS_GLOBAL(ds_ptr, data_0210daf0)->voices[i].flags = 0;
+    for (i = snd->numVoices - 1; i >= 0; i--) {
+        snd->voices[i].flags = 0;
     }
 
-    while (*DS_GLOBAL(ds_ptr, data_0210daf0)->ptr != 0) {
+    while (*DS_PTR(u8, snd->ptr) != 0) {
         u32 c;
         u32 ch;
         u8 delayed;
@@ -76,9 +77,9 @@ void func_020b5d3c(void) {
         u8 vol;
         u32 cmd;
         u8 param;
-        c  = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
+        c  = *DS_PTR(u8, snd->ptr++);
         ch = c & CHANNEL_MASK;
-        v  = DS_ADDR(data_0210daf0)->voices[ch];
+        v  = &snd->voices[ch];
 
         note    = NONE;
         instr   = NONE;
@@ -90,30 +91,30 @@ void func_020b5d3c(void) {
             case 0:
                 break;
             case 1:
-                vol = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
+                vol = *DS_PTR(u8, snd->ptr++);
                 break;
             case 2:
-                note = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
-                if (*DS_GLOBAL(ds_ptr, data_0210daf0)->ptr != 0) {
-                    instr = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr;
+                note = *DS_PTR(u8, snd->ptr++);
+                if (*DS_PTR(u8, snd->ptr) != 0) {
+                    instr = *DS_PTR(u8, snd->ptr);
                 }
-                DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
+                snd->ptr++;
                 if (note & NOTE_HAS_VOL) {
                     note &= NOTE_MASK;
-                    vol = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
+                    vol = *DS_PTR(u8, snd->ptr++);
                 }
                 break;
             case 3:
-                cmd   = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
-                param = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
+                cmd   = *DS_PTR(u8, snd->ptr++);
+                param = *DS_PTR(u8, snd->ptr++);
                 if (cmd & MASK_NOTE) {
-                    note = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
+                    note = *DS_PTR(u8, snd->ptr++);
                 }
                 if (cmd & MASK_INSTR) {
-                    instr = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
+                    instr = *DS_PTR(u8, snd->ptr++);
                 }
                 if (cmd & MASK_VOL) {
-                    vol = *DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
+                    vol = *DS_PTR(u8, snd->ptr++);
                 }
                 cmd &= MASK_EFFECT;
                 break;
@@ -154,5 +155,5 @@ void func_020b5d3c(void) {
             func_020b67f8(ch);
         }
     }
-    DS_GLOBAL(ds_ptr, data_0210daf0)->ptr++;
+    snd->ptr++;
 }

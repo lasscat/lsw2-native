@@ -68,28 +68,31 @@ enum {
  */
 void func_020223a0(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    u8 transform[0x48];
-    Rot3 rot;
-    Vec3 scale;
-    Parent *parent;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr scratch = ds_stack_alloc(92);
+    Rot3 *rot = DS_PTR(Rot3, scratch);
+    Vec3 *scale = DS_PTR(Vec3, scratch + 8);
+    u8 *transform = DS_PTR(u8, scratch + 20);
+    ds_ptr parent_va;
     u32 has;
 
-    scale.x = FX32_ONE;
-    scale.y = FX32_ONE;
-    scale.z = FX32_ONE;
-    rot.x   = 0;
-    rot.y   = self->rotY;
-    rot.z   = 0;
-    func_020accac(transform, &self->pos, &rot, &scale);
-    self->child = func_02015138(CHILD_KIND, 0, transform);
-    parent      = self->parent;
-    has         = self->parent != NULL;
+    scale->x = FX32_ONE;
+    scale->y = FX32_ONE;
+    scale->z = FX32_ONE;
+    rot->x   = 0;
+    rot->y   = self->rotY;
+    rot->z   = 0;
+    func_020accac(ds_host_to_va(transform), ds_host_to_va(&self->pos), scratch, scratch + 8);
+    self->child = func_02015138(CHILD_KIND, 0, ds_host_to_va(transform));
+    parent_va   = self->parent;
+    has         = self->parent != 0;
     if (has != 0) {
-        sync_pos(self->child, &parent->pos);
+        sync_pos(DS_PTR(Obj, self->child), &DS_PTR(Parent, parent_va)->pos);
     } else {
-        Obj *child      = self->child;
+        Obj *child      = DS_PTR(Obj, self->child);
         const Vec3 *src = &self->pos;
         sync_pos(child, src);
     }
-    self->child->field_1BE = 0;
+    DS_PTR(Obj, self->child)->field_1BE = 0;
+    ds_stack_restore(mark);
 }

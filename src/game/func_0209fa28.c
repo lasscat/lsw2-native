@@ -14,7 +14,6 @@ s32 func_0209fa28(ds_ptr self, s32 type, u32 val, ds_ptr other) {
     UnkVal u;
     UnkVal u12;
     UnkVal u13;
-    UnkVal u20;
 
     switch (type) {
         case 0:
@@ -23,7 +22,7 @@ s32 func_0209fa28(ds_ptr self, s32 type, u32 val, ds_ptr other) {
             break;
         case 1:
             u.v = val << 12;
-            func_0209f948(self, u);
+            func_0209f948(self, u.v);
             return 1;
         case 2:
             if (val < 0xc9) {
@@ -60,12 +59,12 @@ s32 func_0209fa28(ds_ptr self, s32 type, u32 val, ds_ptr other) {
             break;
         case 12:
             u12.v = val << 12;
-            func_0209f948(self, u12);
+            func_0209f948(self, u12.v);
             return 1;
         case 13:
-            if (((Bits *) (self + 0xb2))->f04 == 0) {
+            if ((DS_FIELD_R(u16, self, 0xb2) & 0x10) == 0) {
                 u13.v = val << 12;
-                func_0209f948(self, u13);
+                func_0209f948(self, u13.v);
                 return 1;
             }
             break;
@@ -94,7 +93,7 @@ s32 func_0209fa28(ds_ptr self, s32 type, u32 val, ds_ptr other) {
                 u8 nb                       = b - 1;
                 DS_FIELD_W(u8, self, 0xb0, nb);
                 u13.v                       = val << 12;
-                func_0209f948(self, u13);
+                func_0209f948(self, u13.v);
                 return 1;
             }
             break;
@@ -122,7 +121,8 @@ s32 func_0209fa28(ds_ptr self, s32 type, u32 val, ds_ptr other) {
         case 24: {
             u8 idx;
             if (func_02004b68(other, 0xb, val, 2) == 0) {
-                idx = DS_ADDR(data_020f6bac)[DS_FIELD_R(u8, other, 0x6c3) * 0x24];
+                idx = DS_FIELD_R(u8, DS_ADDR(data_020f6bac),
+                                 (u32) DS_FIELD_R(u8, other, 0x6c3) * 0x24u);
                 func_02005854(other, (s32) idx, 0, val, 0);
             }
             break;

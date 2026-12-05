@@ -44,6 +44,10 @@ typedef struct {
     u16 f13 : 1;
     u16 e : 2;} Info;
 
+typedef union {
+    u16 raw;
+    Info bits;} InfoU;
+
 typedef struct {
     u16 f0 : 2;
     u16 kind : 3;
@@ -82,16 +86,24 @@ static inline void pair_clear(Pair *p) {
 void func_020549e4(ds_ptr out_va, u32 vram_select, s32 info, u32 id, u32 flags, u32 s74, s32 s78, s32 s7c, s32 s80, s32 max_count, ds_ptr hdr_va, s32 p) {
     Pair *out = (out_va != 0u) ? DS_PTR(Pair, out_va) : NULL;
     s16 *hdr = (hdr_va != 0u) ? DS_PTR(s16, hdr_va) : NULL;
-    Pair kind1_size;
-    Pair drawn_size;
-    s16 hh[2];
-    Pair packed_size;
-    TileHdr *header;
-    u8 *data;
+    InfoU iu;
+    ds_ptr header;
+    TileHdr *hdrp;
+    ds_ptr mark;
+    ds_ptr k1_va;
+    ds_ptr dr_va;
+    ds_ptr pk_va;
+    ds_ptr hh_va;
+    Pair *k1;
+    Pair *dr;
+    Pair *pk;
+    s16 *hh;
+    ds_ptr data;
     Pair result;
     s32 bank_offset;
     s32 lead_bytes;
 
+    iu.raw = (u16) info;
     if (id == ID_NONE) {
         pair_clear(out);
         return;
@@ -99,8 +111,18 @@ void func_020549e4(ds_ptr out_va, u32 vram_select, s32 info, u32 id, u32 flags, 
     if (max_count <= 0) {
         max_count = DEFAULT_MAX_COUNT;
     }
-    header      = func_0205ab58(id);
-    bank_offset = header->n * ((flags & FLAG_FULL_BANK) ? FULL_BANK_ENTRIES : SMALL_BANK_ENTRIES);
+    mark  = ds_stack_mark();
+    k1_va = ds_stack_alloc(sizeof(Pair));
+    dr_va = ds_stack_alloc(sizeof(Pair));
+    pk_va = ds_stack_alloc(sizeof(Pair));
+    hh_va = ds_stack_alloc(2 * sizeof(s16));
+    k1 = DS_PTR(Pair, k1_va);
+    dr = DS_PTR(Pair, dr_va);
+    pk = DS_PTR(Pair, pk_va);
+    hh = DS_PTR(s16, hh_va);
+    header = func_0205ab58((u16) id);
+    hdrp   = DS_PTR(TileHdr, header);
+    bank_offset = hdrp->n * ((flags & FLAG_FULL_BANK) ? FULL_BANK_ENTRIES : SMALL_BANK_ENTRIES);
     s80 += bank_offset;
     s7c += bank_offset;
     lead_bytes = func_02054db8(header);
@@ -108,17 +130,17 @@ void func_020549e4(ds_ptr out_va, u32 vram_select, s32 info, u32 id, u32 flags, 
         flags |= FLAG_SKIP_LEAD;
     }
     if (!(flags & FLAG_SKIP_LEAD)) {
-        func_02054954(header, lead_bytes >> 1, max_count, (flags & FLAG_FULL_BANK) ? 1 : 0, s78, s7c, s80, vram_select);
+        func_02054954((s32) header, lead_bytes >> 1, max_count, (flags & FLAG_FULL_BANK) ? 1 : 0, s78, s7c, s80, (s32) vram_select);
     }
-    data     = func_02054da8(header) + lead_bytes;
+    data     = (ds_ptr)(func_02054da8((s32) header) + lead_bytes);
     result.x = 0;
     result.y = 0;
-    switch (header->kind) {
+    switch (hdrp->kind) {
         case 1:
             if (!(flags & FLAG_SKIP_KIND1)) {
-                func_02054858(&kind1_size, data, vram_select);
-                result.x = kind1_size.x;
-                result.y = kind1_size.y;
+                func_02054858(k1_va, data, vram_select);
+                result.x = k1->x;
+                result.y = k1->y;
             }
             break;
         case 2:
@@ -127,15 +149,13 @@ void func_020549e4(ds_ptr out_va, u32 vram_select, s32 info, u32 id, u32 flags, 
             if (!(flags & FLAG_SIZE_ONLY)) {
                 s32 add2;
                 s32 mode;
-                s16 *hp;
                 if (flags & FLAG_100) {
                     add2 = (flags & FLAG_FULL_BANK) ? s7c >> 8 : s7c >> 4;
                 } else {
                     add2 = 0;
                 }
-                hp    = hh;
-                hp[0] = hdr[0];
-                hp[1] = hdr[1];
+                hh[0] = hdr[0];
+                hh[1] = hdr[1];
                 if (flags & FLAG_80) {
                     mode = 2;
                 } else if (flags & FLAG_10) {
@@ -143,22 +163,23 @@ void func_020549e4(ds_ptr out_va, u32 vram_select, s32 info, u32 id, u32 flags, 
                 } else {
                     mode = 0;
                 }
-                func_02054674(&drawn_size, data, info.d, info.e, mode, p, hp, s74, add2, vram_select);
-                result.x = drawn_size.x;
-                result.y = drawn_size.y;
+                func_02054674(dr_va, data, iu.bits.d, iu.bits.e, mode, p, hh_va, s74, (u32) add2, vram_select);
+                result.x = dr->x;
+                result.y = dr->y;
             } else {
-                func_02054178(&packed_size, data);
-                result.x = packed_size.x;
-                result.y = packed_size.y;
+                func_02054178(pk_va, data);
+                result.x = pk->x;
+                result.y = pk->y;
             }
-            data += func_02054194(data, (flags & FLAG_10) ? 1 : 0) + PACKED_SIZE_BYTES;
+            data = (ds_ptr)(data + (ds_ptr)(func_02054194(data, (flags & FLAG_10) ? 1 : 0) + PACKED_SIZE_BYTES));
         case 4:
             if (!(flags & FLAG_SKIP_TAIL)) {
-                func_02054900(data, info.c, s74, (flags & FLAG_20) ? 1 : 0, header->b, vram_select);
+                func_02054900(data, iu.bits.c, s74, (flags & FLAG_20) ? 1 : 0, hdrp->b, vram_select);
             }
             break;
     }
     pair_clear(out);
     out->x = result.x;
     out->y = result.y;
+    ds_stack_restore(mark);
 }

@@ -101,9 +101,10 @@ static inline s32 vec_sq_whole(const Vec3 *v) {
    DS_GLOBAL(s32, data_020ff9b0) limit, otherwise the full-precision func_02011354 */
 void func_020111c4(ds_ptr out_va, ds_ptr v) {
     s32 *out = (out_va != 0u) ? DS_PTR(s32, out_va) : NULL;
-    if (vec_max(v) >= DS_GLOBAL(s32, data_020ff9b0) || vec_min(v) <= -DS_GLOBAL(s32, data_020ff9b0)) {
-        *out = vec_sq_whole(v);
+    if (vec_max(DS_PTR(Vec3, v)) >= DS_GLOBAL(s32, data_020ff9b0) ||
+        vec_min(DS_PTR(Vec3, v)) <= -DS_GLOBAL(s32, data_020ff9b0)) {
+        *out = vec_sq_whole(DS_PTR(Vec3, v));
     } else {
-        func_02011354(out, (s32 *) v);
+        func_02011354(out_va, v);
     }
 }

@@ -32,9 +32,6 @@ typedef struct Sel {
     u8 pad[0x2A];
     u8 cur;} Sel;
 
-typedef struct {
-    s32 v;} WordArg;
-
 enum {
     STATE_UNSET = 0x64
 };      /* state recorded for a slot with no qualifying player */
@@ -71,24 +68,29 @@ s32 func_020691b4(ds_ptr self_va, s32 mode) {
     u32 i;
     for (i = 0; i < 4; i++) {
         u32 state = STATE_UNSET;
-        Plr *p    = DS_GLOBAL(Game, data_0210930c).players[i];
+        ds_ptr p_va = DS_GLOBAL(Game, data_0210930c).players[i];
+        Plr *p = (p_va != 0u) ? DS_PTR(Plr, p_va) : NULL;
+        Slot *slot;
         if (p != NULL && (p->flags & PLR_FLAGS_MASK) == 1) {
             s32 flag = 1;
-            state    = p->b6bb;
+            ds_ptr cur_va;
+            state = p->b6bb;
+            cur_va = DS_GLOBAL(Game, data_0210930c).players[DS_GLOBAL(Sel, data_021027f8).cur];
             if (i != 0) {
-                WordArg radius;
-                radius.v = DIST_LIMIT;
-                flag     = func_0200aef8((u8 *) DS_GLOBAL(Game, data_0210930c).players[DS_GLOBAL(Sel, data_021027f8).cur] + 0xb0, (u8 *) p + 0xb0, radius);
+                s32 radius = DIST_LIMIT;
+                flag = func_0200aef8(cur_va + 0xb0, p_va + 0xb0, radius);
             }
-            if (self->list->s[i]->lvl != LVL_KEPT) {
-                self->list->s[i]->lvl = LVL_DEFAULT;
+            slot = DS_PTR(Slot, DS_PTR(SlotList, self->list)->s[i]);
+            if (slot->lvl != LVL_KEPT) {
+                slot->lvl = LVL_DEFAULT;
             }
-            if (flag == 0 || DS_GLOBAL(Game, data_0210930c).players[DS_GLOBAL(Sel, data_021027f8).cur]->b5d6 != 0) {
-                self->list->s[i]->lvl = LVL_ALT;
+            if (flag == 0 || DS_PTR(Plr, cur_va)->b5d6 != 0) {
+                slot->lvl = LVL_ALT;
             }
         } else if (p != NULL && (p->flags & 1) == 1) {
-            state                 = p->b6bb;
-            self->list->s[i]->lvl = LVL_ALT;
+            state = p->b6bb;
+            slot = DS_PTR(Slot, DS_PTR(SlotList, self->list)->s[i]);
+            slot->lvl = LVL_ALT;
         }
         if (mode != 0) {
             if (state != STATE_UNSET && p != NULL && (p->flags & 1) != 1) {

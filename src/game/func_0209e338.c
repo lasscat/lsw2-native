@@ -51,12 +51,13 @@ enum {
 };
 
 void func_0209e338(ds_ptr self, s32 dir) {
+    ds_ptr mark = ds_stack_mark();
     switch (DS_FIELD_R(u8, self, 0xac)) {
         case 0: {
-            Mgr **pp = DS_ADDR(data_02107860);
-            StateMsg msg;
-            Mgr *m;
-            s16 entry = (*pp)->f40;
+            ds_ptr m_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_02107860), 0);
+            Mgr *m = DS_PTR(Mgr, m_va);
+            ds_ptr msg = ds_stack_alloc(sizeof(StateMsg));
+            s16 entry = m->f40;
             if (dir == 1) {
                 entry++;
                 while (func_02093fd0(entry) != ENTRY_KIND_STOP) {
@@ -74,27 +75,27 @@ void func_0209e338(ds_ptr self, s32 dir) {
                     }
                 }
             }
-            (*pp)->f40 = entry;
+            m->f40 = entry;
             switch (entry) {
                 case 4:
-                    func_0209b6d4(*pp, 1);
+                    func_0209b6d4(m_va, 1);
                     break;
                 case 5:
-                    func_0209b6d4(*pp, 0);
+                    func_0209b6d4(m_va, 0);
                     break;
             }
-            m       = *pp;
-            msg.f00 = m->f3c;
-            msg.f04 = m->f34;
-            msg.f05 = m->f40;
-            func_020b04f0(DS_ADDR(data_0210794c), MSG_STATE, &msg, 0xff);
+            DS_FIELD_W(u32, msg, 0, m->f3c);
+            DS_FIELD_W(u8, msg, 4, (u8) m->f34);
+            DS_FIELD_W(u8, msg, 5, m->f40);
+            func_020b04f0(DS_ADDR(data_0210794c), MSG_STATE, msg, 0xff);
+            ds_stack_restore(mark);
             func_0209e1ac(self);
             break;
         }
         case 1: {
-            Mgr **pp = DS_ADDR(data_02107860);
-            StateMsg msg;
-            Mgr *m    = *pp;
+            ds_ptr m_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_02107860), 0);
+            Mgr *m = DS_PTR(Mgr, m_va);
+            ds_ptr msg = ds_stack_alloc(sizeof(StateMsg));
             s8 option = m->f34;
             s32 done;
             if (dir == 1) {
@@ -146,19 +147,19 @@ void func_0209e338(ds_ptr self, s32 dir) {
             if (option >= OPTION_COUNT) {
                 option = 0;
             }
-            func_0209b6d4(m, option);
-            m       = *pp;
-            msg.f00 = m->f3c;
-            msg.f04 = m->f34;
-            msg.f05 = m->f40;
-            func_020b04f0(DS_ADDR(data_0210794c), MSG_STATE, &msg, 0xff);
+            func_0209b6d4(m_va, option);
+            DS_FIELD_W(u32, msg, 0, m->f3c);
+            DS_FIELD_W(u8, msg, 4, (u8) m->f34);
+            DS_FIELD_W(u8, msg, 5, m->f40);
+            func_020b04f0(DS_ADDR(data_0210794c), MSG_STATE, msg, 0xff);
+            ds_stack_restore(mark);
             func_0209e1ac(self);
             break;
         }
         case 2: {
-            Mgr **pp = DS_ADDR(data_02107860);
-            StateMsg msg;
-            Mgr *m    = *pp;
+            ds_ptr m_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_02107860), 0);
+            Mgr *m = DS_PTR(Mgr, m_va);
+            ds_ptr msg = ds_stack_alloc(sizeof(StateMsg));
             u32 value = m->f3c;
             if (dir == -1) {
                 if (value > VALUE_BIG) {
@@ -168,8 +169,8 @@ void func_0209e338(ds_ptr self, s32 dir) {
                 } else {
                     m->f3c = value - STEP_SMALL;
                 }
-                if ((*pp)->f3c <= VALUE_MIN) {
-                    (*pp)->f3c = VALUE_MIN;
+                if (m->f3c <= VALUE_MIN) {
+                    m->f3c = VALUE_MIN;
                 }
             } else if (dir == 1) {
                 if (value > VALUE_BIG) {
@@ -179,26 +180,29 @@ void func_0209e338(ds_ptr self, s32 dir) {
                 } else {
                     m->f3c = value + STEP_SMALL;
                 }
-                if ((*pp)->f3c >= VALUE_MAX) {
-                    (*pp)->f3c = VALUE_MAX;
+                if (m->f3c >= VALUE_MAX) {
+                    m->f3c = VALUE_MAX;
                 }
             }
-            m       = *pp;
-            msg.f00 = m->f3c;
-            msg.f04 = m->f34;
-            msg.f05 = m->f40;
-            func_020b04f0(DS_ADDR(data_0210794c), MSG_STATE, &msg, 0xff);
+            DS_FIELD_W(u32, msg, 0, m->f3c);
+            DS_FIELD_W(u8, msg, 4, (u8) m->f34);
+            DS_FIELD_W(u8, msg, 5, m->f40);
+            func_020b04f0(DS_ADDR(data_0210794c), MSG_STATE, msg, 0xff);
+            ds_stack_restore(mark);
             func_0209e1ac(self);
             break;
         }
         case 3: {
-            ArgMsg msg;
+            ds_ptr msg;
             if (dir != 0) {
+                ds_stack_restore(mark);
                 return;
             }
-            msg.f04 = func_02062ae4(0x1388);
-            msg.f06 = 3;
-            func_020b04f0(DS_ADDR(data_0210794c), 0xa, &msg, 0xff);
+            msg = ds_stack_alloc(sizeof(ArgMsg));
+            DS_FIELD_W(u16, msg, 4, (u16) func_02062ae4(0x1388));
+            DS_FIELD_W(u8, msg, 6, 3);
+            func_020b04f0(DS_ADDR(data_0210794c), 0xa, msg, 0xff);
+            ds_stack_restore(mark);
             break;
         }
     }

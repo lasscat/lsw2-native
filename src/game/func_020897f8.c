@@ -116,24 +116,28 @@ void func_020897f8(ds_ptr arg0_va) {
     u8 i;
     Vec3 pos;
     Ent *cur;
-    Ent *e;
+    ds_ptr slot_va;
+    ds_ptr e_va;
+    ds_ptr src_va;
 
     func_02001688(0);
     for (i = 0; i < SLOT_COUNT; i++) {
-        cur = DS_GLOBAL(Globals, data_0210930c).slots[i];
-        if (cur == NULL) {
+        slot_va = DS_GLOBAL(Globals, data_0210930c).slots[i];
+        if (slot_va == 0u) {
             continue;
         }
+        cur = DS_PTR(Ent, slot_va);
         pos.x = cur->pos.x;
         pos.y = cur->pos.y;
         pos.z = cur->pos.z;
         if (arg0->src[i].mode != MODE_SENTINEL && arg0->src[i].flag != 0) {
-            e = func_02091b88(DS_ADDR(data_0210930c), i, arg0->src[i].mode, &arg0->src[i], 1);
+            src_va = (ds_ptr)((u32)arg0_va + (u32)i * 64u + 0x21c0u);
+            e_va = func_02091b88(DS_ADDR(data_0210930c), i, arg0->src[i].mode, (s32)src_va, 1);
             if (i == DS_GLOBAL(Other, data_021027f8).cur) {
-                func_020a0370(func_020aaeb4(), e);
+                func_020a0370(func_020aaeb4(), e_va);
             }
-            set_pos(e, &pos);
-            sync_ang(e, arg0, i);
+            set_pos(DS_PTR(Ent, e_va), &pos);
+            sync_ang(DS_PTR(Ent, e_va), arg0, i);
         } else if (arg0->src[i].mode != MODE_SENTINEL && arg0->src[i].flag == 0) {
             set_pos(cur, &pos);
         } else if (arg0->src[i].mode == MODE_SENTINEL || arg0->src[i].flag == 0) {

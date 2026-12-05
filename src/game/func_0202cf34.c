@@ -24,17 +24,25 @@ enum {
  * gain / 2 and caps obj[3] at 2. Out of range, subtracts the loss (halved when
  * obj[2] >= 2) from the s16 at obj+4, clamped at 0. Returns 1 when in range. */
 s32 func_0202cf34(ds_ptr arg0, ds_ptr arg1, ds_ptr arg2) {
-    u8 *obj = arg0;
+    u8 *obj = DS_PTR(u8, arg0);
     u32 dist;
     s32 in_range = 0;
     s32 increase = 0;
     u32 gain;
     s32 sdist;
     s32 range;
-    range = DS_ADDR(data_020ff7d8)[obj[1]].range;
-    gain  = DS_ADDR(data_020ff7dc)[obj[1]].v;
+    range = DS_PTR(RangeEntry, DS_ADDR(data_020ff7d8))[obj[1]].range;
+    gain  = DS_PTR(ByteEntry, DS_ADDR(data_020ff7dc))[obj[1]].v;
 
-    func_0202d884(&dist, (s32 *) (arg1 + VEC_OFFSET), (s32 *) (arg2 + VEC_OFFSET));
+    {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr dist_va = ds_stack_alloc((u32)sizeof(u32));
+        func_0202d884(dist_va,
+                      (ds_ptr)((u32)arg1 + (u32)VEC_OFFSET),
+                      (ds_ptr)((u32)arg2 + (u32)VEC_OFFSET));
+        dist = DS_FIELD_R(u32, dist_va, 0);
+        ds_stack_restore(mark);
+    }
     *(u32 *) (obj + 8) = dist;
     /* signed view of the distance for the outer two band tests */
     sdist = *(
@@ -57,7 +65,7 @@ s32 func_0202cf34(ds_ptr arg0, ds_ptr arg1, ds_ptr arg2) {
         }
     }
     if (!in_range) {
-        s16 loss = DS_ADDR(data_020ff7dd)[obj[1]].v;
+        s16 loss = DS_PTR(ByteEntry, DS_ADDR(data_020ff7dd))[obj[1]].v;
         if (obj[2] >= 2) {
             loss >>= 1;
         }

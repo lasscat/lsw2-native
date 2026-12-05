@@ -80,10 +80,12 @@ void func_020a389c(ds_ptr obj_va, s32 t) {
     Half sx;
     Half sy;
     Half sz;
+    Fx factor;
     rot_sub3(&d, &obj->rot, obj->target.x, obj->target.y, obj->target.z);
-    half_scale_by(&d.x, t, &sx);
-    half_scale_by(&d.y, t, &sy);
-    half_scale_by(&d.z, t, &sz);
+    factor.v = t;
+    half_scale_by(&d.x, factor, &sx);
+    half_scale_by(&d.y, factor, &sy);
+    half_scale_by(&d.z, factor, &sz);
     half_add(&obj->target.x, d.x, &n.x);
     half_add(&obj->target.y, d.y, &n.y);
     half_add(&obj->target.z, d.z, &n.z);

@@ -19,10 +19,10 @@ enum {
 void func_02072f30(ds_ptr blockArg, s32 first, s32 second, ds_ptr entry) {
     UnkVal firstFx;
     UnkVal secondFx;
-    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02104d20), 4) != NULL) {
+    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02104d20), 4) != 0) {
         return;
     }
     secondFx.v = second << FX32_SHIFT;
     firstFx.v  = first << FX32_SHIFT;
-    func_0201ad50(DS_ADDR(data_02104d24), entry, DS_ADDR(data_020edfe8), firstFx, secondFx, 0, blockArg);
+    func_0201ad50(DS_ADDR(data_02104d24), entry, DS_ADDR(data_020edfe8), firstFx.v, secondFx.v, 0, blockArg);
 }

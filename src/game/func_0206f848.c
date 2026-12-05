@@ -69,31 +69,41 @@ enum {
  */
 void func_0206f848(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    OSOwnerInfo info;
-    Msg msg;
+    ds_ptr mark;
+    ds_ptr info_va;    /* ARM sp+0x24, OS_GetOwnerInfo out buffer */
+    ds_ptr msg_va;     /* ARM sp+0x8,  func_020b04f0 Msg */
+    ds_ptr ctx_va;     /* ARM r5 + 0x5c, self->f5c as a DS address */
     s32 prev;
     s32 pos;
 
+    mark   = ds_stack_mark();
+    info_va = ds_stack_alloc((u32)sizeof(OSOwnerInfo));
+    msg_va  = ds_stack_alloc((u32)sizeof(Msg));
+    ctx_va  = (ds_ptr)((u32)self_va + 0x5c);
+
     prev = self->f9c;
-    OS_GetOwnerInfo(&info);
-    func_0206fbf4(self);
+    OS_GetOwnerInfo(info_va);
+    func_0206fbf4(self_va);
     if (DS_GLOBAL(Info, data_02104d2c).count > 1 && self->f94 != DS_GLOBAL(Info, data_02104d2c).count) {
-        func_0205ce5c(DS_ADDR(data_021027f8), data_02104d2c.count);
+        func_0205ce5c(DS_ADDR(data_021027f8), (s8)DS_GLOBAL(Info, data_02104d2c).count);
         func_02073054(DS_GLOBAL(Info, data_02104d2c).count);
-        msg.b = func_02073044();
-        msg.a = DS_GLOBAL(Info, data_02104d2c).count;
-        func_020b04f0(DS_ADDR(data_0210794c), 0x13, &msg, 0xff);
+        DS_FIELD_W(u8, msg_va, 1, (u8)func_02073044());
+        DS_FIELD_W(u8, msg_va, 0, DS_GLOBAL(Info, data_02104d2c).count);
+        func_020b04f0(DS_ADDR(data_0210794c), 0x13, msg_va, 0xff);
     }
-    DS_GLOBAL(ds_ptr, data_021092f4)->vt[0](DS_GLOBAL(ds_ptr, data_021092f4), 0);
+    {
+        ds_ptr obj_va = DS_GLOBAL(ds_ptr, data_021092f4);
+        DS_VCALL(obj_va, 0, void (*)(ds_ptr, s32), obj_va, 0);
+    }
     if (DS_GLOBAL(Touch, data_021044a4).b4) {
         s16 x = DS_GLOBAL(Touch, data_021044a4).x;
         s16 y = DS_GLOBAL(Touch, data_021044a4).y;
         if (x >= BOX_L_X0 && x < BOX_L_X1 && y >= BOX_Y0 && y < BOX_Y1 && self->f9c == 1) {
-            func_0206fb40(self);
+            func_0206fb40(self_va);
         } else if (x >= BOX_L_X0 && x < BOX_L_X1 && y >= BOX_Y0 && y < BOX_Y1) {
             self->f9c = 1;
         } else if (x >= BOX_R_X0 && x < BOX_R_X1 && y >= BOX_Y0 && y < BOX_Y1 && self->f9c == 0) {
-            func_0206fbb4(self);
+            func_0206fbb4(self_va);
         } else if (x >= BOX_R_X0 && x < BOX_R_X1 && y >= BOX_Y0 && y < BOX_Y1) {
             self->f9c = 0;
         }
@@ -105,28 +115,29 @@ void func_0206f848(ds_ptr self_va) {
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_A, 4)) {
         if (self->f9c == 1) {
-            func_0206fb40(self);
+            func_0206fb40(self_va);
         } else if (self->f9c == 0) {
-            func_0206fbb4(self);
+            func_0206fbb4(self_va);
         }
     }
     if (self->f9c != prev) {
-        func_02065600(self->f5c, 4);
+        func_02065600(ctx_va, 4);
         if (self->f9c == 1) {
-            func_0206574c(self->f5c, 3, -2);
+            func_0206574c(ctx_va, 3, -2);
         } else {
-            func_0206574c(self->f5c, 0, -2);
+            func_0206574c(ctx_va, 0, -2);
         }
         pos = self->fa0;
-        pos = func_02065be8(self->f5c, pos, 0x56, 0x98, func_02066708(0x69), 1);
+        pos = func_02065be8(ctx_va, pos, 0x56, 0x98, func_02066708(0x69), 1);
         if (self->f9c == 0) {
-            func_0206574c(self->f5c, 3, -2);
+            func_0206574c(ctx_va, 3, -2);
         } else {
-            func_0206574c(self->f5c, 0, -2);
+            func_0206574c(ctx_va, 0, -2);
         }
-        func_02065be8(self->f5c, pos, 0xaa, 0x98, func_02066708(0x8a), 1);
-        func_02065600(self->f5c, 3);
-        func_0206574c(self->f5c, 9, -2);
+        func_02065be8(ctx_va, pos, 0xaa, 0x98, func_02066708(0x8a), 1);
+        func_02065600(ctx_va, 3);
+        func_0206574c(ctx_va, 9, -2);
     }
     self->f94 = DS_GLOBAL(Info, data_02104d2c).count;
+    ds_stack_restore(mark);
 }

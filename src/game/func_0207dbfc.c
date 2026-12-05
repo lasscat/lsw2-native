@@ -61,6 +61,7 @@ void func_0207dbfc(ds_ptr self_va) {
     s32 i;
     s32 hit_choice;
     u16 y;
+    Rect *rects = DS_PTR(Rect, DS_ADDR(data_020ff16c));
 
     chosen    = 0;
     self->f26 = 0;
@@ -68,10 +69,10 @@ void func_0207dbfc(ds_ptr self_va) {
         hit_choice = CHOICE_COUNT;
         y          = (u16) (s16) (s32) DS_GLOBAL(Touch, data_021044a4).y;
         for (i = 0; i < CHOICE_COUNT; i++) {
-            u16 rh = DS_ADDR(data_020ff16c)[i].h;
-            u16 rw = DS_ADDR(data_020ff16c)[i].w;
-            u16 ry = DS_ADDR(data_020ff16c)[i].y;
-            u16 rx = DS_ADDR(data_020ff16c)[i].x;
+            u16 rh = rects[i].h;
+            u16 rw = rects[i].w;
+            u16 ry = rects[i].y;
+            u16 rx = rects[i].x;
             if ((u32) (u16) (s16) (s32) DS_GLOBAL(Touch, data_021044a4).x >= (u32) rx &&
                 (s32) (u16) (s16) (s32) DS_GLOBAL(Touch, data_021044a4).x < (s32) ((u32) rx + (u32) rw) && (u32) y >= (u32) ry &&
                 (s32) y < (s32) ((u32) ry + (u32) rh)) {
@@ -95,7 +96,7 @@ void func_0207dbfc(ds_ptr self_va) {
             if (func_02086204(DS_ADDR(data_02104d90), QUERY_ARG) != 0) {
                 self->sel = 1;
             }
-            func_0207de1c(self, (u8) self->sel);
+            func_0207de1c(self_va, (u8) self->sel);
             self->state = STATE_CONFIRMED;
             self->f26   = F26_CONFIRMED;
             return;
@@ -104,11 +105,11 @@ void func_0207dbfc(ds_ptr self_va) {
     if (func_02086204(DS_ADDR(data_02104d90), QUERY_ARG) == 0 && self->count < COUNT_LIMIT) {
         if (func_0205d0f8(DS_ADDR(data_021027f8), MASK_TO_CHOICE_0) != 0 && self->sel == 1) {
             self->sel = 0;
-            func_0207de1c(self, 0);
+            func_0207de1c(self_va, 0);
         }
         if (func_0205d0f8(DS_ADDR(data_021027f8), MASK_TO_CHOICE_1) != 0 && self->sel == 0) {
             self->sel = 1;
-            func_0207de1c(self, 1);
+            func_0207de1c(self_va, 1);
         }
     }
     if (func_0205d0f8(DS_ADDR(data_021027f8), MASK_CONFIRM) == 0) {

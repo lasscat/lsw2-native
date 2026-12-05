@@ -23,11 +23,11 @@ typedef struct {
 
 /* s16 {sin, cos} pairs indexed by (angle >> 4), read as [i * 2] and [i * 2 + 1]. */
 static inline s32 fx_sin(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> 4) * 2];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[(a >> 4) * 2];
 }
 
 static inline s32 fx_cos(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> 4) * 2 + 1];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[(a >> 4) * 2 + 1];
 }
 
 enum {

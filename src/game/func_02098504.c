@@ -29,21 +29,21 @@ static inline HalfVal hv_id(HalfVal a) {
 
 s32 func_02098504(ds_ptr cur_va, u16 target, u16 step) {
     HalfVal *cur = (cur_va != 0u) ? DS_PTR(HalfVal, cur_va) : NULL;
-    u16 diff = cur->v - target.v;
+    u16 diff = cur->v - target;
 
     if ((s16) diff < 0) {
-        if ((s16) (u16) (diff + step.v) > 0) {
-            cur->v = target.v;
+        if ((s16) (u16) (diff + step) > 0) {
+            cur->v = target;
         } else {
-            cur->v = hv_id((HalfVal) {cur->v + step.v}).v;
+            cur->v = hv_id((HalfVal) {cur->v + step}).v;
         }
         return STEP_UP;
     }
     if ((s16) diff > 0) {
-        if ((s16) (u16) (diff - step.v) < 0) {
-            cur->v = target.v;
+        if ((s16) (u16) (diff - step) < 0) {
+            cur->v = target;
         } else {
-            cur->v = hv_id((HalfVal) {cur->v - step.v}).v;
+            cur->v = hv_id((HalfVal) {cur->v - step}).v;
         }
         return STEP_DOWN;
     }

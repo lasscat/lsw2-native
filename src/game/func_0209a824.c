@@ -15,6 +15,10 @@ typedef struct Desc {
     u8 c;
     u8 d;} Desc;
 
+typedef union {
+    Desc fields;
+    s32 packed;} DescU;
+
 typedef struct Pair {
     s16 a;
     s16 b;} Pair;
@@ -38,28 +42,36 @@ typedef struct Obj {
 
 void func_0209a824(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    Out out;
-    Pair pair;
-    Desc desc;
+    ds_ptr mark;
+    ds_ptr out_va;
+    ds_ptr pair_va;
+    Pair *pair;
+    DescU desc;
     Flag *p;
+    Flag *q;
     u8 i;
 
+    mark   = ds_stack_mark();
+    out_va  = ds_stack_alloc(sizeof(Out));
+    pair_va = ds_stack_alloc(sizeof(Pair));
+    pair    = DS_PTR(Pair, pair_va);
+
     if (self->fe8 == 0) {
-        pair.a = 0;
-        pair.b = 0;
-        desc.a = 0;
-        desc.b = 0;
-        desc.c = 0;
-        desc.d = 0;
-        func_02054c80(&out, self->f30, 0x45, 0, 0, 0x10, 0x10, 0x100, &pair, desc);
-        func_02055b24(DS_ADDR(data_020ffa28)[DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A)], 0x80, 0x40, 0xb0, 1);
-        p = self->f64;
-        if (p != 0) {
+        desc.fields.a = 0;
+        desc.fields.b = 0;
+        desc.fields.c = 0;
+        desc.fields.d = 0;
+        pair->a = 0;
+        pair->b = 0;
+        func_02054c80(out_va, self_va + 0x30, 0x45, 0, 0, 0x10, 0x10, 0x100, pair_va, desc.packed);
+        func_02055b24(DS_FIELD_R(u16, DS_ADDR(data_020ffa28), (u32) DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a) << 1), 0x80, 0x40, 0xb0, 1);
+        p = DS_PTR(Flag, self->f64);
+        if (self->f64 != 0u) {
             p->f08 |= 1;
         }
         for (i = 0; i < 4; i++) {
-            p = self->f68[i];
-            if (p != 0) {
+            p = DS_PTR(Flag, self->f68[i]);
+            if (self->f68[i] != 0u) {
                 if (self->f7c[i] != 0) {
                     p->f08 |= 1;
                 } else {
@@ -67,37 +79,40 @@ void func_0209a824(ds_ptr self_va) {
                 }
             }
         }
-        p = self->f78;
+        p = DS_PTR(Flag, self->f78);
         if (self->f80 != 0) {
             p->f08 |= 1;
         } else {
             p->f08 &= ~1;
         }
         for (i = 0; i < 4; i++) {
-            p = self->fac[i];
-            if (p != 0) {
+            p = DS_PTR(Flag, self->fac[i]);
+            if (self->fac[i] != 0u) {
                 p->f08 &= ~1;
             }
         }
     } else if (self->fe8 == 1) {
-        func_0209adb4(self, 0, 0x120, 0x68, 0x10, 0x88, 0x78);
-        p = self->f64;
-        if (p != 0) {
+        func_0209adb4(self_va, 0, 0x120, 0x68, 0x10, 0x88, 0x78);
+        p = DS_PTR(Flag, self->f64);
+        if (self->f64 != 0u) {
             p->f08 &= ~1;
         }
         for (i = 0; i < 4; i++) {
-            if (self->f68[i] != 0) {
-                self->f7c[i] = (self->f68[i]->f08 & 1) == 1;
-                self->f68[i]->f08 &= ~1;
+            if (self->f68[i] != 0u) {
+                q = DS_PTR(Flag, self->f68[i]);
+                self->f7c[i] = (q->f08 & 1) == 1;
+                q->f08 &= ~1;
             }
         }
-        self->f80 = (self->f78->f08 & 1) == 1;
-        self->f78->f08 &= ~1;
+        q = DS_PTR(Flag, self->f78);
+        self->f80 = (q->f08 & 1) == 1;
+        q->f08 &= ~1;
         for (i = 0; i < 4; i++) {
-            p = self->fac[i];
-            if (p != 0) {
+            p = DS_PTR(Flag, self->fac[i]);
+            if (self->fac[i] != 0u) {
                 p->f08 |= 1;
             }
         }
     }
+    ds_stack_restore(mark);
 }

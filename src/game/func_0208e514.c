@@ -72,7 +72,11 @@ typedef struct {
 
 void func_0208e514(ds_ptr self_va) {
     UnkFile *self = (self_va != 0u) ? DS_PTR(UnkFile, self_va) : NULL;
-    Pos pos;
+    ds_ptr mark;
+    ds_ptr pos_va;
+    ds_ptr menu_va;
+    ds_ptr base;
+    Pos *pos;
     s32 hit;
     u32 i;
 
@@ -80,7 +84,7 @@ void func_0208e514(ds_ptr self_va) {
         return;
     }
     if (self->flag_e3 == 1) {
-        func_0208ea58(self);
+        func_0208ea58(self_va);
         return;
     }
     func_02072f94();
@@ -90,60 +94,66 @@ void func_0208e514(ds_ptr self_va) {
         }
         self->flags &= ~4;
         self->flag_e0 = 0;
-        func_0205365c(self->unk_34, 0);
-        func_0208e874(self, 1);
-        self->menu->flags |= 1;
-        self->menu->unk_4c = (0x6c - func_02065840(self->text, func_02066708(0x3c)) / 2) << 12;
-        {
-            void *base = self;
-            if (self != NULL) {
-                base = self->unk_28;
-            }
-            func_020601f4(DS_ADDR(data_02102900), base, 1);
+        func_0205365c(self_va + 0x34, 0);
+        func_0208e874(self_va, 1);
+        menu_va = self->menu;
+        DS_FIELD_W(u32, menu_va, 8, DS_FIELD_R(u32, menu_va, 8) | 1);
+        DS_FIELD_W(s32, menu_va, 0x4c, (0x6c - func_02065840(self_va + 0x3c, func_02066708(0x3c)) / 2) << 12);
+        base = self_va;
+        if (self_va != 0u) {
+            base = self_va + 0x28;
         }
-        func_020601d8(DS_ADDR(data_02102900), self->unk_34, 1, 5, 0);
+        func_020601f4(DS_ADDR(data_02102900), (s32) base, 1);
+        func_020601d8(DS_ADDR(data_02102900), (s32) (self_va + 0x34), 1, 5, 0);
         return;
     }
     if (DS_GLOBAL(u32, data_027e02a8) & 0x30) {
         return;
     }
+    mark  = ds_stack_mark();
+    pos_va = ds_stack_alloc(sizeof(Pos));
+    pos   = DS_PTR(Pos, pos_va);
     hit   = 0;
-    pos.x = 0;
-    pos.y = 0;
+    pos->x = 0;
+    pos->y = 0;
     if (DS_GLOBAL(Data, data_021044a4).b2) {
-        pos.x = DS_GLOBAL(Data, data_021044a4).f2a;
-        pos.y = DS_GLOBAL(Data, data_021044a4).f2c;
+        pos->x = DS_GLOBAL(Data, data_021044a4).f2a;
+        pos->y = DS_GLOBAL(Data, data_021044a4).f2c;
     }
     for (i = 0; i < self->count; i++) {
-        if (func_02064a58(&self->entries[i], &pos) != 0) {
+        if (func_02064a58(self_va + 0x98 + (u32) i * 12, pos_va) != 0) {
             if ((self->sel == i && self->entries[i].enabled != 0) || (s32) self->entries[i].unk_02 >= 10) {
                 func_020b8f70(0xb4, 0);
-                func_0208ea58(self);
+                func_0208ea58(self_va);
             } else if (self->sel != i && self->entries[i].enabled != 0) {
                 self->sel = i;
                 func_020b8f70(0xb6, 0);
-                func_0208e874(self, 0);
+                func_0208e874(self_va, 0);
             }
             hit = 1;
             break;
         }
     }
     if (hit) {
+        ds_stack_restore(mark);
         return;
     }
     if (func_02093bd8(DS_ADDR(data_0210930c)) != 0) {
         func_020b8f70(0xb4, 0);
         self->sel = 0;
-        func_0208ea58(self);
+        func_0208ea58(self_va);
+        ds_stack_restore(mark);
         return;
     }
-    if (func_0205cfe8(DS_ADDR(data_021027f8), &self->sel, 0, self->count, 4) != 0) {
+    if (func_0205cfe8(DS_ADDR(data_021027f8), self_va + 0xec, 0, self->count, 4) != 0) {
         func_020b8f70(0xb6, 0);
-        func_0208e874(self, 0);
+        func_0208e874(self_va, 0);
+        ds_stack_restore(mark);
         return;
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0) {
         func_020b8f70(0xb4, 0);
-        func_0208ea58(self);
+        func_0208ea58(self_va);
     }
+    ds_stack_restore(mark);
 }

@@ -84,26 +84,25 @@ static inline void vec_add(Vec3 *out, const Vec3 *a, const Vec3 *b) {
     out->z = z;
 }
 
-static inline s32 poly_height(Ent *e, void *poly) {
-    Plane pl;
-    Fx h;
+static inline s32 poly_height(ds_ptr e_va, ds_ptr poly, ds_ptr plane_va, ds_ptr h_va) {
     Fx *hp;
-    s32 v;
-    func_0204c7b0(&pl, poly);
-    func_0204f784(&h, e, &pl);
-    hp = &h;
+    s32 v = 0;
+    func_0204c7b0(plane_va, poly);
+    func_0204f784(h_va, e_va, plane_va);
+    hp = DS_PTR(Fx, h_va);
     /* A getter helper with the same test folds to ldr r0,[sp,#0x1c]. */
-    // FAKE: always-true null test on &h keeps the address in a register (add r0,sp,#0x1c; ldr r0,[r0,#0])
+    // FAKE: always-true null test on h keeps the address in a register (add r0,sp,#0x1c; ldr r0,[r0,#0])
     if (hp) {
         v = hp->v;
     }
     return v;
 }
 
-static inline s32 fx_from(double d) {
-    Fx r;
-    func_02007f24(&r, d);
-    return r.v;
+static inline s32 fx_from(ds_ptr r_va, double d) {
+    Fx *r;
+    func_02007f24(r_va, d);
+    r = DS_PTR(Fx, r_va);
+    return r->v;
 }
 
 static inline u32 nz2(const Vec3 *v) {
@@ -142,10 +141,17 @@ enum {
 void func_02094eb0(ds_ptr self_va, ds_ptr e_va) {
     u8 *self = (self_va != 0u) ? DS_PTR(u8, self_va) : NULL;
     Ent *e = (e_va != 0u) ? DS_PTR(Ent, e_va) : NULL;
-    Vec3 target;
-    Plane plane;
+    ds_ptr mark;
+    ds_ptr hit_va;
+    ds_ptr target_va;
+    ds_ptr plane_va;
+    ds_ptr poly_plane_va;
+    ds_ptr h_va;
+    ds_ptr r_va;
+    s32 *hit;
+    Vec3 *target;
+    Plane *plane;
     Vec3 proj;
-    s32 hit[2];
     s32 dot;
     s32 i;
     s32 *p;
@@ -153,19 +159,32 @@ void func_02094eb0(ds_ptr self_va, ds_ptr e_va) {
     if (e->flags & ENT_FLAG_REST) {
         return;
     }
+    mark         = ds_stack_mark();
+    hit_va       = ds_stack_alloc(2 * sizeof(s32));
+    target_va    = ds_stack_alloc(sizeof(Vec3));
+    plane_va     = ds_stack_alloc(sizeof(Plane));
+    poly_plane_va = ds_stack_alloc(sizeof(Plane));
+    h_va         = ds_stack_alloc(sizeof(Fx));
+    r_va         = ds_stack_alloc(sizeof(Fx));
+    hit    = DS_PTR(s32, hit_va);
+    target = DS_PTR(Vec3, target_va);
+    plane  = DS_PTR(Plane, plane_va);
+
     if (vec_nonzero(&e->vel)) {
-        vec_add(&target, &e->pos, &e->vel);
-        func_0204f9bc(hit, *(void **) (DS_GLOBAL(Glob, data_0210930c).world + 0x384), &e->pos, &target, 0);
+        vec_add(target, &e->pos, &e->vel);
+        func_0204f9bc(hit_va,
+                      DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x384),
+                      e_va, target_va, 0);
         if (hit[1] < FX_TWO) {
-            func_0204c7b0(&plane, (void *) hit[0]);
-            dot = (s32) (((s64) e->vel.x * plane.n.x + (s64) e->vel.y * plane.n.y + (s64) e->vel.z * plane.n.z + 0x800) >> 12);
+            func_0204c7b0(plane_va, (ds_ptr) hit[0]);
+            dot = (s32) (((s64) e->vel.x * plane->n.x + (s64) e->vel.y * plane->n.y + (s64) e->vel.z * plane->n.z + 0x800) >> 12);
             fx_scale(&dot, fx(FX_TWO));
-            proj.x = fx_mul(plane.n.x, dot);
-            proj.y = fx_mul(plane.n.y, dot);
-            proj.z = fx_mul(plane.n.z, dot);
+            proj.x = fx_mul(plane->n.x, dot);
+            proj.y = fx_mul(plane->n.y, dot);
+            proj.z = fx_mul(plane->n.z, dot);
             vec_sub(&proj, &e->vel, &proj);
             vec_set(&e->vel, &proj);
-            e->floor = poly_height(e, (void *) hit[0]) + FLOOR_LIFT;
+            e->floor = poly_height(e_va, (ds_ptr) hit[0], poly_plane_va, h_va) + FLOOR_LIFT;
             e->flags |= ENT_FLAG_FLOOR;
         }
     }
@@ -180,7 +199,7 @@ void func_02094eb0(ds_ptr self_va, ds_ptr e_va) {
     for (i = 0; i < 3; i++, p++) {
         if ((&e->vel.x)[i] != 0) {
             fx_scale(p, fx(VEL_DAMP));
-            if (fx_sq((Fx *) &e->vel.x + i) < fx_from(0.1 * 0.1)) {
+            if (fx_sq((Fx *) &e->vel.x + i) < fx_from(r_va, 0.1 * 0.1)) {
                 (&e->vel.x)[i] = 0;
             }
         }
@@ -193,10 +212,11 @@ void func_02094eb0(ds_ptr self_va, ds_ptr e_va) {
     e->pos.z += e->vel.z;
     if ((e->flags & ENT_FLAG_FLOOR) && e->pos.y <= e->floor) {
         e->pos.y = e->floor;
-        vec_set(&e->vel, DS_ADDR(data_020ff9b4));
+        vec_set(&e->vel, DS_PTR(const Vec3, DS_ADDR(data_020ff9b4)));
         e->flags |= ENT_FLAG_REST;
     }
     if (e->vel.x == 0 && e->vel.y == 0 && e->vel.z == 0) {
         e->flags |= ENT_FLAG_REST;
     }
+    ds_stack_restore(mark);
 }

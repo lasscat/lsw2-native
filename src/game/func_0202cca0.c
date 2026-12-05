@@ -2,26 +2,21 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct {
-    s32 thr0;
-    s32 thr1;
-    s32 thr2;
-    u8 pad;
-    u8 next;
-    u8 pad2[2];
-    ds_ptr choices;} Row;
+/* 20-byte rows in DS_ADDR(data_020fdc60): thresholds at +0/+4/+8,
+   next at +13, choices (ds_ptr) at +16. */
+enum {
+    ROW_STRIDE = 20,
+    ROW_NEXT   = 13,
+    ROW_CHOICES = 16
+};
 
 typedef struct {
     u8 type;
     u8 pad[0x23];} Ent;
 
-typedef struct {
-    u8 pad0[8];
-    u32 flags;} Base;
-
 /* FAKE: rd() is a pass-through load helper; reading through it keeps the threshold load order of the target */
-static inline s32 rd(const s32 *p) {
-    return *p;
+static inline s32 rd(ds_ptr p_va) {
+    return DS_FIELD_R(s32, p_va, 0);
 }
 
 /*
@@ -46,75 +41,95 @@ static inline s32 rd(const s32 *p) {
  * func_0202cc34(object, row[kind].choices + state * 10).
  */
 u32 func_0202cca0(ds_ptr object) {
-    u8 *p = DS_FIELD_R(ds_ptr, object, 4);
+    ds_ptr p_va = DS_FIELD_R(ds_ptr, object, 4);
+    ds_ptr mark;
+    ds_ptr d_va;
+    ds_ptr e_va;
+    ds_ptr q_va;
     u8 state;
     u8 kind;
-    u8 *e;
-    u8 *q;
     u32 result;
-    s32 off;
     s32 d;
     s32 dist;
+    u32 off;
 
-    if (DS_FIELD_R(u32, p, 8) & 0x802) {
-        return 0;
+    if ((DS_FIELD_R(u32, p_va, 8) & 0x802u) != 0u) {
+        return 0u;
     }
-    if (DS_FIELD_R(ds_ptr, p, 0x6b0) != NULL) {
-        if (func_020835fc(DS_FIELD_R(ds_ptr, p, 0x6b0), p + 0xb0) == 0) {
-            return 0x23;
-        }
-    }
-    state = DS_ADDR(data_020ecea0)[func_0202cb7c(DS_FIELD_R(ds_ptr, object, 4) + 0x5e0)];
-    kind  = DS_FIELD_R(u8, object, 8);
-    if (func_020867ec(DS_ADDR(data_02104d90), 9) != 0) {
-        u8 t = DS_ADDR(data_020f6bab)[DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, object, 4), 0x6c3)].type;
-        if (t == 2 || t == 0 || t == 3) {
-            kind = 4;
-        }
-    }
-    p = DS_FIELD_R(ds_ptr, object, 4);
-    if (DS_FIELD_R(s16, p, 0x6b6) < (DS_FIELD_R(s16, p, 0x6b8) >> 1)) {
-        kind = DS_ADDR(data_020fdc60)[kind].next;
-    }
-    result = 0;
-    if (state == 9) {
-        e = func_0202cb44(p + 0x5e0);
-        q = NULL;
-        if (e != NULL && (u32) (DS_FIELD_R(u16, e, 0xc) - 1) <= 1) {
-            q = e;
-        }
-        if (e == NULL) {
-            state = 6;
-        } else if (q != NULL && DS_FIELD_R(u16, q, 0x182) == 0x71) {
-            result = 0x20;
-        } else {
-            func_02007eb4(&d, DS_FIELD_R(ds_ptr, object, 4) + 0xb0, e + 0xb0);
-            if (DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, object, 4), 0x6b0) != NULL &&
-                func_020835fc(DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, object, 4), 0x6b0), e + 0xb0) == 0) {
-                state = 5;
-            } else {
-                off  = kind * 20; /* byte offset of row kind in DS_ADDR(data_020fdc60) */
-                dist = d;
-                if (rd(&d) < *(s32 *) (DS_ADDR(data_020fdc60)[0].thr0 + off)) {
-                    if (DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, object, 4), 0x1a8) & 2) {
-                        state = 4;
-                    } else {
-                        state = 3;
-                    }
-                } else if (dist < *(s32 *) (DS_ADDR(data_020fdc60)[0].thr1 + off)) {
-                    state = 2;
-                } else if (dist < *(s32 *) (DS_ADDR(data_020fdc60)[0].thr2 + off)) {
-                    state = 1;
-                } else {
-                    state = 0;
-                }
+    {
+        ds_ptr hook_va = DS_FIELD_R(ds_ptr, p_va, 0x6b0);
+        if (hook_va != 0u) {
+            if (func_020835fc(hook_va, (u32) p_va + 0xb0u) == 0) {
+                return 0x23u;
             }
         }
     }
-    p = DS_FIELD_R(ds_ptr, object, 4);
-    DS_FIELD_R(u16, p, 0x1a8) &= ~2;
-    if (result == 0) {
-        result = func_0202cc34(object, DS_ADDR(data_020fdc60)[kind].choices + state * 10);
+    state = DS_FIELD_R(u8, DS_ADDR(data_020ecea0),
+                       (u32) func_0202cb7c((u32) p_va + 0x5e0u));
+    kind = DS_FIELD_R(u8, object, 8);
+    if (func_020867ec(DS_ADDR(data_02104d90), 9) != 0) {
+        u8 t = DS_FIELD_R(u8, DS_ADDR(data_020f6bab),
+                          (u32) DS_FIELD_R(u8, p_va, 0x6c3) * 0x24u);
+        if (t == 2u || t == 0u || t == 3u) {
+            kind = 4;
+        }
+    }
+    p_va = DS_FIELD_R(ds_ptr, object, 4);
+    if (DS_FIELD_R(s16, p_va, 0x6b6) < (DS_FIELD_R(s16, p_va, 0x6b8) >> 1)) {
+        kind = DS_FIELD_R(u8, DS_ADDR(data_020fdc60),
+                          (u32) kind * ROW_STRIDE + ROW_NEXT);
+    }
+    result = 0u;
+    if (state == 9u) {
+        e_va = (ds_ptr) func_0202cb44((u32) p_va + 0x5e0u);
+        q_va = 0u;
+        if (e_va != 0u && (u32) (DS_FIELD_R(u16, e_va, 0xc) - 1u) <= 1u) {
+            q_va = e_va;
+        }
+        if (e_va == 0u) {
+            state = 6;
+        } else if (q_va != 0u && DS_FIELD_R(u16, q_va, 0x182) == 0x71u) {
+            result = 0x20u;
+        } else {
+            mark = ds_stack_mark();
+            d_va = ds_stack_alloc(4u); /* ARM sp+0: s32 out passed as DS address */
+            func_02007eb4(d_va, (u32) p_va + 0xb0u, (u32) e_va + 0xb0u);
+            d = DS_FIELD_R(s32, d_va, 0);
+            {
+                ds_ptr hook_va = DS_FIELD_R(ds_ptr, p_va, 0x6b0);
+                if (hook_va != 0u
+                    && func_020835fc(hook_va, (u32) e_va + 0xb0u) == 0) {
+                    state = 5;
+                } else {
+                    off = (u32) kind * ROW_STRIDE;
+                    dist = d;
+                    if (d < rd((ds_ptr) ((u32) DS_ADDR(data_020fdc60) + off))) {
+                        if ((DS_FIELD_R(u16, p_va, 0x1a8) & 2u) != 0u) {
+                            state = 4;
+                        } else {
+                            state = 3;
+                        }
+                    } else if (dist < DS_FIELD_R(s32, DS_ADDR(data_020fdc60),
+                                                 off + 4u)) {
+                        state = 2;
+                    } else if (dist < DS_FIELD_R(s32, DS_ADDR(data_020fdc60),
+                                                 off + 8u)) {
+                        state = 1;
+                    } else {
+                        state = 0;
+                    }
+                }
+            }
+            ds_stack_restore(mark);
+        }
+    }
+    DS_FIELD_W(u16, p_va, 0x1a8,
+               (u16) (DS_FIELD_R(u16, p_va, 0x1a8) & ~2u));
+    if (result == 0u) {
+        ds_ptr choices_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_020fdc60),
+                                       (u32) kind * ROW_STRIDE + ROW_CHOICES);
+        result = func_0202cc34((s32) object,
+                               (ds_ptr) ((u32) choices_va + (u32) state * 10u));
     }
     return result;
 }

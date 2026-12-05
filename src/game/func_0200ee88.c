@@ -59,47 +59,52 @@ static inline void node_set_sy(Node *n, s32 v) {
 }
 
 /*
- * A Ref is a tracked reference to an object: owner points at the chain head
- * stored at object+4, next is the following Ref in that chain.
+ * A Ref is a tracked reference to an object: owner is the DS address of the
+ * chain-head slot (object+4), next is the following Ref address in that chain.
  */
 
 /* Remove r from its object's chain (no-op when r is unbound). */
 static inline void ref_unlink(Ref *r) {
-    if (r->owner != NULL) {
-        Ref **pp = r->owner;
-        while (*pp != r) {
-            pp = &(*pp)->next;
+    ds_ptr owner = r->owner;
+    if (owner != 0) {
+        ds_ptr slot = owner;
+        ds_ptr r_va  = ds_host_to_va(r);
+        while (DS_FIELD_R(ds_ptr, slot, 0) != r_va) {
+            slot = DS_FIELD_R(ds_ptr, slot, 0) + 4;
         }
-        *pp = r->next;
+        DS_FIELD_W(ds_ptr, slot, 0, r->next);
     }
 }
 
 /* Rebind d to the object s refers to: chain head -> object -> chain head. */
 static inline void ref_assign(Ref *d, Ref *s) {
-    char *object = (char *) s->owner;
-    if (object != NULL) {
+    ds_ptr object = s->owner;
+    if (object != 0) {
         object -= 4;
     }
-    if (object != NULL) {
+    if (object != 0) {
         object += 4;
     }
     ref_unlink(d);
-    if (object != NULL) {
-        d->owner         = (Ref **) object;
-        d->next          = *(Ref **) object;
-        *(Ref **) object = d;
+    if (object != 0) {
+        d->owner = object;
+        d->next  = DS_FIELD_R(ds_ptr, object, 0);
+        DS_FIELD_W(ds_ptr, object, 0, ds_host_to_va(d));
     } else {
-        d->owner = NULL;
-        d->next  = NULL;
+        d->owner = 0;
+        d->next  = 0;
     }
 }
 
 /* d = node, through a temporary Ref built by func_0200f244. */
-static inline void ref_set(Ref *d, Node *n) {
-    Ref tmp;
-    func_0200f244(&tmp, n);
-    ref_assign(d, &tmp);
-    ref_unlink(&tmp);
+static inline void ref_set(Ref *d, ds_ptr n_va) {
+    ds_ptr mark   = ds_stack_mark();
+    ds_ptr tmp_va = ds_stack_alloc(8);
+    Ref *tmp      = DS_PTR(Ref, tmp_va);
+    func_0200f244(tmp_va, n_va);
+    ref_assign(d, tmp);
+    ref_unlink(tmp);
+    ds_stack_restore(mark);
 }
 
 enum {
@@ -118,61 +123,69 @@ enum {
  */
 void func_0200ee88(ds_ptr self_va) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    void *res;
-    void *mesh;
-    void *mat;
-    Node *n;
+    ds_ptr res;
+    ds_ptr mesh;
+    ds_ptr mat;
+    ds_ptr n;
+    Node *np;
+    ds_ptr name_va;
+    u16 id;
 
-    func_0200ee24(self);
+    func_0200ee24(self_va);
     res = func_0205ab58(0x26c);
 
     mesh = func_0205e80c(MESH_ALLOC_SIZE, 3, 4);
-    if (mesh) {
+    if (mesh != 0) {
         mesh = func_02059fb4(mesh, 0x40, 0x40, 3);
     }
-    func_0205a63c(mesh, (u8 *) res + 0x20);
+    func_0205a63c(mesh, (s32)(res + 0x20));
     func_0205a060(mesh);
     mat = func_0205e80c(MAT_ALLOC_SIZE, 3, 4);
-    if (mat) {
+    if (mat != 0) {
         mat = func_0205a96c(mat, 0x10);
     }
-    func_0205aa74(mat, res);
+    func_0205aa74(mat, (s32)res);
     func_0205a9ec(mat);
     n = func_0205e80c(NODE_ALLOC_SIZE, 0, 4);
-    if (n) {
-        n = func_020199d0(n, 0, mesh, mat);
+    if (n != 0) {
+        n = func_020199d0(n, 0, (s32)mesh, (s32)mat);
     }
-    node_set_sx(n, 0x7000);
-    node_set_sy(n, 0x7000);
-    n->dc = 0;
-    n->e0 = 0x800;
-    n->e4 = 0x26800;
-    n->e8 = 0x26000;
-    n->f6 = 1;
+    np = DS_PTR(Node, n);
+    node_set_sx(np, 0x7000);
+    node_set_sy(np, 0x7000);
+    np->dc = 0;
+    np->e0 = 0x800;
+    np->e4 = 0x26800;
+    np->e8 = 0x26000;
+    np->f6 = 1;
     ref_set(&self->ref820, n);
 
     mesh = func_0205e80c(MESH_ALLOC_SIZE, 3, 4);
-    if (mesh) {
-        mesh = func_0205a018(mesh, DS_ADDR(data_020ef57c)[self->idx].name, 0);
+    if (mesh != 0) {
+        /* ARM: data_020ef57c + idx*24 + offsetof(Entry,name)=8 */
+        name_va = DS_ADDR(data_020ef57c) + (u32)self->idx * 24 + 8;
+        mesh = func_0205a018(mesh, (s32)name_va, 0);
     }
     func_0205a060(mesh);
     mat = func_0205e80c(MAT_ALLOC_SIZE, 3, 4);
-    if (mat) {
+    if (mat != 0) {
         mat = func_0205a96c(mat, 0x10);
     }
-    func_0205aa74(mat, func_0205ab44(DS_ADDR(data_020ef588)[self->idx].id));
+    id = DS_PTR(Entry, DS_ADDR(data_020ef588) + (u32)self->idx * 24)->id;
+    func_0205aa74(mat, (s32)func_0205ab44(id));
     func_0205a9ec(mat);
     n = func_0205e80c(NODE_ALLOC_SIZE, 0, 4);
-    if (n) {
-        n = func_020199d0(n, 0, mesh, mat);
+    if (n != 0) {
+        n = func_020199d0(n, 0, (s32)mesh, (s32)mat);
     }
-    node_set_sx(n, 0x5000);
-    node_set_sy(n, 0x5000);
-    n->dc = 0;
-    n->e0 = 0;
-    n->e4 = 0x20000;
-    n->e8 = 0x20000;
-    n->f6 = 1;
+    np = DS_PTR(Node, n);
+    node_set_sx(np, 0x5000);
+    node_set_sy(np, 0x5000);
+    np->dc = 0;
+    np->e0 = 0;
+    np->e4 = 0x20000;
+    np->e8 = 0x20000;
+    np->f6 = 1;
     ref_set(&self->ref828, n);
 
     self->f830 = 0x3c;

@@ -35,22 +35,28 @@ u32 func_02068e34(s32 tile, s32 x, s32 y, s32 pal, ds_ptr vram_va, ds_ptr res_va
     u8 *src;
     u8 *base;
     u16 *dst;
-    u8 dim[2];
-    u8 *data;
+    ds_ptr data_va;
     u8 *p;
     int i;
     u8 *d;
-    u8 *off;
+    ds_ptr off_va;
+    ds_ptr vd_va;
     u16 t;
     Cell cell;
     int area;
     u16 w;
-    u8 *vd;
     u16 h;
     u16 *row;
     u32 j;
+    ds_ptr mark;
+    ds_ptr dim_va;
+    u8 *dim;
 
-    p    = func_0205ab44(res[1]);
+    mark  = ds_stack_mark();
+    dim_va = ds_stack_alloc(2u);
+    dim   = DS_PTR(u8, dim_va);
+
+    p    = DS_PTR(u8, func_0205ab44(res[1]));
     base = p + 12;
     base += *(u16 *) (p + 12);
     d    = (u8 *) &cell;
@@ -60,16 +66,16 @@ u32 func_02068e34(s32 tile, s32 x, s32 y, s32 pal, ds_ptr vram_va, ds_ptr res_va
     d[1] = s[1];
     d[2] = s[2];
     d[3] = s[3];
-    func_0201aaf4(cell.row, cell.col, dim);
-    data = func_0205ab44(res[0]);
+    func_0201aaf4(cell.row, cell.col, dim_va);
+    data_va = func_0205ab44(res[0]);
     area = (dim[0] * dim[1]) / 2;
-    off  = data + *(u16 *) (base + 4);
+    off_va  = (ds_ptr)((u32)data_va + (u32)*(u16 *) (base + 4));
     w    = dim[0];
     h    = dim[1];
-    vd   = (u8 *) func_02053b50(vram) + tile * TILE_BYTES;
-    func_02059efc(off, vd);
+    vd_va = (ds_ptr)((u32)func_02053b50(vram_va) + (u32)tile * (u32)TILE_BYTES);
+    func_02059efc(off_va, vd_va);
     func_02055b04(res[2], pal << 4, 0x10, mode == 2 ? *vram : mode);
-    dst = (u16 *) (func_02053b14(vram) + (y / 8) * MAP_ROW_BYTES) + x / 8;
+    dst = DS_PTR(u16, (u32)func_02053b14(vram_va) + (u32)(y / 8) * (u32)MAP_ROW_BYTES) + x / 8;
     t   = tile + (pal << 12);
     for (i = 0; i < (u32) h / 8; i++) {
         row = &dst[i * MAP_ROW_ENTRIES];
@@ -78,5 +84,6 @@ u32 func_02068e34(s32 tile, s32 x, s32 y, s32 pal, ds_ptr vram_va, ds_ptr res_va
             t++;
         }
     }
+    ds_stack_restore(mark);
     return (u32) area / TILE_BYTES;
 }

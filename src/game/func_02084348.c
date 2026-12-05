@@ -79,11 +79,11 @@ static inline s32 fxmul(s32 a, s32 b) {
 }
 
 static inline s32 ang_sin(Ang a) {
-    return DS_ADDR(data_020f88c4)[(a.v >> 4) * 2];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[(a.v >> 4) * 2];
 }
 
 static inline s32 ang_cos(Ang a) {
-    return DS_ADDR(data_020f88c4)[(a.v >> 4) * 2 + 1];
+    return DS_PTR(s16, DS_ADDR(data_020f88c4))[(a.v >> 4) * 2 + 1];
 }
 
 void func_02084348(ds_ptr self_va) {
@@ -98,9 +98,9 @@ void func_02084348(ds_ptr self_va) {
     row  = pos >> 16;
     done = 0;
     if (row != self->row) {
-        func_0208477c(self, row);
+        func_0208477c(self_va, row);
     }
-    if (self->index >= self->count && self->cur == NULL) {
+    if (self->index >= self->count && self->cur == 0) {
         self->done_flag = 1;
         if (self->draw_count + 11 < self->row) {
             done = 1;
@@ -109,7 +109,7 @@ void func_02084348(ds_ptr self_va) {
     self->pos = pos;
     self->row = row;
     a.v       = self->angle;
-    func_020602ec(self->obj, a, 0);
+    func_020602ec(ds_host_to_va(self->obj), a.v, 0);
     {
         Ang c;
         Ang s;
@@ -119,9 +119,9 @@ void func_02084348(ds_ptr self_va) {
         c   = a;
         y.v = self->pos + 0x70000 + fxmul(ang_cos(c), 0x24000);
         x.v = fxmul(ang_sin(s), 0x24000) + 0x80000;
-        func_0206024c(self->obj, x, y);
+        func_0206024c(ds_host_to_va(self->obj), x.v, y.v);
     }
-    func_02060328(self->obj);
+    func_02060328(ds_host_to_va(self->obj));
     if (row > 8) {
         if (DS_GLOBAL(s32, data_027e02a8) & 0x40) {
             for (i = 0; i < func_02073034(); i++) {

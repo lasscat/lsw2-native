@@ -23,53 +23,74 @@ typedef struct {
     u8 pad[0x2A];
     u8 f2a;} Globals;
 
+enum {
+    A98_OFF        = 0x2a98,  /* ARM sl + 0x298 + 0x2800 */
+    ACC_OFF        = 0x2acc,  /* ARM sl + 0x2cc + 0x2800 */
+    B07_OFF        = 0x2b07,  /* ARM [r0 + 0x2b00, #7], signed byte */
+    B10_OFF        = 0x2b10,  /* ARM [r7 + 0x2b00, #16], signed byte */
+    B14_OFF        = 0x2b14,  /* ARM r0 + 0x2000 + 0xb14 */
+    NAME_BASE_OFF  = 0x51,    /* ARM base + 0xcb + 0x100 */
+    NAME_STRIDE    = 0x18,   /* ARM mul by 24 */
+    TABLE_TEXT_OFF = 0x1cb,  /* ARM loaded word + 0xcb + 0x100 */
+};
+
 /* func_02099914 - run on the screen object set up by func_02098898. Works on
  * the part at +0x2ACC: two header func_02065be8 calls (the second uses the
- * DS_ADDR(data_020ffa00) entry picked by the s8 at +0x2B07), then one row per slot
+ * data_020ffa00 entry picked by the s8 at +0x2B07), then one row per slot
  * i < func_02073034(), skipping slot DS_GLOBAL(Globals, data_021027f8).f2a. A row passes the
  * 0x18-byte name record at DS_GLOBAL(ds_ptr, data_02107860) + 0x51 + i * 0x18 to func_02066168
- * and, when the per-slot flag at +0x2B14 is set, also the DS_ADDR(data_020ffa00) entry
+ * and, when the per-slot flag at +0x2B14 is set, also the data_020ffa00 entry
  * picked by the per-slot s8 at +0x2B10. Each func_02065be8 result is passed to
- * the next call; rows after the skipped slot use offset (i - 1) * 0x18.
- * Callee and constant roles are not proven, so names stay positional. */
+ * the next call; rows after the skipped slot use offset (i - 1) * 0x18. */
 void func_02099914(ds_ptr self_va) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
+    ds_ptr a98_va;
+    ds_ptr acc_va;
     s32 y;
-    Obj *slot;
+    ds_ptr slot;
     u8 i;
     s32 x;
-    u8 *name;
+    ds_ptr name;
 
-    func_0205365c(self->a98, 0);
-    func_0206574c(self->acc, 9, -2);
-    y = func_02065be8(self->acc, 0x28, 0x80, 8, func_02066708(0x2A6), 1);
-    func_0206574c(self->acc, 3, -2);
+    /* a98/acc are arrays inside the DS object; translate them to DS addresses. */
+    a98_va = (ds_ptr)((u32)self_va + A98_OFF);
+    acc_va = (ds_ptr)((u32)self_va + ACC_OFF);
+
+    func_0205365c(a98_va, 0);
+    func_0206574c(acc_va, 9, -2);
+    y = func_02065be8(acc_va, 0x28, 0x80, 8, func_02066708(0x2a6), 1);
+    func_0206574c(acc_va, 3, -2);
     if (self->b14[DS_GLOBAL(Globals, data_021027f8).f2a]) {
-        func_0206574c(self->acc, 0xC, -2);
+        func_0206574c(acc_va, 0xC, -2);
     }
-    x = func_02065be8(self->acc, y, 0x80, 0x30, func_02066708(DS_ADDR(data_020ffa00)[self->b07] + 0x1CB), 1);
-    func_0206574c(self->acc, 0, -2);
-    func_02065600(self->acc, 3);
+    /* ldr r0,[r0, r1, lsl #2] with r1 = sign-extended b07: stride-4 table index. */
+    x = func_02065be8(acc_va, y, 0x80, 0x30,
+                      func_02066708((s32)(DS_FIELD_R(u32, DS_ADDR(data_020ffa00),
+                                                      (u32)(s32)self->b07 * 4u) + TABLE_TEXT_OFF)), 1);
+    func_0206574c(acc_va, 0, -2);
+    func_02065600(acc_va, 3);
     for (i = 0; i < func_02073034(); i++) {
         if (i != DS_GLOBAL(Globals, data_021027f8).f2a) {
-            func_0206574c(self->acc, 0, -2);
-            name = ((Name *) (DS_GLOBAL(ds_ptr, data_02107860) + 0x51))[i].name;
-            func_02066178(self->acc, func_02066708(0x294));
-            /* byte view shifted by i: slot->b14[0] == self->b14[i] */
-            slot = (Obj *) ((u8 *) self +
-                            i); // FAKE: local declared before i so self + i gets r7 (a CSE temp is numbered last, r9)
-            if (slot->b14[0]) {
-                func_0206574c(self->acc, 0xC, -2);
-                func_02066178(self->acc, func_02066708(DS_ADDR(data_020ffa00)[slot->b10[0]] + 0x1CB));
+            func_0206574c(acc_va, 0, -2);
+            name = (ds_ptr)(DS_GLOBAL(ds_ptr, data_02107860) + NAME_BASE_OFF + (u32)i * NAME_STRIDE);
+            func_02066178((s32)acc_va, func_02066708(0x294));
+            /* ARM r7 = sl + i (byte offset into the object). */
+            slot = (ds_ptr)((u32)self_va + (u32)i);
+            if (DS_FIELD_R(u8, slot, B14_OFF) != 0) {
+                func_0206574c(acc_va, 0xC, -2);
+                func_02066178((s32)acc_va,
+                              func_02066708((s32)(DS_FIELD_R(u32, DS_ADDR(data_020ffa00),
+                                                              (u32)(s32)DS_FIELD_R(s8, slot, B10_OFF) * 4u)
+                                                  + TABLE_TEXT_OFF)));
             }
-            func_02066168(self->acc, name);
+            func_02066168((s32)acc_va, (s32)name);
             if (i < DS_GLOBAL(Globals, data_021027f8).f2a) {
-                x = func_02065be8(self->acc, x, 0x18, i * 0x18 + 0x6B, func_02066708(0x293), 0);
+                x = func_02065be8(acc_va, x, 0x18, (s32)((s32)i * NAME_STRIDE + 0x6b), func_02066708(0x293), 0);
             } else {
-                x = func_02065be8(self->acc, x, 0x18, (i - 1) * 0x18 + 0x6B, func_02066708(0x293), 0);
+                x = func_02065be8(acc_va, x, 0x18, (s32)(((s32)i - 1) * NAME_STRIDE + 0x6b), func_02066708(0x293), 0);
             }
-            func_0206574c(self->acc, 0, -2);
+            func_0206574c(acc_va, 0, -2);
         }
     }
-    func_02065600(self->acc, 4);
+    func_02065600(acc_va, 4);
 }

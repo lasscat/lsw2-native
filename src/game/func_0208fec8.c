@@ -27,7 +27,6 @@ typedef struct Obj {
 /* Distance between the three-word vectors at a1 and a2 (hardware square root). */
 
 /* Reads a distance through a const view of the out word. */
-// FAKE: identity getter, only used for the redundant re-read in func_0208fec8 (see the FAKE there)
 static inline s32 dist_get(const s32 *p) {
     return *p;
 }
@@ -59,10 +58,13 @@ void func_0208fec8(ds_ptr self_va, ds_ptr obj_va) {
     s32 dist;
     Zone *z;
     s32 best;
+    ds_ptr mark;
+    ds_ptr d_va;
+    ds_ptr clamped_va;
 
     for (i = 0, z = self->zones; i < self->count; i++, z++) {
         if (!z->disabled && zone_contains(z, &obj->pos)) {
-            func_0209007c(self, obj, i);
+            func_0209007c(self_va, obj_va, (u8) i);
             return;
         }
     }
@@ -72,6 +74,9 @@ void func_0208fec8(ds_ptr self_va, ds_ptr obj_va) {
     clamped.z = 0;
     best      = NEAREST_DIST_START;
     bestIdx   = self->count;
+    mark       = ds_stack_mark();
+    d_va       = ds_stack_alloc((u32) sizeof(s32));
+    clamped_va = ds_stack_alloc((u32) sizeof(Vec3));
     for (j = 0; j < self->count; j++) {
         zone = &self->zones[j];
         if (zone->disabled) {
@@ -98,14 +103,17 @@ void func_0208fec8(ds_ptr self_va, ds_ptr obj_va) {
         } else {
             clamped.z = obj->pos.z;
         }
-        func_0202d884(&d, &obj->pos.x, &clamped.x);
-        // FAKE: redundant re-read: dist already holds d, but the compare below reads d again; the two reads
-        // give the target's extra copy mov r1,r0 (the plain single-read form misses only that copy, judges 5)
+        DS_FIELD_W(s32, clamped_va, 0u, clamped.x);
+        DS_FIELD_W(s32, clamped_va, 4u, clamped.y);
+        DS_FIELD_W(s32, clamped_va, 8u, clamped.z);
+        func_0202d884(d_va, obj_va + 0xb0u, clamped_va);
+        d    = DS_FIELD_R(s32, d_va, 0u);
         dist = dist_get(&d);
         if (d < best) {
             best    = dist;
             bestIdx = j;
         }
     }
-    func_0209007c(self, obj, bestIdx);
+    func_0209007c(self_va, obj_va, (u8) bestIdx);
+    ds_stack_restore(mark);
 }

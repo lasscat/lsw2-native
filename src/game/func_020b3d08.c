@@ -60,9 +60,8 @@ void func_020b3d08(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
     s32 i;
     s32 j;
     s32 hasDyn;
-    u32 n;
     u32 flags;
-    Chan *c;
+    ds_ptr cur_va;
 
     hasDyn = 0;
     if (arg1 == NO_ENTRY) {
@@ -89,8 +88,8 @@ void func_020b3d08(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
             break;
     }
     if (hasDyn) {
-        DS_GLOBAL(Pool, data_0210daf0).slots[arg0] = (Chan *) func_0205e540(CHAN_SIZE, 3, 4);
-        if (DS_GLOBAL(Pool, data_0210daf0).slots[arg0] == NULL) {
+        DS_GLOBAL(Pool, data_0210daf0).slots[arg0] = func_0205e540(CHAN_SIZE, 3, 4);
+        if (DS_GLOBAL(Pool, data_0210daf0).slots[arg0] == 0u) {
             if (rom_id_mismatch()) {
                 func_02054e78(0);
                 while (1) {
@@ -98,9 +97,14 @@ void func_020b3d08(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
             }
         }
     } else {
-        DS_GLOBAL(Pool, data_0210daf0).slots[arg0] = (Chan *) (DS_GLOBAL(Pool, data_0210daf0).base + DS_GLOBAL(Pool, data_0210daf0).used);
-        DS_GLOBAL(Pool, data_0210daf0).used        = DS_GLOBAL(Pool, data_0210daf0).used + CHAN_SIZE;
-        if (DS_GLOBAL(Pool, data_0210daf0).used >= DS_GLOBAL(Pool, data_0210daf0).limit) {
+        ds_ptr base_va = DS_GLOBAL(Pool, data_0210daf0).base;
+        u32 used = DS_GLOBAL(Pool, data_0210daf0).used;
+
+        DS_GLOBAL(Pool, data_0210daf0).slots[arg0] =
+            (ds_ptr) ((u32) base_va + used);
+        DS_GLOBAL(Pool, data_0210daf0).used = used + CHAN_SIZE;
+        if (DS_GLOBAL(Pool, data_0210daf0).used
+            >= DS_GLOBAL(Pool, data_0210daf0).limit) {
             if (rom_id_mismatch()) {
                 func_02054e78(0);
                 while (1) {
@@ -108,9 +112,10 @@ void func_020b3d08(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
             }
         }
     }
-    DS_GLOBAL(Pool, data_0210daf0).cur = DS_GLOBAL(Pool, data_0210daf0).slots[arg0];
-    func_0205e624(DS_GLOBAL(Pool, data_0210daf0).cur, 0, CHAN_SIZE);
-    DS_GLOBAL(Pool, data_0210daf0).cur->id = arg0;
+    cur_va = DS_GLOBAL(Pool, data_0210daf0).slots[arg0];
+    DS_GLOBAL(Pool, data_0210daf0).cur = cur_va;
+    func_0205e624(cur_va, 0u, CHAN_SIZE);
+    DS_FIELD_W(s32, cur_va, 0x39, arg0);
     for (i = 0; i < CHAN_INIT_LOOP_A; i++) {
         func_020b8cd0(i & 0xFF);
     }
@@ -118,28 +123,33 @@ void func_020b3d08(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
         func_020b8d2c(j & 0xFF);
     }
     func_020b47c4(arg1, hasDyn);
-    DS_GLOBAL(Pool, data_0210daf0).cur->f26 = flags;
-    DS_GLOBAL(Pool, data_0210daf0).cur->f2d |= F2D_FLAG;
-    func_020b4564(DS_GLOBAL(Pool, data_0210daf0).cur->id);
-    hasDyn                 = 0;
-    DS_GLOBAL(Pool, data_0210daf0).cur->f29 = 0;
+    DS_FIELD_W(u8, cur_va, 0x26, (u8) flags);
+    DS_FIELD_W(u8, cur_va, 0x2d,
+               (u8) (DS_FIELD_R(u8, cur_va, 0x2d) | F2D_FLAG));
+    func_020b4564(DS_FIELD_R(s32, cur_va, 0x39));
+    hasDyn = 0;
+    DS_FIELD_W(u8, cur_va, 0x29, 0u);
     if ((u32) hasDyn < arg3) {
+        Chan *c = DS_PTR(Chan, cur_va);
+
         do {
-            c = DS_GLOBAL(Pool, data_0210daf0).cur;
             if (c->f29 >= c->f2e) {
                 c->f29 = 0;
                 break;
             }
-            if (c->seq[c->f29] == SEQ_END_MARK) {
+            if (DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, cur_va, 8), c->f29)
+                == SEQ_END_MARK) {
                 hasDyn++;
             }
             c->f29++;
         } while ((u32) hasDyn < arg3);
     }
-    if (DS_GLOBAL(Pool, data_0210daf0).cur->seq[DS_GLOBAL(Pool, data_0210daf0).cur->f29] == SEQ_END_MARK) {
-        DS_GLOBAL(Pool, data_0210daf0).cur->f29 = 0;
+    if (DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, cur_va, 8),
+                   DS_FIELD_R(u8, cur_va, 0x29)) == SEQ_END_MARK) {
+        DS_FIELD_W(u8, cur_va, 0x29, 0u);
     }
-    func_020b4364(DS_GLOBAL(Pool, data_0210daf0).cur->id, data_0210daf0.cur->f29, 0);
-    DS_GLOBAL(Pool, data_0210daf0).cur->x18 = 0;
-    DS_GLOBAL(Pool, data_0210daf0).cur->f25 = 1;
+    func_020b4364(DS_FIELD_R(s32, cur_va, 0x39),
+                  DS_FIELD_R(u8, cur_va, 0x29), 0u);
+    DS_FIELD_W(u32, cur_va, 0x18, 0u);
+    DS_FIELD_W(u8, cur_va, 0x25, 1u);
 }

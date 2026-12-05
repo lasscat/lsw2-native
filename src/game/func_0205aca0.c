@@ -16,6 +16,8 @@ enum {
     FILE_ACTIVE_BYTE  = 0x49,    /* byte in DS_GLOBAL(s32, data_027e0340) set around file I/O */
     SEEK_FROM_START   = 0,       /* FS_SeekFile origin */
     PACKED_SIZE_SHIFT = 8,      /* packed header: unpacked size in bits 8..31 */
+    MAP_HEAD_OFF      = 4,      /* ARM r0 = r8 + 4: address of Map.head */
+    MAPNODE_VALUE_OFF = 0x10,   /* ARM [r4, #16]: MapNode.value */
 };
 
 static inline s32 rom_id_mismatch(void) {
@@ -52,52 +54,68 @@ static inline void toggle_flag(void) {
    NULL when the lookup, seek or allocation fails; halts (func_02054e78)
    if the card ROM ID check fails after a failure or after the read. */
 ds_ptr func_0205aca0(u16 id, s32 arg1, s32 packed) {
+    ds_ptr mark;
+    ds_ptr key_slot;   /* ARM sp+4  */
+    ds_ptr it_slot;    /* ARM sp+8  */
+    ds_ptr size_slot;  /* ARM sp+12 */
+    ds_ptr off_slot;   /* ARM sp+16 */
+    ds_ptr cache;
+    ds_ptr it;
+    ds_ptr data;
+    ds_ptr unpacked;
     s32 offset;
     s32 size;
-    MapNode *it;
-    u16 key;
-    Map *cache;
-    MapNode *entry;
-    void *data;
-    void *unpacked;
+
+    /* func_0205af6c and func_0205abb4 receive DS addresses of these slots,
+       so place them in the DS scratch arena rather than on the host stack. */
+    mark      = ds_stack_mark();
+    key_slot  = ds_stack_alloc(2);
+    it_slot   = ds_stack_alloc(4);
+    size_slot = ds_stack_alloc(4);
+    off_slot  = ds_stack_alloc(4);
 
     cache = DS_GLOBAL(ds_ptr, data_021027f4);
-    key   = id;
-    func_0205af6c(&it, cache, &key);
+    DS_FIELD_W(u16, key_slot, 0, id);
+    func_0205af6c(it_slot, cache, key_slot);
+    it = DS_FIELD_R(ds_ptr, it_slot, 0);
     data = it;
-    if (data == &cache->head) {
-        data = NULL;
+    if (it == (ds_ptr)((u32)cache + MAP_HEAD_OFF)) {
+        data = 0;
     } else {
-        entry = data;
-        func_0205b1e0(cache, entry->value, arg1);
-        data = *entry->value;
+        ds_ptr value = DS_FIELD_R(ds_ptr, it, MAPNODE_VALUE_OFF);
+        func_0205b1e0((s32)cache, (s32)value, arg1);
+        data = DS_FIELD_R(ds_ptr, value, 0);
     }
-    if (data == NULL) {
-        if (func_0205abb4(id, &offset, &size) == 0) {
+    if (data == 0) {
+        if (func_0205abb4((s32)id, off_slot, size_slot) == 0) {
             if (rom_id_mismatch()) {
                 func_02054e78(0);
                 for (;;) {
                 }
             }
-            return NULL;
+            ds_stack_restore(mark);
+            return 0;
         }
         DS_FIELD_W(s8, DS_ADDR(data_027e0340), FILE_ACTIVE_BYTE, 1);
+        offset = DS_FIELD_R(s32, off_slot, 0);
         if (FS_SeekFile(DS_ADDR(data_027e0340), offset, SEEK_FROM_START) == 0) {
             if (rom_id_mismatch()) {
                 func_02054e78(0);
                 for (;;) {
                 }
             }
-            return NULL;
+            ds_stack_restore(mark);
+            return 0;
         }
         if (packed != 0) {
             toggle_flag();
         }
-        data = func_0205e540(size, 3, 4);
+        size = DS_FIELD_R(s32, size_slot, 0);
+        data = func_0205e540((u32)size, 3, 4);
         if (packed != 0) {
             toggle_flag();
         }
-        if (data != NULL) {
+        if (data != 0) {
             func_020d2cbc(DS_ADDR(data_027e0340), data, size);
             if (rom_id_mismatch()) {
                 func_02054e78(0);
@@ -105,18 +123,19 @@ ds_ptr func_0205aca0(u16 id, s32 arg1, s32 packed) {
                 }
             }
             if (packed != 0) {
-                unpacked = func_0205e540(*(u32 *) data >> PACKED_SIZE_SHIFT, 3, 4);
+                unpacked = func_0205e540((u32)DS_FIELD_R(u32, data, 0) >> PACKED_SIZE_SHIFT, 3, 4);
                 func_02059efc(data, unpacked);
-                func_0205e5b0(data);
+                func_0205e5b0((s32)data);
                 data = unpacked;
             }
             DS_FIELD_W(s8, DS_ADDR(data_027e0340), FILE_ACTIVE_BYTE, 0);
-            func_0205b01c(DS_GLOBAL(ds_ptr, data_021027f4), id, arg1, packed, data);
+            func_0205b01c((s32)DS_GLOBAL(ds_ptr, data_021027f4), id, arg1, packed, (s32)data);
         } else if (rom_id_mismatch()) {
             func_02054e78(0);
             for (;;) {
             }
         }
     }
+    ds_stack_restore(mark);
     return data;
 }

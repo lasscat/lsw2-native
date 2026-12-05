@@ -54,14 +54,16 @@ static inline u16 fx_atan2(Fx x, Fx z) {
  */
 void func_020a15b8(ds_ptr self_va, s8 mode) {
     Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
+    Target *target;
     VecFx pos;
     Fx qz;
     Fx qx;
     Ang ang_default;
     Ang ang_flipped;
 
-    pos.x      = self->target->pos.x;
-    pos.z      = self->target->pos.z;
+    target     = DS_PTR(Target, self->target);
+    pos.x      = target->pos.x;
+    pos.z      = target->pos.z;
     pos.y.v    = 0;
     self->mode = mode;
     ang_init(&ang_default, ANG_DEFAULT);

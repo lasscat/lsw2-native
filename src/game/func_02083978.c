@@ -4,8 +4,7 @@
 
 typedef struct {
     u8 pad0[5];
-    u8 len : 8; // FAKE: full-width bitfield; keeps the -8 record step apart from the +5 field offset until late (plain u8
-                // hoists differently)
+    u8 len : 8; /* full-width bitfield; keeps the -8 record step apart from the +5 field offset */
     u8 pad6[2];} Rec;
 
 typedef struct {
@@ -31,8 +30,11 @@ typedef struct {
     ds_ptr bufs;} Self;
 
 static inline s32 GetLen(u32 id) {
-    Info *info = DS_GLOBAL(Global, data_0210930c).sys->holder->info;
-    return id != 0 ? (info->recs + id)[-1].len : 0;
+    Global *global = DS_PTR(Global, DS_ADDR(data_0210930c));
+    Sys *sys = DS_PTR(Sys, global->sys);
+    Holder *holder = DS_PTR(Holder, sys->holder);
+    Info *info = DS_PTR(Info, holder->info);
+    return id != 0 ? (DS_PTR(Rec, info->recs) + id - 1)->len : 0;
 }
 
 enum {
@@ -46,23 +48,29 @@ enum {
  * leaves self->bufs NULL. */
 void func_02083978(ds_ptr self_va) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
-    s32 n = DS_GLOBAL(Global, data_0210930c).sys->holder->info->count;
+    Global *global = DS_PTR(Global, DS_ADDR(data_0210930c));
+    Sys *sys = DS_PTR(Sys, global->sys);
+    Holder *holder = DS_PTR(Holder, sys->holder);
+    Info *info = DS_PTR(Info, holder->info);
+    s32 n = info->count;
     s32 i;
     if (n == 0) {
-        self->bufs = NULL;
+        self->bufs = 0;
         return;
     }
-    self->bufs = func_0205e818(n * 4, 3, 4);
+    self->bufs = func_0205e818((u32) n * 4u, 3, 4);
     for (i = 0; i < n; i++) {
-        s32 len = GetLen(i + 1);
+        s32 len = GetLen((u32) i + 1u);
         s32 j;
         if (len == 0) {
-            self->bufs[i] = NULL;
+            DS_FIELD_W(ds_ptr, self->bufs, (u32) i * 4u, 0);
             continue;
         }
-        self->bufs[i] = func_0205e818(len, 3, 4);
+        DS_FIELD_W(ds_ptr, self->bufs, (u32) i * 4u,
+                   func_0205e818((u32) len, 3, 4));
         for (j = 0; j < len; j++) {
-            self->bufs[i][j] = FILL_BYTE;
+            ds_ptr buf_i = DS_FIELD_R(ds_ptr, self->bufs, (u32) i * 4u);
+            DS_FIELD_W(u8, buf_i, (u32) j, FILL_BYTE);
         }
     }
 }

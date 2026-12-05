@@ -25,21 +25,21 @@ typedef struct {
 void func_020af9a0(u16 aid, s32 state, ds_ptr arg_va) {
     u8 *arg = (arg_va != 0u) ? DS_PTR(u8, arg_va) : NULL;
     s32 off;
-    void *child;
+    ds_ptr child;
     switch (state) {
         case 2:
             if (func_020b01bc() == 2) {
                 s32 irq = OS_DisableInterrupts();
                 DS_GLOBAL(MbState, data_0210da80).m_a |= 1 << aid;
                 OS_RestoreInterrupts(irq);
-                off                                     = (aid - 1) * CHILD_ENTRY_STRIDE;
-                DS_ADDR(data_0210daac)[off]                      = arg[0xa];
-                DS_ADDR(data_0210daad)[off]                      = arg[0xb];
-                DS_ADDR(data_0210daae)[off]                      = arg[0xc];
-                DS_ADDR(data_0210daaf)[off]                      = arg[0xd];
-                DS_ADDR(data_0210dab0)[off]                      = arg[0xe];
-                DS_ADDR(data_0210dab1)[off]                      = arg[0xf];
-                *(u16 *) (((u8 *) DS_ADDR(data_0210dab2)) + off) = aid;
+                off                                      = (aid - 1) * CHILD_ENTRY_STRIDE;
+                DS_PTR(u8, DS_ADDR(data_0210daac))[off]   = arg[0xa];
+                DS_PTR(u8, DS_ADDR(data_0210daad))[off]   = arg[0xb];
+                DS_PTR(u8, DS_ADDR(data_0210daae))[off]   = arg[0xc];
+                DS_PTR(u8, DS_ADDR(data_0210daaf))[off]   = arg[0xd];
+                DS_PTR(u8, DS_ADDR(data_0210dab0))[off]   = arg[0xe];
+                DS_PTR(u8, DS_ADDR(data_0210dab1))[off]   = arg[0xf];
+                DS_FIELD_W(u16, DS_ADDR(data_0210dab2), off, aid);
             }
             break;
         case 3: {
@@ -66,9 +66,10 @@ void func_020af9a0(u16 aid, s32 state, ds_ptr arg_va) {
             }
             DS_GLOBAL(MbState, data_0210da80).m_c |= 1 << aid;
             func_020afdc4(aid);
-            child = MB_CommGetChildUser(aid);
-            if (child != 0) {
-                MI_CpuCopy8(child, DS_ADDR(data_0210da94) + 2 + (aid - 1) * CHILD_ENTRY_STRIDE, CHILD_INFO_SIZE);
+            child = (ds_ptr) MB_CommGetChildUser(aid);
+            if (child != 0u) {
+                ds_ptr dst = (ds_ptr)((u32)DS_ADDR(data_0210da94) + 2u + (u32)(aid - 1u) * (u32)CHILD_ENTRY_STRIDE);
+                MI_CpuCopy8(child, dst, CHILD_INFO_SIZE);
             }
             break;
         case 14:
@@ -93,11 +94,11 @@ void func_020af9a0(u16 aid, s32 state, ds_ptr arg_va) {
             } else {
                 func_020afcac(0);
             }
-            if (DS_GLOBAL(MbState, data_0210da80).buf0 != 0) {
+            if (DS_GLOBAL(MbState, data_0210da80).buf0 != 0u) {
                 func_0205e860((s32) DS_GLOBAL(MbState, data_0210da80).buf0);
                 DS_GLOBAL(MbState, data_0210da80).buf0 = 0;
             }
-            if (DS_GLOBAL(MbState, data_0210da80).buf4 != 0) {
+            if (DS_GLOBAL(MbState, data_0210da80).buf4 != 0u) {
                 func_0205e860((s32) DS_GLOBAL(MbState, data_0210da80).buf4);
                 DS_GLOBAL(MbState, data_0210da80).buf4 = 0;
             }

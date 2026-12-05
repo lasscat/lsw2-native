@@ -104,10 +104,10 @@ s32 func_020696f0(ds_ptr self_va) {
         for (i = 0; i < ENTRY_COUNT; i++) {
             u16 touch_y = (u16) (s16) (s32) DS_GLOBAL(Input, data_021044a4).f2c;
             u16 touch_x = (u16) (s16) (s32) DS_GLOBAL(Input, data_021044a4).f2a;
-            u16 rh      = DS_ADDR(data_020fe7b0)[i].h;
-            u16 rw      = DS_ADDR(data_020fe7b0)[i].w;
-            u16 ry      = DS_ADDR(data_020fe7b0)[i].y;
-            u16 rx      = DS_ADDR(data_020fe7b0)[i].x;
+            u16 rh      = DS_PTR(Rect, DS_ADDR(data_020fe7b0))[i].h;
+            u16 rw      = DS_PTR(Rect, DS_ADDR(data_020fe7b0))[i].w;
+            u16 ry      = DS_PTR(Rect, DS_ADDR(data_020fe7b0))[i].y;
+            u16 rx      = DS_PTR(Rect, DS_ADDR(data_020fe7b0))[i].x;
             if (touch_x >= rx && touch_x < rx + rw && touch_y >= ry && touch_y < ry + rh) {
                 idx = i;
                 break;
@@ -138,7 +138,7 @@ s32 func_020696f0(ds_ptr self_va) {
         self->timer = HOLD_TICKS;
     }
     if (!touched) {
-        if (func_0205cf78(DS_ADDR(data_021027f8), &self->sel, 0, ENTRY_COUNT, CUR_RECORD)) {
+        if (func_0205cf78(DS_ADDR(data_021027f8), (s32)ds_host_to_va(&self->sel), 0, ENTRY_COUNT, CUR_RECORD)) {
             func_020b8f70(VOICE_MOVE, 0);
             changed = 1;
         } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_UP_DOWN, CUR_RECORD)) {
@@ -165,7 +165,7 @@ s32 func_020696f0(ds_ptr self_va) {
         }
     }
     if (changed) {
-        func_02069be8(self, self->sel);
+        func_02069be8(self_va, self->sel);
     }
     if (confirm) {
         s32 id = REQ_CONFIRM;
@@ -175,7 +175,7 @@ s32 func_020696f0(ds_ptr self_va) {
         func_020601ac(DS_ADDR(data_02102900), 1, id, -1, 2, 0);
     } else if (back) {
         s32 id = self->f28 == 1 ? REQ_BACK_F28 : REQ_BACK;
-        if (id == REQ_BACK_F28 &DS_ADDR(data_02106d90).opts->f6) {
+        if (id == REQ_BACK_F28 && DS_PTR(Opts, DS_PTR(Game, DS_ADDR(data_02106d90))->opts)->f6) {
             id = REQ_BACK_F28_OPT;
         }
         func_020601ac(DS_ADDR(data_02102900), 1, id, -1, 2, 0);

@@ -57,10 +57,11 @@ s32 func_020784b8(ds_ptr self_va) {
         idx = 19;
         y   = (u16) (s16) (s32) DS_GLOBAL(struct S_020784b8_Data, data_021044a4).f2c;
         for (i = 0; i < 19; i++) {
-            u16 g3 = DS_ADDR(data_020ee4e8)[i].f3;
-            u16 g2 = DS_ADDR(data_020ee4e8)[i].f2;
-            u16 g1 = DS_ADDR(data_020ee4e8)[i].f1;
-            u16 g0 = DS_ADDR(data_020ee4e8)[i].f0;
+            S_020784b8_Entry *ent = DS_PTR(S_020784b8_Entry, DS_ADDR(data_020ee4e8)) + i;
+            u16 g3 = ent->f3;
+            u16 g2 = ent->f2;
+            u16 g1 = ent->f1;
+            u16 g0 = ent->f0;
             if ((u32) (u16) (s16) (s32) DS_GLOBAL(struct S_020784b8_Data, data_021044a4).f2a >= (u32) g0 &&
                 (s32) (u16) (s16) (s32) DS_GLOBAL(struct S_020784b8_Data, data_021044a4).f2a < (s32) ((u32) g0 + (u32) g2) && (u32) y >= (u32) g1 &&
                 (s32) y < (s32) ((u32) g1 + (u32) g3)) {
@@ -77,23 +78,23 @@ s32 func_020784b8(ds_ptr self_va) {
             if (self->f_d2 == idx / 2) {
                 if ((idx & 1) == 0) {
                     changed = 1;
-                    func_0207a3e0(self);
-                    func_02077a88(self);
+                    func_0207a3e0(self_va);
+                    func_02077a88((s32)self_va);
                 } else {
                     changed = 1;
-                    func_0207a230(self);
-                    func_02077a88(self);
+                    func_0207a230(self_va);
+                    func_02077a88((s32)self_va);
                 }
             }
             func_020b8f70(0xb6, 0);
         } else if (idx == 18) {
             self->f_d9 = 5;
             func_0201b318(self->f_12c, 1);
-            func_020787b0(self);
+            func_020787b0(self_va);
             changed = 1;
         } else if (idx < 19) {
             self->f_d2 = idx - 12;
-            func_02077b38(self);
+            func_02077b38(self_va);
             changed = 1;
             func_020b8f70(0xb6, 0);
         }
@@ -106,7 +107,7 @@ s32 func_020784b8(ds_ptr self_va) {
         if (self->f_d2 >= 6) {
             self->f_d2 = 5;
         }
-        func_02077b38(self);
+        func_02077b38(self_va);
         changed = 1;
         func_020b8f70(0xb6, 0);
     }
@@ -115,26 +116,26 @@ s32 func_020784b8(ds_ptr self_va) {
         if (self->f_d2 <= 0) {
             self->f_d2 = 0;
         }
-        func_02077b38(self);
+        func_02077b38(self_va);
         changed = 1;
         func_020b8f70(0xb6, 0);
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), 0x40, 4)) {
-        func_0207a3e0(self);
-        func_02077a88(self);
+        func_0207a3e0(self_va);
+        func_02077a88((s32)self_va);
         changed = 1;
         func_020b8f70(0xb4, 0);
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), 0x80, 4)) {
-        func_0207a230(self);
-        func_02077a88(self);
+        func_0207a230(self_va);
+        func_02077a88((s32)self_va);
         changed = 1;
         func_020b8f70(0xb4, 0);
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), 0x01, 4)) {
         self->f_d9 = 5;
         func_0201b318(self->f_12c, 1);
-        func_020787b0(self);
+        func_020787b0(self_va);
         changed = 1;
     }
     return changed ? 1 : 0;

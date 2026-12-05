@@ -14,6 +14,15 @@ typedef struct Filt {
     u8 pad[0xB];
     s16 coeff[1];} Filt;
 
+enum {
+    RING_POS     = 0x4,
+    RING_SIZE    = 0x8,
+    RING_HIST    = 0xc,   /* ARM r9 + 12 */
+    RING_WIDE    = 0x2c,  /* ARM [r9, #44] */
+    FILT_COEFF   = 0xc,   /* ARM sl + 12 */
+    TMP_BYTES    = 0x20,  /* ARM func_0205e624(tmp, 0, 0x20) */
+};
+
 /*
  * Filters `count` samples of the ring buffer `r` in place, starting at r->pos
  * (16-bit samples when r->wide == 1, else 8-bit). If the run reaches the end of
@@ -24,76 +33,86 @@ typedef struct Filt {
  * rebuilt from the last n samples (old history plus func_020ba6cc output).
  */
 void func_020ba4b8(ds_ptr f_va, ds_ptr r_va, u32 count) {
-    Filt *f = (f_va != 0u) ? DS_PTR(Filt, f_va) : NULL;
-    Ring *r = (r_va != 0u) ? DS_PTR(Ring, r_va) : NULL;
-    u8 tmp[0x20];
+    ds_ptr mark;
+    ds_ptr tmp_va;
+    ds_ptr base;
+    ds_ptr hist_va;
+    ds_ptr coeff_va;
     u32 elem;
     u32 chunk;
     u32 rest;
     u32 off;
-    u8 *base;
-    u32 n;
-    u8 *p;
+    u32 n = 0;
+    u32 p_off;
 
-    elem = (r->wide == 1) ? 2 : 1;
-    func_0205e624(tmp, 0, 0x20);
-    if (f->kind < 2) {
+    mark    = ds_stack_mark();
+    tmp_va  = ds_stack_alloc(TMP_BYTES);
+    elem    = (DS_FIELD_R(u8, r_va, RING_WIDE) == 1) ? 2u : 1u;
+    func_0205e624(tmp_va, 0, TMP_BYTES);
+    if (DS_FIELD_R(u8, f_va, 0) < 2) {
         n = 0x10;
-    } else if (f->kind < 7) {
+    } else if (DS_FIELD_R(u8, f_va, 0) < 7) {
         n = 3;
     }
-    base = r->data;
-    off  = r->pos * elem;
-    if (r->pos + count >= r->size) {
-        chunk  = r->size - r->pos;
-        r->pos = 0;
+    base    = DS_FIELD_R(ds_ptr, r_va, 0);
+    off     = DS_FIELD_R(u32, r_va, RING_POS) * elem;
+    hist_va = (ds_ptr)((u32)r_va + RING_HIST);
+    coeff_va = (ds_ptr)((u32)f_va + FILT_COEFF);
+    if (DS_FIELD_R(u32, r_va, RING_POS) + count >= DS_FIELD_R(u32, r_va, RING_SIZE)) {
+        chunk  = DS_FIELD_R(u32, r_va, RING_SIZE) - DS_FIELD_R(u32, r_va, RING_POS);
+        DS_FIELD_W(u32, r_va, RING_POS, 0);
         rest   = count - chunk;
     } else {
-        r->pos = r->pos + count;
+        DS_FIELD_W(u32, r_va, RING_POS, DS_FIELD_R(u32, r_va, RING_POS) + count);
         chunk  = count;
         rest   = 0;
     }
-    p = tmp;
+    p_off = 0;
     if (count < n) {
-        if (r->wide == 1) {
+        if (DS_FIELD_R(u8, r_va, RING_WIDE) == 1) {
             u32 i;
+
             for (i = 0; i < n - count; i++) {
-                *(s16 *) p = ((s16 *) r->hist)[count + i];
-                p += 2;
+                DS_FIELD_W(s16, tmp_va, p_off,
+                           DS_FIELD_R(s16, hist_va, (count + i) * 2u));
+                p_off += 2;
             }
-            func_020ba6cc(r, (s32) p, count);
+            func_020ba6cc(r_va, (s32)((u32)tmp_va + p_off), count);
         } else {
-            u32 m = n - count;
-            u32 step =
-                sizeof(s8); // FAKE: stride in a local keeps (count + j) * step unfolded until after address reassociation
             u32 j;
-            for (j = 0; j < m; j++) {
-                *(s8 *) p = ((s8 *) r->hist)[(count + j) * step];
-                p += step;
+
+            for (j = 0; j < n - count; j++) {
+                DS_FIELD_W(s8, tmp_va, p_off, DS_FIELD_R(s8, hist_va, count + j));
+                p_off += 1;
             }
-            func_020ba6cc(r, (s32) p, count);
+            func_020ba6cc(r_va, (s32)((u32)tmp_va + p_off), count);
         }
     } else {
-        func_020ba6cc(r, (s32) p, n);
+        func_020ba6cc(r_va, (s32)tmp_va, n);
     }
-    if (f->kind < 2) {
-        if (r->wide == 1) {
-            func_02000e0c(base + off, base + off, chunk, f->coeff, r->hist);
+    if (DS_FIELD_R(u8, f_va, 0) < 2) {
+        if (DS_FIELD_R(u8, r_va, RING_WIDE) == 1) {
+            func_02000e0c((ds_ptr)((u32)base + off), (ds_ptr)((u32)base + off),
+                          chunk, coeff_va, hist_va);
         } else {
-            func_02001070(base + off, base + off, chunk, f->coeff, r->hist);
+            func_02001070((ds_ptr)((u32)base + off), (ds_ptr)((u32)base + off),
+                          chunk, coeff_va, hist_va);
         }
     } else {
-        if (r->wide == 1) {
-            func_020ba2ac((s16 *) (base + off), (s16 *) (base + off), chunk, f->coeff, (s16 *) r->hist);
+        if (DS_FIELD_R(u8, r_va, RING_WIDE) == 1) {
+            func_020ba2ac((ds_ptr)((u32)base + off), (ds_ptr)((u32)base + off),
+                          chunk, coeff_va, hist_va);
         } else {
-            func_020ba3b8((s8 *) (base + off), (s8 *) (base + off), chunk, f->coeff, (s8 *) r->hist);
+            func_020ba3b8((ds_ptr)((u32)base + off), (ds_ptr)((u32)base + off),
+                          chunk, coeff_va, hist_va);
         }
     }
-    func_0205e6e0((s32) r->hist, (s32) tmp, n * elem);
-    if (f->kind >= 3 && f->kind < 7) {
-        func_020ba6cc(r, (s32) (r->hist + elem * 3), 2);
+    func_0205e6e0((s32)((u32)r_va + RING_HIST), (s32)tmp_va, (s32)(n * elem));
+    if (DS_FIELD_R(u8, f_va, 0) >= 3 && DS_FIELD_R(u8, f_va, 0) < 7) {
+        func_020ba6cc(r_va, (s32)((u32)r_va + RING_HIST + elem * 3u), 2);
     }
     if (rest != 0) {
-        func_020ba4b8(f, r, rest);
+        func_020ba4b8(f_va, r_va, rest);
     }
+    ds_stack_restore(mark);
 }

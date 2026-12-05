@@ -24,6 +24,8 @@ typedef struct {
 typedef struct Provider {
     Source *(**vtbl)(struct Provider *, s32);} Provider;
 
+typedef ds_ptr (*GetSourceFn)(ds_ptr, s32);
+
 typedef struct {
     u8 pad[0x51];
     u8 names[1][0x18];  /* 0x51: one 0x18-byte name record per slot */} Table;
@@ -48,30 +50,40 @@ enum {
  * starts at the low half of self + 0x98) and of the setup on self + 0x28 are not established.
  */
 u8 func_0206fbf4(ds_ptr self) {
-    OSOwnerInfo owner;
+    ds_ptr stack_mark;
+    ds_ptr owner_va;
+    ds_ptr provider_va;
+    ds_ptr src_va;
+    ds_ptr table_va;
     u16 slot_arg;
     u8 count;
     s32 i;
     u32 mask;
-    Table **table;
 
-    OS_GetOwnerInfo(&owner);
-    slot_arg = *(s32 *) (self + 0x98);
-    mask     = DS_GLOBAL(ds_ptr, data_021092f4)->vtbl[0](DS_GLOBAL(ds_ptr, data_021092f4), 0)->mask;
+    stack_mark = ds_stack_mark();
+    owner_va = ds_stack_alloc((u32)sizeof(OSOwnerInfo));
+    OS_GetOwnerInfo(owner_va);
+    slot_arg = (u16)DS_FIELD_R(s32, self, 0x98);
+    provider_va = DS_GLOBAL(ds_ptr, data_021092f4);
+    src_va = DS_VCALL(provider_va, 0, GetSourceFn, provider_va, 0);
+    mask = DS_FIELD_R(u16, src_va, 0x66);
     if (mask == DS_GLOBAL(State, data_02104d2c).mask) {
-        return DS_GLOBAL(State, data_02104d2c).count;
+        u8 ret = DS_GLOBAL(State, data_02104d2c).count;
+        ds_stack_restore(stack_mark);
+        return ret;
     }
-    DS_GLOBAL(State, data_02104d2c).mask = mask;
+    DS_GLOBAL(State, data_02104d2c).mask = (u16)mask;
     func_02053c2c(self + 0x28, 0, 4, 0x20, 0xd, 0);
     count = 0;
     i     = 0;
     if (func_02073044() > 0) {
-        table = DS_ADDR(data_02107860);
+        table_va = DS_GLOBAL(ds_ptr, data_02107860);
         do {
             if (mask & (1 << i)) {
-                u8 *name = (*table)->names[(u8) i];
-                if (*name != 0) {
-                    func_02065be8(self + 0x5c, slot_arg, data_020ee008[i][0], data_020ee008[i][1], name, 0);
+                u32 name_off = 0x51u + (u32)((u8) i) * 0x18u;
+                ds_ptr name_va = (ds_ptr)((u32)table_va + name_off);
+                if (DS_FIELD_R(u8, table_va, name_off) != 0u) {
+                    func_02065be8(self + 0x5c, slot_arg, data_020ee008[i][0], data_020ee008[i][1], name_va, 0);
                 } else {
                     DS_GLOBAL(State, data_02104d2c).mask = 0;
                 }
@@ -81,5 +93,7 @@ u8 func_0206fbf4(ds_ptr self) {
             i++;
         } while (i < func_02073044());
     }
-    return DS_GLOBAL(State, data_02104d2c).count = count;
+    DS_GLOBAL(State, data_02104d2c).count = count;
+    ds_stack_restore(stack_mark);
+    return DS_GLOBAL(State, data_02104d2c).count;
 }

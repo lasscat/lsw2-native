@@ -57,7 +57,7 @@ static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
 }
 
 /*
- * Adds a0->vel to table entry DS_ADDR(data_0210e9f4)[a1->idx] (the result is cur).
+ * Adds a0->vel to table entry DS_PTR(Vec3, DS_ADDR(data_0210e9f4))[a1->idx] (the result is cur).
  * If a0->limit is non-zero, func_020111c4 first reads the entry's OLD value
  * into len; when len > a0->limit the function returns with nothing changed.
  * Otherwise a1->pos moves by cur >> 4 per component (a1->dirty = 1 only if
@@ -68,21 +68,24 @@ void func_020bee2c(ds_ptr a0_va, ds_ptr a1_va) {
     Dst *a1 = (a1_va != 0u) ? DS_PTR(Dst, a1_va) : NULL;
     Vec3 cur;
     Vec3 np;
-    s32 len;
     s32 *p;
 
-    vec_add(&cur, DS_ADDR(data_0210e9f4)[a1->idx], &a0->vel);
+    vec_add(&cur, &DS_PTR(Vec3, DS_ADDR(data_0210e9f4))[a1->idx], &a0->vel);
     if (a0->limit != 0) {
-        func_020111c4(&len, DS_ADDR(data_0210e9f4)[a1->idx]);
-        p = &len;
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr len_va = ds_stack_alloc(0x4);
+        func_020111c4(len_va, DS_ADDR(data_0210e9f4) + (u32) a1->idx * 12);
+        p = DS_PTR(s32, len_va);
         if (p && *p > a0->limit) { // FAKE: always-true null test keeps &len in a register (add r1,sp,#0; ldr r1,[r1])
+            ds_stack_restore(mark);
             return;
         }
+        ds_stack_restore(mark);
     }
     vec_add_shr4(&np, &cur, &a1->pos);
     if (vec_ne(&a1->pos, &np)) {
         vec_set(&a1->pos, &np);
         a1->dirty = 1;
     }
-    vec_set(DS_ADDR(data_0210e9f4)[a1->idx], &cur);
+    vec_set(&DS_PTR(Vec3, DS_ADDR(data_0210e9f4))[a1->idx], &cur);
 }

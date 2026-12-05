@@ -26,8 +26,9 @@ void func_0209adb4(ds_ptr self_va, s32 srcX, s32 srcY, s32 dstX, s16 dstY, u16 w
     s16 dstRow = dstY / TILE_PIXELS;
     u16 cols   = width / TILE_PIXELS;
     u16 rows   = height / TILE_PIXELS;
-    u16 *src   = &self->tiles[srcRow * MAP_STRIDE + srcCol];
-    u16 *dst   = &self->tiles[dstRow * MAP_STRIDE + dstCol];
+    u16 *tiles = DS_PTR(u16, self->tiles);
+    u16 *src   = &tiles[srcRow * MAP_STRIDE + srcCol];
+    u16 *dst   = &tiles[dstRow * MAP_STRIDE + dstCol];
     u8 row;
     u8 col;
 
