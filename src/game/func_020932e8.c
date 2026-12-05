@@ -97,7 +97,6 @@ void func_020932e8(ds_ptr arg0_va) {
     Color ambient;
     s32 z;
     Vec3 fill_dir;
-    LightTable *table;
     u32 i;
     ds_ptr mark;
     ds_ptr z_va;
@@ -114,8 +113,8 @@ void func_020932e8(ds_ptr arg0_va) {
     fill_dir.z = z;
     fill_dir.x = DS_GLOBAL(s32, data_020ff9a8);
     fill_dir.y = DS_GLOBAL(s32, data_020ff9a8);
-    table      = DS_PTR(LightTable, arg0->table);
-    if (table != NULL) {
+    if (arg0->table != 0u) {
+        const LightTable *table = DS_PTR(const LightTable, arg0->table);
         for (i = 0; i < table->count; i++) {
             const Vec3 *src = &table->entries[i].dir;
             light_idx((s32)i, src, *(Color *) &arg0->colors[i]);

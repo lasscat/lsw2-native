@@ -7,7 +7,7 @@
  *   +0x04 link.next (ds_ptr)
  *   +0x08 arc       (ds_ptr, non-zero DS_ADDR(fsi_arc_rom) when open)
  *   +0x0C stat      (u32, bit 0x10 = FS_FILE_STATUS_IS_FILE)
- *   +0x10 command   (u32, 0xE = FS_COMMAND_INVALID, 7 = FS_COMMAND_OPENFILEFAST)
+ *   +0x10 command   (u32, 0xE = invalid, 7 = open by ID, 0 = read)
  *   +0x14 error     (u32, 0 = FS_RESULT_SUCCESS, 1 = FS_RESULT_FAILURE)
  *   +0x18 queue.head (ds_ptr)
  *   +0x1C queue.tail (ds_ptr)
@@ -25,6 +25,7 @@
 enum {
     FS_FILE_STAT_IS_FILE = 0x10u,
     FS_FILE_STAT_BUSY    = 0x20u,
+    FS_CMD_READ          = 0u,
     FS_CMD_OPENFILEFAST  = 7u,
     FS_CMD_INVALID       = 0xEu,
     FS_RES_SUCCESS       = 0u,
@@ -33,9 +34,6 @@ enum {
     FS_SEEK_CUR_MODE     = 1,
     FS_SEEK_END_MODE     = 2
 };
-
-static int g_fs_initialized = 0;
-static s32 g_fs_dma_no      = 0;
 
 static u16 rd16_le(const u8 *p) {
     return (u16)p[0] | ((u16)p[1] << 8);
@@ -62,27 +60,34 @@ static int ascii_eq_nocase(const char *a, const u8 *b, u32 len) {
 }
 
 void FS_Init(s32 dma_no) {
-    g_fs_initialized = 1;
-    g_fs_dma_no      = dma_no;
+    if (DS_GLOBAL(u32, is_init) == 0u) {
+        DS_GLOBAL(u32, is_init) = 1;
+        DS_FIELD_W(s32, DS_ADDR(fsi_card_lock_id), 4u, dma_no);
+        DS_GLOBAL(s32, fsi_card_lock_id) = func_020ccec8();
+    }
 }
 
-void FS_TryLoadTable(s32 buf, s32 size) {
-    if (!ds_rom_is_loaded() || buf == 0 || size <= 0) {
-        return;
-    }
+u32 FS_TryLoadTable(ds_ptr buf, u32 size) {
     const DsRomHeader *hdr = ds_rom_header();
-    const u8          *rom = ds_rom_data();
-    u32                need = hdr->fnt_size + hdr->fat_size;
-    if ((u32)size < need) {
-        return;
-    }
-    u8 *dst = DS_PTR(u8, (ds_ptr)buf);
-    if (hdr->fnt_size > 0u) {
-        memcpy(dst, rom + hdr->fnt_offset, (size_t)hdr->fnt_size);
-    }
-    if (hdr->fat_size > 0u) {
-        memcpy(dst + hdr->fnt_size, rom + hdr->fat_offset, (size_t)hdr->fat_size);
-    }
+    if (!hdr) return 0u;
+
+    /* FS_LoadArchiveTables allows 31 bytes for alignment, then holds FAT
+     * followed by FNT in the aligned buffer. A size query performs no copy. */
+    u32 need = (hdr->fat_size + hdr->fnt_size + 0x3Fu) & ~0x1Fu;
+    if (buf == 0u || size < need) return need;
+
+    ds_ptr fat = (buf + 0x1Fu) & ~0x1Fu;
+    ds_ptr fnt = fat + hdr->fat_size;
+    const u8 *rom = ds_rom_data();
+    memcpy(DS_PTR(u8, fat), rom + hdr->fat_offset, hdr->fat_size);
+    memcpy(DS_PTR(u8, fnt), rom + hdr->fnt_offset, hdr->fnt_size);
+    ds_ptr archive = DS_ADDR(fsi_arc_rom);
+    DS_FIELD_W(ds_ptr, archive, 0x2Cu, fat);
+    DS_FIELD_W(ds_ptr, archive, 0x34u, fnt);
+    DS_FIELD_W(ds_ptr, archive, 0x44u, buf);
+    DS_FIELD_W(ds_ptr, archive, 0x50u, DS_ADDR(FSi_ReadMemoryCore));
+    DS_FIELD_W(u32, archive, 0x1Cu, DS_FIELD_R(u32, archive, 0x1Cu) | 4u);
+    return need;
 }
 
 void func_020d2898(ds_ptr file_va) {
@@ -284,6 +289,11 @@ s32 func_020d2cbc(ds_ptr file_va, ds_ptr dst_va, s32 len) {
     u32 rom_size = ds_rom_size();
     u32 avail    = (pos < bottom) ? (bottom - pos) : 0u;
     u32 n        = ((u32)len < avail) ? (u32)len : avail;
+
+    DS_FIELD_W(u32, file_va, 0x10u, FS_CMD_READ);
+    DS_FIELD_W(ds_ptr, file_va, 0x30u, dst_va);
+    DS_FIELD_W(s32, file_va, 0x34u, len);
+    DS_FIELD_W(u32, file_va, 0x38u, n);
 
     if (n > 0u) {
         if (pos > rom_size || n > rom_size - pos) {

@@ -96,7 +96,7 @@ static inline u32 cb_timing(Rs *rs) {
 static inline u32 cb_check(Rs *rs, u32 *timing, u32 want) {
     if (*timing == want) {
         rs->flag &= ~RSFLAG_CB_SKIP;
-        DS_ICALL(rs->cbFunc, void (*)(Rs *), rs);
+        DS_ICALL(rs->cbFunc, void (*)(ds_ptr), ds_host_to_va(rs));
         *timing = cb_timing(rs);
         return rs->flag & RSFLAG_CB_SKIP;
     }
@@ -160,7 +160,7 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
         if (!useRec) {
             res->flag = 0;
             if (!ro->anmJnt ||
-                !DS_ICALL(ro->funcBlendJnt, s32 (*)(JntResult *, ds_ptr, u32), res, ro->anmJnt, idx)) {
+                !DS_ICALL(ro->funcBlendJnt, s32 (*)(ds_ptr, ds_ptr, u32), ds_host_to_va(res), ro->anmJnt, idx)) {
                 ds_ptr data_va  = rs->pResNodeInfo;
                 ds_ptr dict_va  = (ds_ptr)((u32)data_va + DS_FIELD_R(u16, data_va, NODE_INFO_DICT));
                 ds_ptr srt_va   = (ds_ptr)((u32)data_va +
@@ -204,7 +204,7 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
                     res->rot[8] = ((s16 *) p)[7];
                     p += 16;
                 }
-                DS_ICALL(rs->funcJntScale, void (*)(JntResult *, u8 *, ds_ptr, u32), res, p, rs->c, srt->flag);
+                DS_ICALL(rs->funcJntScale, void (*)(ds_ptr, ds_ptr, ds_ptr, u32), ds_host_to_va(res), ds_host_to_va(p), rs->c, srt->flag);
             }
         }
         rs->pJntAnmResult = ds_host_to_va(res);
@@ -219,7 +219,7 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
         u32 skip = 0;
         if (timing == CB_TIMING_C) {
             rs->flag &= ~RSFLAG_CB_SKIP;
-            DS_ICALL(rs->cbFunc, void (*)(Rs *), rs);
+            DS_ICALL(rs->cbFunc, void (*)(ds_ptr), rs_va);
             skip = rs->flag & RSFLAG_CB_SKIP;
         }
         if (opt == OPT_STORE || opt == OPT_RESTORE_STORE) {

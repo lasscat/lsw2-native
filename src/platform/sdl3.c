@@ -21,8 +21,8 @@ static void open_gamepad(void) {
 }
 
 bool platform_init(const PlatformConfig *config) {
-    if (config->keys || config->dump_dir) {
-        fprintf(stderr, "lsw2-native: --keys and --dump require lsw2-native-headless\n");
+    if (config->keys || config->dump_dir || config->parity_dir) {
+        fprintf(stderr, "lsw2-native: --keys, --dump and --parity require lsw2-native-headless\n");
         return false;
     }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) ||

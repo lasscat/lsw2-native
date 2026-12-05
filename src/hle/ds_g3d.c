@@ -1061,6 +1061,19 @@ s32 func_020c6578(s32 res_mdl_file) {
     return (s32)(file_va + DS_FIELD_R(u32, file_va, ofs_blk));
 }
 
+ds_ptr NNS_G3dGetTex(ds_ptr res_file) {
+    u16    ofs_blk = DS_FIELD_R(u16, res_file, 0x0Cu);
+    u16    num_blk = DS_FIELD_R(u16, res_file, 0x0Eu);
+    ds_ptr blk_tbl = res_file + ofs_blk;
+    if (num_blk == 1u) {
+        if (DS_FIELD_R(u32, res_file, 0x00u) == 0x30585442u) { /* "BTX0" */
+            return res_file + DS_FIELD_R(u32, blk_tbl, 0x00u);
+        }
+        return 0u;
+    }
+    return res_file + DS_FIELD_R(u32, blk_tbl, 0x04u);
+}
+
 s32 func_020c65c8(s32 res_mdl_file, s32 idx) {
     ds_ptr mdl_set = (ds_ptr)func_020c6578(res_mdl_file);
     u16    off     = DS_FIELD_R(u16, mdl_set, 0x0Eu);
@@ -1390,6 +1403,140 @@ void ds_g3d_anm_init_bta(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl) {
             DS_FIELD_W(u16, anm_obj + (u32)ret * 2u, 0x1Au, (u16)(i | 0x100u));
         }
     }
+}
+
+/* NitroSystem texture SRT tracks can store constants, dense samples, or
+ * samples every two or four frames with a dense tail. Rotation stores two
+ * signed halfwords per sample. */
+static u32 tex_srt_sample(ds_ptr base, ds_ptr track, u32 frame, bool rotation) {
+    u32 flags = DS_FIELD_R(u32, track, 0u);
+    u32 value = DS_FIELD_R(u32, track, 4u);
+    if (flags & 0x20000000u) return value;
+
+    u32 step = (flags & 0x40000000u) ? 2u : (flags & 0x80000000u) ? 4u : 1u;
+    u32 last = (u16)flags;
+    u32 index = frame / step;
+    u32 fraction = frame % step;
+    if (fraction && frame > last) {
+        index = last / step + fraction;
+        fraction = 0;
+    }
+
+    bool compact = !rotation && (flags & 0x10000000u);
+    u32 width = compact ? 2u : 4u;
+    ds_ptr sample = base + value + index * width;
+    if (!fraction) {
+        return compact ? (u32)DS_PTR(s16, sample)[0] : DS_PTR(u32, sample)[0];
+    }
+
+    /* ARM averages the midpoint with a one-bit shift, including step 4. */
+    if (fraction * 2u == step) {
+        step = 2u;
+        fraction = 1u;
+    }
+    u32 shift = step == 2u ? 1u : 2u;
+    u32 weight = step - fraction;
+    if (rotation) {
+        const s16 *pair = DS_PTR(s16, sample);
+        s32 sin = ((s32)weight * pair[0] + (s32)fraction * pair[2]) >> shift;
+        s32 cos = ((s32)weight * pair[1] + (s32)fraction * pair[3]) >> shift;
+        return (u16)sin | (u32)(u16)cos << 16;
+    }
+    u32 a = compact ? (u32)DS_PTR(s16, sample)[0] : DS_PTR(u32, sample)[0];
+    u32 b = compact ? (u32)DS_PTR(s16, sample)[1] : DS_PTR(u32, sample)[1];
+    return (u32)((s32)(weight * a + fraction * b) >> shift);
+}
+
+void ds_g3d_anm_calc_bta(ds_ptr result, ds_ptr anim, u8 index) {
+    ds_ptr data = DS_FIELD_R(ds_ptr, anim, 8u);
+    u32 frame = (u32)(DS_FIELD_R(s32, anim, 0u) >> 12);
+    ds_ptr entries = data + 8u + DS_FIELD_R(u16, data, 0x0Eu);
+    ds_ptr row = entries + 4u + index * (u32)DS_FIELD_R(u16, entries, 0u);
+    u32 flags = DS_FIELD_R(u32, result, 0u) | 8u;
+
+    u32 tx = tex_srt_sample(data, row + 0x18u, frame, false);
+    u32 ty = tex_srt_sample(data, row + 0x20u, frame, false);
+    if (tx == 0 && ty == 0) {
+        flags |= 4u;
+    } else {
+        DS_FIELD_W(u32, result, 0x24u, tx);
+        DS_FIELD_W(u32, result, 0x28u, ty);
+        flags &= ~4u;
+    }
+
+    u32 rotation = tex_srt_sample(data, row + 0x10u, frame, true);
+    if (rotation == 0x10000000u) {
+        flags |= 2u;
+    } else {
+        DS_FIELD_W(u32, result, 0x20u, rotation);
+        flags &= ~2u;
+    }
+
+    u32 sx = tex_srt_sample(data, row, frame, false);
+    u32 sy = tex_srt_sample(data, row + 8u, frame, false);
+    if (sx == 0x1000u && sy == 0x1000u) {
+        flags |= 1u;
+    } else {
+        DS_FIELD_W(u32, result, 0x18u, sx);
+        DS_FIELD_W(u32, result, 0x1Cu, sy);
+        flags &= ~1u;
+    }
+    u32 tex = DS_FIELD_R(u32, result, 0x10u);
+    DS_FIELD_W(u32, result, 0x10u, (tex & 0x3FFFFFFFu) | 0x40000000u);
+    DS_FIELD_W(u32, result, 0u, flags);
+}
+
+/* 0x020C800C builds a 4x4 texture matrix using the eight identity-flag
+ * combinations in data_02101518 and submits it as a packed GX command. */
+void func_020c800c(ds_ptr result) {
+    u32 flags = DS_FIELD_R(u32, result, 0u);
+    bool scale_one = flags & 1u;
+    s32 sx = scale_one ? 0x1000 : DS_FIELD_R(s32, result, 0x18u);
+    s32 sy = scale_one ? 0x1000 : DS_FIELD_R(s32, result, 0x1Cu);
+    u32 width = DS_FIELD_R(u16, result, 0x2Cu);
+    u32 height = DS_FIELD_R(u16, result, 0x2Eu);
+
+    s32 xx = sx, yy = sy, xy = 0, yx = 0;
+    s32 sx_sin = 0, sy_sin = 0;
+    if (!(flags & 2u)) {
+        s16 sin = DS_FIELD_R(s16, result, 0x20u);
+        s16 cos = DS_FIELD_R(s16, result, 0x22u);
+        xx = (s32)(((s64)sx * cos) >> 12);
+        yy = (s32)(((s64)sy * cos) >> 12);
+        sx_sin = (s32)(((s64)sx * sin) >> 12);
+        sy_sin = (s32)(((s64)sy * sin) >> 12);
+        s32 h_over_w = FX_Div((s32)(height << 12), (s32)(width << 12));
+        s32 w_over_h = FX_Div((s32)(width << 12), (s32)(height << 12));
+        xy = (s32)((0u - (u32)sy_sin) * (u32)h_over_w) >> 12;
+        yx = (s32)((u32)sx_sin * (u32)w_over_h) >> 12;
+    }
+
+    u32 tx = ((u32)sx - (u32)sx_sin - (u32)xx) * width * 8u;
+    u32 ty = ((u32)sy_sin - (u32)yy - (u32)sy + 0x2000u) * height * 8u;
+    if (!(flags & 4u)) {
+        s32 x = DS_FIELD_R(s32, result, 0x24u);
+        s32 y = DS_FIELD_R(s32, result, 0x28u);
+        tx -= width * (u32)(((s64)sx * x) >> 8);
+        ty += height * (u32)(((s64)sy * y) >> 8);
+    }
+
+    s32 mag_w = DS_FIELD_R(s32, result, 0x30u);
+    s32 mag_h = DS_FIELD_R(s32, result, 0x34u);
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr params = ds_stack_alloc(18u * sizeof(s32));
+    s32 *words = DS_PTR(s32, params);
+    MIi_CpuClear32(0u, params, 18u * sizeof(s32));
+    words[0] = 3;
+    words[1] = (s32)(((s64)mag_w * xx) >> 12);
+    words[2] = (s32)(((s64)mag_w * xy) >> 12);
+    words[5] = (s32)(((s64)mag_h * yx) >> 12);
+    words[6] = (s32)(((s64)mag_h * yy) >> 12);
+    words[13] = (s32)(((s64)mag_w * (s32)tx) >> 12);
+    words[14] = (s32)(((s64)mag_h * (s32)ty) >> 12);
+    words[16] = 0x1000;
+    words[17] = 2;
+    ds_g3d_ge_buffer_op_n((flags & 8u) ? 0x101610u : 0x101810u, params, 18u);
+    ds_stack_restore(mark);
 }
 
 void ds_g3d_anm_init_bva(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl) {

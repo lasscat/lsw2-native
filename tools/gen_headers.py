@@ -42,6 +42,7 @@ LIBC_COLLISIONS = {
 
 # Well-known NitroSDK / BIOS SWI / MSL prototypes (overrides stale m2c_protos.h stubs).
 KNOWN_HLE_PROTOS = {
+    "FS_TryLoadTable": "u32 FS_TryLoadTable(ds_ptr buf, u32 size)",
     # BIOS SWIs
     "SoftReset": "void SoftReset(u32 reset_flags)",
     "Sqrt": "u32 Sqrt(u32 x)",

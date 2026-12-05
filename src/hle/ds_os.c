@@ -19,8 +19,8 @@
 enum {
     DS_SYS_VBLANK_COUNT   = 0x027FFC3Cu,
     DS_SYS_NVRAM_USERINFO = 0x027FFC80u,
-    DS_SYS_ARENA_HI_TABLE = 0x027FFDA0u,
-    DS_SYS_ARENA_LO_TABLE = 0x027FFDC4u,
+    DS_SYS_ARENA_LO_TABLE = 0x027FFDA0u,
+    DS_SYS_ARENA_HI_TABLE = 0x027FFDC4u,
     DS_SYS_SPINLOCK_LO    = 0x027FFFB0u,
     DS_SYS_SPINLOCK_HI    = 0x027FFFB4u,
 
@@ -219,6 +219,9 @@ void OS_Init(void) {
 
     DS_FIELD_W(s32, DS_ADDR(OSi_Initialized), 0u, 1);
 
+    /* OS_InitException calls OS_GetConsoleType, which stores this at 0x020CD8C8. */
+    DS_GLOBAL(u32, data_02101550) = 0x82000001u;
+
     DS_FIELD_W(ds_ptr, DS_ADDR(OSi_IrqThreadQueue), 0u, 0u);
     DS_FIELD_W(ds_ptr, DS_ADDR(OSi_IrqThreadQueue), 4u, 0u);
 
@@ -228,18 +231,28 @@ void OS_Init(void) {
     DS_FIELD_W(ds_ptr, DS_ADDR(OSi_ThreadInfo), 8u, 0u);
     DS_FIELD_W(ds_ptr, DS_ADDR(OSi_ThreadInfo), 12u, 0u);
 
-    if (*DS_PTR(u32, DS_SYS_SPINLOCK_LO) == 0u && *DS_PTR(u32, DS_SYS_SPINLOCK_HI) == 0u) {
-        *DS_PTR(u32, DS_SYS_SPINLOCK_LO) = 0xFFFFFFFEu;
-        *DS_PTR(u32, DS_SYS_SPINLOCK_HI) = 0xFFFFFFFFu;
+    if (DS_GLOBAL(u32, data_02115420) == 0u) {
+        /* OS_InitLock initializes the ARM9 allocation bitmap at 0x020CCC1C. */
+        DS_GLOBAL(u32, data_02115420) = 1u;
+        *DS_PTR(u32, DS_SYS_SPINLOCK_LO) = 0xFFFFFFFFu;
+        *DS_PTR(u32, DS_SYS_SPINLOCK_HI) = 0xFFFF0000u;
+        MIi_CpuClear32(0u, DS_SYS_SPINLOCK_LO + 0x10u, 0x28u);
+        DS_MMIO_W16(0x04000204u, DS_MMIO_R16(0x04000204u) | 0x0880u);
+        *DS_PTR(u32, 0x027FFFF0u) = 0x7Fu;
+        *DS_PTR(u16, 0x027FFFF4u) = 0x7Fu;
+    }
+    /* CTRDGi_InitCommon reserves the cartridge-interface lock during OS_Init. */
+    if (DS_FIELD_R(u16, DS_ADDR(CTRDGi_EnableFlag), 6u) == 0u) {
+        DS_FIELD_W(u16, DS_ADDR(CTRDGi_EnableFlag), 6u, (u16)func_020ccec8());
     }
 }
 
 s32 func_020cdf48(s32 id) {
-    return *DS_PTR(s32, DS_SYS_ARENA_LO_TABLE + (u32)id * 4u);
+    return *DS_PTR(s32, DS_SYS_ARENA_HI_TABLE + (u32)id * 4u);
 }
 
 s32 func_020cdf5c(s32 id) {
-    return *DS_PTR(s32, DS_SYS_ARENA_HI_TABLE + (u32)id * 4u);
+    return *DS_PTR(s32, DS_SYS_ARENA_LO_TABLE + (u32)id * 4u);
 }
 
 /* --------------------------------------------------------------------------

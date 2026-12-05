@@ -36,8 +36,8 @@ typedef struct {
     /* 0x24 */ s32 magW;
     /* 0x28 */ s32 magH;} MatData;
 
-typedef s32 (*BlendFn)(MatResult *, ds_ptr, u32);
-typedef void (*TexMtxFn)(MatResult *);
+typedef s32 (*BlendFn)(ds_ptr, ds_ptr, u32);
+typedef void (*TexMtxFn)(ds_ptr);
 typedef void (*CbVecFn)(ds_ptr);
 
 typedef struct {
@@ -248,7 +248,7 @@ void func_01ffb8f0(ds_ptr rs_va, u32 opt, ds_ptr mat_va, u32 idxMat) {
             {
                 RenderObj *obj = DS_PTR(RenderObj, rs->pRenderObj);
                 if (obj->anmMat != 0u && bitvec_check(obj->anmMatBits, idxMat)) {
-                    DS_ICALL(obj->funcBlendMat, BlendFn, res, obj->anmMat, (u32)idxMat);
+                    DS_ICALL(obj->funcBlendMat, BlendFn, ds_host_to_va(res), obj->anmMat, (u32)idxMat);
                 }
             }
 
@@ -281,7 +281,7 @@ void func_01ffb8f0(ds_ptr rs_va, u32 opt, ds_ptr mat_va, u32 idxMat) {
                 cmd[6] = res->prmTexPltt;
                 NNS_G3dGeBufferOP_N(cmd[0], cmd_va, GE_PARAM_COUNT);
                 if (res->flag & RESFLAG_TEXMTX_ANY) {
-                    DS_ICALL(rs->funcTexMtx, TexMtxFn, res);
+                    DS_ICALL(rs->funcTexMtx, TexMtxFn, ds_host_to_va(res));
                 }
             }
         } else {

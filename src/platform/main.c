@@ -78,12 +78,18 @@ int main(int argc, char **argv) {
             config.keys = argv[++i];
         } else if (strcmp(arg, "--dump") == 0 && i + 1 < argc) {
             config.dump_dir = argv[++i];
+        } else if (strcmp(arg, "--parity") == 0 && i + 1 < argc) {
+            config.parity_dir = argv[++i];
         } else if (arg[0] != '-' && !rom) {
             rom = arg;
         } else {
             usage(argv[0]);
             return 2;
         }
+    }
+    if (config.parity_dir && (boot_only || frame_limit || config.keys)) {
+        fprintf(stderr, "lsw2-native: --parity sets its own update limit and input schedule\n");
+        return 2;
     }
     if (!rom) rom = getenv("LSW2_ROM");
     if (!rom || !*rom) {

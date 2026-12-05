@@ -10,7 +10,7 @@ void func_02001480(void) {
     s32 v;
     s32 r0;
 
-    flag = (u8)((s32)(*(u16 *)0x027FFFA8 & 0x8000) >> 0xF);
+    flag = (u8)((*DS_PTR(u16, 0x027FFFA8u) & 0x8000u) >> 15);
     if (flag != 1) {
         return;
     }

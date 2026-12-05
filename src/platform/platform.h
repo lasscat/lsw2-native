@@ -19,6 +19,7 @@ typedef struct PlatformConfig {
     const char *keys;
     const char *dump_dir;
     const char *save_dir;
+    const char *parity_dir;
     bool mute;
 } PlatformConfig;
 

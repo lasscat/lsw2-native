@@ -82,14 +82,15 @@ static void test_os_rtc_pm(void) {
 
     /* OS_Init & Arena bounds */
     OS_Init();
-    CHECK(func_020cdf48(0) == (s32)0x0211EFA0u);
-    CHECK(func_020cdf5c(0) == (s32)0x023E0000u);
-    CHECK(func_020cdf48(3) == (s32)0x01FFD5C0u);
-    CHECK(func_020cdf5c(3) == (s32)0x02000000u);
-    CHECK(func_020cdf48(4) == (s32)0x027E0EA0u);
-    CHECK(func_020cdf5c(4) == (s32)0x027E2780u);
-    CHECK(*DS_PTR(u32, 0x027FFFB0u) == 0xFFFFFFFEu);
-    CHECK(*DS_PTR(u32, 0x027FFFB4u) == 0xFFFFFFFFu);
+    CHECK(func_020cdf5c(0) == (s32)0x0211EFA0u);
+    CHECK(func_020cdf48(0) == (s32)0x023E0000u);
+    CHECK(func_020cdf5c(3) == (s32)0x01FFD5C0u);
+    CHECK(func_020cdf48(3) == (s32)0x02000000u);
+    CHECK(func_020cdf5c(4) == (s32)0x027E0EA0u);
+    CHECK(func_020cdf48(4) == (s32)0x027E2780u);
+    CHECK(DS_FIELD_R(u16, DS_ADDR(CTRDGi_EnableFlag), 6u) == 0x40u);
+    CHECK(*DS_PTR(u32, 0x027FFFB0u) == 0x7FFFFFFFu);
+    CHECK(*DS_PTR(u32, 0x027FFFB4u) == 0xFFFF0000u);
 
     /* CPSR IRQ enable / disable / restore */
     CHECK(OS_DisableInterrupts() == 0u);
@@ -554,8 +555,8 @@ static void test_optional_real_usa_rom(void) {
     ds_boot_crt0_memory(NULL);
     OS_Init();
 
-    ds_ptr arena_lo = (ds_ptr)func_020cdf48(0);
-    ds_ptr arena_hi = (ds_ptr)func_020cdf5c(0);
+    ds_ptr arena_lo = (ds_ptr)func_020cdf5c(0);
+    ds_ptr arena_hi = (ds_ptr)func_020cdf48(0);
     CHECK(arena_hi > arena_lo);
     ds_ptr main_heap = NNS_FndCreateExpHeapEx(arena_lo, arena_hi - arena_lo, 0u);
     CHECK(main_heap == arena_lo);

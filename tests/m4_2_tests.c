@@ -175,11 +175,11 @@ static void test_synthetic_rom_and_nitrofs(void) {
 
     /* NitroFS HLE */
     FS_Init(3);
-    const ds_ptr tbl_va  = 0x02210000u;
-    FS_TryLoadTable(0, 0);
-    FS_TryLoadTable((s32)tbl_va, 0x100);
-    CHECK(memcmp(DS_PTR(u8, tbl_va), rom + 0x600u, 0x31u) == 0);
-    CHECK(memcmp(DS_PTR(u8, tbl_va + 0x31u), rom + 0x700u, 0x10u) == 0);
+    const ds_ptr tbl_va = 0x02210000u;
+    CHECK(FS_TryLoadTable(0, 0) == 0x80u);
+    CHECK(FS_TryLoadTable(tbl_va + 1u, 0x80u) == 0x80u);
+    CHECK(memcmp(DS_PTR(u8, tbl_va + 0x20u), rom + 0x700u, 0x10u) == 0);
+    CHECK(memcmp(DS_PTR(u8, tbl_va + 0x30u), rom + 0x600u, 0x31u) == 0);
 
     const ds_ptr file_va = 0x02211000u;
     const ds_ptr path_va = 0x02211100u;
@@ -255,8 +255,9 @@ static void test_card_spinlock_and_backup(void) {
     const char *tmp_sav = "/tmp/lsw2_m4_2_test.sav";
     remove(tmp_sav);
 
-    /* Allocate all 64 spinlock IDs (0x40..0x7F), hit -3, release & reacquire. */
-    for (int i = 0; i < 64; i++) {
+    /* FS_Init owns ID 0x40. Exhaust the remaining pool and reacquire released IDs. */
+    CHECK(DS_GLOBAL(s32, fsi_card_lock_id) == 0x40);
+    for (int i = 1; i < 64; i++) {
         CHECK(func_020ccec8() == (0x40 + i));
     }
     CHECK(func_020ccec8() == -3);
@@ -267,7 +268,9 @@ static void test_card_spinlock_and_backup(void) {
     CHECK(func_020ccec8() == 0x7A);
 
     /* Card ROM lock, ID, pulled-out callback */
+    CHECK(func_020ccf20(0x55) == 0);
     MIi_LockCard();
+    CHECK(DS_FIELD_R(u16, DS_ADDR(mii_card_param), 4u) == 0x55u);
     CHECK(CARDi_ReadRomID() == 0x00001FC2u);
     MIi_UnlockCard();
     CARD_SetPulledOutCallback((s32)0x0205509Cu);
@@ -296,6 +299,7 @@ static void test_card_spinlock_and_backup(void) {
     g_card_cb_calls = 0;
     g_card_cb_arg   = 0u;
 
+    CHECK(func_020ccf20(0x7A) == 0);
     s32 lid = func_020ccec8();
     CARD_LockBackup(lid);
     CHECK(CARDi_RequestStreamCommand(0u, dst_va, 16u, 0, 0u, 0, 6u, 1u, 0u) == 1);

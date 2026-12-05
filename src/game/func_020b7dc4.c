@@ -36,8 +36,8 @@ void func_020b7dc4(void) {
         cnt  = (u16 *) (rec + 0x12);
         if (base[0x39] == p[4]) {
             if (rec[0xb] & 4) {
-                u8 *voice = *(u8 **) (base + 4) + rec[5] * 0x20;
-                u16 val   = *(u16 *) (voice + 4);
+                ds_ptr voice = *(ds_ptr *)(base + 4) + rec[5] * 0x20u;
+                u16 val = DS_FIELD_R(u16, voice, 4u);
                 if (*cnt >= val) {
                     *cnt -= val;
                     ((TileFlags *) (rec + 0x11))->flag |= 2;

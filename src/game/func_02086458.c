@@ -21,18 +21,19 @@ void func_02086458(ds_ptr base, s32 bit) {
         table[index] &= ~mask;
     }
 
+    u32 entry = (u32)bit;
     for (i = 0; i < 5; i++) {
-        v = *(u16 *) ((u8 *) DS_ADDR(data_020eedac) + bit * 20 + i * 2 + 8);
+        v = DS_FIELD_R(u16, DS_ADDR(data_020eedac), entry * 20u + i * 2u + 8u);
         if (v != 0xfa) {
             func_020865ac(base, v);
         }
-        b = *(u8 *) ((u8 *) DS_ADDR(data_020eebb8) + bit * 5 + i);
+        b = DS_FIELD_R(u8, DS_ADDR(data_020eebb8), entry * 5u + i);
         if (b != 0xfa) {
             func_020865ac(base, b);
         }
     }
 
-    b = *(u8 *) ((u8 *) DS_ADDR(data_020ef581) + bit * 24);
+    b = DS_FIELD_R(u8, DS_ADDR(data_020ef581), entry * 24u);
     if (b != 0x28) {
         func_02086600(base, b);
     }

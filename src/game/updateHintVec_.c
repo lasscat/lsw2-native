@@ -21,14 +21,14 @@ enum {
  */
 void updateHintVec_(ds_ptr pVec_va, ds_ptr pAnmObj_va) {
     u32 *pVec = (pVec_va != 0u) ? DS_PTR(u32, pVec_va) : NULL;
-    NNSG3dAnmObj *pAnmObj = (pAnmObj_va != 0u) ? DS_PTR(NNSG3dAnmObj, pAnmObj_va) : NULL;
-    while (pAnmObj) {
+    while (pAnmObj_va != 0u) {
+        const NNSG3dAnmObj *pAnmObj = DS_PTR(const NNSG3dAnmObj, pAnmObj_va);
         int i;
         for (i = 0; i < pAnmObj->numMapData; ++i) {
             if (pAnmObj->mapData[i] & MAPDATA_FLAG) {
-                pVec[i >> 5] |= 1 << (i & (BITS_PER_WORD - 1));
+                pVec[i >> 5] |= 1u << (i & (BITS_PER_WORD - 1));
             }
         }
-        pAnmObj = DS_PTR(NNSG3dAnmObj, pAnmObj->next);
+        pAnmObj_va = pAnmObj->next;
     }
 }

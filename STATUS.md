@@ -108,7 +108,36 @@ Updated: 2026-12-05
     - Wired native boot, PPU/GX, scanline timing, DMA, audio, and input to the SDL3 and headless backends. Both pure C11 executables reached Checkpoint B1 with the supplied USA ROM.
     - The clean build linked both executables with **0 unresolved symbols, 0 compiler warnings, and 0 ARM-lifted functions**. CTest passed **10/10** with the USA ROM, and the unit gate passed **3,668/3,668**. Headless has no SDL3 dependency.
     - M5 carries the startup arena fault in `func_02086458` and the multiboot return-value issue in `func_020afd7c`. [M4 handoff](M4_HANDOFF.md)
-- **M5 ⬜ Full-Game Boot & 100% Logic Parity**
+- **M5 🟨 Full-Game Boot & Logic Parity**
+  - Reproduced the M4.4 crash from `7328745` with the owner’s USA (AL7E) ROM and a normal headless launch. The host fault was `0x020EEF44` in `func_02086458`, reached through `func_0208580c`. USA ARM9 `ldrh` and `ldrb` instructions confirmed the three table addresses as `0x020EEDAC + bit*20 + i*2 + 8`, `0x020EEBB8 + bit*5 + i`, and `0x020EF581 + bit*24`. All three now read the DS arena. At `0x020AFD98`, `func_020afd7c` now tests the SDK return in `r0` from `MB_StartParentFromIdle`.
+  - Fixed startup issues in arena bound initialization, DS scratch arguments, render callbacks, animation list termination, and NitroSystem texture animation. The native headless executable completes the 1,800-frame boot-menu smoke and produces frames showing the legal screens, title, and main menu. The SDL3 executable passed a two-frame normal smoke with dummy drivers.
+  - [Parity harness](tools/parity.py) uses the reference input scripts, an isolated melonDS 1.1 instance, and the same RTC instant on both sides, 2026-01-01 at 12:00:00. Checkpoints are at entry to `func_0205ed08`, the per-update call in `func_020013a4`, before pad input. Input is injected in `func_0205ce64`, using the reference single-player and link-play register breakpoints on melonDS. Every checkpoint includes ITCM, all 4 MiB of main RAM, DTCM, and the separate 4 KiB system-page arena at `0x027FF000`. The comparison has zero exclusions. The separate system-page capture is needed because the native arena stores the DS RAM alias separately.
+  - Fresh macOS runs of `boot-menu` and `first-level --updates 768` against melonDS **1.1** both diverged at checkpoint **0**. The first inclusive range is **`0x0211542C–0x02115430`**, native `00 00 00 00 00`, melonDS `4c 54 11 02 01`. USA ARM9 `OS_InitThread` at `0x020CD140` stores the thread pointer and initialization flag there. Native `OS_Init` leaves both fields zero. The harness compares the full captured regions byte for byte with **zero exclusions**, including the separate system page. The mismatch is in captured SDK initialization state. Earlier checkpoint-0 differences in the console-type word, lock allocation, FAT/FNT staging, file read command state, and the expandable heap registry were corrected and remeasured. [Native comparison](tools/parity.py) · [Native `OS_Init`](src/hle/ds_os.c#L191)
+  - Ported all four `data_021012c4` virtual callbacks (`func_020c09b0`, `func_020c0d7c`, `func_020c0e3c`, `func_020c0e84`) to 32-bit DS arena C11 in `src/game/`, implemented and registered `NNS_G3dGetTex` in [ds_g3d.c](src/hle/ds_g3d.c#L1064) and [ds_libc.c](src/hle/ds_libc.c#L778), regenerated [ds_fn_table.c](src/hle/ds_fn_table.c) (**3,672** entries), and fixed host-stack/host-pointer ABI bugs in [func_020885a4.c](src/game/func_020885a4.c) and [func_01ffbf00.c](src/game/func_01ffbf00.c).
+  - **New Game advances past update 767 to update 768** in the headless `first-level` script, clearing the `0x020c09b0` unregistered-target abort, the `func_020885a4` host-stack `ds_host_to_va` abort, and the `func_01ffbf00` `NNSi_G3dGetJointScaleBasic` pointer truncation abort. At update **768**, it now hits `SIGSEGV` (`EXC_BAD_ACCESS` at `0xC`) in [func_0201bd78.c](src/game/func_0201bd78.c#L134) (`anim_va == 0`), called from [func_0201bb68.c](src/game/func_0201bb68.c#L85) (`self->f20 == 0`). Cantina entry, movement, and the **74-slot suite** remain unverified.
+  - Fresh arm64 macOS builds of both executables completed with **0 warnings and 0 errors**. The full unit gate passed **3,672/3,672** after adding the four `0x020c0xxx` units, and CTest passed **10/10** with `LSW2_ROM` set to the owner's USA image. The executable inputs are native C/C++ objects and archives with **0 ARM-lifted functions**. The runtime archive has zero undefined references resolved by the game or constructor archives. `otool -L` lists SDL3 and `libSystem` for the window build and only `libSystem` for headless.
+
+  With `LSW2_ROM` set to the owner’s USA image, use a fresh build and save directory for reproduction.
+
+  ```sh
+  m5_dir=$(mktemp -d)
+  mkdir "$m5_dir/frames"
+  cmake -S . -B "$m5_dir/build" -G Ninja -DLSW2_BUILD_SDL=ON
+  cmake --build "$m5_dir/build" --parallel 10
+  cmake -S . -B "$m5_dir/headless-build" -G Ninja -DLSW2_BUILD_SDL=OFF
+  cmake --build "$m5_dir/headless-build" --parallel 10 --target lsw2-native-headless
+  python3 tools/check_unit.py --all --quiet
+  ctest --test-dir "$m5_dir/build" --output-on-failure -V
+  "$m5_dir/build/lsw2-native" --savedir "$m5_dir/sdl-saves"
+  "$m5_dir/build/lsw2-native-headless" --frames 1800 \
+    --keys 900:8,910:0,1300:1,1310:0 --savedir "$m5_dir/saves" --dump "$m5_dir/frames"
+  python3 -B tools/parity.py boot-menu --native "$m5_dir/build/lsw2-native-headless" --keep
+  python3 -B tools/parity.py first-level --native "$m5_dir/build/lsw2-native-headless" \
+    --updates 768 --keep
+  ```
+
+  In the SDL3 window, press Return at the title, X to enter the menu, and X with New Game selected. The timed window run posted those keys at 15.5, 22.2, and 26.0 seconds after launch. `--keep` retains captures and logs in the printed temporary directory. Set `--updates 767` to stop at the last reachable native checkpoint. The parity comparison still starts at checkpoint 0.
+
 - **M6 ⬜ Desktop Polish & Multi-Platform**
 - **M7 ⬜ Native Enhancements (60 FPS, Widescreen, GPU 3D)**
 - **M8 ⬜ Optional Phase 2 Struct/Symbol Cleanup**

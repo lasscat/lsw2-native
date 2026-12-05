@@ -66,21 +66,24 @@ void func_0206a96c(ds_ptr self_va) {
         DS_VCALL(parent_va, 0x24, fn_action, parent_va, 1, 0, 1, 0);
     }
     if (step < 3) {
-        Config cfg;
         obj_va = func_0205e80c(444, 0, 4);
         if (obj_va != 0) {
-            cfg.f24 = 0;
-            cfg.f28 = 0;
-            cfg.f2c = 0;
-            cfg.f30 = 0x1000;
-            cfg.f34 = 0x1000;
-            cfg.f38 = 0x1000;
-            cfg.f3c = 0;
-            cfg.f3e = 0;
-            cfg.f40 = 0;
-            cfg.f44 = 1;
-            cfg.f45 = 1;
-            obj_va = func_0200ff50(obj_va, 4, (s32) step + 614, 0, ds_host_to_va(&cfg));
+            ds_ptr mark = ds_stack_mark();
+            ds_ptr config = ds_stack_alloc(sizeof(Config));
+            Config *cfg = DS_PTR(Config, config);
+            cfg->f24 = 0;
+            cfg->f28 = 0;
+            cfg->f2c = 0;
+            cfg->f30 = 0x1000;
+            cfg->f34 = 0x1000;
+            cfg->f38 = 0x1000;
+            cfg->f3c = 0;
+            cfg->f3e = 0;
+            cfg->f40 = 0;
+            cfg->f44 = 1;
+            cfg->f45 = 1;
+            obj_va = func_0200ff50(obj_va, 4, (s32)step + 614, 0, (s32)config);
+            ds_stack_restore(mark);
         }
         DS_FIELD_W(ds_ptr, self_va, 0x2c, obj_va);
         child_va = DS_FIELD_R(ds_ptr, self_va, 0x2c);

@@ -528,6 +528,7 @@ extern s32  ds_g3d_blend_vis_default(ds_ptr p_res, ds_ptr p_anm_obj, u32 node_id
 extern void ds_g3d_anm_init_bma(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
 extern void ds_g3d_anm_init_btp(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
 extern void ds_g3d_anm_init_bta(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
+extern void ds_g3d_anm_calc_bta(ds_ptr result, ds_ptr anim, u8 index);
 extern void ds_g3d_anm_init_bva(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
 extern void ds_g3d_anm_init_bca(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
 
@@ -774,12 +775,15 @@ void ds_fn_table_register_runtime(void) {
     ds_register_fn(DS_ADDR(func_020c62dc), (void *)func_020c62dc);
     ds_register_fn(DS_ADDR(func_020c6458), (void *)func_020c6458);
     ds_register_fn(DS_ADDR(func_020c6578), (void *)func_020c6578);
+    ds_register_fn(DS_ADDR(NNS_G3dGetTex), (void *)NNS_G3dGetTex);
     ds_register_fn(DS_ADDR(func_020c65c8), (void *)func_020c65c8);
     ds_register_fn(0x020C47D4u, (void *)ds_g3d_blend_mat_default);
     ds_register_fn(0x020C4824u, (void *)ds_g3d_blend_vis_default);
     ds_register_fn(0x020C66B0u, (void *)ds_g3d_anm_init_bca);
     ds_register_fn(0x020C73B4u, (void *)ds_g3d_anm_init_bma);
     ds_register_fn(0x020C7808u, (void *)ds_g3d_anm_init_bta);
+    ds_register_fn(DS_ADDR(NNSi_G3dAnmCalcNsBta), (void *)ds_g3d_anm_calc_bta);
+    ds_register_fn(DS_ADDR(func_020c800c), (void *)func_020c800c);
     ds_register_fn(0x020C78E4u, (void *)ds_g3d_anm_init_btp);
     ds_register_fn(0x020C7B10u, (void *)ds_g3d_anm_init_bva);
 

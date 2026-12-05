@@ -40,6 +40,7 @@ add_library(lsw2runtime STATIC
     src/hle/ds_fs.c
     src/hle/ds_card.c
     src/hle/ds_os.c
+    src/hle/ds_parity.c
     src/hle/ds_heap.c
     src/hle/ds_gx.c
     src/hle/ds_g3d.c

@@ -75,6 +75,12 @@ s32 func_020ccf20(s32 lock_id) {
  * -------------------------------------------------------------------------- */
 
 void MIi_LockCard(void) {
+    ds_ptr params = DS_ADDR(mii_card_param);
+    if (DS_FIELD_R(u32, params, 0u) == 0u) {
+        u16 id = (u16)func_020ccec8();
+        DS_FIELD_W(u32, params, 0u, 1u);
+        DS_FIELD_W(u16, params, 4u, id);
+    }
     g_card_lock_depth++;
 }
 

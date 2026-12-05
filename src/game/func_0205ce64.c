@@ -1,5 +1,6 @@
 /* Converted from lsw2-cpp (func_0205ce64) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_parity.h"
 #include "game_protos.h"
 
 // The object the virtual calls return; only its field at 0x64 is used here.
@@ -28,11 +29,11 @@ void func_0205ce64(ds_ptr obj) {
         u32 value = ((key | flags) ^ 0x2fffu) & 0x2fffu;
         ds_ptr item_obj = DS_GLOBAL(ds_ptr, data_021092f4);
         ds_ptr item = DS_VCALL(item_obj, 4u, ds_ptr (*)(ds_ptr, s32), item_obj, 0x2fff);
-        DS_FIELD_W(u16, item, 0x64, (u16) value);
+        DS_FIELD_W(u16, item, 0x64, (u16)(value | ds_parity_buttons()));
     } else {
         u16 key   = DS_MMIO_R16(0x04000130u);
         u16 flags = *DS_PTR(u16, 0x027fffa8u);
         u16 value = (u16) (((key | flags) ^ 0x2fffu) & 0x2fffu);
-        func_02059e64(obj + 10 * DS_FIELD_R(u8, obj, 0x2a), value);
+        func_02059e64(obj + 10 * DS_FIELD_R(u8, obj, 0x2a), (u16)(value | ds_parity_buttons()));
     }
 }

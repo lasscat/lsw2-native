@@ -2,10 +2,17 @@
 #include <string.h>
 
 #include "platform.h"
+#include "ds_mem.h"
+#include "ds_os.h"
+#include "ds_parity.h"
 
-const char platform_options[] = "[--keys FRAME:MASK[/X/Y],...] [--dump DIR]";
+const char platform_options[] = "[--keys FRAME:MASK[/X/Y],...] [--dump DIR] [--parity DIR]";
 static const char *keys, *dump_dir;
 static PlatformInput current_input;
+static const char *parity_dir;
+static FILE *parity_plan;
+static u32 parity_update;
+static u16 parity_buttons;
 
 static bool number(const char **cursor, u32 max, u32 *value) {
     const char *p = *cursor;
@@ -39,6 +46,46 @@ static bool read_event(const char **cursor, u32 *frame, PlatformInput *input) {
     return true;
 }
 
+static void parity_checkpoint(u32 update) {
+    char path[1024];
+    int count = snprintf(path, sizeof path, "%s/%07u.bin", parity_dir, update);
+    FILE *file = count >= 0 && (size_t)count < sizeof path ? fopen(path, "wb") : NULL;
+    if (file) {
+        bool ok = fwrite(g_ds_mem.itcm, 1, DS_ITCM_SIZE, file) == DS_ITCM_SIZE &&
+                  fwrite(g_ds_mem.main_ram, 1, DS_MAIN_RAM_SIZE, file) == DS_MAIN_RAM_SIZE &&
+                  fwrite(g_ds_mem.dtcm, 1, DS_DTCM_SIZE, file) == DS_DTCM_SIZE &&
+                  fwrite(g_ds_mem.sys_ram, 1, DS_SYS_RAM_SIZE, file) == DS_SYS_RAM_SIZE;
+        if (fclose(file) == 0 && ok) return;
+    }
+    fprintf(stderr, "lsw2-native: cannot write update %u checkpoint in '%s'\n", update, parity_dir);
+    ds_platform_stop(1);
+}
+
+static void parity_next_update(void) {
+    enum { UPDATE_COUNTER = 0x02102988u };
+    char line[64];
+    const char *p = line;
+    u32 mask, action;
+    if (!fgets(line, sizeof line, parity_plan) || !number(&p, BUTTON_ALL, &mask) ||
+        *p++ != ' ' || !number(&p, 2, &action) || *p != '\n') {
+        fprintf(stderr, "lsw2-native: invalid parity plan at update %u\n", parity_update);
+        ds_platform_stop(1);
+    }
+    if (*DS_PTR(u32, UPDATE_COUNTER) != parity_update) {
+        fprintf(stderr, "lsw2-native: parity update %u, game counter %u\n",
+                parity_update, *DS_PTR(u32, UPDATE_COUNTER));
+        ds_platform_stop(1);
+    }
+    parity_buttons = (u16)mask;
+    if (action) parity_checkpoint(parity_update);
+    if (action == 2) ds_platform_stop(0);
+    parity_update++;
+}
+
+static u16 parity_pad(void) {
+    return parity_buttons;
+}
+
 bool platform_init(const PlatformConfig *config) {
     keys = config->keys;
     dump_dir = config->dump_dir;
@@ -52,6 +99,18 @@ bool platform_init(const PlatformConfig *config) {
             return false;
         }
         previous = frame;
+    }
+    parity_dir = config->parity_dir;
+    if (parity_dir) {
+        char path[1024];
+        int count = snprintf(path, sizeof path, "%s/plan.txt", parity_dir);
+        parity_plan = count >= 0 && (size_t)count < sizeof path ? fopen(path, "r") : NULL;
+        if (!parity_plan) {
+            fprintf(stderr, "lsw2-native: cannot open parity plan in '%s'\n", parity_dir);
+            return false;
+        }
+        ds_os_set_fixed_rtc(1, 26, 1, 1, 4, 12, 0, 0);
+        ds_parity_set_hooks(parity_next_update, parity_pad);
     }
     return true;
 }
@@ -122,4 +181,6 @@ void platform_audio_queue(const s16 *samples, u32 frames) {
 }
 
 void platform_shutdown(void) {
+    ds_parity_set_hooks(NULL, NULL);
+    if (parity_plan) fclose(parity_plan);
 }

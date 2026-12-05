@@ -156,6 +156,37 @@ static u32 align_down_u32(u32 val, u32 align) {
     return (val / align) * align;
 }
 
+static void register_heap(ds_ptr heap) {
+    enum { LINK_PREV = 0x04, LINK_NEXT = 0x08, CHILDREN = 0x0C };
+    ds_ptr list = DS_ADDR(sRootList);
+    if (!DS_GLOBAL(u32, sRootListInitialized)) {
+        DS_FIELD_W(u16, list, 0x0Au, LINK_PREV);
+        DS_GLOBAL(u32, sRootListInitialized) = 1u;
+    }
+    DS_FIELD_W(u16, heap + CHILDREN, 0x0Au, LINK_PREV);
+
+    /* NNSi_FndInitHeapHead appends to the innermost containing heap's list. */
+    ds_ptr sibling = DS_FIELD_R(ds_ptr, list, 0u);
+    while (sibling != 0u) {
+        if (heap >= DS_FIELD_R(ds_ptr, sibling, 0x18u) &&
+            heap < DS_FIELD_R(ds_ptr, sibling, 0x1Cu)) {
+            list = sibling + CHILDREN;
+            sibling = DS_FIELD_R(ds_ptr, list, 0u);
+        } else {
+            sibling = DS_FIELD_R(ds_ptr, sibling, LINK_NEXT);
+        }
+    }
+    ds_ptr tail = DS_FIELD_R(ds_ptr, list, 4u);
+    if (tail == 0u) {
+        DS_FIELD_W(ds_ptr, list, 0u, heap);
+    } else {
+        DS_FIELD_W(ds_ptr, tail, LINK_NEXT, heap);
+        DS_FIELD_W(ds_ptr, heap, LINK_PREV, tail);
+    }
+    DS_FIELD_W(ds_ptr, list, 4u, heap);
+    DS_FIELD_W(u16, list, 8u, (u16)(DS_FIELD_R(u16, list, 8u) + 1u));
+}
+
 ds_ptr NNS_FndCreateExpHeapEx(ds_ptr start, u32 size, u16 option) {
     ds_ptr end   = (start + size) & ~3u;
     ds_ptr base  = (start + 3u) & ~3u;
@@ -169,7 +200,8 @@ ds_ptr NNS_FndCreateExpHeapEx(ds_ptr start, u32 size, u16 option) {
     DS_FIELD_W(u32, base, 0x00u, EXPHEAP_SIG_HEAP);
     DS_FIELD_W(ds_ptr, base, 0x18u, base + EXPHEAP_HEAD_SIZE);
     DS_FIELD_W(ds_ptr, base, 0x1Cu, end);
-    DS_FIELD_W(u32, base, EXPHEAP_OFF_ATTR, (u32)option);
+    DS_FIELD_W(u32, base, EXPHEAP_OFF_ATTR, (u8)option);
+    register_heap(base);
 
     ds_ptr first_free = base + EXPHEAP_HEAD_SIZE;
     init_mblock(first_free, EXPHEAP_SIG_FREE, 0u, end - (first_free + EXPHEAP_MBLK_SIZE));

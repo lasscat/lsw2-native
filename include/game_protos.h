@@ -121,7 +121,7 @@ s32 FS_OpenFileFast(ds_ptr, s32); /* 0x020d2b08 */
 s32 FS_RegisterArchiveName(ds_ptr, s32, s32); /* 0x020d2584 */
 s32 FS_SeekFile(ds_ptr, s32, s32); /* 0x020d2ccc */
 void FS_SetArchiveProc(ds_ptr, s32, s32); /* 0x020d27cc */
-void FS_TryLoadTable(s32, s32); /* 0x020d2f70 */
+u32 FS_TryLoadTable(ds_ptr buf, u32 size); /* 0x020d2f70 */
 s32 FS_WaitAsync(ds_ptr); /* 0x020d2bfc */
 s32 FSi_EmptyArchiveProc(void); /* 0x020d2e20 */
 void FSi_ExecuteAsyncCommand(ds_ptr); /* 0x020d229c */

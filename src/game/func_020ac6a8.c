@@ -3,9 +3,6 @@
 #include "game_protos.h"
 
 u32 func_020ac6a8(ds_ptr arg0, s32 arg1) {
-    s32 sp4;
-    s32 sp0;
-    s32 vec[3];
     u16 temp_r0;
     u32 temp_r0_2;
 
@@ -16,15 +13,19 @@ u32 func_020ac6a8(ds_ptr arg0, s32 arg1) {
     MTX_Identity33_(DS_ADDR(data_027e0cd0));
     DS_FIELD_W(s32, DS_ADDR(NNS_G3dGlb), 0xFC, (s32) (DS_FIELD_R(s32, DS_ADDR(NNS_G3dGlb), 0xFC) & ~0xA4));
     func_020c42dc(DS_ADDR(data_020ff9b4));
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr args = ds_stack_alloc(0x14u);
+    s32 *vec = DS_PTR(s32, args + 8u);
     vec[0] = 0x1000;
     vec[1] = 0x1000;
     vec[2] = 0x1000;
-    func_020c4304(ds_host_to_va(vec));
-    sp4 = 3;
-    NNS_G3dGeBufferOP_N(0x10, ds_host_to_va(&sp4), 1);
+    func_020c4304(args + 8u);
+    DS_FIELD_W(s32, args, 4u, 3);
+    NNS_G3dGeBufferOP_N(0x10, args + 4u, 1);
     NNS_G3dGeBufferOP_N(0x15, 0, 0);
-    sp0 = 2;
-    NNS_G3dGeBufferOP_N(0x10, ds_host_to_va(&sp0), 1);
+    DS_FIELD_W(s32, args, 0u, 2);
+    NNS_G3dGeBufferOP_N(0x10, args, 1);
+    ds_stack_restore(mark);
     MI_Copy64B(func_020acf58(arg1), DS_ADDR(data_027e0c1c));
     DS_FIELD_W(s32, DS_ADDR(NNS_G3dGlb), 0xFC, (s32) (DS_FIELD_R(s32, DS_ADDR(NNS_G3dGlb), 0xFC) & ~0x50));
     MTX_Copy44To43_(func_020ace3c(arg1), DS_ADDR(data_027e0c60));
