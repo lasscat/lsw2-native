@@ -84,7 +84,6 @@ static inline s32 fx_whole(s32 v) {
     }
     return v;
 }
-extern OamDim data_027e01fc[4][4];
 
 enum {
     PIECE_COUNT_MASK = 0x1F, /* low 5 bits of the frame header byte = number of 4-byte pieces */
@@ -153,8 +152,11 @@ void func_0201bd78(ds_ptr obj_va, ds_ptr anim_va, s32 idx, u32 flags, ds_ptr pos
             oa.shape = pc.f.shape;
             size     = oa.size;
             shape    = oa.shape;
-            w        = data_027e01fc[shape][size].w;
-            h        = data_027e01fc[shape][size].h;
+            {
+                const OamDim *dim = DS_PTR(const OamDim, DS_ADDR(data_027e01fc) + ((shape * 4u + size) * (u32)sizeof(OamDim)));
+                w = dim->w;
+                h = dim->h;
+            }
             if (oa.mode == 0) {
                 if (oa.hflip == 1) {
                     dx = -(w + pc.f.x);

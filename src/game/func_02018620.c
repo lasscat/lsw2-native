@@ -7,7 +7,7 @@ void func_02018620(ds_ptr arg0) {
     if (DS_FIELD_R(u16, arg0, 4) != 0) {
         return;
     }
-    if (arg0 == NULL) {
+    if (arg0 == 0u) {
         return;
     }
     func_020185b4(arg0);

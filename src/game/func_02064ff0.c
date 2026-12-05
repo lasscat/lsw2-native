@@ -8,7 +8,7 @@ s32 func_02064ff0(ds_ptr arg0, ds_ptr arg1) {
     s32 temp_r5;
     s32 var_ip;
 
-    if (arg1 != NULL) {
+    if (arg1 != 0u) {
         temp_r4 = func_020c3c48(arg1);
         temp_r5 = func_020c3c54(arg1);
         temp_r3 = func_020c3d2c(arg1);

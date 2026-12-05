@@ -69,8 +69,6 @@ typedef struct Glob {
     u8 pad[0x4c];
     ds_ptr obj[4];} Glob;
 
-extern u8 data_020eebb8[][5];
-
 static inline void vec_set(Vec3 *d, const Vec3 *s) {
     if (d != s) {
         d->x = s->x;
@@ -89,12 +87,13 @@ static inline void fill_slots(Dst *dst, u8 i) {
     u16 v;
     u8 j;
     for (j = 0; j < 5; j++) {
-        if (data_020eebb8[*kp][j] != ID_NONE) {
-            u8 idx = func_0208da74(data_020eebb8[*kp][j]);
-            if (data_020eebb8[*kp][j] != o->tab[idx]) {
-                idx                                                   = func_0208da74(data_020eebb8[*kp][j]);
-                v                                                     = o->tab[idx];
-                dst->e[i].slots[func_0208da74(data_020eebb8[*kp][j])] = v;
+        u8 id = DS_FIELD_R(u8, DS_ADDR(data_020eebb8), (u32)*kp * 5u + (u32)j);
+        if (id != ID_NONE) {
+            u8 idx = func_0208da74(id);
+            if (id != o->tab[idx]) {
+                idx                                = func_0208da74(id);
+                v                                  = o->tab[idx];
+                dst->e[i].slots[func_0208da74(id)] = v;
             }
         }
     }

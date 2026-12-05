@@ -8,7 +8,7 @@ void func_02057194(s32 arg0, ds_ptr arg1_va) {
     s32 var_r0;
 
     temp_r4 = func_02066ff0(arg0, *arg1, 0);
-    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != NULL) {
+    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != 0u) {
         var_r0 = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4), 4);
     } else {
         var_r0 = 0;

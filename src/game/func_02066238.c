@@ -9,7 +9,6 @@ void func_02066238(ds_ptr arg0, ds_ptr arg1_va) {
     u8 *arg1 = (arg1_va != 0u) ? DS_PTR(u8, arg1_va) : NULL;
     u8 temp_r2;
     u8 *var_ip_2;
-    u8 temp_r3;
     u8 *var_ip;
     u8 temp_r3_2;
     u8 temp_r2_2;

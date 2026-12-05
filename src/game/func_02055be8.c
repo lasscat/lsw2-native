@@ -15,16 +15,17 @@ typedef struct {
     u16 param1;
     u32 value;} Entry;
 
-extern Entry data_02101dfc[2][16];
-
 void func_02055be8(s32 arg0, u16 arg1, u16 arg2, s32 arg3) {
     s32 value;
     u8 count;
 
     value                             = func_0205ab44(arg0);
     count                             = DS_FIELD_R(u8, DS_ADDR(data_02101dbc), (u32)arg3);
-    data_02101dfc[arg3][count].value  = value;
-    data_02101dfc[arg3][count].param0 = arg1;
-    data_02101dfc[arg3][count].param1 = arg2;
+    {
+        Entry *e  = DS_PTR(Entry, DS_ADDR(data_02101dfc) + ((u32)arg3 * 16u + (u32)count) * (u32)sizeof(Entry));
+        e->value  = (u32)value;
+        e->param0 = arg1;
+        e->param1 = arg2;
+    }
     DS_FIELD_W(u8, DS_ADDR(data_02101dbc), (u32)arg3, count + 1);
 }

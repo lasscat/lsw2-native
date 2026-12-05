@@ -7,13 +7,10 @@
  */
 
 ds_ptr func_02075740(ds_ptr arg0) {
-    volatile u8 tmp;
-
     if (DS_FIELD_R(s32, arg0, 0) != 0) {
         s32 size;
 
         size                               = DS_FIELD_R(s32, arg0, 4);
-        tmp                                = 0;
         DS_FIELD_W(s32, arg0, 4, DS_FIELD_R(s32, arg0, 4) - size);
         func_0205e84c(DS_FIELD_R(s32, arg0, 0));
     }

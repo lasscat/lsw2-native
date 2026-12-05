@@ -6,7 +6,7 @@ void func_020291d4(ds_ptr arg0, u32 arg1) {
     u16 temp_r1;
     u16 temp_r1_2;
 
-    if (arg0 == NULL) {
+    if (arg0 == 0u) {
         return;
     }
     DS_FIELD_W(u16, arg0, 0x5CE, (u16) (DS_FIELD_R(u16, arg0, 0x5CE) | (arg1 & 0xFFFF)));

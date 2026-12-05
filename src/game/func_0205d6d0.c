@@ -9,12 +9,12 @@ u16 func_0205d6d0(ds_ptr arg0, ds_ptr arg1) {
     u16 count;
 
     count = 0;
-    if (arg1 == NULL) {
+    if (arg1 == 0u) {
         return 0;
     }
     do {
         count += 1;
         arg1 = DS_FIELD_R(ds_ptr, arg1, 4);
-    } while (arg1 != NULL);
+    } while (arg1 != 0u);
     return count;
 }

@@ -8,7 +8,7 @@ s32 func_020940c4(ds_ptr arg0) {
     func_020675d8(DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x38C), 4) + 0x28,
                   DS_FIELD_R(u8, arg0, 7));
     if (DS_FIELD_R(u8, arg0, 8) != 0) {
-        if (arg0 != NULL) {
+        if (arg0 != 0u) {
             func_02062748(arg0);
             func_0205e84c(arg0);
         }

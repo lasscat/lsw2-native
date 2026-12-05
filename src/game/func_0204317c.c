@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 s32 func_0204317c(ds_ptr arg0) {
-    if ((arg0 != NULL) && ((s32) DS_FIELD_R(s16, arg0, 0x6B6) > 0)) {
+    if ((arg0 != 0u) && ((s32) DS_FIELD_R(s16, arg0, 0x6B6) > 0)) {
         return 1;
     }
     return 0;

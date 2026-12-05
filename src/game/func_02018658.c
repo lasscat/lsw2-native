@@ -5,7 +5,7 @@
 void func_02018658(ds_ptr arg0) {
     DS_FIELD_W(s16, arg0, 4, 0);
     DS_FIELD_W(s8, arg0, 8, 0);
-    if (arg0 == NULL) {
+    if (arg0 == 0u) {
         return;
     }
     func_020185b4(arg0);

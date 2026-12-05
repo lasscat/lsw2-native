@@ -5,13 +5,11 @@
 s32 func_02029894(ds_ptr arg0, ds_ptr arg1) {
     s32 var_r6;
     s32 var_r7;
-    volatile s32 sp0;
     s32 temp;
     ds_ptr temp_r1;
 
     var_r6 = 1;
     var_r7 = var_r6;
-    sp0    = 0xA000;
     if ((func_0200aef8(arg1 + 0xB0, arg0 + 0x7C, 0xA000) != 0) && (DS_FIELD_R(u8, arg1, 0x5D6) == 0)) {
         var_r7 = 0;
     }

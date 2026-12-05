@@ -7,7 +7,6 @@
  */
 typedef struct {
     u32 words[14];} TableEntry;
-extern TableEntry data_02101bb8[][4];
 ds_ptr func_020531d8(ds_ptr indices_va) {
     s32 *indices = (indices_va != 0u) ? DS_PTR(s32, indices_va) : NULL;
     /* ARM: r3 = base + indices[0]*0xe0; r0 = r3 + indices[1]*0x38.

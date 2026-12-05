@@ -6,9 +6,6 @@
  * Names and types are inferred from the binary.
  */
 void func_020a95d4(ds_ptr arg0, s8 arg1, s32 arg2) {
-    volatile s16 sp2;
-    volatile s16 sp0;
-
     DS_FIELD_W(s8, arg0, 0x30C, arg1);
     if ((arg0 + 0x310) != DS_ADDR(data_020ff9b4)) {
         DS_FIELD_W(s32, arg0, 0x310, (s32) DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0));
@@ -17,7 +14,5 @@ void func_020a95d4(ds_ptr arg0, s8 arg1, s32 arg2) {
     }
     DS_FIELD_W(s32, arg0, 0x200, 0);
     DS_FIELD_W(s16, arg0, 0x31C, 0);
-    sp2                           = 0;
-    sp0                           = 0;
     DS_FIELD_W(s32, arg0, 0x204, arg2);
 }

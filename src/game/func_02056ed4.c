@@ -10,7 +10,7 @@ void func_02056ed4(s32 arg0, ds_ptr arg1) {
 
     temp_r1 = DS_FIELD_R(u8, arg1, 1);
     if ((temp_r1 == 1) && (DS_FIELD_R(u8, arg1, 0) == 0x31)) {
-        if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != NULL) {
+        if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != 0u) {
             var_r0 = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4), 4);
         } else {
             var_r0 = 0;
@@ -21,7 +21,7 @@ void func_02056ed4(s32 arg0, ds_ptr arg1) {
         goto block_9;
     }
 block_9:
-    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != NULL) {
+    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != 0u) {
         var_r2 = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4), 4);
     } else {
         var_r2 = 0;
@@ -30,7 +30,7 @@ block_9:
         return;
     }
     if (temp_r1 == 0) {
-        if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 0) != NULL) {
+        if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 0) != 0u) {
             var_r0_2 = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 0), 4);
         } else {
             var_r0_2 = 0;

@@ -9,7 +9,7 @@ void func_0200bfc0(ds_ptr arg0, ds_ptr arg1_va) {
     s32 *arg1 = (arg1_va != 0u) ? DS_PTR(s32, arg1_va) : NULL;
     s32 v;
 
-    if (arg0 == NULL) {
+    if (arg0 == 0u) {
         return;
     }
     DS_FIELD_W(s8, arg0, 0x1D0, 1);

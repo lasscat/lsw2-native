@@ -85,9 +85,9 @@ s32 FX_Div(s32 num, s32 den) {
 }
 
 static ds_ptr g_mock_dad8_ret = 0;
-s32 func_0208dad8(s32 v) {
-    DS_UNUSED(v);
-    return (s32)g_mock_dad8_ret;
+ds_ptr func_0208dad8(u32 id) {
+    DS_UNUSED(id);
+    return g_mock_dad8_ret;
 }
 
 void func_0200c834(s32 obj, s32 arg1) {

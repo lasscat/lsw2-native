@@ -21,11 +21,9 @@ void func_0204f5a0(ds_ptr out_va, s32 a, ds_vec3 v) {
     s32 sqrt;
 
     if (*(volatile s32 *) &v.x == 0 && *(volatile s32 *) &v.y == 0 && *(volatile s32 *) &v.z == 0) {
-        if (&v != DS_ADDR(data_020ff9b4)) {
-            v.x = DS_GLOBAL(Vec3, data_020ff9b4).x;
-            v.y = DS_GLOBAL(Vec3, data_020ff9b4).y;
-            v.z = DS_GLOBAL(Vec3, data_020ff9b4).z;
-        }
+        v.x = DS_GLOBAL(Vec3, data_020ff9b4).x;
+        v.y = DS_GLOBAL(Vec3, data_020ff9b4).y;
+        v.z = DS_GLOBAL(Vec3, data_020ff9b4).z;
     } else {
         t = (s64) v.x * v.x;
         t += (s64) v.y * v.y;

@@ -20,9 +20,6 @@ typedef struct {
 
 void func_020575ec(s32 arg0, ds_ptr arg1_va) {
     Ang *arg1 = (arg1_va != 0u) ? DS_PTR(Ang, arg1_va) : NULL;
-    volatile s32 sp14;
-    volatile s32 sp10;
-    volatile s32 spC;
     volatile s32 sp8;
     volatile s32 sp4;
     volatile s32 sp0;
@@ -38,14 +35,11 @@ void func_020575ec(s32 arg0, ds_ptr arg1_va) {
     }
     temp_r0                                  = arg1->z << 12;
     sp8                                      = temp_r0;
-    sp14                                     = temp_r0;
     DS_FIELD_W(s32, func_020aaeb4(), 0x244, sp8);
     temp_r0_2                                = arg1->y << 12;
     sp4                                      = temp_r0_2;
-    sp10                                     = temp_r0_2;
     DS_FIELD_W(s32, func_020aaeb4(), 0x248, sp4);
     temp_r0_3                                = arg1->x << 12;
     sp0                                      = temp_r0_3;
-    spC                                      = temp_r0_3;
     DS_FIELD_W(s32, func_020aaeb4(), 0x24c, sp0);
 }

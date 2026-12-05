@@ -7,10 +7,10 @@ s32 func_0205dc28(ds_ptr arg0, ds_ptr arg1, s32 arg2) {
     ds_ptr var_r1;
 
     var_r1 = arg1;
-    if (var_r1 == NULL) {
+    if (var_r1 == 0u) {
         return 0;
     }
-    if (var_r1 != NULL) {
+    if (var_r1 != 0u) {
         var_r1 -= 4;
     }
     var_r0 = DS_FIELD_R(s32, var_r1, 0x10);

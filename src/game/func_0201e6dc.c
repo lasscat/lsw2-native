@@ -14,7 +14,5 @@ void func_0201e6dc(ds_ptr self, s32 a) {
     DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self, 0x58, 0, 1, 0);
     u32 v = DS_FIELD_R(u32, self, 0x148);
     v     = v ? (u32) DS_FIELD_R(u16, DS_FIELD_R(u32, v, 8), 4) << 12 : 0;
-    // The original keeps the range value in a stack slot next to the call.
-    volatile u32 range = v - 0x1000;
     func_0209f948(self + 0xd4, v - 0x1000);
 }

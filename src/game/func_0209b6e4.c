@@ -3,7 +3,6 @@
 #include "game_protos.h"
 
 s32 func_0209b6e4(ds_ptr arg0) {
-    s32 sp[3];
     s32 temp_r5;
     u8 var_r2;
 
@@ -27,18 +26,9 @@ s32 func_0209b6e4(ds_ptr arg0) {
         }
         DS_FIELD_W(s32, arg0, 0x10, 0);
     }
-    sp[0] = 0;
-    sp[1] = 0;
-    sp[2] = 0;
-    {
-        s32 *src;
-        src = sp;
-        if ((arg0 + 0x44) != (s8 *) src) {
-            DS_FIELD_W(s32, arg0, 0x44, 0);
-            DS_FIELD_W(s32, arg0, 0x48, src[1]);
-            DS_FIELD_W(s32, arg0, 0x4C, src[2]);
-        }
-    }
+    DS_FIELD_W(s32, arg0, 0x44, 0);
+    DS_FIELD_W(s32, arg0, 0x48, 0);
+    DS_FIELD_W(s32, arg0, 0x4C, 0);
     DS_FIELD_W(s8, arg0, 0x41, -1);
     DS_FIELD_W(s8, arg0, 0x42, 0);
     DS_FIELD_W(s8, arg0, 6, 0);

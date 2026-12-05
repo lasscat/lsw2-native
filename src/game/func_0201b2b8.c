@@ -6,7 +6,7 @@ void func_0201b2b8(ds_ptr arg0, s16 arg1, s32 arg2) {
     DS_FIELD_W(s16, arg0, 0x1E, arg1);
     DS_FIELD_W(s32, arg0, 0x28, 0);
     DS_FIELD_W(s32, arg0, 0x24, 0);
-    if (arg1 == 0xFFFF) {
+    if ((u16)arg1 == 0xFFFFu) {
         return;
     }
     DS_FIELD_W(s32, arg0, 0x28, (s32) (DS_FIELD_R(s32, arg0, 0x28) + arg2));

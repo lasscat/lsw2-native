@@ -25,10 +25,6 @@ typedef struct {
     u8 flags[2];
 } Loc;
 
-extern struct {
-    u8 pad[0x18];
-    Obj18 *p;
-} data_021028e8;
 typedef enum {
     DEPTH_Z = 0,
     DEPTH_W = 1
@@ -75,7 +71,9 @@ void func_0205ed08(ds_ptr ctx_va) {
     func_0206468c(DS_ADDR(data_021044a4));
     func_020627d4(DS_ADDR(data_021042d4), 0);
     func_0206c670(DS_ADDR(data_021029e0));
-    if ((data_021028e8.p != NULL ? data_021028e8.p->kind : 0) == 4) {
+    if ((DS_FIELD_R(ds_ptr, DS_ADDR(data_021028e8), 0x18) != 0u
+             ? DS_PTR(Obj18, DS_FIELD_R(ds_ptr, DS_ADDR(data_021028e8), 0x18))->kind
+             : 0) == 4) {
         /* ARM 0x006c..0x0080: ldrb r2,[data_021027f8,#0x2a];
          * ldr r1,[data_020ff9a0]; bl func_020a0440(data_02109c88, r1, r2). */
         if ((DS_GLOBAL(s32, data_027e02a8) & 3) == 0) {

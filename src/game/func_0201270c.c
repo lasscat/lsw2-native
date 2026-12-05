@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_0201270c(ds_ptr arg0) {
-    if (DS_FIELD_R(ds_ptr, arg0, 0x1C4) == NULL) {
+    if (DS_FIELD_R(ds_ptr, arg0, 0x1C4) == 0u) {
         return;
     }
     if (DS_FIELD_R(u8, arg0, 0x214) == 1) {

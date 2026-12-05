@@ -5,7 +5,7 @@
 s32 func_0205d66c(ds_ptr arg0, ds_ptr arg1) {
     s32 var_r2;
 
-    if (DS_FIELD_R(ds_ptr, arg0, 4) == NULL) {
+    if (DS_FIELD_R(ds_ptr, arg0, 4) == 0u) {
         var_r2 = 1;
     } else {
         var_r2 = 0;

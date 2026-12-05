@@ -19,7 +19,7 @@ void func_0208cdb0(ds_ptr arg0) {
     }
     func_02063b94(DS_ADDR(data_02104434));
     func_020b9c90(DS_ADDR(data_0210db30));
-    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != NULL) {
+    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != 0u) {
         var_r0 = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4), 4);
     } else {
         var_r0 = 0;

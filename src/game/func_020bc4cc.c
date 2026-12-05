@@ -9,7 +9,7 @@
 void func_020bc4cc(ds_ptr arg0, s32 var_r6) {
     s32 var_r5;
 
-    if (DS_FIELD_R(ds_ptr, arg0, 0x48) == NULL) {
+    if (DS_FIELD_R(ds_ptr, arg0, 0x48) == 0u) {
         return;
     }
     if (var_r6-- == 0) {

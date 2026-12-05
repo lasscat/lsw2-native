@@ -4,7 +4,7 @@
 
 void func_020b973c(ds_ptr arg0) {
     func_020b9068(DS_FIELD_R(s32, arg0, 0x14));
-    if (arg0 == NULL) {
+    if (arg0 == 0u) {
         return;
     }
     func_020b96ec(arg0);

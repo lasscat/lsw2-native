@@ -41,10 +41,6 @@ typedef struct Rs {
     /* 0xF0 */ u8 padF0[0x12C - 0xF0];
     /* 0x12C */ JntResult tmpJntAnmResult;} Rs;
 
-extern const u8 pivotUtil_[][4];
-extern const u8 data_020f88a1[][4];
-extern const u8 data_020f88a2[][4];
-extern const u8 data_020f88a3[][4];
 enum {
     RSFLAG_NODEDESC_SEEN = 0x10,
     RSFLAG_CB_SKIP       = 0x40,
@@ -191,10 +187,10 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
                     B = ((s16 *) p)[1];
                     DS_ICALL(DS_ADDR(func_020cf518), void (*)(ds_ptr), ds_host_to_va(res->rot));
                     res->rot[idxPivot]                   = (srt->flag & SRTFLAG_PIVOT_MINUS) ? -FX32_ONE : FX32_ONE;
-                    res->rot[pivotUtil_[idxPivot][0]]    = A;
-                    res->rot[data_020f88a1[idxPivot][0]] = B;
-                    res->rot[data_020f88a2[idxPivot][0]] = (srt->flag & SRTFLAG_NEG_C) ? -B : B;
-                    res->rot[data_020f88a3[idxPivot][0]] = (srt->flag & SRTFLAG_NEG_D) ? -A : A;
+                    res->rot[DS_FIELD_R(u8, DS_ADDR(pivotUtil_), (u32)idxPivot * 4u)]    = A;
+                    res->rot[DS_FIELD_R(u8, DS_ADDR(data_020f88a1), (u32)idxPivot * 4u)] = B;
+                    res->rot[DS_FIELD_R(u8, DS_ADDR(data_020f88a2), (u32)idxPivot * 4u)] = (srt->flag & SRTFLAG_NEG_C) ? -B : B;
+                    res->rot[DS_FIELD_R(u8, DS_ADDR(data_020f88a3), (u32)idxPivot * 4u)] = (srt->flag & SRTFLAG_NEG_D) ? -A : A;
                     p += 4;
                 } else {
                     res->rot[0] = srt->m0;

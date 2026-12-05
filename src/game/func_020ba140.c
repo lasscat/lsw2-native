@@ -3,29 +3,19 @@
 #include "game_protos.h"
 
 void func_020ba140(ds_ptr arg0) {
-    s32 saved_reg_r10;
-    s32 saved_reg_r11;
-    s32 saved_reg_r5;
-    s32 saved_reg_r6;
-    s32 saved_reg_r7;
-    s32 sp0;
+    s32 sp0 = 0;
     s32 temp_r0;
     s32 temp_r2;
     s32 temp_r3;
     s32 temp_r4;
-    s32 var_r10;
-    s32 var_r11;
-    s32 var_r5;
-    s32 var_r6;
-    s32 var_r7;
+    s32 var_r10 = 0;
+    s32 var_r11 = 0;
+    s32 var_r5 = 1;
+    s32 var_r6 = 0;
+    s32 var_r7 = 0;
     u8 temp_r1;
     u8 temp_r8;
 
-    var_r5  = saved_reg_r5;
-    var_r6  = saved_reg_r6;
-    var_r7  = saved_reg_r7;
-    var_r10 = saved_reg_r10;
-    var_r11 = saved_reg_r11;
     temp_r3 = ((s32) (u16) (((u32) (DS_FIELD_R(u16, arg0, 6) << 0xF) / (u32) DS_FIELD_R(u32, arg0, 8)) * 2) >> 4) * 2;
     temp_r8 = DS_FIELD_R(u8, arg0, 4);
     temp_r4 = *DS_PTR(s16, DS_ADDR(data_020f88c4) + ((temp_r3 + 1) * 2)) * 4;

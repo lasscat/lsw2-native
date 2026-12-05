@@ -30,8 +30,6 @@ typedef struct {
     u8 pad[0x51];
     u8 names[1][0x18];  /* 0x51: one 0x18-byte name record per slot */} Table;
 
-extern const s16 data_020ee008[][2];
-
 enum {
     SLOT_ARG_STEP = 0x78, /* added to the second func_02065be8 argument per slot index */
 };
@@ -83,7 +81,10 @@ u8 func_0206fbf4(ds_ptr self) {
                 u32 name_off = 0x51u + (u32)((u8) i) * 0x18u;
                 ds_ptr name_va = (ds_ptr)((u32)table_va + name_off);
                 if (DS_FIELD_R(u8, table_va, name_off) != 0u) {
-                    func_02065be8(self + 0x5c, slot_arg, data_020ee008[i][0], data_020ee008[i][1], name_va, 0);
+                    func_02065be8(self + 0x5c, slot_arg,
+                                  DS_FIELD_R(s16, DS_ADDR(data_020ee008), (u32)i * 4u),
+                                  DS_FIELD_R(s16, DS_ADDR(data_020ee008), (u32)i * 4u + 2u),
+                                  name_va, 0);
                 } else {
                     DS_GLOBAL(State, data_02104d2c).mask = 0;
                 }

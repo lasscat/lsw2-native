@@ -5,7 +5,7 @@
 s32 func_02027f68(ds_ptr arg0) {
     u32 x;
 
-    if (arg0 == NULL) {
+    if (arg0 == 0u) {
         return 0;
     }
     x = DS_FIELD_R(u16, arg0, 0x182);
