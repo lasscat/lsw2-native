@@ -19,18 +19,21 @@ typedef struct {
 
 void func_020581fc(s32 arg0, ds_ptr arg1_va) {
     u8 *arg1 = (arg1_va != 0u) ? DS_PTR(u8, arg1_va) : NULL;
-    void *a;
-    void *b;
-    Vec3 v;
+    s32 a;
+    s32 b;
     volatile s32 sp4;
 
     a = func_02067080(arg0, arg1[0], arg1[1]);
     b = func_02067080(arg0, arg1[2], arg1[3]);
-    if (a != NULL && b != NULL) {
-        v.x = DS_FIELD_R(s32, b, 0xb0);
-        v.y = DS_FIELD_R(s32, b, 0xb4);
-        v.z = DS_FIELD_R(s32, b, 0xb8);
+    if (a != 0 && b != 0) {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr v_va = ds_stack_alloc((u32)sizeof(Vec3));
+        Vec3 *v = (Vec3 *)ds_va_to_host(v_va);
+        v->x = DS_FIELD_R(s32, (ds_ptr)b, 0xb0);
+        v->y = DS_FIELD_R(s32, (ds_ptr)b, 0xb4);
+        v->z = DS_FIELD_R(s32, (ds_ptr)b, 0xb8);
         sp4 = -0x1000;
-        func_0202d934(a, &v, arg1[4], arg1[5], -0x1000);
+        func_0202d934(a, (s32)v_va, arg1[4], arg1[5], sp4);
+        ds_stack_restore(mark);
     }
 }

@@ -7,11 +7,11 @@ s32 func_020bb388(s32 arg0, s32 arg1) {
     s32 bestIdx = 0xff;
     s32 i;
     u32 b;
-    u8 *p = DS_ADDR(data_0210dc2f);
+    ds_ptr p = DS_ADDR(data_0210dc2f);
 
     for (i = 15; i >= 0; i--) {
-        u32 a = p[4];
-        b     = p[0x14];
+        u32 a = DS_FIELD_R(u8, p, 0x4);
+        b     = DS_FIELD_R(u8, p, 0x14);
         if (a == 0xff) {
             return i;
         }

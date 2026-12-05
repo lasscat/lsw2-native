@@ -110,18 +110,18 @@ void func_02082648(ds_ptr self_va) {
             int row  = i + self->tab[self->sel];
             int slot = j + (row % GRID_ROWS) * GRID_COLS;
 
-            if (self->back[slot] == NULL) {
+            if (self->back[slot] == 0u) {
                 continue;
             }
             if (self->selected == row * GRID_COLS + j && self->f124 == 0) {
                 Vec3 a;
                 Vec3 b;
-                part_set_pos(self->back[slot],
+                part_set_pos(DS_PTR(Part, self->back[slot]),
                              vec_make(&a, to_fx(DS_GLOBAL(Data, data_021044a4).f2a), to_fx(DATA_Y_FLIP - DS_GLOBAL(Data, data_021044a4).f2c), SEL_BACK_Z));
-                if (self->front[slot] == NULL) {
+                if (self->front[slot] == 0u) {
                     continue;
                 }
-                part_set_pos(self->front[slot],
+                part_set_pos(DS_PTR(Part, self->front[slot]),
                              vec_make(&b, to_fx(DS_GLOBAL(Data, data_021044a4).f2a), to_fx(DATA_Y_FLIP - DS_GLOBAL(Data, data_021044a4).f2c), SEL_FRONT_Z));
             } else {
                 Vec3 c;
@@ -130,33 +130,33 @@ void func_02082648(ds_ptr self_va) {
                 if (i == GRID_LAST_ROW && self->f124 < 0) {
                     y += GRID_WRAP_Y;
                 }
-                part_set_pos(self->back[slot], vec_make(&c, to_fx(GRID_X0 + j * GRID_DX), to_fx(y), GRID_BACK_Z));
-                if (self->front[slot] == NULL) {
+                part_set_pos(DS_PTR(Part, self->back[slot]), vec_make(&c, to_fx(GRID_X0 + j * GRID_DX), to_fx(y), GRID_BACK_Z));
+                if (self->front[slot] == 0u) {
                     continue;
                 }
-                part_set_pos(self->front[slot], vec_make(&d, to_fx(GRID_X0 + j * GRID_DX), to_fx(y), GRID_FRONT_Z));
+                part_set_pos(DS_PTR(Part, self->front[slot]), vec_make(&d, to_fx(GRID_X0 + j * GRID_DX), to_fx(y), GRID_FRONT_Z));
             }
         }
     }
 
-    if (self->extraA != NULL) {
+    if (self->extraA != 0u) {
         if (self->selected == EXTRA_A_ID) {
             Vec3 e;
-            part_set_pos(self->extraA,
+            part_set_pos(DS_PTR(Part, self->extraA),
                          vec_make(&e, to_fx(DS_GLOBAL(Data, data_021044a4).f2a), to_fx(DATA_Y_FLIP - DS_GLOBAL(Data, data_021044a4).f2c), SEL_BACK_Z));
         } else {
             Vec3 f;
-            part_set_pos(self->extraA, vec_make(&f, EXTRA_A_X, EXTRA_A_Y, EXTRA_REST_Z));
+            part_set_pos(DS_PTR(Part, self->extraA), vec_make(&f, EXTRA_A_X, EXTRA_A_Y, EXTRA_REST_Z));
         }
     }
-    if (self->extraB != NULL) {
+    if (self->extraB != 0u) {
         if (self->selected == EXTRA_B_ID) {
             Vec3 g;
-            part_set_pos(self->extraB,
+            part_set_pos(DS_PTR(Part, self->extraB),
                          vec_make(&g, to_fx(DS_GLOBAL(Data, data_021044a4).f2a), to_fx(DATA_Y_FLIP - DS_GLOBAL(Data, data_021044a4).f2c), SEL_BACK_Z));
         } else {
             Vec3 h;
-            part_set_pos(self->extraB, vec_make(&h, EXTRA_B_X, EXTRA_B_Y, EXTRA_REST_Z));
+            part_set_pos(DS_PTR(Part, self->extraB), vec_make(&h, EXTRA_B_X, EXTRA_B_Y, EXTRA_REST_Z));
         }
     }
 }

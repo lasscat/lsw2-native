@@ -8,12 +8,12 @@ typedef struct Vec3 {
     s32 z;} Vec3;
 
 typedef struct {
-    Vec3 pos;
-    s32 id;
-    u8 key0;
-    u8 key1;
-    u8 mode;
-    u8 arg;
+    Vec3 pos;       /* 0x00 */
+    s32 id;         /* 0x0C */
+    u8 key0;        /* 0x10 */
+    u8 key1;        /* 0x11 */
+    u8 mode;        /* 0x12 */
+    u8 arg;         /* 0x13 */
     u32 pad;} Entry;
 
 typedef struct {
@@ -25,26 +25,26 @@ typedef struct {
 
 typedef struct {
     Entry entries[434];
-    u8 pad_28b0[0x28c4 - 434 * 0x18];
+    u8 pad_28b0[0x28c4 - 0x28b0];
     Zone zones[7];} Mgr;
 
-// Partial interface: unknown virtuals keep their observed vtable slots.
-typedef struct Obj {
+typedef struct {
     ds_ptr vtable;
     u8 pad_04[4];
-    u32 flags;
-    u16 type;
+    u32 flags;      /* 0x08 */
+    u16 type;       /* 0x0C */
     u8 pad_0e[0x88 - 0xe];
-    u8 key0;
-    u8 key1;
+    u8 key0;        /* 0x88 */
+    u8 key1;        /* 0x89 */
     u8 pad_8a[0xb0 - 0x8a];
-    Vec3 pos;
+    Vec3 pos;       /* 0xb0 */
     u8 pad_bc[0xd1 - 0xbc];
-    u8 dirty;
+    u8 dirty;       /* 0xd1 */
     u8 pad_d2[0x1b4 - 0xd2];
-    s32 id;
+    s32 id;         /* 0x1b4 */
     u8 pad_1b8[0x5e0 - 0x1b8];
-    u8 sub[1];} Obj;
+    u8 sub[1];      /* 0x5e0 */
+} Obj;
 
 typedef struct {
     u8 pad_00[0x4c];
@@ -71,44 +71,44 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
     }
 }
 
-static inline void apply_entry(ds_ptr obj, Entry *e) {
-    if (vec_ne(&obj->pos, &e->pos)) {
-        vec_set(&obj->pos, &e->pos);
-        obj->dirty = 1;
+/* obj is a 32-bit DS address; every field is reached at its ARM byte offset. */
+static void apply_entry(ds_ptr obj, const Entry *e) {
+    Vec3 op;
+    op.x = DS_FIELD_R(s32, obj, 0xb0u);
+    op.y = DS_FIELD_R(s32, obj, 0xb4u);
+    op.z = DS_FIELD_R(s32, obj, 0xb8u);
+    if (vec_ne(&op, &e->pos)) {
+        vec_set(&op, &e->pos);
+        DS_FIELD_W(s32, obj, 0xb0u, op.x);
+        DS_FIELD_W(s32, obj, 0xb4u, op.y);
+        DS_FIELD_W(s32, obj, 0xb8u, op.z);
+        DS_FIELD_W(u8, obj, 0xd1u, 1);
     }
-    obj->id = e->id;
-    if (obj->type == 4) {
+    DS_FIELD_W(s32, obj, 0x1b4u, e->id);
+    if (DS_FIELD_R(u16, obj, 0x0cu) == 4) {
         DS_VCALL(obj, 0x58u, void (*)(ds_ptr, u8), obj, e->arg);
-    } else if (obj->type == 2) {
-        if (e->arg != 0xb) {
-            func_0202c498(obj->sub, e->arg);
+    } else if (DS_FIELD_R(u16, obj, 0x0cu) == 2) {
+        if (e->arg != 0xbu) {
+            func_0202c498(obj + 0x5e0u, e->arg);
         }
     }
 }
 
-/*
- * Called by func_02089e60 for every object on its two node lists. Skips
- * objects without flag 0x100000, objects held in DS_GLOBAL(Glob, data_0210930c).objs[0..3]
- * and objects with key1 == 0. Otherwise scans the entries of zone `slot`
- * ([first, end), stopping at an entry with key1 == 0) for one whose
- * key0/key1 equal the object's; on a hit it marks seen[i] and applies the
- * entry (position, id, then a type-specific call with entry->arg). With no
- * hit, flag 2 is set on the object.
- */
+/* Called for every object on func_02089e60's two node lists. */
 void func_0208a738(ds_ptr mgr_va, s32 slot, ds_ptr obj, ds_ptr seen_va) {
-    Mgr *mgr = (mgr_va != 0u) ? DS_PTR(Mgr, mgr_va) : NULL;
-    u8 *seen = (seen_va != 0u) ? DS_PTR(u8, seen_va) : NULL;
     u8 hit;
     u16 i;
     u8 found;
     u8 j;
+    ds_ptr glob = DS_ADDR(data_0210930c);
+    ds_ptr zone = (u32) mgr_va + (u32) slot * (u32) ZONE_SIZE + (u32) ZONE_FIRST_OFS;
 
-    if (!(obj->flags & 0x100000)) {
+    if (!(DS_FIELD_R(u32, obj, 0x08u) & 0x100000u)) {
         return;
     }
     found = 0;
     for (j = 0; j < 4; j++) {
-        if (obj == DS_GLOBAL(Glob, data_0210930c).objs[j]) {
+        if (obj == DS_FIELD_R(ds_ptr, glob, 0x4cu + (u32) j * 4u)) {
             found = 1;
             break;
         }
@@ -116,23 +116,26 @@ void func_0208a738(ds_ptr mgr_va, s32 slot, ds_ptr obj, ds_ptr seen_va) {
     if (found) {
         return;
     }
-    if (obj->key1 == 0) {
+    if (DS_FIELD_R(u8, obj, 0x89u) == 0) {
         return;
     }
     hit = 0;
-    for (i = *(u16 *) ((u8 *) mgr + slot * ZONE_SIZE + ZONE_FIRST_OFS);
-         i < *(s16 *) ((u8 *) mgr + slot * ZONE_SIZE + ZONE_END_OFS); i++) {
-        if (mgr->entries[i].key1 == 0) {
+    for (i = DS_FIELD_R(u16, zone, 0u);
+         i < DS_FIELD_R(s16, zone, 2u); i++) {
+        ds_ptr entry_va = (u32) mgr_va + (u32) i * 0x18u;
+        Entry *e = DS_PTR(Entry, entry_va);
+        if (DS_FIELD_R(u8, entry_va, 0x11u) == 0) {
             break;
         }
-        if (obj->key0 == mgr->entries[i].key0 && obj->key1 == mgr->entries[i].key1) {
-            seen[i] = 1;
-            apply_entry(obj, &mgr->entries[i]);
+        if (DS_FIELD_R(u8, obj, 0x88u) == DS_FIELD_R(u8, entry_va, 0x10u) &&
+            DS_FIELD_R(u8, obj, 0x89u) == DS_FIELD_R(u8, entry_va, 0x11u)) {
+            DS_FIELD_W(u8, seen_va, (u32) i, 1u);
+            apply_entry(obj, e);
             hit = 1;
             break;
         }
     }
     if (hit == 0) {
-        obj->flags |= 2;
+        DS_FIELD_W(u32, obj, 0x08u, DS_FIELD_R(u32, obj, 0x08u) | 2u);
     }
 }

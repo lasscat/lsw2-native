@@ -8,9 +8,9 @@ void func_020bdd20(ds_ptr arg0) {
 
     d  = DS_FIELD_R(s32, arg0, 0x6C) - DS_FIELD_R(s32, arg0, 0x68);
     v1 = d;
-    func_020bd884((s32 *) (arg0 + 0x50), d, 1);
+    func_020bd884(arg0 + 0x50, v1, 1);
     e  = 0x10000;
     v2 = e;
-    func_020bd884((s32 *) (arg0 + 0x48), e, 0);
-    func_020bd884((s32 *) (arg0 + 0x58), DS_FIELD_R(s32, arg0, 0x70), 1);
+    func_020bd884(arg0 + 0x48, v2, 0);
+    func_020bd884(arg0 + 0x58, DS_FIELD_R(s32, arg0, 0x70), 1);
 }

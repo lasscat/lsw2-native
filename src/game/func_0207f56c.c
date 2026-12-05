@@ -3,17 +3,11 @@
 #include "game_protos.h"
 
 // The dispatched virtual lives in a second base sub-object at offset 0x08,
-// so the call needs the adjusted "this" (obj + 8) and the base vtable.
+// so the call uses the adjusted "this" (obj + 8) and that base's vtable.
 // Declarations only: the original vtables remain in the ROM data.
-typedef struct Entity7FBaseA {
-    ds_ptr vtable;
-    int field04;} Entity7FBaseA;
-
-/* Lowered decl-only C++ vtable class Entity7FBaseB to DS_VCALL */
-
-class Entity7F : public Entity7FBaseA, public Entity7FBaseB {};
 
 void func_0207f56c(ds_ptr obj_va, ds_ptr arg) {
-    Entity7F *obj = (obj_va != 0u) ? DS_PTR(Entity7F, obj_va) : NULL;
-    obj->unknown08(arg);
+    ds_ptr base = (u32)obj_va + 8;
+    ds_ptr vtable = DS_FIELD_R(ds_ptr, base, 0);
+    DS_ICALL(DS_FIELD_R(ds_ptr, vtable, 8), void (*)(ds_ptr, ds_ptr), base, arg);
 }

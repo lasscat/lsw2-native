@@ -3,14 +3,17 @@
 #include "game_protos.h"
 
 s32 func_02018010(ds_ptr arg0, u16 arg1, u16 arg2) {
-    u16 buf[2];
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr buf_va = ds_stack_alloc(sizeof(u16) * 2);
+    u16 *buf = DS_PTR(u16, buf_va);
     s32 diff;
 
-    func_0201811c(&buf[1], arg0, arg1, 0);
+    func_0201811c((ds_ptr)((u32)buf_va + 2u), arg0, arg1, 0);
     buf[0] = DS_FIELD_R(u16, arg0, 0xca);
     diff   = (s16) (u16) (buf[1] - buf[0]);
     if (diff < 0) {
         diff = -diff;
     }
+    ds_stack_restore(mark);
     return *(volatile u16 *) &arg2 > (u16) diff;
 }

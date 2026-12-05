@@ -10,12 +10,13 @@ s32 func_02057af0(s32 arg0, ds_ptr arg1_va) {
     s32 *arg1 = (arg1_va != 0u) ? DS_PTR(s32, arg1_va) : NULL;
     volatile s32 sp0;
     volatile s32 sp4;
-    void *p;
+    ds_ptr p;
     s32 temp_r0;
 
     temp_r0                    = *arg1 << 0xC;
     sp4                        = temp_r0;
     sp0                        = temp_r0;
+    (void)sp0;
     p                          = func_020aaeb4();
     DS_FIELD_W(s32, p, 0x284, sp4);
     return (s32) p;

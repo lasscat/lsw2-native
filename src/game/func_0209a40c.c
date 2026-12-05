@@ -35,9 +35,9 @@ void func_0209a40c(ds_ptr self_va) {
             self->fec = 1;
         }
         if (self->fec == 0) {
-            func_0209adb4(self, 0x60, 0xd0, 0x70, 0x90, 0x30, 0x28);
+            func_0209adb4(self_va,0x60, 0xd0, 0x70, 0x90, 0x30, 0x28);
         } else if (self->fec == 1) {
-            func_0209adb4(self, 0x60, 0xf8, 0xb8, 0x90, 0x30, 0x28);
+            func_0209adb4(self_va,0x60, 0xf8, 0xb8, 0x90, 0x30, 0x28);
         }
     }
     if (DS_GLOBAL(Data, data_021044a4).b2 && self->fec != 2) {
@@ -45,22 +45,22 @@ void func_0209a40c(ds_ptr self_va) {
         self->fbe = DS_GLOBAL(Data, data_021044a4).f2c;
         if (self->fec == 0) {
             if (self->fbc >= 0x70 && self->fbc <= 0xa0 && self->fbe >= 0x90 && self->fbe <= 0xb8) {
-                func_0209adb4(self, 0x60, 0xd0, 0x70, 0x90, 0x30, 0x28);
+                func_0209adb4(self_va,0x60, 0xd0, 0x70, 0x90, 0x30, 0x28);
             } else {
                 if (self->fe8 == 0) {
-                    func_0209adb4(self, 0, 0xd0, 0x70, 0x90, 0x30, 0x28);
+                    func_0209adb4(self_va,0, 0xd0, 0x70, 0x90, 0x30, 0x28);
                 } else {
-                    func_0209adb4(self, 0x30, 0xd0, 0x70, 0x90, 0x30, 0x28);
+                    func_0209adb4(self_va,0x30, 0xd0, 0x70, 0x90, 0x30, 0x28);
                 }
             }
         } else if (self->fec == 1) {
             if (self->fbc >= 0xb8 && self->fbc <= 0xe8 && self->fbe >= 0x90 && self->fbe <= 0xb8) {
-                func_0209adb4(self, 0x60, 0xf8, 0xb8, 0x90, 0x30, 0x28);
+                func_0209adb4(self_va,0x60, 0xf8, 0xb8, 0x90, 0x30, 0x28);
             } else {
                 if (self->fe8 == 1) {
-                    func_0209adb4(self, 0, 0xf8, 0xb8, 0x90, 0x30, 0x28);
+                    func_0209adb4(self_va,0, 0xf8, 0xb8, 0x90, 0x30, 0x28);
                 } else {
-                    func_0209adb4(self, 0x30, 0xf8, 0xb8, 0x90, 0x30, 0x28);
+                    func_0209adb4(self_va,0x30, 0xf8, 0xb8, 0x90, 0x30, 0x28);
                 }
             }
         }
@@ -80,15 +80,15 @@ void func_0209a40c(ds_ptr self_va) {
             }
         }
         if (old != self->fe8) {
-            func_0209a824(self);
+            func_0209a824(self_va);
         }
     }
     self->fec = 2;
     if (self->fe8 == 0) {
-        func_0209adb4(self, 0, 0xd0, 0x70, 0x90, 0x30, 0x28);
-        func_0209adb4(self, 0x30, 0xf8, 0xb8, 0x90, 0x30, 0x28);
+        func_0209adb4(self_va,0, 0xd0, 0x70, 0x90, 0x30, 0x28);
+        func_0209adb4(self_va,0x30, 0xf8, 0xb8, 0x90, 0x30, 0x28);
     } else if (self->fe8 == 1) {
-        func_0209adb4(self, 0x30, 0xd0, 0x70, 0x90, 0x30, 0x28);
-        func_0209adb4(self, 0, 0xf8, 0xb8, 0x90, 0x30, 0x28);
+        func_0209adb4(self_va,0x30, 0xd0, 0x70, 0x90, 0x30, 0x28);
+        func_0209adb4(self_va,0, 0xf8, 0xb8, 0x90, 0x30, 0x28);
     }
 }

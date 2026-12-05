@@ -7,16 +7,12 @@
  */
 
 s32 func_02057b88(s32 arg0, ds_ptr arg1_va) {
-    s32 *arg1 = (arg1_va != 0u) ? DS_PTR(s32, arg1_va) : NULL;
-    volatile s32 sp0;
-    volatile s32 sp4;
-    void *p;
-    s32 temp_r0;
+    u32 *arg1 = (arg1_va != 0u) ? DS_PTR(u32, arg1_va) : NULL;
+    u32 temp_r0;
+    ds_ptr p;
 
-    temp_r0                    = *arg1 << 0xC;
-    sp4                        = temp_r0;
-    sp0                        = temp_r0;
-    p                          = func_020aaeb4();
-    DS_FIELD_W(s32, p, 0x364, sp4);
-    return (s32) p;
+    temp_r0 = *arg1 << 0xC;
+    p = func_020aaeb4();
+    DS_FIELD_W(u32, p, 0x364, temp_r0);
+    return (s32)p;
 }

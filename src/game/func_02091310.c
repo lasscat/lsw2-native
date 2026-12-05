@@ -3,109 +3,91 @@
 #include "game_protos.h"
 
 typedef struct Vec3 {
-    s32 x, y, z;} Vec3;
+    s32 x, y, z;
+} Vec3;
 
 typedef struct H16 {
-    u16 v;} H16;
+    u16 v;
+} H16;
 
 typedef struct Rot3 {
-    H16 x, y, z, w;} Rot3;
-
-static inline u16 cp(H16 h) {
-    return h.v;
-}
+    H16 x, y, z, w;
+} Rot3;
 
 typedef struct Obj {
-    u8 pad0[0x4C];
+    u8 pad0[0x4c];
     ds_ptr ptrs[4];
-    u8 pad1[0x68 - 0x5C];
-    ds_ptr mgr;} Obj;
+    u8 pad1[0x68 - 0x5c];
+    ds_ptr mgr;
+} Obj;
 
 typedef struct Part {
-    u8 pad0[0xB0];
+    u8 pad0[0xb0];
     Vec3 pos;
-    u8 pad1[0xC8 - 0xBC];
+    u8 pad1[0xc8 - 0xbc];
     Rot3 rot;
-    u8 pad2[0xD0 - 0xCE - 2];
+    u8 pad2[0xd0 - 0xce - 2];
     u8 rotDirty;
-    u8 posDirty;} Part;
+    u8 posDirty;
+} Part;
 
 typedef struct Src {
-    s16 x, y, z, ang;} Src;
-
-static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
-    if (a->x != b->x || a->y != b->y || a->z != b->z) {
-        return 1;
-    }
-    return 0;
-}
-
-static inline void vec_set(Vec3 *d, const Vec3 *s) {
-    if (d != s) {
-        d->x = s->x;
-        d->y = s->y;
-        d->z = s->z;
-    }
-}
-
-static inline int rot_eq(const Rot3 *a, const Rot3 *b) {
-    return a->x.v == cp(b->x) && a->y.v == cp(b->y) && a->z.v == cp(b->z);
-}
-
-static inline void rot_set(Rot3 *d, const Rot3 *s) {
-    d->x.v = cp(s->x);
-    d->y.v = cp(s->y);
-    d->z.v = cp(s->z);
-}
-
-static inline void vec_from16(Vec3 *d, Src **p) {
-    s32 z = (*p)->z << 12;
-    s32 y = (*p)->y << 12;
-    d->x  = (*p)->x << 12;
-    d->z  = z;
-    d->y  = y;
-}
-
-static inline void part_sync(Part *p) {
-    *(u16 *) ((u8 *) p + 0x6B4) = cp(p->rot.y);
-}
+    s16 x, y, z, ang;
+} Src;
 
 void func_02091310(ds_ptr arg0_va, s32 arg1) {
-    Obj *arg0 = (arg0_va != 0u) ? DS_PTR(Obj, arg0_va) : NULL;
     u32 i;
 
-    if (func_02090678(arg0->mgr) == 0) {
+    if (func_02090678(DS_FIELD_R(ds_ptr, arg0_va, 0x68u)) == 0u) {
         return;
     }
-    for (i = 0; i < 4; i++) {
-        Part *part = (Part *) arg0->ptrs[i];
-        Src **sp;
-        if (part == NULL) {
+    for (i = 0u; i < 4u; ++i) {
+        ds_ptr part = DS_FIELD_R(ds_ptr, arg0_va, 0x4cu + i * 4u);
+        ds_ptr sp;
+        ds_ptr src;
+        s32 vx, vy, vz, ang;
+        u16 rx, ry, rz;
+
+        if (part == 0u) {
             continue;
         }
-        sp = func_02090668(arg0->mgr, arg1, i);
-        if (sp == NULL) {
+        sp = func_02090668(DS_FIELD_R(ds_ptr, arg0_va, 0x68u), (u32)arg1, i);
+        if (sp == 0u) {
             continue;
         }
-        {
-            s32 ang;
-            Vec3 v;
-            Rot3 r;
-            vec_from16(&v, sp);
-            if (vec_ne(&part->pos, &v)) {
-                vec_set(&part->pos, &v);
-                part->posDirty = 1;
+        src = DS_FIELD_R(ds_ptr, sp, 0u);
+
+        /* ldrsh [src+4]/[src+2]/[src+0], then lsl #12, with the x compare first. */
+        vz = (s32)DS_FIELD_R(s16, src, 0x04u) << 12;
+        vy = (s32)DS_FIELD_R(s16, src, 0x02u) << 12;
+        vx = (s32)DS_FIELD_R(s16, src, 0x00u) << 12;
+        if (DS_FIELD_R(s32, part, 0xb0u) != vx ||
+            DS_FIELD_R(s32, part, 0xb4u) != vy ||
+            DS_FIELD_R(s32, part, 0xb8u) != vz) {
+            /* Vec3::operator= self-assignment guard: &part->pos vs &v. */
+            if (DS_FIELD_PTR(s32, part, 0xb0u) != &vx) {
+                DS_FIELD_W(s32, part, 0xb0u, vx);
+                DS_FIELD_W(s32, part, 0xb4u, vy);
+                DS_FIELD_W(s32, part, 0xb8u, vz);
             }
-            ang                      = (*sp)->ang;
-            *(volatile u16 *) &r.x.v = 0; // FAKE: local volatile cast blocks store-to-load forwarding of r.x
-            r.y.v                    = (s32) (((s64) ang * 0x28BE60DB9391LL + 0x080000000000LL) >> 44);
-            r.z.v                    = 0;
-            if (!rot_eq(&r, &part->rot)) {
-                rot_set(&part->rot, &r);
-                part->rotDirty = 1;
-            }
-            part_sync(part);
-            func_02010af0(part);
+            DS_FIELD_W(u8, part, 0xd1u, 1u);
         }
+
+        src = DS_FIELD_R(ds_ptr, sp, 0u);
+        ang = DS_FIELD_R(s16, src, 0x06u);
+        rx = 0u;
+        rz = 0u;
+        ry = (u16)((s32)(((s64)ang * 0x28BE60DB9391LL + 0x080000000000LL) >> 44));
+        if (rx != DS_FIELD_R(u16, part, 0xc8u) ||
+            ry != DS_FIELD_R(u16, part, 0xcau) ||
+            rz != DS_FIELD_R(u16, part, 0xccu)) {
+            DS_FIELD_W(u16, part, 0xc8u, rx);
+            DS_FIELD_W(u16, part, 0xcau, ry);
+            DS_FIELD_W(u16, part, 0xccu, rz);
+            DS_FIELD_W(u8, part, 0xd0u, 1u);
+        }
+        DS_FIELD_W(u16, (ds_ptr)(part + 0x600u), 0xb4u,
+                   DS_FIELD_R(u16, part, 0xcau));
+        func_02010af0(part);
     }
 }

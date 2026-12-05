@@ -25,14 +25,15 @@ typedef struct Out {
     s32 w5;} Out;
 
 void func_02017e8c(ds_ptr obj, ds_ptr out) {
-    if (obj->sub != 0) {
-        DS_VCALL(obj->sub, 0x04u, void (*)(ds_ptr, ds_ptr), obj->sub, out);
+    ds_ptr sub = DS_FIELD_R(ds_ptr, obj, 0x20u);
+    if (sub != 0) {
+        DS_VCALL(sub, 0x04u, void (*)(ds_ptr, ds_ptr), sub, out);
         return;
     }
-    out->w0 = obj->s0;
-    out->w1 = obj->s0;
-    out->w2 = obj->s1;
-    out->w3 = obj->s1;
-    out->w4 = obj->s2;
-    out->w5 = obj->s2;
+    DS_FIELD_W(s32, out, 0x00u, DS_FIELD_R(s32, obj, 0xb0u));
+    DS_FIELD_W(s32, out, 0x04u, DS_FIELD_R(s32, obj, 0xb0u));
+    DS_FIELD_W(s32, out, 0x08u, DS_FIELD_R(s32, obj, 0xb4u));
+    DS_FIELD_W(s32, out, 0x0cu, DS_FIELD_R(s32, obj, 0xb4u));
+    DS_FIELD_W(s32, out, 0x10u, DS_FIELD_R(s32, obj, 0xb8u));
+    DS_FIELD_W(s32, out, 0x14u, DS_FIELD_R(s32, obj, 0xb8u));
 }

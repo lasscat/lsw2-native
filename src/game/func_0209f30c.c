@@ -8,10 +8,7 @@ typedef struct {
 typedef struct Range {
     s32 pos;
     u8 pad[4];
-    struct {
-        u8 pad[4];
-        u16 size;
-    } *info;
+    ds_ptr info;
 } Range;
 
 typedef struct Obj {
@@ -29,15 +26,14 @@ typedef struct Obj {
  * flag names guessed from usage. */
 s32 func_0209f30c(ds_ptr o_va, s32 delta, ...) {
     Obj *o = (o_va != 0u) ? DS_PTR(Obj, o_va) : NULL;
-    Range *r = o->range;
+    Range *r = o->range ? DS_PTR(Range, o->range) : NULL;
     s32 limit, pos, min_pos, cur;
     u16 wrapped;
     volatile s32 out;   // FAKE: local forced into a stack slot
-    volatile s32 saved; // FAKE: dead stack copy of the new position
 
     wrapped = 0;
-    limit   = r ? r->info->size << 12 : 0;
-    pos     = r->pos + delta.v;
+    limit   = r ? DS_FIELD_R(u16, r->info, 0x4) << 12 : 0;
+    pos     = r->pos + delta;
     out     = pos;
     if (pos >= limit) {
         if (o->mode) {
@@ -57,8 +53,7 @@ s32 func_0209f30c(ds_ptr o_va, s32 delta, ...) {
         wrapped = 1;
     }
     cur           = out;
-    o->range->pos = cur;
-    saved         = cur;
+    DS_FIELD_W(s32, o->range, 0x0, cur);
     o->wrapped    = wrapped;
     return wrapped;
 }

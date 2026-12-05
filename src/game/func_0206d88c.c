@@ -14,6 +14,7 @@ ds_ptr func_0206d88c(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     DS_FIELD_W(s32, arg0, 0x20, 0);
     DS_FIELD_W(s32, arg0, 0x24, 0);
     DS_FIELD_W(ds_ptr, arg0, 0, DS_ADDR(data_020fe8c8));
-    func_0206d4d0(arg0 + 0x28, data_027e02a4, 1, 2, 3);
+    // ARM: ldr r0, .L_0206d900; ldr r1, [r0, #0x0] -> pass word at data_027e02a4.
+    func_0206d4d0(arg0 + 0x28, DS_FIELD_R(s32, DS_ADDR(data_027e02a4), 0), 1, 2, 3);
     return arg0;
 }

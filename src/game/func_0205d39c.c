@@ -8,7 +8,7 @@
 /* Lowered decl-only C++ vtable class Entity5D to DS_VCALL */
 
 ds_ptr func_0205d39c(ds_ptr obj) {
-    DS_FIELD_W(ds_ptr, obj, 0, (void *) DS_ADDR(data_020fe614));
+    DS_FIELD_W(ds_ptr, obj, 0, DS_ADDR(data_020fe614));
     DS_VCALL(obj, 0x18u, void (*)(ds_ptr), obj);
     return obj;
 }

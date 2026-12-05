@@ -9,7 +9,7 @@ typedef struct {
 void func_0209c7e8(ds_ptr self) {
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
-    func_020534f4(self + 0x28, 1, 0, data_020f7734);
+    func_020534f4(self + 0x28, 1, 0, DS_FIELD_R(u16, DS_ADDR(data_020f7734), 0));
     func_0205365c(self + 0x28, 0);
     func_02065600(self + 0x30, 4);
     func_02065658(self + 0x30, self + 0x28);

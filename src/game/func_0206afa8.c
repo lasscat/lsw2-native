@@ -4,6 +4,7 @@
 
 ds_ptr func_0206afa8(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 var_r1;
+    ds_ptr global_ptr;
 
     DS_FIELD_W(ds_ptr, arg0, 0, DS_ADDR(data_020fe77c));
     DS_FIELD_W(s32, arg0, 4, arg1);
@@ -20,8 +21,10 @@ ds_ptr func_0206afa8(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3) {
     var_r1                      = 0;
     DS_FIELD_W(s8, arg0, 0x4C, 0);
     DS_FIELD_W(s8, arg0, 0x4D, 0);
-    if (DS_GLOBAL(ds_ptr, data_02102900) != NULL) {
-        var_r1 = DS_FIELD_R(s32, data_02102900, 4);
+    // ARM: ldr r0, .L_0206b068; ldr r0, [r0,#0]; cmp r0,#0; ldrne r1,[r0,#4]
+    global_ptr = DS_GLOBAL(ds_ptr, data_02102900);
+    if (global_ptr != 0u) {
+        var_r1 = DS_FIELD_R(s32, global_ptr, 4);
     }
     if (var_r1 == 4) {
         DS_FIELD_W(s8, arg0, 0x4C, 1);

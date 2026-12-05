@@ -2,11 +2,10 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* Reads the next halfword from *cursor and advances the cursor past it. */
+/* Reads the next halfword from the DS address stored in *cursor_va and advances it by 2. */
 u16 func_01ffa408(ds_ptr cursor_va) {
-    u16 *cursor = (cursor_va != 0u) ? DS_PTR(u16, cursor_va) : NULL;
-    u16 *p    = *cursor;
-    u16 value = *p++;
-    *cursor   = p;
+    ds_ptr p_va = DS_FIELD_R(ds_ptr, cursor_va, 0);
+    u16 value = DS_FIELD_R(u16, p_va, 0);
+    DS_FIELD_W(ds_ptr, cursor_va, 0, p_va + 2u);
     return value;
 }

@@ -15,16 +15,21 @@ typedef struct {
     u16 v;} HalfVal;
 
 s32 func_02018210(ds_ptr self, u16 a1, u16 a2, ...) {
-    u16 x;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr x_va = ds_stack_alloc(sizeof(u16));
     volatile u16 y;
+    u16 x_val;
     s32 r;
 
-    x = DS_FIELD_R(u16, self, 0xca);
-    r = func_02098504(&x, a1, a2);
-    y = x;
-    if (DS_FIELD_R(u16, self, 0xca) != x) {
-        DS_FIELD_W(u16, self, 0xca, x);
+    *DS_PTR(u16, x_va) = DS_FIELD_R(u16, self, 0xca);
+    r = func_02098504(x_va, a1, a2);
+    x_val = *DS_PTR(u16, x_va);
+    y = x_val;
+    DS_UNUSED(&y);
+    if (DS_FIELD_R(u16, self, 0xca) != x_val) {
+        DS_FIELD_W(u16, self, 0xca, x_val);
         DS_FIELD_W(u8, self, 0xd0, 1);
     }
+    ds_stack_restore(mark);
     return r;
 }

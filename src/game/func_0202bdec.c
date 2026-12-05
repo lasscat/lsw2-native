@@ -2,6 +2,8 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
+typedef void (*callback_fn)(ds_ptr);
+
 void func_0202bdec(ds_ptr arg0) {
-    DS_FIELD_R(ds_ptr, *arg0, 8)(arg0);
+    DS_VCALL(arg0, 0x8, callback_fn, arg0);
 }

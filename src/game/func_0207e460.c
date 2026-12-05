@@ -34,31 +34,45 @@ enum {
 };
 
 /* Menu state setup: enables the two list entries (items 8 and 9), then sets up the
-   0x8c,0x80 widget and the span from the DS_ADDR(data_02104d94) range. Names guessed from callers. */
+    0x8c,0x80 widget and the span from the DS_ADDR(data_02104d94) range. Names guessed from callers. */
 void func_0207e460(ds_ptr menu_va) {
-    Menu *menu = (menu_va != 0u) ? DS_PTR(Menu, menu_va) : NULL;
     s32 first;
     s32 last;
-    Part *l;
-    Part *r;
-    if (menu->extra != NULL) {
-        menu->extra->flags |= PART_FLAG_HIDE_EXTRA;
+    ds_ptr l;
+    ds_ptr r;
+    ds_ptr pair_va;
+
+    if (DS_FIELD_R(ds_ptr, menu_va, 0x38) != 0u) {
+        ds_ptr extra_va = DS_FIELD_R(ds_ptr, menu_va, 0x38);
+        DS_FIELD_W(u32, extra_va, 8, DS_FIELD_R(u32, extra_va, 8) | PART_FLAG_HIDE_EXTRA);
     }
-    func_0205365c(menu->obj10, 0);
-    func_0205ea38((s32) &menu->pair, 0);
-    menu->pair->left->flags |= PART_FLAG_ENABLE;
-    menu->pair->right->flags |= PART_FLAG_ENABLE;
-    l         = menu->pair->left;
-    l->mode_b = l->mode_a = PART_MODE;
-    r                     = menu->pair->right;
-    r->mode_b = r->mode_a = PART_MODE;
-    menu->pair->left->flags |= PART_FLAG_LOCK;
-    menu->pair->right->flags |= PART_FLAG_LOCK;
-    func_0206574c(menu->objC, 9, -2);
-    func_02065be8(menu->objC, 0x8c, 0x80, 0x3c, func_02066708(0x156), 1);
-    func_0206574c(menu->obj8, 6, -2);
+    func_0205365c(DS_FIELD_R(ds_ptr, menu_va, 0x10), 0);
+    func_0205ea38((s32)(menu_va + 0x14u), 0);
+    pair_va = DS_FIELD_R(ds_ptr, menu_va, 0x14);
+    l       = DS_FIELD_R(ds_ptr, pair_va, 0x20);
+    DS_FIELD_W(u32, l, 8, DS_FIELD_R(u32, l, 8) | PART_FLAG_ENABLE);
+    pair_va = DS_FIELD_R(ds_ptr, menu_va, 0x14);
+    r       = DS_FIELD_R(ds_ptr, pair_va, 0x24);
+    DS_FIELD_W(u32, r, 8, DS_FIELD_R(u32, r, 8) | PART_FLAG_ENABLE);
+    pair_va = DS_FIELD_R(ds_ptr, menu_va, 0x14);
+    l       = DS_FIELD_R(ds_ptr, pair_va, 0x20);
+    DS_FIELD_W(u8, l, 0x18, PART_MODE);
+    DS_FIELD_W(u8, l, 0x19, PART_MODE);
+    pair_va = DS_FIELD_R(ds_ptr, menu_va, 0x14);
+    r       = DS_FIELD_R(ds_ptr, pair_va, 0x24);
+    DS_FIELD_W(u8, r, 0x18, PART_MODE);
+    DS_FIELD_W(u8, r, 0x19, PART_MODE);
+    pair_va = DS_FIELD_R(ds_ptr, menu_va, 0x14);
+    l       = DS_FIELD_R(ds_ptr, pair_va, 0x20);
+    DS_FIELD_W(u32, l, 8, DS_FIELD_R(u32, l, 8) | PART_FLAG_LOCK);
+    pair_va = DS_FIELD_R(ds_ptr, menu_va, 0x14);
+    r       = DS_FIELD_R(ds_ptr, pair_va, 0x24);
+    DS_FIELD_W(u32, r, 8, DS_FIELD_R(u32, r, 8) | PART_FLAG_LOCK);
+    func_0206574c(DS_FIELD_R(ds_ptr, menu_va, 0xC), 9, -2);
+    func_02065be8(DS_FIELD_R(ds_ptr, menu_va, 0xC), 0x8C, 0x80, 0x3C, func_02066708(0x156), 1);
+    func_0206574c(DS_FIELD_R(ds_ptr, menu_va, 0x8), 6, -2);
     first = func_0208559c(DS_ADDR(data_02104d94));
     last  = func_02085594(DS_ADDR(data_02104d94));
-    func_0207ed20(menu, last - first, last);
-    menu->state = MENU_STATE_READY;
+    func_0207ed20(menu_va, last - first, last);
+    DS_FIELD_W(u8, menu_va, 0x27, MENU_STATE_READY);
 }

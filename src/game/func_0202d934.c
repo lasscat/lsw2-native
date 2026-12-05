@@ -17,7 +17,9 @@ s32 func_0202d934(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     var_r4  = temp_r0;
     if (var_r4 != 0) {
         sp14   = 0x2000;
-        var_r4 = func_02032b44(temp_r0, arg0, arg1, 0x2000, 0, 0, arg2, arg3, arg4);
+        DS_UNUSED(&sp14);
+        // Shared prototype is void func_02032b44(...): no C-visible return value.
+        func_02032b44(temp_r0, arg0, arg1, 0x2000, 0, 0, arg2, arg3, arg4);
     }
     func_0202c1a8(arg0 + 0x5E0, var_r4);
     return var_r4;

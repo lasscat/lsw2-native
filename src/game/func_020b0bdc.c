@@ -3,15 +3,15 @@
 #include "game_protos.h"
 
 s32 func_020b0bdc(void) {
-    void *temp_r4;
+    ds_ptr temp_r4;
 
-    if (DS_GLOBAL(ds_ptr, data_021092f4) == NULL) {
+    if (DS_GLOBAL(ds_ptr, data_021092f4) == 0) {
         return 0;
     }
-    temp_r4                         = DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 4)(DS_GLOBAL(ds_ptr, data_021092f4));
-    DS_FIELD_W(s16, temp_r4, 0x66, DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_0210b348), 0x28)(DS_GLOBAL(ds_ptr, data_0210b348)));
-    if (DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0x24)(DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
+    temp_r4 = DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0x4, ds_ptr (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4));
+    DS_FIELD_W(s16, temp_r4, 0x66, DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x28, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_0210b348)));
+    if (DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0x24, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
         func_020ad21c(temp_r4);
     }
-    return DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0xC)(DS_GLOBAL(ds_ptr, data_021092f4));
+    return DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0xC, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4));
 }

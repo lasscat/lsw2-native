@@ -28,7 +28,7 @@ void func_0206fe00(ds_ptr self) {
     func_02087088(DS_ADDR(data_02104d90));
     func_0206d6cc(self + 0x30);
     func_0206d7fc(self + 0x30, 1);
-    func_020534f4(self + 0x28, 1, 0, data_020edef0);
+    func_020534f4(self + 0x28, 1, 0, DS_FIELD_R(u16, DS_ADDR(data_020edef0), 0));
     func_0205365c(self + 0x28, 0);
     func_02065600(self + 0x5c, 4);
     func_02065658(self + 0x5c, self + 0x28);

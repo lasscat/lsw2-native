@@ -8,14 +8,14 @@ typedef struct {
     u8 pad[0x24];} Entry;
 
 void func_0200c7dc(s32 a0, s32 a1) {
-    Entry *e = (Entry *) ((s8 *) a0 + 0x1D0) + a1;
-    void **p = e->obj;
-    if (p != NULL) {
-        if (p != NULL) {
-            DS_FIELD_R(ds_ptr, *p, 4)(p);
-        }
-        e->obj = NULL;
+    ds_ptr base = (ds_ptr)a0 + (u32)a1 * 0x28;
+    ds_ptr entry = (ds_ptr)a0 + 0x1D0 + (u32)a1 * 0x28;
+    ds_ptr obj = DS_FIELD_R(ds_ptr, entry, 0);
+    if (obj != 0) {
+        ds_ptr fn = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, obj, 0), 4);
+        DS_ICALL(fn, void (*)(ds_ptr), obj);
+        DS_FIELD_W(ds_ptr, entry, 0, 0);
     }
-    DS_FIELD_W(u8, (u8 *) a0 + a1 * 0x28, 0x1DF, 0);
-    func_0200c894(a0, DS_FIELD_R(s8, a0 + a1 * 0x28, 0x1E1));
+    DS_FIELD_W(u8, base, 0x1DF, 0);
+    func_0200c894(a0, DS_FIELD_R(s8, base, 0x1E1));
 }

@@ -35,8 +35,8 @@ void func_02032518(ds_ptr o_va) {
     if (o->flag_d != 0) {
         return;
     }
-    if (o->target != NULL && (o->target->status & 0x802) != 0) {
-        o->target = NULL;
+    if (o->target != 0u && (DS_FIELD_R(u32, o->target, 0x08) & 0x802u) != 0u) {
+        o->target = 0u;
         o->flag_c |= 1;
         return;
     }
@@ -47,15 +47,23 @@ void func_02032518(ds_ptr o_va) {
             zero = 0;
             tmp  = zero;
             copy = tmp;
-            flag = (o->h14.v != tmp);
+            flag = (o->h14.v != copy);
         }
-        if (flag && (o->target != NULL)) {
+        if (flag && (o->target != 0u)) {
             done = 1;
         }
         if (!done) {
             return;
         }
     }
-    func_0201811c(&res.v, o->ent, o->target, 0);
-    func_02018210(o->ent, res, o->h14);
+    {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr res_va = ds_stack_alloc(sizeof(u16));
+        u16 *pres = DS_PTR(u16, res_va);
+
+        func_0201811c(res_va, o->ent, o->target, 0);
+        res.v = *pres;
+        func_02018210(o->ent, res.v, o->h14.v);
+        ds_stack_restore(mark);
+    }
 }

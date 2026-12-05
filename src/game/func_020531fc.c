@@ -34,13 +34,14 @@ void func_020531fc(ds_ptr t_va) {
     }
     if (t->flags & 1) {
         u16 ang  = t->angle;
-        s16 sinv = DS_ADDR(data_020f88c4)[(ang >> 4) * 2];
-        s16 cosv = DS_ADDR(data_020f88c4)[(ang >> 4) * 2 + 1];
+        s16 sinv = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(ang >> 4) * 4u);
+        s16 cosv = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(ang >> 4) * 4u + 2u);
         volatile s16 tmp;
 
         t->m00   = (s16) ((s32) ((((s64) cosv * t->scale) + 0x800) >> 12) >> 4);
         t->m01   = (s16) ((s32) ((((s64) sinv * t->scale) + 0x800) >> 12) >> 4);
         tmp      = ang;
+        (void)tmp;
         t->m10   = (s16) ((s32) ((((s64) -sinv * t->scale) + 0x800) >> 12) >> 4);
         t->m11   = (s16) ((s32) ((((s64) cosv * t->scale) + 0x800) >> 12) >> 4);
         t->out_x = t->m00 * (t->x >> 12) + (t->off_x << 8) + t->m01 * (t->y >> 12);

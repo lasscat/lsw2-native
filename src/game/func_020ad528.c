@@ -9,7 +9,7 @@ void func_020ad528(ds_ptr fmt, ...) {
     va_list vlist;
 
     ((void) 0);
-    ((vlist) = ((va_list) ((char *) ((unsigned long) (&fmt) & ~3) + ((sizeof(fmt) + 3) & ~3))));
+    ((vlist) = ((va_list) ((char *) ((u64) (&fmt) & ~3) + ((sizeof(fmt) + 3) & ~3))));
     ((void) 0);
     ((void) 0);
 }

@@ -14,10 +14,10 @@ void func_0208d244(ds_ptr obj) {
     if (DS_FIELD_R(u8, obj, 0x38) == 0) {
         return;
     }
-    C8D244Node *node = DS_FIELD_R(ds_ptr, obj, 0x4);
+    ds_ptr node = DS_FIELD_R(ds_ptr, obj, 0x4);
     while (node != 0) {
-        func_0205e84c(node->data);
-        node = node->next;
+        func_0205e84c(DS_FIELD_R(ds_ptr, node, 0x0));
+        node = DS_FIELD_R(ds_ptr, node, 0x4);
     }
     DS_VCALL(obj, 0x18u, void (*)(ds_ptr), obj);
     DS_FIELD_W(u8, obj, 0x38, 0);

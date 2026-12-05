@@ -13,5 +13,8 @@ void func_02062868(ds_ptr entries, s32 arg, s32 index) {
     if (index >= 2) {
         i = 1;
     }
-    entries[i].unknown0c(arg);
+    // ldr r2, [r0, r2]! loads the vtable at [entries + i*0x38] and leaves
+    // r0 = &entries[i], which becomes the `this` argument of the slot-0xc call.
+    ds_ptr obj = (ds_ptr)((u32)entries + (u32)i * 0x38u);
+    DS_VCALL(obj, 0xcu, void (*)(ds_ptr, s32), obj, arg);
 }

@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 s32 func_0207fcc0(void) {
-    return DS_FIELD_R(s32, data_02102900, 8);
+    return DS_FIELD_R(s32, DS_GLOBAL(ds_ptr, data_02102900), 8);
 }

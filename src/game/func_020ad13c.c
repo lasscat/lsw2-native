@@ -11,23 +11,20 @@
  * inside the branch cannot be folded into the first one and the comparison
  * survives.  The volatile local "t" gives the 4 byte stack slot that holds
  * the value which is written back to +0x158 at the end. */
-typedef struct {
-    s32 v;} Val;
-
 void func_020ad13c(ds_ptr out_va, ds_ptr p, s32 a2, ...) {
     s32 *out = (out_va != 0u) ? DS_PTR(s32, out_va) : NULL;
     volatile s32 t;
     s32 b;
 
-    *out = *(s32 *) ((char *) p + 0x154);
-    b    = *(volatile s32 *) ((char *) p + 0x158);
+    *out = DS_FIELD_R(s32, p, 0x154);
+    b    = DS_FIELD_R(s32, p, 0x158);
     t    = b;
-    if (*(s32 *) ((char *) p + 0x154) == a2.v) {
-        if (*(s32 *) ((char *) p + 0x158) == b) {
+    if (DS_FIELD_R(s32, p, 0x154) == a2) {
+        if (DS_FIELD_R(s32, p, 0x158) == b) {
             return;
         }
     }
-    *(s32 *) ((char *) p + 0x154)          = a2.v;
-    *(volatile s32 *) ((char *) p + 0x158) = t;
-    *(s32 *) ((char *) p + 0x160)          = -1;
+    DS_FIELD_W(s32, p, 0x154, a2);
+    DS_FIELD_W(s32, p, 0x158, t);
+    DS_FIELD_W(s32, p, 0x160, -1);
 }

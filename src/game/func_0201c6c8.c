@@ -15,8 +15,8 @@ void func_0201c6c8(ds_ptr obj) {
     if (DS_FIELD_R(u8, obj, 0xa4) == 0) {
         return;
     }
-    // Class-pointer field: M2C_FIELD cannot cast to a class pointer type.
-    ds_ptr other = *(ds_ptr *) (obj + 0x80);
+    // Class-pointer field: word at +0x80 is a DS address (ldr r0, [r4, #0x80]).
+    ds_ptr other = DS_FIELD_R(ds_ptr, obj, 0x80);
     int res        = DS_VCALL(other, 0x08u, s32 (*)(ds_ptr, ds_ptr, s32, s32), other, obj, DS_FIELD_R(s32, obj, 0x8c), DS_FIELD_R(s32, obj, 0x90));
     u8 prev        = DS_FIELD_R(u8, obj, 0xa5);
     if (res != prev) {

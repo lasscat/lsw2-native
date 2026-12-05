@@ -35,8 +35,8 @@ void func_020602ec(ds_ptr obj_va, u16 val, s32 flag, ...) {
     u16 v        = *(volatile u16 *) &val;
     obj->sub.f28 = v;
     if (flag == 0) {
-        func_02060710(obj);
+        func_02060710(obj_va);
     } else {
-        func_02060800(obj);
+        func_02060800(obj_va);
     }
 }

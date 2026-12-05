@@ -33,8 +33,8 @@ void func_020ace50(ds_ptr a_va) {
     s32 n4;
     s32 n0;
     if ((a->f160 << 28) >> 31) {
-        MI_Copy64B((s32 *) &a->f14, (s32 *) &a->f54);
-        func_020c8bd0((s32 *) &a->f54, (s32 *) &a->f54);
+        MI_Copy64B(a_va + 0x14u, a_va + 0x54u);
+        func_020c8bd0(a_va + 0x54u, a_va + 0x54u);
         n8 = -*(volatile s32 *) ((s8 *) a + 8);
         n4 = -a->f04;
         n0 = -a->f00;

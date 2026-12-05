@@ -12,5 +12,5 @@ typedef struct {
    per-type size table. */
 ds_ptr func_01ffa478(ds_ptr list_va, s32 index) {
     List *list = (list_va != 0u) ? DS_PTR(List, list_va) : NULL;
-    return list->items + index * DS_ADDR(data_020edc28)[list->type];
+    return (u32)((u32)index * (u32)DS_FIELD_R(u8, DS_ADDR(data_020edc28), list->type)) + (u32)list->items;
 }

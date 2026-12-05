@@ -10,7 +10,7 @@ void func_02070b00(s32 a0) {
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
     func_0206d6cc(a0 + 0x30);
     func_0206d7fc(a0 + 0x30, 1);
-    func_020534f4(a0 + 0x28, 1, 0, data_020edf2c);
+    func_020534f4(a0 + 0x28, 1, 0, DS_FIELD_R(u16, DS_ADDR(data_020edf2c), 0));
     func_0205365c(a0 + 0x28, 0);
     func_02065600(a0 + 0x5c, 4);
     func_02065658(a0 + 0x5c, a0 + 0x28);

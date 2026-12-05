@@ -28,16 +28,16 @@ void func_0201807c(s32 out, s32 a, ds_ptr b, s32 flag) {
     s32 v1;
     s32 v2;
 
-    v2  = b->z - DS_FIELD_R(s32, a, 0xb8);
-    v1  = b->y - DS_FIELD_R(s32, a, 0xb4);
-    v0  = b->x - DS_FIELD_R(s32, a, 0xb0);
+    v2  = DS_FIELD_R(s32, b, 8) - DS_FIELD_R(s32, a, 0xb8);
+    v1  = DS_FIELD_R(s32, b, 4) - DS_FIELD_R(s32, a, 0xb4);
+    v0  = DS_FIELD_R(s32, b, 0) - DS_FIELD_R(s32, a, 0xb0);
     d.x = v0;
     d.y = v1;
     d.z = v2;
     if (flag) {
-        v2  = DS_FIELD_R(s32, a, 0xb8) - b->z;
-        v1  = DS_FIELD_R(s32, a, 0xb4) - b->y;
-        v0  = DS_FIELD_R(s32, a, 0xb0) - b->x;
+        v2  = DS_FIELD_R(s32, a, 0xb8) - DS_FIELD_R(s32, b, 8);
+        v1  = DS_FIELD_R(s32, a, 0xb4) - DS_FIELD_R(s32, b, 4);
+        v0  = DS_FIELD_R(s32, a, 0xb0) - DS_FIELD_R(s32, b, 0);
         t.x = v0;
         t.y = v1;
         t.z = v2;
@@ -49,5 +49,5 @@ void func_0201807c(s32 out, s32 a, ds_ptr b, s32 flag) {
     }
     q.z            = d.z;
     q.x            = d.x;
-    *((s16 *) out) = func_020985d8(d.x, d.z);
+    DS_FIELD_W(s16, out, 0, func_020985d8(d.x, d.z));
 }

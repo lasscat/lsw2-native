@@ -2,8 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-class Obj;
-
 // Event passed in by func_02019450; only the two virtual slots used here are known.
 /* Lowered decl-only C++ vtable class Ev to DS_VCALL */
 
@@ -15,9 +13,9 @@ enum {
     FX_ONE = 0x1000
 };
 
-// Reads one table entry and multiplies it by 1.0 with rounding (the index parameter holds the result).
+// Reads one s16 table entry and multiplies it by 1.0 with rounding (the index parameter holds the result).
 static inline s32 trig_entry(u32 i) {
-    i = (u32) (((s64) DS_ADDR(data_020f88c4)[i] * FX_ONE + 0x800) >> 12);
+    i = (u32) (((s64) DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)i * 2) * FX_ONE + 0x800) >> 12);
     return (s32) i;
 }
 
@@ -30,8 +28,10 @@ static inline void dir_u(Vec3 *v, s32 idx) {
     v->z   = trig_entry(i1);
 }
 
-static inline s32 vec_dot(const Vec3 *a, const Vec3 *b) {
-    return (s32) (((s64) a->x * b->x + (s64) a->y * b->y + (s64) a->z * b->z + 0x800) >> 12);
+// a is the DS address self + 0x60; dir.y is always 0 so the y product is dropped.
+static inline s32 vec_dot(ds_ptr a, const Vec3 *b) {
+    return (s32) (((s64) DS_FIELD_R(s32, a, 0) * b->x
+                 + (s64) DS_FIELD_R(s32, a, 8) * b->z + 0x800) >> 12);
 }
 
 void func_02018cf4(ds_ptr self, ds_ptr ev) {
@@ -50,12 +50,11 @@ void func_02018cf4(ds_ptr self, ds_ptr ev) {
             if (flags & 0x80) {
                 return;
             }
-        // With flag 0x100 set, dot the direction of the angle at ev + 0xca with the vector at self + 0x60.
             away = 0;
             if (flags & 0x100) {
                 Vec3 dir;
                 dir_u(&dir, DS_FIELD_R(u16, ev, 0xca) >> 4);
-                dot = vec_dot((Vec3 *) (self + 0x60), &dir);
+                dot = vec_dot(self + 0x60, &dir);
                 if (dot <= 0) {
                     away = 1;
                 }
@@ -65,10 +64,14 @@ void func_02018cf4(ds_ptr self, ds_ptr ev) {
                 return;
             }
             if (func_0204a880(ev + 0x5ce) != 0) {
-                DS_VCALL(ev, 0x2cu, void (*)(ds_ptr, ds_ptr, u32, u32), ev, (Obj *) self, DS_FIELD_R(u8, self, 0x1c4), DS_ADDR(data_020f4d13)[DS_FIELD_R(u8, self, 0x1c3) * 12]);
+                DS_VCALL(ev, 0x2cu, void (*)(ds_ptr, ds_ptr, u32, u32), ev, self,
+                         DS_FIELD_R(u8, self, 0x1c4),
+                         DS_FIELD_R(u8, DS_ADDR(data_020f4d13),
+                                    (u32)DS_FIELD_R(u8, self, 0x1c3) * 12));
                 func_02019554(self);
             } else {
-                DS_VCALL(ev, 0x2cu, void (*)(ds_ptr, ds_ptr, u32, u32), ev, (Obj *) self, DS_FIELD_R(u8, self, 0x1c4), 0xc);
+                DS_VCALL(ev, 0x2cu, void (*)(ds_ptr, ds_ptr, u32, u32), ev, self,
+                         DS_FIELD_R(u8, self, 0x1c4), 0xc);
                 func_02019554(self);
             }
             break;

@@ -13,7 +13,7 @@ void func_02072444(ds_ptr arg0) {
         case 0:
             switch (func_020ad310()) {
                 case 1:
-                    DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x50, s32(*)(), data_0210b348);
+                    DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 0x50, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_0210b348));
                     return;
                 case 0:
                     return;

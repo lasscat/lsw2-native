@@ -8,10 +8,10 @@ void func_020709d4(void) {
     s32 temp_r3;
     s32 var_ip;
 
-    if (DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_0210b348), 0x5C)(DS_GLOBAL(ds_ptr, data_0210b348)) == 0) {
+    if (DS_ICALL(DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_GLOBAL(ds_ptr, data_0210b348), 0), 0x5C), s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_0210b348)) == 0) {
         return;
     }
-    temp_r0 = DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_0210b348), 0x58)(DS_GLOBAL(ds_ptr, data_0210b348));
+    temp_r0 = DS_ICALL(DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_GLOBAL(ds_ptr, data_0210b348), 0), 0x58), s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_0210b348));
     var_ip  = 0;
     do {
         temp_r3 = (var_ip * 0xC4) + temp_r0;

@@ -24,7 +24,7 @@ typedef struct {
 
 /* Handles one message of kind arg1 for the object arg0, with payload arg2,
  * bracketed by func_02001688(1) / func_020016c0().
- * 6: if the slot-0x1C virtual on *DS_GLOBAL(ds_ptr, data_021092f4) is nonzero, keeps the 32-bit
+ * 6: if the slot-0x1C virtual on DS_GLOBAL(ds_ptr, data_021092f4) is nonzero, keeps the 32-bit
  *    payload word at +0xA4 and stores func_0205e818(word, 3, 4) at +0xA0.
  * 2: same guard; copies a 0x5C-byte packet {offset, size, data} and writes
  *    `size` data bytes to the +0xA0 buffer at `offset`, adding size to the
@@ -36,26 +36,36 @@ typedef struct {
  *    func_0205ecc4 pair (kind 0x11 instead of 0xE when the +0x9C byte at
  *    0x286C was 0xD, which is then set to 0xE). */
 void func_0207376c(ds_ptr arg0, s32 arg1, ds_ptr arg2) {
-    Packet pkt;
-    Buf buf;
+    ds_ptr mark;
+    ds_ptr pkt_va;
+    ds_ptr buf_va;
+    ds_ptr base9c;
+    Packet *pkt;
+    Buf *buf;
     u8 i;
     s32 type;
     s32 value;
 
+    mark   = ds_stack_mark();
+    pkt_va = ds_stack_alloc(0x5C);
+    buf_va = ds_stack_alloc(0x5C);
+    pkt    = DS_PTR(Packet, pkt_va);
+    buf    = DS_PTR(Buf, buf_va);
+
     func_02001688(1);
     switch (arg1) {
         case 6:
-            if (DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0x1C)(DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
+            if (DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0x1C, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
                 value                        = DS_FIELD_R(s32, arg2, 0);
                 DS_FIELD_W(s32, arg0, 0xA4, value);
                 DS_FIELD_W(s32, arg0, 0xA0, func_0205e818(value, 3, 4));
             }
             break;
         case 2:
-            if (DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0x1C)(DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
-                ds_memcpy(&pkt, arg2, 0x5c);
-                ds_memcpy(DS_FIELD_R(ds_ptr, arg0, 0xA0) + pkt.offset, pkt.data, pkt.size);
-                DS_FIELD_R(u16, arg0, 0xE0AC) += pkt.size;
+            if (DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0x1C, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
+                ds_memcpy(pkt_va, arg2, 0x5c);
+                ds_memcpy((u32)DS_FIELD_R(ds_ptr, arg0, 0xA0) + (u32)pkt->offset, (u32)pkt_va + 4u, (u32)pkt->size);
+                DS_FIELD_R(u16, arg0, 0xE0AC) += pkt->size;
             }
             break;
         case 3:
@@ -67,32 +77,34 @@ void func_0207376c(ds_ptr arg0, s32 arg1, ds_ptr arg2) {
             DS_GLOBAL(u32, data_02102838)                    = 0;
             *(volatile u32 *) DS_ADDR(data_02102840) = 0; // FAKE: volatile frame-counter store keeps literal loads in target slots
             for (i = 0; i < 3; i++) {
-                buf.recs[i].v[4] = DS_GLOBAL(Tbl, data_02104d90).ents[i].e;
-                buf.recs[i].v[0] = DS_GLOBAL(Tbl, data_02104d90).ents[i].a;
-                buf.recs[i].v[3] = DS_GLOBAL(Tbl, data_02104d90).ents[i].d;
-                buf.recs[i].v[1] = DS_GLOBAL(Tbl, data_02104d90).ents[i].c;
-                buf.recs[i].v[2] = DS_GLOBAL(Tbl, data_02104d90).ents[i].b;
-                buf.tail[i]      = DS_GLOBAL(Tbl, data_02104d90).ents[i].f;
+                buf->recs[i].v[4] = DS_GLOBAL(Tbl, data_02104d90).ents[i].e;
+                buf->recs[i].v[0] = DS_GLOBAL(Tbl, data_02104d90).ents[i].a;
+                buf->recs[i].v[3] = DS_GLOBAL(Tbl, data_02104d90).ents[i].d;
+                buf->recs[i].v[1] = DS_GLOBAL(Tbl, data_02104d90).ents[i].c;
+                buf->recs[i].v[2] = DS_GLOBAL(Tbl, data_02104d90).ents[i].b;
+                buf->tail[i]      = DS_GLOBAL(Tbl, data_02104d90).ents[i].f;
             }
-            func_020b04f0(DS_ADDR(data_0210794c), 0x3D, &buf, 0x5C);
+            func_020b04f0(DS_ADDR(data_0210794c), 0x3D, buf_va, 0x5C);
             if (DS_GLOBAL(s32, data_027e02a8) & 3) {
                 func_02093c6c(DS_ADDR(data_0210930c), 0);
                 func_02087044(DS_ADDR(data_02104d90));
             }
-            type = 0xE;
-            if (DS_FIELD_R(ds_ptr, arg0, 0x9C)[0x286C] == 0xD) {
-                DS_FIELD_R(ds_ptr, arg0, 0x9C)[0x286C] = 0xE;
+            type   = 0xE;
+            base9c = DS_FIELD_R(ds_ptr, arg0, 0x9C);
+            if (DS_FIELD_R(u8, base9c, 0x286C) == 0xD) {
+                DS_FIELD_W(u8, base9c, 0x286C, 0xE);
                 type                                 = 0x11;
             }
-            if (DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0x1C)(DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
-                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, type, DS_FIELD_R(ds_ptr, arg0, 0x9C)[0x286C], 0);
+            if (DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0x1C, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
+                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, type, DS_FIELD_R(u8, base9c, 0x286C), 0);
                 func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
                 DS_FIELD_W(u16, arg0, 0xE0B2, DS_FIELD_R(u16, arg2, 4));
             } else {
-                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, type, DS_FIELD_R(ds_ptr, arg0, 0x9C)[0x286C], 0);
+                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, type, DS_FIELD_R(u8, base9c, 0x286C), 0);
                 func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             }
             break;
     }
     func_020016c0();
+    ds_stack_restore(mark);
 }

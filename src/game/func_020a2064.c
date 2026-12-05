@@ -11,7 +11,7 @@ typedef struct {
     s8 f278;} G;
 
 void func_020a2064(ds_ptr arg0, u16 arg1, ...) {
-    G *p = (G *) arg0;
+    G *p = DS_PTR(G, arg0);
     volatile u16 v0;
     volatile u16 v1;
     volatile u16 v2;
@@ -25,6 +25,7 @@ void func_020a2064(ds_ptr arg0, u16 arg1, ...) {
         v0      = (u16) (p->f272 + ((p->f270 - p->f272) / 2));
         t       = v0;
         v2      = t;
+        DS_UNUSED(&v2);
         p->f276 = t;
     } else if (p->f270 < p->f272) {
         u16 u;
@@ -32,6 +33,7 @@ void func_020a2064(ds_ptr arg0, u16 arg1, ...) {
         v1      = (u16) (p->f270 + ((p->f272 - p->f270) / 2));
         u       = v1;
         v3      = u;
+        DS_UNUSED(&v3);
         p->f276 = u;
     }
 }

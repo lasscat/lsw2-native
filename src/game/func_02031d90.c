@@ -27,7 +27,7 @@ void func_02031d90(ds_ptr o_va, ds_ptr target) {
     HalfVal turn;
     // FAKE: volatile scratch locals reproduce the original's memory-resident halfword temporaries
     volatile u16 delta;
-    u16 goal;
+    ds_ptr goal_va;
     volatile u16 lo_val;
     volatile u16 hi_val;
     HalfVal limit;
@@ -37,12 +37,15 @@ void func_02031d90(ds_ptr o_va, ds_ptr target) {
     volatile u16 copy_hi;
     u16 tmp;
     u16 *pg;
+    ds_ptr mark = ds_stack_mark();
+
+    goal_va = ds_stack_alloc(sizeof(u16));
+    pg = DS_PTR(u16, goal_va);
 
     turn.v = 0;
-    if (target != NULL) {
-        base = o->ent->angle;
-        func_0201811c(&goal, o->ent, target, 0);
-        pg = &goal;
+    if (target != 0u) {
+        base = DS_FIELD_R(u16, o->ent, 0xca);
+        func_0201811c(goal_va, o->ent, target, 0);
         if (pg) { // FAKE: always-true test keeps the read through a pointer to goal
             delta = *pg - base;
         } else {
@@ -55,14 +58,15 @@ void func_02031d90(ds_ptr o_va, ds_ptr target) {
             lo_val  = -TURN_LIMIT;
             tmp     = lo_val;
             copy_lo = tmp;
-            turn.v  = tmp;
+            turn.v  = copy_lo;
         } else if ((s16) turn.v > TURN_LIMIT) {
             hi_val  = TURN_LIMIT;
             tmp     = hi_val;
             copy_hi = tmp;
-            turn.v  = tmp;
+            turn.v  = copy_hi;
         }
     }
     limit.v = TURN_RATE;
-    func_02098504((u8 *) o + 0x30, turn, limit);
+    func_02098504(o_va + 0x30u, turn.v, limit.v);
+    ds_stack_restore(mark);
 }

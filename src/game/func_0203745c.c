@@ -4,7 +4,7 @@
 
 s32 func_0203745c(ds_ptr a0, s32 a1, u32 a2, ...) {
     if (a1 == 8) {
-        *(u16 *) (a0 + 0xe) = *(u32 *) &a2;
+        DS_FIELD_W(u16, a0, 0xE, (u16)a2);
         return 1;
     }
     return 0;

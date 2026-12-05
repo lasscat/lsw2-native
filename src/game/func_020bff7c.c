@@ -50,7 +50,8 @@ void func_020bff7c(ds_ptr src_va, ds_ptr arg1) {
     s32 span;
     s32 end;
     s32 rate;
-    Entry *e = DS_ADDR(data_0210ecf4)[DS_FIELD_R(s32, arg1, 0x4C)];
+    Entry *e = DS_PTR(Entry, (ds_ptr)((u32)DS_ADDR(data_0210ecf4)
+                                     + (u32)DS_FIELD_R(s32, arg1, 0x4C) * 0x10u));
 
     if (src->mode != 0) {
         span = (src->b - src->a) >> FX32_SHIFT;
@@ -59,7 +60,7 @@ void func_020bff7c(ds_ptr src_va, ds_ptr arg1) {
         // order (a then b) after the arg1+0x74 load instead of letting mwcc schedule them earlier.
         volatile s32 *f = (volatile s32 *) src;
         // FAKE: volatile load of the fx32 factor at arg1+0x74 forces it to be the first load of this branch.
-        s32 t  = ((volatile s32 *) arg1)[29];
+        s32 t  = DS_FIELD_R(s32, arg1, 0x74);
         s32 pa = (s32) (((s64) f[2] * t + FX32_HALF) >> FX32_SHIFT);
         s32 pc = (s32) (((s64) f[3] * t + FX32_HALF) >> FX32_SHIFT);
         span   = (pc >> FX32_SHIFT) - (pa >> FX32_SHIFT);

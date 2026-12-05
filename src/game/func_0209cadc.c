@@ -9,7 +9,7 @@ void func_0209cadc(ds_ptr arg0) {
     var_r8 = 1;
     var_r9 = 0;
     do {
-        if ((var_r9 == DS_FIELD_R(u8, arg0, 0x8C)) && (DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0x1C)(DS_GLOBAL(ds_ptr, data_021092f4)) == 0)) {
+        if ((var_r9 == DS_FIELD_R(u8, arg0, 0x8C)) && (DS_ICALL(DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_GLOBAL(ds_ptr, data_021092f4), 0), 0x1C), s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4)) == 0)) {
             func_0206574c(arg0 + 0x30, 3, -2);
         } else {
             func_0206574c(arg0 + 0x30, 0, -2);

@@ -2,56 +2,47 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-struct Vec3 {
+/* Local C11 lowering of the C++ Vec3 value type (no virtuals, no vtable). */
+typedef struct Vec3 {
     s32 x, y, z;
-    Vec3(s32 ax, s32 ay, s32 az) {
-        x = ax;
-        y = ay;
-        z = az;
-    }
-    bool operator!=(const Vec3 &o) const {
-        if (x != o.x || y != o.y || z != o.z) {
-            return true;
-        }
-        return false;
-    }
-    Vec3 &operator=(const Vec3 &o) {
-        if (this != &o) {
-            x = o.x;
-            y = o.y;
-            z = o.z;
-        }
-        return *this;
-    }
-};
+} Vec3;
 
-typedef struct Node {
-    u8 pad0[0x24];
-    Vec3 pos;
-    u8 pad30[0x45 - 0x30];
-    u8 dirty;
-    u8 pad46[0x384 - 0x46];
-    u32 flags;
-    u8 pad388[0x3a0 - 0x388];} Node;
-
-// C++ exception (docs/exceptions.md, constructors/operator new): the binary shows the game's operator new
-// (func_0205e80c) followed by a constructor call (func_020bbfe8) behind the null check. Spelled out with
-// plain names; Node has no virtuals, so no vtable/RTTI/.ctor/.init/.data is emitted (.text only).
-// Plain-name ROM functions; the C++ new/constructor sequence is spelled out as the calls it compiles to.
-
+/* C++ exception (docs/exceptions.md, constructors/operator new): the binary shows the game's operator new
+ * (func_0205e80c) followed by a constructor call (func_020bbfe8) behind the null check. Spelled out with
+ * plain names; Node has no virtuals, so no vtable/RTTI/.ctor/.init/.data is emitted (.text only).
+ * Plain-name ROM functions; the C++ new/constructor sequence is spelled out as the calls it compiles to.
+ */
 void func_02091a78(ds_ptr arg0, ds_ptr p_va) {
-    Vec3 *p = (p_va != 0u) ? DS_PTR(Vec3, p_va) : NULL;
-    Node *n = (Node *) func_0205e80c(0x3a0, 3, 4);
-    if (n != 0) {  // null check of operator new's result
+    ds_ptr n;
+    Vec3 v;
+    s32 nx;
+
+    (void)arg0;
+    n = func_0205e80c(0x3a0u, 3u, 4);
+    if (n != 0u) {
         n = func_020bbfe8(n);
     }
-    func_020bbeb0(n, func_0205ab44(0x5a9));
-    func_020bbf78(n, 0x5aa, func_0205ab58(0x5aa), 0);
-    Vec3 v(p->x, p->y + 0x4000, p->z);
-    if (n->pos != v) {
-        n->pos   = v;
-        n->dirty = 1;
+    func_020bbeb0(n, func_0205ab44(0x5a9u));
+    func_020bbf78(n, 0x5aa, func_0205ab58(0x5aau), 0);
+
+    /* ldmib r5,{r0,r2} : p->y at +4, p->z at +8; ldr r3,[r5,#0] : p->x. */
+    v.x = DS_FIELD_R(s32, p_va, 0x00u);
+    v.y = DS_FIELD_R(s32, p_va, 0x04u) + 0x4000;
+    v.z = DS_FIELD_R(s32, p_va, 0x08u);
+
+    /* Conditional loads short-circuit like ARM cmp/ldreq; cmpeq; cmpeq. */
+    nx = DS_FIELD_R(s32, n, 0x24u);
+    if (nx != v.x ||
+        DS_FIELD_R(s32, n, 0x28u) != v.y ||
+        DS_FIELD_R(s32, n, 0x2cu) != v.z) {
+        /* C++ operator= self-assignment check: &n->pos (DS addr) vs &v (host). */
+        if (DS_FIELD_PTR(s32, n, 0x24u) != &v.x) {
+            DS_FIELD_W(s32, n, 0x24u, v.x);
+            DS_FIELD_W(s32, n, 0x28u, v.y);
+            DS_FIELD_W(s32, n, 0x2cu, v.z);
+        }
+        DS_FIELD_W(u8, n, 0x45u, 1u);
     }
     func_020bc4cc(n, 1);
-    n->flags |= 0x80000000;
+    DS_FIELD_W(u32, n, 0x384u, DS_FIELD_R(u32, n, 0x384u) | 0x80000000u);
 }

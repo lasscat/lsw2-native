@@ -29,6 +29,6 @@ void updateHintVec_(ds_ptr pVec_va, ds_ptr pAnmObj_va) {
                 pVec[i >> 5] |= 1 << (i & (BITS_PER_WORD - 1));
             }
         }
-        pAnmObj = pAnmObj->next;
+        pAnmObj = DS_PTR(NNSG3dAnmObj, pAnmObj->next);
     }
 }

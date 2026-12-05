@@ -14,12 +14,14 @@ typedef struct Object {
 
 // The class vtable of this object type; it stays in the ROM data.
 ds_ptr func_02075db0(ds_ptr obj) {
-    obj->vptr = (void *) DS_ADDR(data_020fed00);
-    for (int i = 0; i < 4; i++) {
-        if (obj->subs[i] != 0) {
-            DS_VCALL(obj->subs[i], 0x04u, void (*)(ds_ptr), obj->subs[i]);
+    int i;
+    DS_FIELD_W(ds_ptr, obj, 0x00, DS_ADDR(data_020fed00));
+    for (i = 0; i < 4; i++) {
+        ds_ptr sub = DS_FIELD_R(ds_ptr, obj, 0x0cu + (u32) i * 4u);
+        if (sub != 0u) {
+            DS_VCALL(sub, 0x04u, void (*)(ds_ptr), sub);
         }
-        obj->subs[i] = 0;
+        DS_FIELD_W(ds_ptr, obj, 0x0cu + (u32) i * 4u, 0u);
     }
     return obj;
 }

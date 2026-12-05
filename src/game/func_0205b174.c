@@ -2,37 +2,29 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct Node {
-    ds_ptr left;
-    ds_ptr right;
-    u32 pad;
-    u16 key;} Node;
+// Node layout: left(ds_ptr +0), right(ds_ptr +4), pad(u32 +8), key(u16 +0xc).
+// All object pointers are 32-bit DS addresses; witness/out/flags are DS addresses too.
 
 s32 func_0205b174(ds_ptr parent_va, ds_ptr key_va, ds_ptr out_va, ds_ptr flag1_va, ds_ptr flag2_va) {
-    Node *parent = (parent_va != 0u) ? DS_PTR(Node, parent_va) : NULL;
-    u16 *key = (key_va != 0u) ? DS_PTR(u16, key_va) : NULL;
-    Node *out = (out_va != 0u) ? DS_PTR(Node, out_va) : NULL;
-    u8 *flag1 = (flag1_va != 0u) ? DS_PTR(u8, flag1_va) : NULL;
-    u8 *flag2 = (flag2_va != 0u) ? DS_PTR(u8, flag2_va) : NULL;
-    Node *cur;
+    ds_ptr cur;
     s32 ret;
 
-    *out   = 0;
-    cur    = parent->right;
-    ret    = (s32) &parent->right;
-    *flag1 = 1;
-    *flag2 = 1;
+    DS_FIELD_W(ds_ptr, out_va, 0, 0);
+    cur = DS_FIELD_R(ds_ptr, parent_va, 4);
+    ret = (s32)(parent_va + 4);
+    DS_FIELD_W(u8, flag1_va, 0, 1);
+    DS_FIELD_W(u8, flag2_va, 0, 1);
     if (cur != 0) {
         do {
-            ret = (s32) cur;
-            if (*key < cur->key) {
-                cur    = cur->left;
-                *flag1 = 1;
+            ret = (s32)cur;
+            if (DS_FIELD_R(u16, key_va, 0) < DS_FIELD_R(u16, cur, 0xc)) {
+                cur = DS_FIELD_R(ds_ptr, cur, 0);
+                DS_FIELD_W(u8, flag1_va, 0, 1);
             } else {
-                *out   = cur;
-                cur    = cur->right;
-                *flag1 = 0;
-                *flag2 = 0;
+                DS_FIELD_W(ds_ptr, out_va, 0, cur);
+                cur = DS_FIELD_R(ds_ptr, cur, 4);
+                DS_FIELD_W(u8, flag1_va, 0, 0);
+                DS_FIELD_W(u8, flag2_va, 0, 0);
             }
         } while (cur != 0);
     }

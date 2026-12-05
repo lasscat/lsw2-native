@@ -13,7 +13,7 @@ typedef struct Node {
 
 typedef struct Grid {
     u8 pad[0x24];
-    Node *cells[16][16];} Grid;
+    ds_ptr cells[16][16];} Grid;
 
 /* Collects the distinct values stored in grid cells covering the given x/y ranges into out[] (up to cap entries); returns the
  * count. */
@@ -30,8 +30,8 @@ u32 func_02055348(ds_ptr grid_va, ds_ptr x_min_va, ds_ptr x_max_va, ds_ptr y_min
     s32 x;
     for (y = *y_min; y <= *y_max; y++) {
         for (x = *x_min; x <= *x_max; x++) {
-            Node *n = grid->cells[x & GRID_CELL_MASK][y & GRID_CELL_MASK];
-            for (; n != NULL; n = n->next) {
+            Node *n = DS_PTR(Node, grid->cells[x & GRID_CELL_MASK][y & GRID_CELL_MASK]);
+            for (; n != NULL; n = DS_PTR(Node, n->next)) {
                 if (count < cap) {
                     u32 found = 0;
                     u32 i;

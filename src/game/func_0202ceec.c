@@ -2,56 +2,26 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct ListOwner ListOwner;
-
-typedef struct Link {
-    /* 0x0 */ ListOwner *owner;
-    /* 0x4 */ struct Link *next;} Link;
-
-typedef struct ListOwner {
-    /* 0x0 */ Link *head;} ListOwner;
-
-typedef struct Obj {
-    /* 0x00 */ u8 unk0;
-    /* 0x01 */ u8 unk1;
-    /* 0x02 */ u8 unk2;
-    /* 0x03 */ u8 unk3;
-    /* 0x04 */ u16 unk4;
-    /* 0x08 */ ListOwner *owner;
-    /* 0x0C */ Link link;} Obj;
-
 /*
- * Attach link to owner's intrusive list (push at head) or, for a NULL owner,
- * leave it detached with both fields cleared.
- */
-static inline void link_set(Link *link, ListOwner *owner) {
-    if (owner != 0) {
-        link->owner = owner;
-        link->next  = owner->head;
-        owner->head = link;
-    } else {
-        link->owner = 0;
-        link->next  = 0;
-    }
-}
-
-/*
- * Initialise an Obj in place and return it. The only caller allocates 0x14
- * bytes and calls this when the allocation succeeded (new Obj(arg1) shape).
- * arg1 is kept in byte 1, byte 3 starts at 3, and the embedded link is
- * attached to the (just cleared, so NULL) owner field, i.e. left detached.
+ * Initialise an Obj in place and return its DS address (r0 is unchanged by the
+ * ARM body). All accesses are DS-memory stores at their exact ARM byte offsets:
+ *   +0  byte 0      +1  byte arg1    +2  byte 0      +3  byte 3
+ *   +4  half 0      +8  word 0 (owner)
+ *   +0x0c word 0 (link.owner)  +0x10 word 0 (link.next)
+ * The embedded link is left detached because the just-cleared owner is NULL.
  */
 ds_ptr func_0202ceec(ds_ptr self_va, s32 arg1) {
-    Obj *self = (self_va != 0u) ? DS_PTR(Obj, self_va) : NULL;
-    self->unk0  = 0;
-    self->unk1  = arg1;
-    self->unk2  = 0;
-    self->unk3  = 3;
-    self->unk4  = 0;
-    self->owner = 0;
-    {
-        Link *link = &self->link;
-        link_set(link, self->owner);
-    }
-    return self;
+    ds_ptr link;
+
+    DS_FIELD_W(u8, self_va, 0x0u, 0);
+    DS_FIELD_W(u8, self_va, 0x1u, (u8)arg1);
+    DS_FIELD_W(u8, self_va, 0x2u, 0);
+    DS_FIELD_W(u8, self_va, 0x3u, 3);
+    DS_FIELD_W(u16, self_va, 0x4u, 0);
+    DS_FIELD_W(ds_ptr, self_va, 0x8u, 0);
+
+    link = (ds_ptr)((u32)self_va + 0xCu);
+    DS_FIELD_W(ds_ptr, link, 0x0u, 0);
+    DS_FIELD_W(ds_ptr, link, 0x4u, 0);
+    return self_va;
 }

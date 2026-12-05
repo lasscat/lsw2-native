@@ -13,11 +13,11 @@ enum {
 };
 
 static inline s32 fx_sin(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> ANGLE_INDEX_SHIFT) * 2];
+    return DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(a >> ANGLE_INDEX_SHIFT) * 4u);
 }
 
 static inline s32 fx_cos(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> ANGLE_INDEX_SHIFT) * 2 + 1];
+    return DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(a >> ANGLE_INDEX_SHIFT) * 4u + 2u);
 }
 
 static inline s32 fx_mul(s32 a, s32 b) {

@@ -9,41 +9,45 @@ typedef struct {
     volatile u8 rows;} M2C_P4;
 
 void func_0205427c(ds_ptr src_va, s32 n, s32 base, s32 shift, s32 p, ds_ptr hdr_va, u32 add) {
-    u8 *src = (src_va != 0u) ? DS_PTR(u8, src_va) : NULL;
-    s16 *hdr = (hdr_va != 0u) ? DS_PTR(s16, hdr_va) : NULL;
     u8 cols;
     s32 j;
-    u8 *dst;
+    ds_ptr dst_va;
     s32 stride;
     s32 i;
     u8 rows;
     s32 pos;
+
     stride = 16 << shift;
-    pos    = base + hdr[1] * stride;
-    pos += hdr[0];
-    cols = p.cols;
-    rows = p.rows;
+    pos    = (s32)((u32)base + (u32)DS_FIELD_R(s16, hdr_va, 0x2) * (u32)stride);
+    pos    = (s32)((u32)pos + (u32)(u16)DS_FIELD_R(s16, hdr_va, 0x0));
+    cols   = (u8)((u32)p >> 16);
+    rows   = (u8)((u32)p >> 24);
     for (i = rows; i > 0; i--) {
-        j   = cols;
-        dst = (u8 *) (pos & ~1);
+        j      = cols;
+        dst_va = (ds_ptr)((u32)pos & ~(u32)1);
         while (j > 0) {
-            if (pos & 1) {
-                u16 v        = *(u16 *) dst;
-                *(u16 *) dst = (u16) ((v & 0xff) | ((src[0] << 8) + add));
+            u8 b0 = DS_FIELD_R(u8, src_va, 0);
+            if ((u32)pos & 1u) {
+                u16 v = DS_FIELD_R(u16, dst_va, 0);
+                v = (u16)((v & 0xff) | (((u32)b0 << 8) + add));
+                DS_FIELD_W(u16, dst_va, 0, v);
             } else if (j == 1) {
-                u16 v        = *(u16 *) dst;
-                *(u16 *) dst = (u16) ((v & 0xff00) | (src[0] + add));
+                u16 v = DS_FIELD_R(u16, dst_va, 0);
+                v = (u16)((v & 0xff00) | ((u32)b0 + add));
+                DS_FIELD_W(u16, dst_va, 0, v);
             } else {
-                *(u16 *) dst = (u16) ((src[0] + add) | ((src[1] + add) << 8));
-                pos++;
-                src++;
+                u8 b1 = DS_FIELD_R(u8, src_va, 1);
+                u16 v = (u16)(((u32)b0 + add) | (((u32)b1 + add) << 8));
+                DS_FIELD_W(u16, dst_va, 0, v);
+                pos    = (s32)((u32)pos + 1u);
+                src_va = (ds_ptr)((u32)src_va + 1u);
                 j--;
             }
             j--;
-            dst += 2;
-            pos++;
-            src++;
+            dst_va = (ds_ptr)((u32)dst_va + 2u);
+            pos    = (s32)((u32)pos + 1u);
+            src_va = (ds_ptr)((u32)src_va + 1u);
         }
-        pos += stride - n;
+        pos = (s32)((u32)pos + (u32)(stride - n));
     }
 }

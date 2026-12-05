@@ -36,9 +36,15 @@ void func_02070ca0(ds_ptr arg0) {
     u16 slot_arg;
     s32 i;
     u32 mask;
+    Holder2070CA0 *holder;
 
     slot_arg = SLOT_ARG_FIRST;
-    mask     = DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0)(DS_GLOBAL(ds_ptr, data_021092f4), 0), 0x66);
+    {
+        ds_ptr chain = DS_GLOBAL(ds_ptr, data_021092f4);
+        ds_ptr fn    = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, chain, 0), 0);
+        ds_ptr obj   = DS_ICALL(fn, ds_ptr (*)(ds_ptr, s32), chain, 0);
+        mask         = DS_FIELD_R(u16, obj, 0x66);
+    }
     if (mask == DS_GLOBAL(State2070CA0, data_02104d2c).mask) {
         return;
     }
@@ -48,12 +54,15 @@ void func_02070ca0(ds_ptr arg0) {
     func_0206574c(arg0 + 0x5c, 9, -2);
     i = 0;
     if (i < func_02073044()) {
-        Holder2070CA0 *holder = DS_ADDR(data_02107860);
+        holder = DS_PTR(Holder2070CA0, DS_ADDR(data_02107860));
         do {
             if (mask & (1 << i)) {
-                Entry2070CA0 *e = &holder->table->entries[(u8) i];
-                if (e->name[0] != 0) {
-                    func_02065be8(arg0 + 0x5c, slot_arg, DS_ADDR(data_020ee008)[i * 2], DS_ADDR(data_020ee008)[i * 2 + 1], e->name, 0);
+                ds_ptr e = holder->table + 0x51 + (u32)((u8) i * 0x18);
+                if (DS_FIELD_R(u8, e, 0) != 0) {
+                    func_02065be8(arg0 + 0x5c, slot_arg,
+                                  DS_FIELD_R(s16, DS_ADDR(data_020ee008), (u32)((u8) i * 4)),
+                                  DS_FIELD_R(s16, DS_ADDR(data_020ee008), (u32)((u8) i * 4) + 2),
+                                  e, 0);
                 } else {
                     DS_GLOBAL(State2070CA0, data_02104d2c).mask = 0;
                 }

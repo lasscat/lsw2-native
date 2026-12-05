@@ -9,18 +9,19 @@ void func_0209f9d8(ds_ptr arg0) {
     s32 sp4;
     volatile s32 sp0;
     s32 *sp4p;
-    void *temp_r1;
+    ds_ptr temp_r1;
 
     temp_r1 = DS_FIELD_R(ds_ptr, arg0, 0x74);
-    if (temp_r1 == NULL) {
+    if (temp_r1 == 0) {
         return;
     }
     sp4p = &sp4;
-    if (temp_r1 == NULL) {
+    if (temp_r1 == 0) {
         sp4 = 0;
     } else {
         sp4 = DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, temp_r1, 8), 4) << 0xC;
     }
     sp0                                                 = *sp4p;
+    (void)sp0;
     DS_FIELD_W(s32, DS_FIELD_R(ds_ptr, arg0, 0x74), 0, *sp4p);
 }

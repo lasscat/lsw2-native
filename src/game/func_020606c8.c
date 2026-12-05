@@ -6,6 +6,6 @@ void func_020606c8(ds_ptr arg0) {
     if (DS_FIELD_R(u8, arg0, 0xC34) == 0) {
         return;
     }
-    func_020cf27c(arg0 + 0x24, data_027e0390, 0xC00);
-    MIi_CpuCopy32(arg0 + 0x24, data_027e038c, 0x10);
+    func_020cf27c(arg0 + 0x24, DS_FIELD_R(ds_ptr, DS_ADDR(data_027e0390), 0), 0xC00);
+    MIi_CpuCopy32(arg0 + 0x24, DS_FIELD_R(ds_ptr, DS_ADDR(data_027e038c), 0), 0x10);
 }

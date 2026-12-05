@@ -13,19 +13,20 @@ typedef struct {
     /* 0x28 */ s32 rot[9];
     /* 0x4C */ Vec trans;} JntResult;
 
-struct AnmObj;
-typedef void (*AnmFunc)(JntResult *, struct AnmObj *, u32);
-
+/* All AnmObj pointer/function-pointer fields are 32-bit DS addresses. */
 typedef struct AnmObj {
     /* 0x00 */ s32 frame;
     /* 0x04 */ s32 ratio;
-    /* 0x08 */ void *resAnm;
-    /* 0x0C */ AnmFunc funcAnm;
-    /* 0x10 */ struct AnmObj *next;
-    /* 0x14 */ void *resTex;
+    /* 0x08 */ ds_ptr resAnm;
+    /* 0x0C */ ds_ptr funcAnm;
+    /* 0x10 */ ds_ptr next;
+    /* 0x14 */ ds_ptr resTex;
     /* 0x18 */ u8 priority;
     /* 0x19 */ u8 numMapData;
     /* 0x1A */ u16 mapData[1];} AnmObj;
+
+/* Native ABI of the vtable-style animation callback: (result_va, anm_va, index). */
+typedef void (*AnmFunc)(ds_ptr, ds_ptr, u32);
 
 enum {
     MAP_STATE_MASK   = 0x300,     /* mapData state bits */
@@ -43,122 +44,135 @@ enum {
     RESULT_SCALEEX1_ONE = 0x10,
 };
 
-/*
- * Default joint-animation blend (entry of NNS_G3dFuncBlendJntDefault table).
- * With a single animation object, calls its funcAnm directly if the joint's
- * mapData entry is active. Otherwise sums the weights (ratio) of all active
- * objects in the chain; if only one is active it is evaluated directly.
- * With several, res is cleared (flag = all ones), each active object with a
- * positive weight is evaluated into a temporary, and its scale, scaleEx0,
- * scaleEx1, trans and the first two rotation rows are accumulated weighted
- * by ratio / sum (fixed point). The flags are ANDed together. Finally the
- * rotation is re-orthonormalised: row2 = row0 x row1, rows 0 and 2
- * normalised, row1 = row2 x row0. Returns 1 if a result was written.
- */
+/* Byte offsets inside AnmObj (exact ARM offsets). */
+enum {
+    ANM_RATIO    = 0x04,
+    ANM_FUNCANM  = 0x0C,
+    ANM_NEXT     = 0x10,
+    ANM_MAPDATA  = 0x1A,
+};
+
+/* Byte offsets inside JntResult rot[9] (exact ARM offsets). */
+enum {
+    ROT0 = 0x28, ROT3 = 0x34, ROT6 = 0x40,
+};
+
+/* Default joint-animation blend (NNS_G3dFuncBlendJntDefault). */
 s32 func_01ffaf7c(ds_ptr res_va, ds_ptr anm_va, u32 idx) {
     JntResult *res = (res_va != 0u) ? DS_PTR(JntResult, res_va) : NULL;
-    AnmObj *anm = (anm_va != 0u) ? DS_PTR(AnmObj, anm_va) : NULL;
-    AnmObj *p;
-    s32 sum;
-    s32 num;
-    AnmObj *last;
+    ds_ptr p_va = anm_va;
+    ds_ptr last_va = 0u;
+    s32 sum = 0;
+    s32 num = 0;
+    u32 map;
 
-    if (anm->next == NULL) {
-        u32 map = anm->mapData[idx];
+    if (DS_FIELD_R(ds_ptr, p_va, ANM_NEXT) == 0u) {
+        map = DS_FIELD_R(u16, p_va, ANM_MAPDATA + (u32)idx * 2u);
         if ((map & MAP_STATE_MASK) != MAP_STATE_ACTIVE) {
             return 0;
         }
-        anm->funcAnm(res, anm, map & MAP_INDEX_MASK);
+        DS_ICALL(DS_FIELD_R(ds_ptr, p_va, ANM_FUNCANM), AnmFunc,
+                 res_va, p_va, map & MAP_INDEX_MASK);
         return 1;
     }
 
-    sum = 0;
-    num = 0;
-    p   = anm;
     do {
-        if ((p->mapData[idx] & MAP_STATE_MASK) == MAP_STATE_ACTIVE) {
-            sum += p->ratio;
+        map = DS_FIELD_R(u16, p_va, ANM_MAPDATA + (u32)idx * 2u);
+        if ((map & MAP_STATE_MASK) == MAP_STATE_ACTIVE) {
+            sum += DS_FIELD_R(s32, p_va, ANM_RATIO);
             num++;
-            last = p;
+            last_va = p_va;
         }
-        p = p->next;
-    } while (p);
+        p_va = DS_FIELD_R(ds_ptr, p_va, ANM_NEXT);
+    } while (p_va != 0u);
 
     if (sum == 0) {
         return 0;
     }
 
     if (num == 1) {
-        last->funcAnm(res, last, last->mapData[idx] & MAP_INDEX_MASK);
+        map = DS_FIELD_R(u16, last_va, ANM_MAPDATA + (u32)idx * 2u);
+        DS_ICALL(DS_FIELD_R(ds_ptr, last_va, ANM_FUNCANM), AnmFunc,
+                 res_va, last_va, map & MAP_INDEX_MASK);
         return 1;
-    } else {
-        JntResult r;
-        p = anm;
-        MIi_CpuClearFast(0, res, sizeof(JntResult));
+    }
+
+    {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr r_va = ds_stack_alloc((u32)sizeof(JntResult));
+        JntResult *r = (JntResult *)ds_va_to_host(r_va);
+
+        p_va = anm_va;
+        MIi_CpuClearFast(0u, res_va, (u32)sizeof(JntResult));
         res->flag = (u32) -1;
         do {
-            u16 map = p->mapData[idx];
-            if ((map & MAP_STATE_MASK) == MAP_STATE_ACTIVE && p->ratio > 0) {
+            map = DS_FIELD_R(u16, p_va, ANM_MAPDATA + (u32)idx * 2u);
+            if ((map & MAP_STATE_MASK) == MAP_STATE_ACTIVE &&
+                DS_FIELD_R(s32, p_va, ANM_RATIO) > 0) {
                 s32 ratio;
-                p->funcAnm(&r, p, map & MAP_INDEX_MASK);
+                s32 p_ratio;
+                DS_ICALL(DS_FIELD_R(ds_ptr, p_va, ANM_FUNCANM), AnmFunc,
+                         r_va, p_va, map & MAP_INDEX_MASK);
+                p_ratio = DS_FIELD_R(s32, p_va, ANM_RATIO);
                 if (sum == FX_ONE) {
-                    ratio = p->ratio;
+                    ratio = p_ratio;
                 } else {
-                    ratio = FX_Div(p->ratio, sum);
+                    ratio = FX_Div(p_ratio, sum);
                 }
 
-                if (r.flag & RESULT_SCALE_ONE) {
+                if (r->flag & RESULT_SCALE_ONE) {
                     res->scale.x += ratio;
                     res->scale.y += ratio;
                     res->scale.z += ratio;
                 } else {
-                    res->scale.x += (ratio * r.scale.x) >> FX_SHIFT;
-                    res->scale.y += (ratio * r.scale.y) >> FX_SHIFT;
-                    res->scale.z += (ratio * r.scale.z) >> FX_SHIFT;
+                    res->scale.x += (ratio * r->scale.x) >> FX_SHIFT;
+                    res->scale.y += (ratio * r->scale.y) >> FX_SHIFT;
+                    res->scale.z += (ratio * r->scale.z) >> FX_SHIFT;
                 }
-                if (r.flag & RESULT_SCALEEX0_ONE) {
+                if (r->flag & RESULT_SCALEEX0_ONE) {
                     res->scaleEx0.x += ratio;
                     res->scaleEx0.y += ratio;
                     res->scaleEx0.z += ratio;
                 } else {
-                    res->scaleEx0.x += (ratio * r.scaleEx0.x) >> FX_SHIFT;
-                    res->scaleEx0.y += (ratio * r.scaleEx0.y) >> FX_SHIFT;
-                    res->scaleEx0.z += (ratio * r.scaleEx0.z) >> FX_SHIFT;
+                    res->scaleEx0.x += (ratio * r->scaleEx0.x) >> FX_SHIFT;
+                    res->scaleEx0.y += (ratio * r->scaleEx0.y) >> FX_SHIFT;
+                    res->scaleEx0.z += (ratio * r->scaleEx0.z) >> FX_SHIFT;
                 }
-                if (r.flag & RESULT_SCALEEX1_ONE) {
+                if (r->flag & RESULT_SCALEEX1_ONE) {
                     res->scaleEx1.x += ratio;
                     res->scaleEx1.y += ratio;
                     res->scaleEx1.z += ratio;
                 } else {
-                    res->scaleEx1.x += (ratio * r.scaleEx1.x) >> FX_SHIFT;
-                    res->scaleEx1.y += (ratio * r.scaleEx1.y) >> FX_SHIFT;
-                    res->scaleEx1.z += (ratio * r.scaleEx1.z) >> FX_SHIFT;
+                    res->scaleEx1.x += (ratio * r->scaleEx1.x) >> FX_SHIFT;
+                    res->scaleEx1.y += (ratio * r->scaleEx1.y) >> FX_SHIFT;
+                    res->scaleEx1.z += (ratio * r->scaleEx1.z) >> FX_SHIFT;
                 }
-                if (!(r.flag & RESULT_TRANS_ZERO)) {
-                    res->trans.x += (s32) (((s64) ratio * r.trans.x) >> FX_SHIFT);
-                    res->trans.y += (s32) (((s64) ratio * r.trans.y) >> FX_SHIFT);
-                    res->trans.z += (s32) (((s64) ratio * r.trans.z) >> FX_SHIFT);
+                if (!(r->flag & RESULT_TRANS_ZERO)) {
+                    res->trans.x += (s32) (((s64) ratio * r->trans.x) >> FX_SHIFT);
+                    res->trans.y += (s32) (((s64) ratio * r->trans.y) >> FX_SHIFT);
+                    res->trans.z += (s32) (((s64) ratio * r->trans.z) >> FX_SHIFT);
                 }
-                if (!(r.flag & RESULT_ROT_IDENTITY)) {
-                    res->rot[0] += (ratio * r.rot[0]) >> FX_SHIFT;
-                    res->rot[1] += (ratio * r.rot[1]) >> FX_SHIFT;
-                    res->rot[2] += (ratio * r.rot[2]) >> FX_SHIFT;
-                    res->rot[3] += (ratio * r.rot[3]) >> FX_SHIFT;
-                    res->rot[4] += (ratio * r.rot[4]) >> FX_SHIFT;
-                    res->rot[5] += (ratio * r.rot[5]) >> FX_SHIFT;
+                if (!(r->flag & RESULT_ROT_IDENTITY)) {
+                    res->rot[0] += (ratio * r->rot[0]) >> FX_SHIFT;
+                    res->rot[1] += (ratio * r->rot[1]) >> FX_SHIFT;
+                    res->rot[2] += (ratio * r->rot[2]) >> FX_SHIFT;
+                    res->rot[3] += (ratio * r->rot[3]) >> FX_SHIFT;
+                    res->rot[4] += (ratio * r->rot[4]) >> FX_SHIFT;
+                    res->rot[5] += (ratio * r->rot[5]) >> FX_SHIFT;
                 } else {
                     res->rot[0] += ratio;
                     res->rot[4] += ratio;
                 }
-                res->flag &= r.flag;
+                res->flag &= r->flag;
             }
-            p = p->next;
-        } while (p);
+            p_va = DS_FIELD_R(ds_ptr, p_va, ANM_NEXT);
+        } while (p_va != 0u);
 
-        VEC_CrossProduct((Vec *) &res->rot[0], (Vec *) &res->rot[3], (Vec *) &res->rot[6]);
-        VEC_Normalize((Vec *) &res->rot[0], (Vec *) &res->rot[0]);
-        VEC_Normalize((Vec *) &res->rot[6], (Vec *) &res->rot[6]);
-        VEC_CrossProduct((Vec *) &res->rot[6], (Vec *) &res->rot[0], (Vec *) &res->rot[3]);
+        VEC_CrossProduct(res_va + ROT0, res_va + ROT3, res_va + ROT6);
+        VEC_Normalize(res_va + ROT0, res_va + ROT0);
+        VEC_Normalize(res_va + ROT6, res_va + ROT6);
+        VEC_CrossProduct(res_va + ROT6, res_va + ROT0, res_va + ROT3);
+        ds_stack_restore(mark);
         return 1;
     }
 }

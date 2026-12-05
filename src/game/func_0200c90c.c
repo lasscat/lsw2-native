@@ -16,15 +16,15 @@ typedef struct {
     ds_ptr model; // 0xDC: resource block (header + dictionary)
     u8 base1[0x39C - 0xE0];
     Blob blobs[10]; // 0x39C, 0x38 bytes each (zeroed by func_0200c04c)
-    u8 count;       // 0x5CC: number of names that were found} Actor;
+    u8 count;       // 0x5CC: number of names that were found
+} Actor;
 
-// Entry 0 of the resource dictionary: header at p + 8 + ofs, 4-byte entry header, entries `unit` bytes apart.
-static inline u8 *Lookup(u8 *p, s32 idx) {
-    u8 *t  = p + 8 + *(u16 *) (p + 0xE);
-    s32 *e = (s32 *) (t + 4);
-    // FAKE: volatile cast keeps the (always 0) entry stride multiply instead of folding it away
-    s32 *q = (s32 *) ((u8 *) e + *(volatile u16 *) t * idx);
-    return p + *q + 0x40;
+// Entry 0 of the resource dictionary: header at p + 8 + ofs, 4-byte entry header, entries `idx` bytes apart.
+static inline ds_ptr Lookup(ds_ptr p, s32 idx) {
+    ds_ptr t = (u32)p + 8 + DS_FIELD_R(u16, p, 0xe);
+    ds_ptr e = t + 4;
+    ds_ptr q = (u32)e + (u32)DS_FIELD_R(u16, t, 0) * (u32)idx;
+    return (u32)p + DS_FIELD_R(s32, q, 0) + 0x40;
 }
 
 void func_0200c90c(ds_ptr self_va) {
@@ -32,7 +32,7 @@ void func_0200c90c(ds_ptr self_va) {
     NameTable names = DS_GLOBAL(NameTable, data_020e5ce0);
     u32 i           = 0;
     self->count     = 0;
-    goto test; // FAKE: goto loop keeps the jump to the loop test and the original constant hoisting order
+    goto test;
 body: {
     s32 j = i; // signed copy of the counter: the original does not strength-reduce blobs[i]
     s32 r;

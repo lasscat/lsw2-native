@@ -2,31 +2,19 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-typedef struct C7F4C8Node {
-    ds_ptr data;
-    ds_ptr next;} C7F4C8Node;
-
-// Partial interface: unknown virtuals retain their observed vtable slots.
+// The sub-object (vtable at +0) is embedded at offset 0x8 of the outer object;
+// the chain head is the word at outer offset 0xc. Each chain node is {data,next}.
 // Declarations only: the original vtable remains in the ROM data.
-typedef struct C7F4C8Sub {
-    ds_ptr vtable;
-    ds_ptr chain;} C7F4C8Sub;
-
-// The sub-object is embedded at offset 0x8 of the enclosing object; the two
-// leading words are unknown.  The chain pointer is at 0xc of the outer object.
-class C7F4C8Object {
-public:
-    u32 unknown00;
-    u32 unknown04;
-    C7F4C8Sub sub;
-};
 
 void func_0207f4c8(ds_ptr obj_va) {
-    C7F4C8Object *obj = (obj_va != 0u) ? DS_PTR(C7F4C8Object, obj_va) : NULL;
-    C7F4C8Node *node = obj->sub.chain;
+    ds_ptr node = DS_FIELD_R(ds_ptr, obj_va, 0xc);
     while (node != 0) {
-        func_0205e84c(node->data);
-        node = node->next;
+        func_0205e84c((s32)DS_FIELD_R(ds_ptr, node, 0));
+        node = DS_FIELD_R(ds_ptr, node, 4);
     }
-    obj->sub.unknown18();
+    {
+        ds_ptr sub = (u32)obj_va + 8;
+        ds_ptr vtable = DS_FIELD_R(ds_ptr, sub, 0);
+        DS_ICALL(DS_FIELD_R(ds_ptr, vtable, 0x18), void (*)(ds_ptr), sub);
+    }
 }

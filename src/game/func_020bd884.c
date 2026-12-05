@@ -10,7 +10,7 @@ typedef struct {
     u8 flags;} FxObj;
 
 void func_020bd884(ds_ptr obj, s32 a1, s32 a2) {
-    FxObj *o = (FxObj *) obj;
+    FxObj *o = DS_PTR(FxObj, obj);
 
     if (o->count == 0) {
         return;

@@ -13,8 +13,8 @@
 
 void func_020be6dc(ds_ptr arg0, ds_ptr arg1) {
     s32 var_r1;
-    volatile s32 *f = (volatile s32 *) arg0;
-    volatile s32 *g = (volatile s32 *) arg1;
+    volatile s32 *f = DS_PTR(volatile s32, arg0);
+    volatile s32 *g = DS_PTR(volatile s32, arg1);
 
     if (f[4] != 0) {
         var_r1 = (f[3] - f[2]) >> 12;
@@ -24,6 +24,7 @@ void func_020be6dc(ds_ptr arg0, ds_ptr arg1) {
         s32 pc = (s32) (((s64) f[3] * t + 0x800) >> 12);
         var_r1 = (pc >> 12) - (pa >> 12);
     }
-    (DS_ADDR(data_0210e1f8))[DS_FIELD_R(s32, arg1, 0x4C)] =
-        FX_Div(DS_FIELD_R(s32, arg0, 0x14) - DS_FIELD_R(s32, arg1, 0x6C), var_r1 << 12);
+    DS_FIELD_W(s32, DS_ADDR(data_0210e1f8),
+               (u32)DS_FIELD_R(s32, arg1, 0x4C) << 0x2,
+               FX_Div(f[5] - g[27], var_r1 << 12));
 }

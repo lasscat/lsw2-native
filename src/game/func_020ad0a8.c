@@ -25,7 +25,7 @@ typedef struct {
     volatile s32 d;} L;
 
 void func_020ad0a8(ds_ptr p) {
-    Flags *fl = (Flags *) ((char *) p + 0x160);
+    Flags *fl = DS_PTR(Flags, p + 0x160);
     s32 q;
     s32 t;
     L l;
@@ -34,12 +34,12 @@ void func_020ad0a8(ds_ptr p) {
     }
     fl->f0                        = 0;
     fl->f2                        = 1;
-    q                             = FX_Div((*(s32 *) ((char *) p + 0x170) - *(s32 *) ((char *) p + 0x168) + 1) << 12,
-                                           (*(s32 *) ((char *) p + 0x174) - *(s32 *) ((char *) p + 0x16c) + 1) << 12);
-    t                             = *(volatile u16 *) ((char *) p + 0x15c);
+    q                             = FX_Div((DS_FIELD_R(s32, p, 0x170) - DS_FIELD_R(s32, p, 0x168) + 1) << 12,
+                                           (DS_FIELD_R(s32, p, 0x174) - DS_FIELD_R(s32, p, 0x16c) + 1) << 12);
+    t                             = DS_FIELD_R(u16, p, 0x15c);
     l.d                           = q;
     l.c                           = q;
     l.b                           = fxmul(t, q);
     l.a                           = l.b;
-    *(u16 *) ((char *) p + 0x15e) = l.a;
+    DS_FIELD_W(u16, p, 0x15e, l.a);
 }

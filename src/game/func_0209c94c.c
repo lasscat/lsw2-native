@@ -32,8 +32,13 @@ void func_0209c94c(ds_ptr self) {
     u8 sel;
     u8 i;
 
-    if (DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0x1C)(DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
-        return;
+    {
+        ds_ptr obj = DS_GLOBAL(ds_ptr, data_021092f4);
+        ds_ptr vtbl = DS_FIELD_R(ds_ptr, obj, 0);
+        ds_ptr slot = DS_FIELD_R(ds_ptr, vtbl, 0x1C);
+        if (DS_ICALL(slot, s32 (*)(ds_ptr), obj) != 0) {
+            return;
+        }
     }
     if (DS_GLOBAL(Touch, data_021044a4).b4) {
         sel = 4;

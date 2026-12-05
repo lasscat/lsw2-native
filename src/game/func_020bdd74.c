@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 static inline s16 TAB(s32 i) {
-    return *(s16 *) (DS_ADDR(data_020f88c4) + i * 2);
+    return DS_FIELD_R(s16, DS_ADDR(data_020f88c4), i * 2);
 }
 
 typedef struct {
@@ -33,9 +33,9 @@ void func_020bdd74(ds_ptr out_va, ds_ptr spec_va) {
     Spec *spec = (spec_va != 0u) ? DS_PTR(Spec, spec_va) : NULL;
     s32 len, h, s, c, idx;
     u16 ang;
-    out[0] = DS_ADDR(data_020ff9b4)[0];
-    out[1] = DS_ADDR(data_020ff9b4)[1];
-    out[2] = DS_ADDR(data_020ff9b4)[2];
+    out[0] = DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0x00);
+    out[1] = DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0x04);
+    out[2] = DS_FIELD_R(s32, DS_ADDR(data_020ff9b4), 0x08);
     if (spec->len.flag != 0) {
         len = spec->len.count * spec->len.step;
         len += spec->lmin;

@@ -2,12 +2,10 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-/* Reads the next 32-bit word from a stream cursor and advances the cursor by one word
- * (callers such as func_0205bec8 read successive fields this way). */
+/* Reads the next 32-bit word from the DS address stored in *cursor_va and advances it by 4. */
 s32 func_01ffa41c(ds_ptr cursor_va) {
-    s32 *cursor = (cursor_va != 0u) ? DS_PTR(s32, cursor_va) : NULL;
-    s32 *p    = *cursor;
-    s32 value = *p++;
-    *cursor   = p;
+    ds_ptr p_va = DS_FIELD_R(ds_ptr, cursor_va, 0);
+    s32 value = DS_FIELD_R(s32, p_va, 0);
+    DS_FIELD_W(ds_ptr, cursor_va, 0, p_va + 4u);
     return value;
 }

@@ -8,11 +8,11 @@ void func_020bd9b0(ds_ptr arg0) {
 
     a  = DS_FIELD_R(s32, arg0, 0x68) << 1;
     v1 = a;
-    func_020bd884((s32 *) (arg0 + 0x48), a, 1);
+    func_020bd884(arg0 + 0x48, v1, 1);
     a  = DS_FIELD_R(s32, arg0, 0x6C) << 1;
     v2 = a;
-    func_020bd884((s32 *) (arg0 + 0x50), a, 1);
+    func_020bd884(arg0 + 0x50, v2, 1);
     a  = DS_FIELD_R(s32, arg0, 0x70) << 1;
     v3 = a;
-    func_020bd884((s32 *) (arg0 + 0x58), a, 1);
+    func_020bd884(arg0 + 0x58, v3, 1);
 }

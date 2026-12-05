@@ -38,26 +38,37 @@ typedef struct {
 
 void func_02034e24(ds_ptr this_va) {
     Obj *this = (this_va != 0u) ? DS_PTR(Obj, this_va) : NULL;
-    Key k2c, k26, k20, k1a, k14, ke;
-    u8 w[2];
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr k2c_va = ds_stack_alloc(sizeof(Key));
+    ds_ptr k26_va = ds_stack_alloc(sizeof(Key));
+    ds_ptr k20_va = ds_stack_alloc(sizeof(Key));
+    Key *k20 = DS_PTR(Key, k20_va);
+    ds_ptr k1a_va = ds_stack_alloc(sizeof(Key));
+    ds_ptr k14_va = ds_stack_alloc(sizeof(Key));
+    ds_ptr ke_va = ds_stack_alloc(sizeof(Key));
+    ds_ptr w_va = ds_stack_alloc(2u);
+    u8 *w = DS_PTR(u8, w_va);
+    ds_ptr f4_va;
     volatile H vA, v8, v6, v4, v2, v0;
 
-    func_020344f0(this, 0);
+    func_020344f0(this_va, 0);
     if (this->f1e & 2) {
-        func_02030038(this);
+        func_02030038(this_va);
+        ds_stack_restore(mark);
         return;
     }
     this->f56 = this->f56 + 1;
     if (this->f56 >= this->f54) {
-        func_0202ff38(this);
+        func_0202ff38(this_va);
         this->f56 = 0;
+        ds_stack_restore(mark);
         return;
     }
-    w[1] = ((const u8 *) DS_ADDR(data_020ed284))[3];
-    w[0] = ((const u8 *) DS_ADDR(data_020ed284))[2];
-    func_0202732c(&k26);
-    func_0202732c(&k2c);
-    func_0202732c(&k20);
+    w[1] = DS_PTR(u8, DS_ADDR(data_020ed284))[3];
+    w[0] = DS_PTR(u8, DS_ADDR(data_020ed284))[2];
+    func_0202732c(k26_va);
+    func_0202732c(k2c_va);
+    func_0202732c(k20_va);
     if (this->f1c) {
         v0.v = this->f18;
     } else {
@@ -69,13 +80,15 @@ void func_02034e24(ds_ptr this_va) {
         v4.v = 0x8000;
         v0.v = t.v;
     }
-    func_02027470(&k1a, this->f4, v0);
-    func_02027348(&k26, &k1a);
-    func_020278ac(&k14, this->f4);
-    func_02027348(&k2c, &k14);
-    func_02027388(&ke, &k26, w, 2);
-    func_02027348(&k20, &ke);
-    v2.v = k20.v;
-    v6.v = this->f4->fca + k20.v;
-    func_02030540(this, k20.f2, v6);
+    f4_va = DS_FIELD_R(ds_ptr, this_va, 0x4);
+    func_02027470(k1a_va, f4_va, v0.v);
+    func_02027348(k26_va, k1a_va);
+    func_020278ac(k14_va, f4_va);
+    func_02027348(k2c_va, k14_va);
+    func_02027388(ke_va, k26_va, w_va, 2);
+    func_02027348(k20_va, ke_va);
+    v2.v = k20->v;
+    v6.v = DS_FIELD_R(u16, f4_va, 0xca) + k20->v;
+    func_02030540(this_va, k20->f2, v6.v);
+    ds_stack_restore(mark);
 }

@@ -24,7 +24,7 @@ typedef struct {
     u32 field_34;} TableEntry;
 
 void func_0205357c(ds_ptr indices, u16 value) {
-    TableEntry *entry = func_020531d8(indices);
+    TableEntry *entry = DS_PTR(TableEntry, func_020531d8(indices));
     entry->field_00   = *(volatile u16 *) &value;
     entry->field_34 |= 4;
 }

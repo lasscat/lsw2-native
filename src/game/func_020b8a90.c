@@ -8,31 +8,32 @@ void func_020b8a90(void) {
     u8 temp_r1;
     u8 temp_r2;
     u8 temp_r3;
+    ds_ptr obj = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210daf0), 0);
 
-    temp_r3 = DS_FIELD_R(u8, data_0210daf0, 0x38);
-    if (temp_r3 == 0) {
+    temp_r3 = DS_FIELD_R(u8, obj, 0x38);
+    if (temp_r3 == 0u) {
         return;
     }
-    temp_r2 = DS_FIELD_R(u8, data_0210daf0, 0x37);
-    temp_r1 = DS_FIELD_R(u8, data_0210daf0, 0x36);
+    temp_r2 = DS_FIELD_R(u8, obj, 0x37);
+    temp_r1 = DS_FIELD_R(u8, obj, 0x36);
     if ((u32) temp_r1 > (u32) temp_r2) {
         temp_r1_2 = temp_r1 - temp_r3;
         if (temp_r1_2 > (s32) temp_r2) {
-            DS_FIELD_W(u8, data_0210daf0, 0x36, (u8) temp_r1_2);
+            DS_FIELD_W(u8, obj, 0x36, (u8) temp_r1_2);
         } else {
-            DS_FIELD_W(u8, data_0210daf0, 0x36, temp_r2);
-            DS_FIELD_W(u8, data_0210daf0, 0x38, 0U);
+            DS_FIELD_W(u8, obj, 0x36, temp_r2);
+            DS_FIELD_W(u8, obj, 0x38, 0U);
         }
     } else if ((u32) temp_r1 < (u32) temp_r2) {
         temp_r1_3 = temp_r1 + temp_r3;
         if (temp_r1_3 < (s32) temp_r2) {
-            DS_FIELD_W(u8, data_0210daf0, 0x36, (u8) temp_r1_3);
+            DS_FIELD_W(u8, obj, 0x36, (u8) temp_r1_3);
         } else {
-            DS_FIELD_W(u8, data_0210daf0, 0x36, temp_r2);
-            DS_FIELD_W(u8, data_0210daf0, 0x38, 0U);
+            DS_FIELD_W(u8, obj, 0x36, temp_r2);
+            DS_FIELD_W(u8, obj, 0x38, 0U);
         }
     } else {
-        DS_FIELD_W(u8, data_0210daf0, 0x38, 0U);
+        DS_FIELD_W(u8, obj, 0x38, 0U);
     }
     func_020b861c(2);
 }

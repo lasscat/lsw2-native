@@ -8,6 +8,7 @@
 
 typedef struct {
     s16 a[3];
+    u8 pad_a[2];
     s32 b[3];
     s32 c[3];
     struct {
@@ -19,15 +20,22 @@ typedef struct {
 } Locals;
 
 void func_02093700(ds_ptr arg0) {
-    Locals loc;
+    ds_ptr mark;
+    ds_ptr loc_va;
+    ds_ptr a_va;
+    ds_ptr b_va;
+    ds_ptr c_va;
+    ds_ptr d_va;
+    ds_ptr sub_va;
+    Locals *loc;
     u16 cur;
     u32 val;
-    void *ptr;
-    void *obj;
+    ds_ptr ptr;
+    ds_ptr obj;
     u8 idx;
 
     if (DS_GLOBAL(u32, data_027e02a8) & 0x40) {
-        if (DS_FIELD_R(ds_ptr, *DS_GLOBAL(ds_ptr, data_021092f4), 0x1C)(DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
+        if (DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0x1C, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
             return;
         }
     }
@@ -64,34 +72,43 @@ void func_02093700(ds_ptr arg0) {
             val                          = func_02062b10(val);
             ptr                          = func_02090668(DS_FIELD_R(ds_ptr, arg0, 0x68), val, 0);
             DS_FIELD_W(s32, arg0, 0x70, 0xF0);
+            mark   = ds_stack_mark();
+            loc_va = ds_stack_alloc(sizeof(Locals));
+            loc    = DS_PTR(Locals, loc_va);
+            a_va   = loc_va + 0;
+            b_va   = loc_va + 8;
+            c_va   = loc_va + 0x14;
+            d_va   = loc_va + 0x20;
+            sub_va = loc_va + 0x3C;
             if (DS_GLOBAL(u32, data_027e02a8) & 0x40) {
-                loc.d.y = cur;
-                loc.d.x = (u16) val;
-                func_020b04f0(DS_ADDR(data_0210794c), 0x34, &loc.d, 0xFF);
+                loc->d.y = cur;
+                loc->d.x = (u16) val;
+                func_020b04f0(DS_ADDR(data_0210794c), 0x34, d_va, 0xFF);
+                ds_stack_restore(mark);
                 return;
             }
             obj = func_0205e80c(0x6F8, 0, 4);
-            if (obj != NULL) {
-                loc.c[0] = 0x1000;
-                loc.c[1] = 0x1000;
-                loc.c[2] = 0x1000;
-                loc.a[0] = 0;
-                loc.a[1] = 0;
-                loc.a[2] = 0;
+            if (obj != 0) {
+                loc->c[0] = 0x1000;
+                loc->c[1] = 0x1000;
+                loc->c[2] = 0x1000;
+                loc->a[0] = 0;
+                loc->a[1] = 0;
+                loc->a[2] = 0;
                 {
-                    s16 *p   = (s16 *) DS_FIELD_R(ds_ptr, ptr, 0);
-                    s32 t2   = p[2] << 12;
-                    s32 t1   = p[1] << 12;
-                    s32 t0   = p[0] << 12;
-                    loc.b[0] = t0;
-                    loc.b[1] = t1;
-                    loc.b[2] = t2;
+                    s32 t2   = DS_FIELD_R(s16, ptr, 4) << 12;
+                    s32 t1   = DS_FIELD_R(s16, ptr, 2) << 12;
+                    s32 t0   = DS_FIELD_R(s16, ptr, 0) << 12;
+                    loc->b[0] = t0;
+                    loc->b[1] = t1;
+                    loc->b[2] = t2;
                 }
-                func_020accac(&loc.sub, loc.b, loc.a, loc.c);
-                obj = func_020029c4(obj, 2, cur, 0, &loc.sub);
+                func_020accac(sub_va, b_va, a_va, c_va);
+                obj = func_020029c4(obj, 2, cur, 0, sub_va);
             }
             func_02093690(arg0, obj);
             func_02004b78(obj, 0x22);
+            ds_stack_restore(mark);
             return;
         default:
             return;

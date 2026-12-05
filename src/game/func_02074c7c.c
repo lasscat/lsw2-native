@@ -3,12 +3,14 @@
 #include "game_protos.h"
 
 void func_02074c7c(ds_ptr base, s32 index, s32 clear) {
-    volatile u8 *p = base + 2;
-    u32 value;
+    ds_ptr p_va = (u32)base + 2u;
+    u32 off     = (u32)index * 2u;
+    u8 value;
+
     if (clear) {
-        value = p[index * 2] & ~0x40;
+        value = DS_FIELD_R(u8, p_va, off) & (u8)~0x40;
     } else {
-        value = p[index * 2] | 0x40;
+        value = DS_FIELD_R(u8, p_va, off) | 0x40;
     }
-    p[index * 2] = value;
+    DS_FIELD_W(u8, p_va, off, value);
 }
