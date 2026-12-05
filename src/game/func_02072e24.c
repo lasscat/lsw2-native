@@ -8,7 +8,9 @@
 void func_02072e24(void) {
     s32 var_r2;
     for (var_r2 = 0; var_r2 < 4; var_r2++) {
-        (DS_ADDR(data_02104d34))[var_r2] = 0;
+        /* ARM: str r1, [r0, r2, lsl #2] - word (x4) byte stride. */
+        DS_FIELD_W(s32, DS_ADDR(data_02104d34), (u32) var_r2 * 4, 0);
     }
+    /* ARM: str r1, [r0, #4] */
     DS_FIELD_W(s32, DS_ADDR(data_02104d20), 4, 0);
 }

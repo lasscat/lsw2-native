@@ -21,21 +21,30 @@ typedef struct Table {
     u8 pad[0x2240];
     struct Slot slot[4];} Table;
 
+typedef s32 (*CheckFn)(ds_ptr);
+
 void func_02056b2c(ds_ptr unused, ds_ptr msg_va) {
     u8 *msg = (msg_va != 0u) ? DS_PTR(u8, msg_va) : NULL;
-    u8 buf[28];
+    ds_ptr iface = *DS_PTR(ds_ptr, DS_ADDR(data_021092f4));
     u32 i;
     u32 j;
 
-    if ((DS_GLOBAL(u32, data_027e02a8) & 0x40) &DS_ADDR(data_021092f4)->vt->check(DS_GLOBAL(ds_ptr, data_021092f4)) == 0) {
+    if ((DS_GLOBAL(u32, data_027e02a8) & 0x40) && (DS_VCALL(iface, 0x1C, CheckFn, iface) == 0)) {
+        ds_ptr mark;
+        ds_ptr buf_va;
+        u8 *buf;
         func_02097bfc(msg[0], msg[1], 0, 1);
+        mark = ds_stack_mark();
+        buf_va = ds_stack_alloc(28);
+        buf = DS_PTR(u8, buf_va);
         buf[0] = msg[3];
         buf[1] = msg[4];
         buf[2] = msg[5];
         buf[3] = msg[6];
         buf[4] = msg[7];
         buf[5] = msg[2];
-        func_020b04f0(DS_ADDR(data_0210794c), 0x22, buf, 0xff);
+        func_020b04f0(DS_ADDR(data_0210794c), 0x22, buf_va, 0xff);
+        ds_stack_restore(mark);
         return;
     }
     if (DS_GLOBAL(u32, data_027e02a8) & 0x40) {

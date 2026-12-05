@@ -28,8 +28,8 @@ typedef struct SlotFlags {
     u8 f0;
     u8 f1;} SlotFlags;
 
-static inline Link *link_at(void *p) {
-    return (Link *) p;
+static inline Link *link_at(ds_ptr va) {
+    return DS_PTR(Link, va);
 }
 
 static inline void link_init(Link *l) {
@@ -53,56 +53,66 @@ static inline void cfg_init(Config *cfg) {
 
 typedef enum { NO, YES } Bool;
 ds_ptr func_0200d6f4(ds_ptr self, s32 a1, s32 a2, s8 a3, s32 a4, ds_ptr a5) {
-    void *obj;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr cfgVa = ds_stack_alloc((u32)sizeof(Config));
+    Config *cfg = DS_PTR(Config, cfgVa);
+    ds_ptr obj;
     OneWord w;
+    u32 slot_off;
 
-    func_02001d20(self, a1, a2, a4, a5);
-    *(void **) (self + 0x0) = DS_ADDR(data_020fcf28);
+    func_02001d20(self, a1, (u32)a2, a4, a5);
+    DS_FIELD_W(ds_ptr, self, 0x0, DS_ADDR(data_020fcf28));
     w.v = 0x78000;
-    func_02075be0(self + 0x6f8, w);
-    *(s32 *) (self + 0x800) = 0;
-    *(s32 *) (self + 0x804) = 0;
-    *(s32 *) (self + 0x808) = 0;
-    *(s32 *) (self + 0x80c) = 0;
-    *(s32 *) (self + 0x814) = 0;
-    *(s32 *) (self + 0x818) = 0;
-    *(s32 *) (self + 0x81c) = 0;
-    link_init(link_at(self + 0x820));
-    link_init(link_at(self + 0x828));
-    *(s32 *) (self + 0x830) = 0;
-    *(u32 *) (self + 0x8) |= 0x4180;
-    *(s32 *) (self + 0x84) = 0;
-    *(u16 *) (self + 0x6b6) = *(u16 *) (self + 0x6b8) = 4;
-    obj = func_0205e80c(0x1cc, 0, 4);
-    if (obj != 0) {
-        obj = func_0201cf70(obj, 0x20, 0x216, self, (*(u32 *) (self + 0x8) & 0x80000000) ? NO : YES);
+    func_02075be0((s32)((u32)self + 0x6f8u), (s32)w.v);
+    DS_FIELD_W(s32, self, 0x800, 0);
+    DS_FIELD_W(s32, self, 0x804, 0);
+    DS_FIELD_W(s32, self, 0x808, 0);
+    DS_FIELD_W(s32, self, 0x80c, 0);
+    DS_FIELD_W(s32, self, 0x814, 0);
+    DS_FIELD_W(s32, self, 0x818, 0);
+    DS_FIELD_W(s32, self, 0x81c, 0);
+    link_init(link_at((u32)self + 0x820u));
+    link_init(link_at((u32)self + 0x828u));
+    DS_FIELD_W(s32, self, 0x830, 0);
+    DS_FIELD_W(u32, self, 0x8, DS_FIELD_R(u32, self, 0x8) | 0x4180u);
+    DS_FIELD_W(s32, self, 0x84, 0);
+    DS_FIELD_W(u16, self, 0x6b8, 4);
+    DS_FIELD_W(u16, self, 0x6b6, 4);
+    obj = func_0205e80c(0x1ccu, 0u, 4);
+    if (obj != 0u) {
+        obj = func_0201cf70(obj, 0x20, 0x216, (s32)self,
+                            (s32)((DS_FIELD_R(u32, self, 0x8) & 0x80000000u) ? NO : YES));
     }
-    *(void **) (self + 0x810) = obj;
-    DS_ADDR(data_02109104)[a2].f1 = 1;
-    func_0204a5f0(self + 0x5ce, a3);
-    if (func_0204a880(self + 0x5ce) == 0) {
-        func_0202bd60(self + 0x608);
+    DS_FIELD_W(ds_ptr, self, 0x810, obj);
+    /* ARM: strb ip, [r3, r5, lsl #1] with r3 = data_02109104 + 1.
+     * The lsl #1 scale is written explicitly as * 2u rather than sizeof(). */
+    slot_off = ((u32)a2 * 2u) + 1u;
+    DS_FIELD_W(u8, DS_ADDR(data_02109104), slot_off, 1);
+    func_0204a5f0((u32)self + 0x5ceu, a3);
+    if (func_0204a880((u32)self + 0x5ceu) == 0) {
+        func_0202bd60((u32)self + 0x608u);
     }
     if (func_0207300c() != 0 && func_02073044() <= 2) {
-        obj = func_0205e80c(0x1bc, 0, 4);
-        if (obj != 0) {
-            Config cfg;
-            cfg_init(&cfg);
-            obj = func_0200ff50(obj, 8, 0x274, 0, &cfg);
+        obj = func_0205e80c(0x1bcu, 0u, 4);
+        if (obj != 0u) {
+            cfg_init(cfg);
+            obj = func_0200ff50(obj, 8, 0x274, 0, (s32)cfgVa);
         }
-        *(void **) (self + 0x814) = obj;
-        if (a3 != DS_ADDR(data_021027f8)[0x2a]) {
-            *(u32 *) (*(u8 **) (self + 0x814) + 0x8) &= ~1;
+        DS_FIELD_W(ds_ptr, self, 0x814, obj);
+        if (a3 != (s8)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a)) {
+            ds_ptr o = DS_FIELD_R(ds_ptr, self, 0x814);
+            DS_FIELD_W(u32, o, 0x8, DS_FIELD_R(u32, o, 0x8) & ~1u);
         }
     }
-    if (func_020867ec(DS_ADDR(data_02104d90), 0xc) != 0 && func_0204a880(self + 0x5ce) != 0) {
-        obj = func_0205e80c(0x1bc, 0, 4);
-        if (obj != 0) {
-            Config cfg;
-            cfg_init(&cfg);
-            obj = func_0200ff50(obj, 8, 0x275, 0, &cfg);
+    if (func_020867ec((s32)DS_ADDR(data_02104d90), 0xc) != 0 &&
+        func_0204a880((u32)self + 0x5ceu) != 0) {
+        obj = func_0205e80c(0x1bcu, 0u, 4);
+        if (obj != 0u) {
+            cfg_init(cfg);
+            obj = func_0200ff50(obj, 8, 0x275, 0, (s32)cfgVa);
         }
-        *(void **) (self + 0x818) = obj;
+        DS_FIELD_W(ds_ptr, self, 0x818, obj);
     }
+    ds_stack_restore(mark);
     return self;
 }

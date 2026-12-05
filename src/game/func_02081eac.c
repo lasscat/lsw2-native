@@ -49,8 +49,19 @@ typedef struct Info {
     u16 f6;} Info;
 
 enum {
-    FX32_ONE         = 0x1000, // 1.0 in 20.12 fixed point (part config scale).
-    FRONT_PART_MODEL = 0x20F,  // Model id of the overlay part put in front[slot].
+    FX32_ONE         = 0x1000, /* 1.0 in 20.12 fixed point (part config scale). */
+    FRONT_PART_MODEL = 0x20F,  /* Model id of the overlay part put in front[slot]. */
+    OWN_FRONT  = 0x28,
+    OWN_BACK   = 0xC0,
+    OWN_CUR    = 0xEC,
+    OWN_SEL    = 0x108,
+    OWN_LISTS  = 0x134,
+    OWN_COUNTS = 0x148,
+    OWN_COUNT5 = 0x160,
+    PART_FLAGS = 0x08,
+    PART_SCALE = 0xBC,
+    PART_DIRTY = 0xD1,
+    PART_SUB   = 0xD8
 };
 
 static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
@@ -69,9 +80,11 @@ static inline void vec_set(Vec3 *d, const Vec3 *s) {
 }
 
 static inline void part_set_scale(ds_ptr p, const Vec3 *v) {
-    if (vec_ne(&p->scale, v)) {
-        vec_set(&p->scale, v);
-        p->dirty = 1;
+    Vec3 scale = DS_FIELD_R(Vec3, p, PART_SCALE);
+    if (vec_ne(&scale, v)) {
+        vec_set(&scale, v);
+        DS_FIELD_W(Vec3, p, PART_SCALE, scale);
+        DS_FIELD_W(u8, p, PART_DIRTY, 1);
     }
 }
 
@@ -87,43 +100,49 @@ static inline void part_set_scale_all(ds_ptr p, s32 s) {
 static inline ds_ptr part_new(s32 id) {
     ds_ptr p = (ds_ptr)func_0205e80c(0x1BC, 3, 4);
     if (p != 0) {
-        Cfg cfg;
-        cfg.pos.x   = 0;
-        cfg.pos.y   = 0;
-        cfg.pos.z   = 0;
-        cfg.scale.x = FX32_ONE;
-        cfg.scale.y = FX32_ONE;
-        cfg.scale.z = FX32_ONE;
-        cfg.r0      = 0;
-        cfg.r1      = 0;
-        cfg.r2      = 0;
-        cfg.f44     = 1;
-        cfg.f45     = 1;
-        p           = func_0200ff50(p, 4, id, 1, &cfg);
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr cfg_va = ds_stack_alloc(sizeof(Cfg));
+        Cfg *cfg = DS_PTR(Cfg, cfg_va);
+        cfg->pos.x   = 0;
+        cfg->pos.y   = 0;
+        cfg->pos.z   = 0;
+        cfg->scale.x = FX32_ONE;
+        cfg->scale.y = FX32_ONE;
+        cfg->scale.z = FX32_ONE;
+        cfg->r0      = 0;
+        cfg->r1      = 0;
+        cfg->r2      = 0;
+        cfg->f44     = 1;
+        cfg->f45     = 1;
+        p = func_0200ff50(p, 4, id, 1, (s32)cfg_va);
+        ds_stack_restore(mark);
     }
     return p;
 }
 
-static inline void front_release(Owner *o, s32 slot) {
-    ds_ptr f = o->front[slot];
+static inline void front_release(ds_ptr o, s32 slot) {
+    u32 off = (u32)OWN_FRONT + (u32)slot * 4u;
+    ds_ptr f = DS_FIELD_R(ds_ptr, o, off);
     if (f != 0) {
-        f->flags |= 2;
-        o->front[slot] = 0;
+        u32 flags = (u32)DS_FIELD_R(s32, f, PART_FLAGS) | 2u;
+        DS_FIELD_W(s32, f, PART_FLAGS, (s32)flags);
+        DS_FIELD_W(ds_ptr, o, off, 0);
     }
 }
 
-static inline void *cur_player(void) {
-    return DS_ADDR(data_0210930c)[DS_ADDR(data_021027f8)[0x2A] + 0x13];
+static inline ds_ptr cur_player(void) {
+    u32 sel = (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A);
+    return DS_FIELD_R(ds_ptr, (ds_ptr)(DS_ADDR(data_0210930c) + sel * 4u), 0x4C);
 }
 
-// Rebuilds the two display slots of list row `row` (slots (row % 4) * 2 and +1):
-// releases the old back part (virtual slot 0x04) and flags/clears the front part,
-// then, for each in-range entry that is not the current one, creates a new back part
-// for the entry's model and sets its uniform scale (0x5000 on page 5, else the
-// per-page DS_ADDR(data_020ff2d4) value). When either player check (func_0208d854 /
-// func_0208da5c, func_0208da0c on page 5) fails, a FRONT_PART_MODEL part is
-// created in front[slot]. `tint` (cleared for some page-0 ids) gates the
-// func_0201ca1c / func_0201c858 colour setup on the new back part.
+/* Rebuilds the two display slots of list row `row` (slots (row % 4) * 2 and +1):
+ * releases the old back part (vtable slot 0x04) and flags/clears the front part,
+ * then, for each in-range entry that is not the current one, creates a new back part
+ * for the entry's model and sets its uniform scale (0x5000 on page 5, else the
+ * per-page DS_ADDR(data_020ff2d4) value). When either player check (func_0208d854 /
+ * func_0208da5c, func_0208da0c on page 5) fails, a FRONT_PART_MODEL part is
+ * created in front[slot]. `tint` (cleared for some page-0 ids) gates the
+ * func_0201ca1c / func_0201c858 colour setup on the new back part. */
 void func_02081eac(ds_ptr self, s32 row) {
     s32 id;
     u16 model;
@@ -132,15 +151,17 @@ void func_02081eac(ds_ptr self, s32 row) {
     s32 n;
     s32 i;
     s32 k;
-    Info *info;
+    ds_ptr info;
     u8 tint;
     s32 start;
     s32 slot;
 
-    if (self->sel == 5) {
-        count = self->count5;
+    if (DS_FIELD_R(s32, self, OWN_SEL) == 5) {
+        count = DS_FIELD_R(s32, self, OWN_COUNT5);
     } else {
-        count = self->counts[DS_ADDR(data_020f020c)[self->sel]];
+        k = (s32)DS_FIELD_R(u8, DS_ADDR(data_020f020c),
+                            (u32)DS_FIELD_R(s32, self, OWN_SEL));
+        count = DS_FIELD_R(s32, self, (u32)OWN_COUNTS + (u32)k * 4u);
     }
     idx   = row * 2;
     start = idx;
@@ -150,57 +171,77 @@ void func_02081eac(ds_ptr self, s32 row) {
     }
     slot = (row % 4) * 2;
     for (i = 0; i < 2; slot++, idx++, i++) {
-        ds_ptr p;
+        u32 slot_off = (u32)OWN_BACK + (u32)slot * 4u;
+        u32 front_off = (u32)OWN_FRONT + (u32)slot * 4u;
+        ds_ptr p = DS_FIELD_R(ds_ptr, self, slot_off);
 
-        p = self->back[slot];
         if (p != 0) {
             DS_VCALL(p, 0x04u, void (*)(ds_ptr), p);
         }
-        self->back[slot] = 0;
+        DS_FIELD_W(ds_ptr, self, slot_off, 0);
         front_release(self, slot);
         if (i >= n) {
             continue;
         }
-        if (self->sel == 5) {
+        if (DS_FIELD_R(s32, self, OWN_SEL) == 5) {
             s32 id5;
             s32 model5;
 
-            if (self->cur[5] == idx) {
+            if (DS_FIELD_R(s32, self, (u32)OWN_CUR + 5u * 4u) == idx) {
                 continue;
             }
-            if (idx >= self->count5) {
+            if (idx >= DS_FIELD_R(s32, self, OWN_COUNT5)) {
                 continue;
             }
-            id5              = func_02083340(self, idx);
+            id5              = (s32)func_02083340(self, idx);
             model5           = func_020833b0(self, idx);
-            self->back[slot] = part_new(model5);
-            DS_VCALL(self->back[slot], 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self->back[slot], 0x61, 1, 1, 0);
-            part_set_scale_all(self->back[slot], 0x5000);
+            DS_FIELD_W(ds_ptr, self, slot_off, part_new(model5));
+            p = DS_FIELD_R(ds_ptr, self, slot_off);
+            DS_VCALL(p, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), p, 0x61, 1, 1, 0);
+            part_set_scale_all(p, 0x5000);
             if (func_0208da0c(id5, cur_player()) != 0) {
                 continue;
             }
             front_release(self, slot);
-            p                 = part_new(FRONT_PART_MODEL);
-            self->front[slot] = p;
+            p = part_new(FRONT_PART_MODEL);
+            DS_FIELD_W(ds_ptr, self, front_off, p);
             part_set_scale_all(p, 0x5000);
         } else {
+            ds_ptr list;
+            ds_ptr back;
+            ds_ptr page_scale;
 
-            k = DS_ADDR(data_020f020c)[self->sel];
-            if (idx == self->cur[k]) {
+            k = (s32)DS_FIELD_R(u8, DS_ADDR(data_020f020c),
+                                (u32)DS_FIELD_R(s32, self, OWN_SEL));
+            if (DS_FIELD_R(s32, self, (u32)OWN_CUR + (u32)k * 4u) == idx) {
                 continue;
             }
-            if (idx >= self->counts[k]) {
+            if (idx >= DS_FIELD_R(s32, self, (u32)OWN_COUNTS + (u32)k * 4u)) {
                 continue;
             }
-            id    = self->lists[k][start + i];
-            info  = func_0208dad8(id);
-            model = info->f4;
+            list  = DS_FIELD_R(ds_ptr, self, (u32)OWN_LISTS + (u32)k * 4u);
+            id    = (s32)DS_FIELD_R(u8, list, (u32)(start + i));
+            info  = func_0208dad8((u32)id);
+            model = DS_FIELD_R(u16, info, 4);
             tint  = 1;
-            if (func_0208d854(id, cur_player()) == 0 || func_0208da5c(id, cur_player()) == 0) {
-                front_release(self, slot);
-                p                 = part_new(FRONT_PART_MODEL);
-                self->front[slot] = p;
-                part_set_scale_all(p, DS_ADDR(data_020ff2d4)[k]);
+            /* The frozen header declares both checks void while ARM branches on
+             * their r0. Reinterpret each through a local union whose call
+             * expression keeps the exact ARM callee name; no shared prototype,
+             * helper function or macro is introduced. */
+            {
+                union { void (*vf)(s32, s32); s32 (*func_0208d854)(s32, s32); } u854;
+                union { void (*vf)(s32, s32); s32 (*func_0208da5c)(s32, s32); } u5c;
+
+                u854.vf = func_0208d854;
+                u5c.vf  = func_0208da5c;
+                if (u854.func_0208d854(id, (s32)cur_player()) == 0 ||
+                    u5c.func_0208da5c(id, (s32)cur_player()) == 0) {
+                    front_release(self, slot);
+                    p = part_new(FRONT_PART_MODEL);
+                    DS_FIELD_W(ds_ptr, self, front_off, p);
+                    page_scale = DS_FIELD_R(ds_ptr, DS_ADDR(data_020ff2d4), (u32)k * 4u);
+                    part_set_scale_all(p, (s32)page_scale);
+                }
             }
             switch (k) {
                 case 0:
@@ -252,19 +293,25 @@ void func_02081eac(ds_ptr self, s32 row) {
                     }
                     break;
             }
-            self->back[slot] = part_new(model);
+            DS_FIELD_W(ds_ptr, self, slot_off, part_new(model));
+            back = DS_FIELD_R(ds_ptr, self, slot_off);
             if (tint) {
-                u16 buf[6];
-                p = self->back[slot];
-                func_020ab40c(p->sub, func_0201ca1c(model));
-                func_0201c778(buf);
-                if (info->f6 != 0xFFFF) {
-                    func_0201c858(buf, 0, info->f6);
+                ds_ptr mark;
+                ds_ptr buf_va;
+
+                mark   = ds_stack_mark();
+                buf_va = ds_stack_alloc(sizeof(u16) * 6u);
+                func_020ab40c((s32)(back + PART_SUB), func_0201ca1c(model));
+                func_0201c778(buf_va);
+                if (DS_FIELD_R(u16, info, 6) != 0xFFFFu) {
+                    func_0201c858(buf_va, 0, DS_FIELD_R(u16, info, 6));
                 }
-                func_020ab574(self->back[slot]->sub, buf, 1);
+                func_020ab574((ds_ptr)(back + PART_SUB), (s32)buf_va, 1);
+                ds_stack_restore(mark);
             }
-            DS_VCALL(self->back[slot], 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self->back[slot], 0x61, 1, 1, 0);
-            part_set_scale_all(self->back[slot], DS_ADDR(data_020ff2d4)[k]);
+            DS_VCALL(back, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), back, 0x61, 1, 1, 0);
+            page_scale = DS_FIELD_R(ds_ptr, DS_ADDR(data_020ff2d4), (u32)k * 4u);
+            part_set_scale_all(back, (s32)page_scale);
         }
     }
 }

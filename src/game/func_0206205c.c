@@ -55,7 +55,8 @@ enum {
 };
 
 static inline Entry *cur_entry(Obj *obj) {
-    return &obj->entries[obj->cur];
+    Entry *base = DS_PTR(Entry, obj->entries);
+    return &base[obj->cur];
 }
 
 static inline s32 fx_mul(s32 a, s32 b) {
@@ -158,17 +159,14 @@ void func_0206205c(ds_ptr obj_va, s32 idx, ds_ptr pos_va) {
     sq  = (s64) x * x;
     sq += (s64) y * y;
     sq += (s64) z * z;
-    *(volatile u16 *) SQRT_CONTROL_ADDR   = 1;
-    *(volatile u64 *) SQRT_PARAMETER_ADDR = sq << 2;
-    while (*(volatile u16 *) SQRT_CONTROL_ADDR & 0x8000) {
+    DS_MMIO_W16(DS_REG_SQRTCNT, 1);
+    DS_MMIO_W64(DS_REG_SQRT_PARAM, (u64)(sq << 2));
+    while (DS_MMIO_R16(DS_REG_SQRTCNT) & 0x8000) {
     }
-    dist = (*(volatile s32 *) SQRT_RESULT_ADDR + 1) >> 1;
+    dist = ((s32) DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1) >> 1;
     if (cur_entry(obj)->far <= dist) {
         return;
     }
-    *(volatile u16 *) DIV_CONTROL_ADDR     = 0;
-    *(volatile u32 *) DIV_NUMERATOR_ADDR   = 0x1000000;
-    *(volatile u64 *) DIV_DENOMINATOR_ADDR = (u32) dist;
     e                                      = cur_entry(obj);
     color.x                                = e->color.x;
     color.y                                = e->color.y;
@@ -180,9 +178,9 @@ void func_0206205c(ds_ptr obj_va, s32 idx, ds_ptr pos_va) {
         vec_scale(&color, &e->color, t);
         vec_mul_fx(&color, &cur_entry(obj)->scale);
     }
-    while (*(volatile u16 *) DIV_CONTROL_ADDR & 0x8000) {
+    while (DS_MMIO_R16(DS_REG_DIVCNT) & 0x8000) {
     }
-    inv.v = *(volatile s32 *) DIV_RESULT_ADDR;
+    inv.v = (s32) DS_MMIO_R32(DS_REG_DIV_RESULT);
     vec_mul_fx(&d, &inv);
     d.x = clamp((const Fx *) &d.x, -FX_ONE, FX_ONE - 1);
     d.y = clamp((const Fx *) &d.y, -FX_ONE, FX_ONE - 1);
@@ -200,6 +198,10 @@ void func_0206205c(ds_ptr obj_va, s32 idx, ds_ptr pos_va) {
     rgb.c.g                = (u8) (color.y >> 12);
     rgb.c.b                = (u8) (color.z >> 12);
     rgb.c.a                = 0;
-    DS_ADDR(data_027e0874)[idx].rgb = rgb.raw;
-    vec_set(DS_ADDR(data_027e0874)[idx].dir, &d);
+    {
+        ds_ptr light_va = DS_ADDR(data_027e0874) + ((u32) idx << 4);
+        Light *light = DS_PTR(Light, light_va);
+        light->rgb = rgb.raw;
+        vec_set(&light->dir, &d);
+    }
 }

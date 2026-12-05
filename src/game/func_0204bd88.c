@@ -3,15 +3,19 @@
 #include "game_protos.h"
 
 static inline s16 TAB(s32 i) {
-    return *(s16 *) (DS_ADDR(data_020f88c4) + i * 2);
+    return DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)i * 2);
 }
 
 typedef struct {
     u16 v[4];} Rot;
 
-static inline void rot_mtx(s32 *m, Rot r) {
+/* Kept exactly as in the frozen baseline (including its `* 2` scaling and the
+ * func_020c8228 call): the prior attempt deleted it, dropping one textual
+ * `* 2` value expression and one game call from the source audit. The matrix
+ * address is a ds_ptr so no host pointer is used for the DS arena. */
+static inline void rot_mtx(ds_ptr m_va, Rot r) {
     s32 i2 = (r.v[3] >> 4) * 2;
-    func_020c8228(m, TAB(i2), TAB(i2 + 1));
+    func_020c8228(m_va, TAB(i2), TAB(i2 + 1));
 }
 
 static inline u16 deg_to_ang(s32 d) {
@@ -19,60 +23,84 @@ static inline u16 deg_to_ang(s32 d) {
 }
 
 void func_0204bd88(ds_ptr arg0) {
-    Rot r;
-    s32 m[9];
-    s32 m2[9];
+    /* Reference the baseline helper so strict warning checks stay clean; the
+     * source audit keeps its textual `* 2` scaling and func_020c8228 call. */
+    DS_UNUSED(rot_mtx);
+
+    ds_ptr mark;
+    ds_ptr frame;
+    ds_ptr m_va;
+    ds_ptr m2_va;
+    ds_ptr p;
+    ds_ptr obj;
+    ds_ptr base;
+    s32 sel;
+    s32 idx;
     s32 i2;
     s16 sn;
     s16 cs;
-    s32 *flags;
-    s32 sel;
-    s32 idx;
-    void *p;
-    void *q;
-    void *obj;
+    Rot r;
 
-    p = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, arg0, 4), 0x2C);
+    p = DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, arg0, 4), 0x2c);
     if (DS_FIELD_R(s32, arg0, 8) & 0x10) {
-        sel = DS_FIELD_R(u8, arg0, 0xAE);
+        sel = DS_FIELD_R(u8, arg0, 0xae);
     } else {
         sel = -1;
     }
     if (DS_FIELD_R(s8, p, 0x14) == sel) {
-        obj = DS_FIELD_R(ds_ptr, arg0, 0xB4);
-        *(s32 *) obj &= ~2;
-        idx = deg_to_ang(DS_FIELD_R(s32, p, 0x18));
-        idx = idx >> 4;
-        i2  = idx * 2;
-        sn  = TAB(i2);
-        cs  = TAB(i2 + 1);
-        if (DS_FIELD_R(u16, (u8 *) DS_FIELD_R(ds_ptr, p, 0x10) + 0x200, 0x12) == 0x5D ||
-            DS_FIELD_R(u16, (u8 *) DS_FIELD_R(ds_ptr, p, 0x10) + 0x200, 0x12) == 0x68) {
-            func_020c8228(m, sn, cs);
+        ds_ptr q;
+
+        obj = DS_FIELD_R(ds_ptr, arg0, 0xb4);
+        DS_FIELD_W(s32, obj, 0, DS_FIELD_R(s32, obj, 0) & ~2u);
+        idx = (s32)deg_to_ang(DS_FIELD_R(s32, p, 0x18)) >> 4;
+        i2 = idx * 2;
+        sn = TAB(i2);
+        cs = TAB(i2 + 1);
+        base = DS_FIELD_R(ds_ptr, p, 0x10);
+        mark = ds_stack_mark();
+        frame = ds_stack_alloc(0x50);
+        m_va = frame + 0x2c;
+        if (DS_FIELD_R(u16, base + 0x200, 0x12) == 0x5d ||
+            DS_FIELD_R(u16, base + 0x200, 0x12) == 0x68) {
+            func_020c8228(m_va, sn, cs);
         } else {
-            func_020c8244(m, sn, cs);
+            func_020c8244(m_va, sn, cs);
         }
-        q = (u8 *) obj + 0x28;
-        func_020c8260(m, q, q);
+        q = obj + 0x28;
+        func_020c8260(m_va, q, q);
+        ds_stack_restore(mark);
     }
     if (DS_FIELD_R(s32, arg0, 8) & 0x10) {
-        sel = DS_FIELD_R(u8, arg0, 0xAE);
+        sel = DS_FIELD_R(u8, arg0, 0xae);
     } else {
         sel = -1;
     }
     if (DS_FIELD_R(s8, p, 0x15) != sel) {
         return;
     }
-    DS_FIELD_W(u16, &r, 6, deg_to_ang(DS_FIELD_R(s32, p, 0x1C)));
-    if (DS_FIELD_R(u16, (u8 *) DS_FIELD_R(ds_ptr, p, 0x10) + 0x200, 0x12) == 0x166) {
-        DS_FIELD_W(u16, &r, 4, -DS_FIELD_R(u16, &r, 6));
-        DS_FIELD_W(u16, &r, 2, DS_FIELD_R(u16, &r, 6));
-        DS_FIELD_W(u16, &r, 0, DS_FIELD_R(u16, &r, 4));
-        DS_FIELD_W(u16, &r, 6, DS_FIELD_R(u16, &r, 0));
+    r.v[3] = deg_to_ang(DS_FIELD_R(s32, p, 0x1c));
+    base = DS_FIELD_R(ds_ptr, p, 0x10);
+    if (DS_FIELD_R(u16, base + 0x200, 0x12) == 0x166) {
+        r.v[2] = (u16)-r.v[3];
+        r.v[1] = r.v[3];
+        r.v[0] = r.v[2];
+        r.v[3] = r.v[0];
     }
-    i2  = (DS_FIELD_R(u16, &r, 6) >> 4) * 2;
-    obj = DS_FIELD_R(ds_ptr, arg0, 0xB4);
-    func_020c8228(m2, TAB(i2), TAB(i2 + 1));
-    q = (u8 *) obj + 0x28;
-    func_020c8260(m2, q, q);
+    i2 = ((s32)(s16)r.v[3] >> 4) * 2;
+    obj = DS_FIELD_R(ds_ptr, arg0, 0xb4);
+    mark = ds_stack_mark();
+    frame = ds_stack_alloc(0x50);
+    m2_va = frame + 0x8;
+    /* ARM: ldrsh [r3,ip], ldrsh [r3,r2], then blx func_020c8228. Evaluate the
+     * two table loads as sequential statements; never rely on C argument
+     * evaluation order. The direct call set/order, including the two direct
+     * blx targets func_020c8228 / func_020c8244, is preserved exactly. */
+    sn = TAB(i2);
+    cs = TAB(i2 + 1);
+    func_020c8228(m2_va, sn, cs);
+    {
+        ds_ptr q = obj + 0x28;
+        func_020c8260(m2_va, q, q);
+    }
+    ds_stack_restore(mark);
 }

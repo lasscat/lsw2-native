@@ -20,9 +20,6 @@ typedef struct {
     u16 f66;} Pad;
 
 typedef struct {
-    Pad *(*get)(void *self, s32 arg);} IfaceVt;
-
-typedef struct {
     ds_ptr vt;} Iface;
 
 typedef struct {
@@ -45,39 +42,48 @@ static inline s32 in_a(u32 x, u32 y) {
 }
 
 void func_0206ef0c(ds_ptr arg0) {
+    Menu *m = DS_PTR(Menu, arg0);
+    ds_ptr vobj;
     u32 y, old, x;
     x   = 0;
     y   = 0;
-    old = arg0->f90;
+    old = m->f90;
 
-    if (DS_GLOBAL(ds_ptr, data_021092f4)->vt->get(DS_GLOBAL(ds_ptr, data_021092f4), 0)->f66 & 4) {
-        if (arg0->f91 == 0 || arg0->f92 != DS_GLOBAL(ds_ptr, data_021092f4)->vt->get(DS_GLOBAL(ds_ptr, data_021092f4), 0)->f66) {
-            arg0->f91 = 1;
+    vobj = DS_GLOBAL(ds_ptr, data_021092f4);
+    if (DS_FIELD_R(u16,
+                   DS_VCALL(vobj, 0x00u, ds_ptr (*)(ds_ptr, s32), vobj, 0),
+                   0x66) & 4) {
+        if (m->f91 == 0 || m->f92 != DS_FIELD_R(u16,
+                                               DS_VCALL(vobj, 0x00u, ds_ptr (*)(ds_ptr, s32), vobj, 0),
+                                               0x66)) {
+            m->f91 = 1;
             func_02072cd0();
             func_0205ecc4(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
             func_0205ecc4(DS_ADDR(data_02102900), 0x26, 1, 0, 0, 0);
-            DS_GLOBAL(Ctx, data_02102900).f84                      = 1;
+            DS_GLOBAL(Ctx, data_02102900).f84             = 1;
             DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x64, 1);
             return;
         }
     }
-    if (arg0->f91 != 0) {
+    if (m->f91 != 0) {
         return;
     }
-    arg0->f92 = DS_GLOBAL(ds_ptr, data_021092f4)->vt->get(DS_GLOBAL(ds_ptr, data_021092f4), 0)->f66;
+    m->f92 = DS_FIELD_R(u16,
+                        DS_VCALL(vobj, 0x00u, ds_ptr (*)(ds_ptr, s32), vobj, 0),
+                        0x66);
     if (DS_GLOBAL(Data, data_021044a4).b4) {
         x = DS_GLOBAL(Data, data_021044a4).f2a & 0xff;
         y = DS_GLOBAL(Data, data_021044a4).f2c & 0xff;
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), 0x20, 4) != 0 || in_a(x, y)) {
-        arg0->f90 = 1;
+        m->f90 = 1;
         func_0206f200(arg0);
     } else if (func_0205d0d0(DS_ADDR(data_021027f8), 0x10, 4) != 0 || (x >= 0xa4 && (s32) x < 0xe4 && y >= 0x70 && (s32) y < 0x90)) {
-        arg0->f90 = 2;
+        m->f90 = 2;
         func_0206f200(arg0);
     }
     if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) == 0) {
-        if (arg0->f90 != old) {
+        if (m->f90 != old) {
             return;
         }
         if (!in_a(x, y)) {
@@ -86,8 +92,8 @@ void func_0206ef0c(ds_ptr arg0) {
             }
         }
     }
-    if (arg0->f90 != 0) {
-        DS_FIELD_W(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xbb8), 0xd, arg0->f90);
-        func_0205ecc4(DS_ADDR(data_02102900), data_02102900.f28, 1, 0, 0, 0);
+    if (m->f90 != 0) {
+        DS_FIELD_W(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xbb8), 0xd, m->f90);
+        func_0205ecc4(DS_ADDR(data_02102900), DS_FIELD_R(s32, DS_ADDR(data_02102900), 0x28), 1, 0, 0, 0);
     }
 }

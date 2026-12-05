@@ -34,6 +34,8 @@ typedef struct Obj {
     u8 pad_1b8[0x5e0 - 0x1b8];
     u8 sub[1];} Obj;
 
+typedef void (*Method58Fn)(ds_ptr, u8);
+
 static inline int vec_ne(const Vec3 *a, const Vec3 *b) {
     if (a->x != b->x || a->y != b->y || a->z != b->z) {
         return 1;
@@ -67,32 +69,38 @@ enum {
  */
 void func_0208a60c(ds_ptr entries, s32 index) {
     Entry *e;
+    ds_ptr obj_va;
     Obj *obj;
+    ds_ptr chain1;
+    ds_ptr chain2;
+    ds_ptr chain3;
 
-    if (entries[index].id < 0) {
+    e = DS_PTR(Entry, (u32)entries + (u32)index * (u32)24);
+    if (e->id < 0) {
         return;
     }
-    e = &entries[index];
     if (e->key0 == KEY0_NONE || e->key1 == 0) {
         return;
     }
-    func_02067624((void *) (DS_FIELD_R(s32, DS_FIELD_R(s32, DS_FIELD_R(s32, DS_ADDR(data_0210930c), 0x68), 0x38c), 4) + 0x28),
-                  e->key0, e->key1);
-    obj = func_02067080(DS_FIELD_R(s32, DS_FIELD_R(s32, DS_ADDR(data_0210930c), 0x68), 0x38c), entries[index].key0,
-                        entries[index].key1);
-    if (obj == 0) {
+    chain1 = *DS_PTR(ds_ptr, DS_ADDR(data_0210930c) + 0x68u);
+    chain2 = *DS_PTR(ds_ptr, chain1 + 0x38cu);
+    chain3 = *DS_PTR(ds_ptr, chain2 + 4u);
+    func_02067624(chain3 + 0x28u, e->key0, e->key1);
+    obj_va = (ds_ptr)func_02067080(chain2, e->key0, e->key1);
+    if (obj_va == 0u) {
         return;
     }
-    if (vec_ne(&obj->pos, &entries[index].pos)) {
-        vec_set(&obj->pos, &entries[index].pos);
+    obj = DS_PTR(Obj, obj_va);
+    if (vec_ne(&obj->pos, &e->pos)) {
+        vec_set(&obj->pos, &e->pos);
         obj->dirty = 1;
     }
-    obj->id = entries[index].id;
+    obj->id = e->id;
     if (obj->type == 4) {
-        obj->vtbl->method58(obj, entries[index].arg);
+        DS_VCALL(obj_va, 0x58u, Method58Fn, obj_va, e->arg);
     } else if (obj->type == 2) {
-        if (entries[index].arg != 0xb) {
-            func_0202c498(obj->sub, entries[index].arg);
+        if (e->arg != 0xb) {
+            func_0202c498((ds_ptr)((u32)obj_va + (u32)0x5e0), (s8)e->arg);
         }
     }
 }

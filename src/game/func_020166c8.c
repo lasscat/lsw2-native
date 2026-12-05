@@ -3,11 +3,11 @@
 #include "game_protos.h"
 
 void func_020166c8(ds_ptr arg0) {
-    s32 r1;
+    ds_ptr r1;
     s32 r2;
 
-    r1 = (s32)arg0 + 0x200;
-    r2 = (s32)DS_FIELD_R(u16, (void *)r1, 0x12);
+    r1 = arg0 + 0x200;
+    r2 = (s32)DS_FIELD_R(u16, r1, 0x12);
     if (r2 > 0xD7) goto L224;
     if (r2 >= 0xD7) goto L484;
     if (r2 > 0x71) goto L134;
@@ -353,6 +353,8 @@ L478:
     return;
 
 L484:
-    ((s32(*)(void *))DS_FIELD_R(s32, DS_FIELD_R(s32, arg0, 0), 0x50))(arg0);
+    /* ldr r1,[r0]; ldr r1,[r1,#0x50]; blx r1 - vtable at self+0, slot byte
+     * 0x50; the slot returns s32 (baseline s32(*)(void *) cast), one arg. */
+    DS_VCALL(arg0, 0x50u, s32 (*)(ds_ptr), arg0);
     return;
 }

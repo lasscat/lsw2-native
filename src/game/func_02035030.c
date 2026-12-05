@@ -3,18 +3,17 @@
 #include "game_protos.h"
 
 typedef struct {
-    u16 v;} H;
-
-typedef struct {
     u16 v;
     u8 f2;
     u8 f3;
     u8 f4;
-    u8 f5;} Key;
+    u8 f5;
+} Key;
 
 typedef struct {
     u8 pad[0xca];
-    u16 fca;} Target;
+    u16 fca;
+} Target;
 
 typedef struct {
     u8 pad0[4];
@@ -26,54 +25,79 @@ typedef struct {
     u8 pad1f[0x35];
     u8 f54;
     u8 f55;
-    u8 f56;} Obj;
+    u8 f56;
+} Obj;
 
 enum {
     FLAG_SKIP_BLEND = 0x2,
-    WEIGHTS_OFFSET  = 13, /* name guessed from callers */
+    WEIGHTS_OFFSET  = 13
 };
 
-/* Advances the key-frame blend one step: computes the blended key and publishes it. */
+/* Advances the key-frame blend one step: computes the blended key and
+ * publishes it. Every local whose address ARM passes as an argument lives in
+ * the DS scratch stack. The self pointer is named obj, not the C++ keyword. */
 void func_02035030(ds_ptr this_va) {
-    Obj *this = (this_va != 0u) ? DS_PTR(Obj, this_va) : NULL;
-    Key k44, k3e, k38;
-    u8 w[3];
-    Key k2e, k28, k22, k1c, k16;
-    u8 flag;
-    volatile H v6, v2; // FAKE: forces both stack stores of the blended value
+    Obj *obj = DS_PTR(Obj, this_va);
+    ds_ptr mark, flag_va, k1c_va, k22_va, k28_va, k2e_va;
+    ds_ptr w_va, k38_va, k3e_va, k44_va, k16_va;
+    Key *k2e;
+    u8 *w;
+    u8 *flag;
+    u16 v6, v2;
 
-    func_02034978(this);
-    func_020344f0(this, 0);
-    if (this->f1e & FLAG_SKIP_BLEND) {
-        func_02030038(this);
+    mark = ds_stack_mark();
+    flag_va = ds_stack_alloc(1u);
+    k1c_va = ds_stack_alloc(6u);
+    k22_va = ds_stack_alloc(6u);
+    k28_va = ds_stack_alloc(6u);
+    k2e_va = ds_stack_alloc(6u);
+    w_va = ds_stack_alloc(4u);
+    k38_va = ds_stack_alloc(6u);
+    k3e_va = ds_stack_alloc(6u);
+    k44_va = ds_stack_alloc(6u);
+    k16_va = ds_stack_alloc(6u);
+    k2e = DS_PTR(Key, k2e_va);
+    w = DS_PTR(u8, w_va);
+    flag = DS_PTR(u8, flag_va);
+
+    func_02034978(this_va);
+    func_020344f0(this_va, 0u);
+    if ((obj->f1e & FLAG_SKIP_BLEND) != 0) {
+        func_02030038(this_va);
+        ds_stack_restore(mark);
         return;
     }
-    // FAKE: volatile stores and last read steer the load/store schedule of this 3 byte copy
-    ((volatile u8 *) w)[0] = ((const u8 *) DS_ADDR(data_020ed284))[WEIGHTS_OFFSET];
-    ((volatile u8 *) w)[1] = ((const u8 *) DS_ADDR(data_020ed284))[WEIGHTS_OFFSET + 1];
-    ((volatile u8 *) w)[2] = ((const volatile u8 *) DS_ADDR(data_020ed284))[WEIGHTS_OFFSET + 2];
-    func_0202732c(&k38);
-    func_0202732c(&k3e);
-    func_0202732c(&k44);
-    func_0202732c(&k2e);
-    flag = 0;
-    func_0202765c(&k28, this->f4, this->f54, &this->f55, this->f56, this->f1c, 1, &flag);
-    func_02027348(&k38, &k28);
-    if (flag != 0) {
-        func_02034bd0(this, 1);
-        func_02034c68(this);
+
+    w[0] = DS_PTR(u8, DS_ADDR(data_020ed284))[WEIGHTS_OFFSET];
+    w[1] = DS_PTR(u8, DS_ADDR(data_020ed284))[WEIGHTS_OFFSET + 1];
+    w[2] = DS_PTR(u8, DS_ADDR(data_020ed284))[WEIGHTS_OFFSET + 2];
+    func_0202732c(k38_va);
+    func_0202732c(k3e_va);
+    func_0202732c(k44_va);
+    func_0202732c(k2e_va);
+    *flag = 0;
+    func_0202765c(k28_va, obj->f4, (s32) obj->f54,
+                  (ds_ptr) ((u32) this_va + 0x55u), (s32) obj->f56,
+                  obj->f1c, 1u, flag_va);
+    func_02027348(k38_va, k28_va);
+    if (*flag != 0) {
+        func_02034bd0(this_va, 1);
+        func_02034c68(this_va);
+        ds_stack_restore(mark);
         return;
     }
-    func_020278ac(&k22, this->f4);
-    func_02027348(&k3e, &k22);
-    func_02027c70(&k1c, this->f4, 2);
-    func_02027348(&k44, &k1c);
-    func_02027388(&k16, &k38, w, 3);
-    func_02027348(&k2e, &k16);
-    v2.v = k2e.v;
-    v6.v = this->f4->fca + k2e.v;
-    func_02030540(this, *(volatile u8 *) &k2e.f2, v6); // FAKE: volatile read keeps the load after the v6 store
-    if (k2e.f3 != 0) {
-        func_0202ff38(this);
+    func_020278ac(k22_va, obj->f4);
+    func_02027348(k3e_va, k22_va);
+    func_02027c70(k1c_va, obj->f4, 2);
+    func_02027348(k44_va, k1c_va);
+    func_02027388(k16_va, k38_va, w_va, 3u);
+    func_02027348(k2e_va, k16_va);
+    v2 = k2e->v;
+    v6 = (u16) (DS_PTR(Target, obj->f4)->fca + k2e->v);
+    (void) v2;
+    func_02030540(this_va, (u32) k2e->f2, v6);
+    if (k2e->f3 != 0) {
+        func_0202ff38(this_va);
     }
+    ds_stack_restore(mark);
 }

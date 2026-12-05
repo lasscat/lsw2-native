@@ -47,39 +47,47 @@ typedef struct Handler {
     ds_ptr vtable;
     u8 pad[0x34];} Handler;
 
-static inline void *res_get(u8 *res) {
-    return res + *(s32 *)(res + *(u16 *)(res + 0xe) + 0xc);
+/* ARM: ldrh [res,#0xe] -> add -> ldr [+0xc] -> add; all in DS address space. */
+static inline ds_ptr res_get(ds_ptr res_va) {
+    u32 off  = (u32) DS_FIELD_R(u16, res_va, 0xe);
+    u32 base = (u32) res_va + off;
+    u32 rel  = (u32) DS_FIELD_R(u32, base, 0xc);
+    return (ds_ptr) ((u32) res_va + rel);
 }
 
 void func_0208f14c(ds_ptr self_va, ds_ptr list_va, s32 arg2, s32 arg3, u32 arg4) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
     EntryList *list = (list_va != 0u) ? DS_PTR(EntryList, list_va) : NULL;
-    Obj *obj;
+    ds_ptr obj_va;
+    ds_ptr entry_va;
     u32 i;
-    Entry *entry;
 
-    obj = (Obj *)func_0205e80c(0x1bc, 0, 4);
-    if (obj != 0) {
-        Cfg cfg;
-        cfg.pos[0] = 0;
-        cfg.pos[1] = 0;
-        cfg.pos[2] = 0;
-        cfg.scale[0] = 0x1000;
-        cfg.scale[1] = 0x1000;
-        cfg.scale[2] = 0x1000;
-        cfg.rot[0] = 0;
-        cfg.rot[1] = 0;
-        cfg.rot[2] = 0;
-        cfg.f44 = 1;
-        cfg.f45 = 1;
-        obj = func_0200ff50(obj, 0x40, 0x276, 0, &cfg);
+    obj_va = func_0205e80c(0x1bc, 0, 4);
+    if (obj_va != 0u) {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr cfg_va = ds_stack_alloc(sizeof(Cfg));
+        Cfg *cfg = DS_PTR(Cfg, cfg_va);
+
+        cfg->pos[0] = 0;
+        cfg->pos[1] = 0;
+        cfg->pos[2] = 0;
+        cfg->scale[0] = 0x1000;
+        cfg->scale[1] = 0x1000;
+        cfg->scale[2] = 0x1000;
+        cfg->rot[0] = 0;
+        cfg->rot[1] = 0;
+        cfg->rot[2] = 0;
+        cfg->f44 = 1;
+        cfg->f45 = 1;
+        obj_va = func_0200ff50(obj_va, 0x40, 0x276, 0, (s32) cfg_va);
+        ds_stack_restore(mark);
     }
-    self->obj = obj;
-    func_020100ec(obj, list, 0x276);
+    self->obj = obj_va;
+    func_020100ec(obj_va, list_va, 0x276);
 
     if (arg2 != 0xffff && func_020867ec(DS_ADDR(data_02104d90), 3) == 0) {
-        if (self->obj->sub.fe0 == 0) {
-            func_020ab238(self->obj->sub.fd8, arg2);
+        if (DS_FIELD_R(s32, obj_va, 0xe0) == 0) {
+            func_020ab238((s32) ((u32) obj_va + 0xd8u), arg2);
             self->f20 = 1;
         }
     } else {
@@ -87,16 +95,21 @@ void func_0208f14c(ds_ptr self_va, ds_ptr list_va, s32 arg2, s32 arg3, u32 arg4)
     }
 
     if (list->count != 0) {
-        self->obj->f1a8 |= 0x40;
-        entry = list->entries;
+        DS_FIELD_W(u16, obj_va, 0x1a8,
+                   (u16) (DS_FIELD_R(u16, obj_va, 0x1a8) | 0x40u));
+        entry_va = list->entries;
         for (i = 0; i < list->count; i++) {
-            self->obj->sub.add(entry, 1, 1, 0);
-            entry++;
+            ds_ptr sub_va = (ds_ptr) ((u32) obj_va + 0xd4u);
+            ds_ptr vt = DS_FIELD_R(ds_ptr, sub_va, 0);
+            ds_ptr fn = DS_FIELD_R(ds_ptr, vt, 8);
+            DS_ICALL(fn, void (*)(ds_ptr, ds_ptr, s32, s32, s32),
+                     sub_va, entry_va, 1, 1, 0);
+            entry_va = (ds_ptr) ((u32) entry_va + 10u);
         }
     }
 
-    func_020c6240(res_get(self->obj->sub.res), 1, 0x3f000000);
-    func_020c6240(res_get(self->obj->sub.res), 1, 0x8000);
+    func_020c6240((s32) res_get(DS_FIELD_R(ds_ptr, obj_va, 0xdc)), 1, 0x3f000000);
+    func_020c6240((s32) res_get(DS_FIELD_R(ds_ptr, obj_va, 0xdc)), 1, 0x8000);
 
     switch (list->id) {
     case 0x6e:
@@ -138,18 +151,25 @@ void func_0208f14c(ds_ptr self_va, ds_ptr list_va, s32 arg2, s32 arg3, u32 arg4)
     case 0x85d:
         self->f21 = 1;
     default:
-        func_020c62dc(res_get(self->obj->sub.res), 1);
+        func_020c62dc(res_get(DS_FIELD_R(ds_ptr, obj_va, 0xdc)), 1);
         break;
     }
 
-    self->obj->f186 &= ~2;
-    ((ds_ptr)(DS_ADDR(data_021019f4) + DS_GLOBAL(s32, data_027e02a4) * 0x38))->apply(self->obj);
-    func_02001990(self->obj, 0);
-    self->obj->flags &= ~1;
-    self->obj->flags |= 0x200000;
-    func_0208f60c(self);
+    DS_FIELD_W(u16, obj_va, 0x186,
+               (u16) (DS_FIELD_R(u16, obj_va, 0x186) & ~2u));
+    {
+        ds_ptr handler = (ds_ptr) ((u32) DS_ADDR(data_021019f4) +
+                                   (u32) DS_GLOBAL(s32, data_027e02a4) * 0x38u);
+        ds_ptr hvt = DS_FIELD_R(ds_ptr, handler, 0);
+        ds_ptr hfn = DS_FIELD_R(ds_ptr, hvt, 0xc);
+        DS_ICALL(hfn, void (*)(ds_ptr, ds_ptr), handler, self->obj);
+    }
+    func_02001990(obj_va, 0);
+    DS_FIELD_W(u32, obj_va, 8, DS_FIELD_R(u32, obj_va, 8) & ~1u);
+    DS_FIELD_W(u32, obj_va, 8, DS_FIELD_R(u32, obj_va, 8) | 0x200000u);
+    func_0208f60c(self_va);
     if (self->f21 != 0) {
         return;
     }
-    func_0208f730(self, arg3, arg4);
+    func_0208f730(self_va, arg3);
 }

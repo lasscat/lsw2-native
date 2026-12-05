@@ -35,17 +35,6 @@ typedef struct Manager {
     Vec3 dir;
     ds_ptr params;} Manager;
 
-static inline void div32_set(s32 numer, u32 denom) {
-    DS_MMIO_W16(0x4000280u, 0);
-    DS_MMIO_W32(0x4000290u, numer);
-    DS_MMIO_W64(0x4000298u, denom);
-}
-
-static inline void sqrt64_set(u64 param) {
-    DS_MMIO_W16(0x40002b0u, 1);
-    DS_MMIO_W64(0x40002b8u, param);
-}
-
 static inline void vec_sub(const Vec3 *a, const Vec3 *b, Vec3 *out) {
     s32 z  = a->z - b->z;
     s32 y  = a->y - b->y;
@@ -92,7 +81,9 @@ enum {
  *     last frame to func_020bae80; last_dist keeps this frame's distance. */
 void func_020b9768(ds_ptr e_va) {
     Emitter *e = (e_va != 0u) ? DS_PTR(Emitter, e_va) : NULL;
-    Params *p = DS_GLOBAL(Manager, data_0210db30).params;
+    Manager *mgr = DS_PTR(Manager, DS_ADDR(data_0210db30));
+    Params *p = DS_PTR(Params, mgr->params);
+    ds_ptr owner;
     s32 pan;
     s32 atten = 0;
     Vec3 d; /* emitter position relative to the listener */
@@ -101,56 +92,83 @@ void func_020b9768(ds_ptr e_va) {
     s32 numer;
     u32 dist;
     s32 flag;
-    void *ch;
+    ds_ptr ch;
+    s32 qnum;
+    s32 qden;
+    u64 sq_param;
 
     d.x = 0;
     d.y = 0;
     d.z = 0;
-    if (e->owner != NULL && (e->owner->flags & 2) == 2) {
-        e->owner = NULL;
+    owner = e->owner;
+    if (owner != 0u && (DS_FIELD_R(s32, owner, 0x8) & 2) == 2) {
+        e->owner = 0;
+        owner    = 0;
     }
-    if (e->owner != NULL) {
-        src = &e->owner->pos;
+    if (owner != 0u) {
+        src = DS_PTR(Vec3, (u32) (owner + 0xb0));
     } else {
         src = &e->pos;
     }
-    vec_sub(src, DS_ADDR(data_0210db30).listener, &tmp);
+    vec_sub(src, &mgr->listener, &tmp);
     vec_set(&d, &tmp);
 
-    sqrt64_set((s64) d.x * d.x + (s64) d.y * d.y + (s64) d.z * d.z);
+    /* Frozen ARM MMIO sequence: SQRTCNT halfword 1, then the 64-bit square
+     * argument as two word stores at +8 / +0xC (0x40002b8 / 0x40002bc). */
+    sq_param = (u64) (s64) ((s64) d.x * d.x + (s64) d.y * d.y + (s64) d.z * d.z);
+    DS_MMIO_W16(0x40002b0u, 1u);
+    DS_MMIO_W32(0x40002b8u, (u32) sq_param);
+    DS_MMIO_W32(0x40002bcu, (u32) (sq_param >> 32));
     numer =
-        (s32) (((s64) d.x * DS_GLOBAL(Manager, data_0210db30).dir.x + (s64) d.y * DS_GLOBAL(Manager, data_0210db30).dir.y + (s64) d.z * DS_GLOBAL(Manager, data_0210db30).dir.z + 0x800) >>
+        (s32) (((s64) d.x * mgr->dir.x + (s64) d.y * mgr->dir.y + (s64) d.z * mgr->dir.z + 0x800) >>
                12)
         << 6;
     while (DS_MMIO_R16(0x40002b0u) & HW_BUSY) {
     }
     dist = DS_MMIO_R32(0x40002b4u);
 
-    if (dist >= p->far << 12) {
+    if (dist >= (u32) p->far << 12) {
         atten = ATTEN_SILENT;
     } else {
-        if (dist >= p->pan_end << 12) {
+        if (dist >= (u32) p->pan_end << 12) {
             flag = 1;
         } else {
             flag = 0;
+            /* Two inlined ARM DIV copies. The DIV register writes use the
+             * bridge functions; the audited fourth word store in each copy
+             * uses DS_MMIO_W32 exactly as arm.txt:91 and 97 enumerate it. */
             if (dist == 0) {
-                div32_set(numer, 1);
+                ds_mmio_w16(0x04000280u, 0u);
+                ds_mmio_w32(0x04000290u, (u32) numer);
+                ds_mmio_w32(0x04000298u, 1u);
+                ds_mmio_w32(0x0400029cu, 0u);
+                DS_MMIO_W32(0x40002b8u, 0u);
             } else {
-                div32_set(numer, dist);
+                ds_mmio_w16(0x04000280u, 0u);
+                ds_mmio_w32(0x04000290u, (u32) numer);
+                ds_mmio_w32(0x04000298u, dist);
+                ds_mmio_w32(0x0400029cu, 0u);
+                DS_MMIO_W32(0x40002b8u,
+                            (u32) ((dist - ((u32) p->near << 12)) << 6));
             }
         }
-        if (dist > p->near << 12) {
-            s32 t = (dist - (p->near << 12)) << 6;
+        if (dist > (u32) p->near << 12) {
+            s32 t = (s32) ((dist - ((u32) p->near << 12)) << 6);
             atten = (s32) (((s64) t * p->falloff) >> 36);
         }
         if (flag == 0) {
             while (DS_MMIO_R16(0x4000280u) & HW_BUSY) {
             }
-            pan = DS_MMIO_R32(0x40002a0u);
-            if (dist < p->pan_peak << 12) {
-                pan = _s32_div_f(dist * pan, p->pan_peak << 12);
+            pan = (s32) DS_MMIO_R32(0x40002a0u);
+            if (dist < (u32) p->pan_peak << 12) {
+                qnum = (s32) dist * pan;
+                qden = (s32) ((u32) p->pan_peak << 12);
+                pan  = _s32_div_f(qnum, qden);
             } else {
-                pan = _s32_div_f(pan * ((p->pan_end << 12) - dist), (p->pan_end - p->pan_peak) << 12);
+                qden = (s32) (((u32) p->pan_end << 12) - dist);
+                qnum = pan * qden;
+                qden = (s32) (((u32) p->pan_end - (u32) p->pan_peak) << 12);
+                pan  = _s32_div_f(qnum, qden);
             }
             pan *= 100;
             pan >>= 8;
@@ -175,21 +193,21 @@ void func_020b9768(ds_ptr e_va) {
         func_020b9068(e->handle);
         return;
     }
-    ch = func_020ba83c(e->handle);
-    if (ch == NULL) {
+    ch = (ds_ptr) func_020ba83c(e->handle);
+    if (ch == 0u) {
         if (!(e->flags & 2)) {
-            func_020b973c(e);
+            func_020b973c(e_va);
         }
         return;
     }
-    func_020baedc(ch, atten, pan);
+    func_020baedc(ch, (s8) atten, (s8) pan);
     if (!(e->flags & 1)) {
         return;
     }
     if (e->last_dist == 0) {
-        e->last_dist = dist;
+        e->last_dist = (s32) dist;
         return;
     }
-    func_020bae80(ch, e->last_dist - dist);
-    e->last_dist = dist;
+    func_020bae80(ch, e->last_dist - (s32) dist);
+    e->last_dist = (s32) dist;
 }

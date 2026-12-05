@@ -21,12 +21,14 @@ static inline int ang_is(u16 a, u16 v) {
     return ang_eq(a, (Ang) {v});
 }
 
+/* Byte offsets: table index i = a >> 4; sin at i*4, cos at i*4 + 2
+ * (ARM: asr #4; lsl #1; lsl #1 for sin, +1 then lsl #1 for cos). */
 static inline s32 fx_sin(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> ANGLE_INDEX_SHIFT) * 2];
+    return DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(a >> ANGLE_INDEX_SHIFT) * 4u);
 }
 
 static inline s32 fx_cos(u16 a) {
-    return DS_ADDR(data_020f88c4)[(a >> ANGLE_INDEX_SHIFT) * 2 + 1];
+    return DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(a >> ANGLE_INDEX_SHIFT) * 4u + 2u);
 }
 
 static inline s32 fx_mul(s32 a, s32 b) {
@@ -45,10 +47,17 @@ void func_01ffa6f8(ds_ptr m_va, ds_ptr rot_va) {
     u16 *rot = (rot_va != 0u) ? DS_PTR(u16, rot_va) : NULL;
     s32 sx, cx, sy, cy, sz, cz;
     s32 sxsz, sxcz;
+    s32 sin_v;
+    s32 cos_v;
 
     if ((ang_is(rot[0], 0) && ang_is(rot[2], 0)) != 0) {
-        func_020c8244(m, DS_ADDR(data_020f88c4)[(rot[1] >> ANGLE_INDEX_SHIFT) * 2],
-                      DS_ADDR(data_020f88c4)[(rot[1] >> ANGLE_INDEX_SHIFT) * 2 + 1]);
+        /* ARM: ldrsh [r3,r4] (sin), ldrsh [r3,r2] (cos), then blx
+         * func_020c8244. Load into sequential temporaries so the exact
+         * ARM evaluation order is enforced without relying on C's
+         * unspecified function-argument evaluation order. */
+        sin_v = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(rot[1] >> ANGLE_INDEX_SHIFT) * 4u);
+        cos_v = DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(rot[1] >> ANGLE_INDEX_SHIFT) * 4u + 2u);
+        func_020c8244(m_va, sin_v, cos_v);
         return;
     }
     sx   = fx_sin(rot[0]);

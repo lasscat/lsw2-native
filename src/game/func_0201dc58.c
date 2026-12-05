@@ -136,6 +136,8 @@ void func_0201dc58(ds_ptr self_va, s32 arg1) {
     Tmp l;
     PTmp p;
     Obj *best;
+    ds_ptr best_va;
+    u32 slot_va;
     u32 i;
     Obj *e;
     s32 minDist;
@@ -147,28 +149,43 @@ void func_0201dc58(ds_ptr self_va, s32 arg1) {
     s32 idx;
     s64 sq;
     u32 res;
-    s32 dd;
-    volatile CPRegs *cp;
+    ds_ptr mark;
+    ds_ptr dist_va;
+    ds_ptr rot_va;
+    ds_ptr rotX_va;
+    s32 *dist;
+    Mtx33 *rot;
+
+    mark = ds_stack_mark();
+    dist_va = ds_stack_alloc((u32) sizeof(s32));
+    rot_va = ds_stack_alloc((u32) sizeof(Mtx33));
+    rotX_va = ds_stack_alloc((u32) sizeof(Mtx33));
+    dist = DS_PTR(s32, dist_va);
+    rot = DS_PTR(Mtx33, rot_va);
 
     if (self->kind == 0x19) {
-        func_020140f8(self);
-        func_02016248(self);
-        func_02016664((u8 *)self);
+        func_020140f8(self_va);
+        func_02016248(self_va);
+        func_02016664(self_va);
         self->flags |= 2;
+        ds_stack_restore(mark);
         return;
     }
 
     best = 0;
+    best_va = 0;
     minDist = 0x3e8000;
     for (i = 0; i < 4; i++) {
-        e = DS_GLOBAL(Globals, data_0210930c).slots[i];
-        if (e != 0 && (e->flags & 0x803) == 1) {
-            func_02007eb4(&v.dist, &self->pos, &e->pos);
-            if (v.dist < minDist) {
+        slot_va = DS_GLOBAL(Globals, data_0210930c).slots[i];
+        e = DS_PTR(Obj, slot_va);
+        if (slot_va != 0u && (e->flags & 0x803) == 1) {
+            func_02007eb4(dist_va, self_va + 0xb0u, slot_va + 0xb0u);
+            if (*dist < minDist) {
                 best = e;
+                best_va = slot_va;
             }
-            if (v.dist < minDist) {
-                minDist = v.dist;
+            if (*dist < minDist) {
+                minDist = *dist;
             }
         }
     }
@@ -176,7 +193,7 @@ void func_0201dc58(ds_ptr self_va, s32 arg1) {
     found = 0;
     if (best != 0) {
         v.range.v = 0x23000;
-        if (func_0200aef8(&best->pos, &self->pos, v.range) != 0) {
+        if (func_0200aef8(best_va + 0xb0u, self_va + 0xb0u, v.range.v) != 0) {
             found = 1;
         }
     }
@@ -284,12 +301,11 @@ void func_0201dc58(ds_ptr self_va, s32 arg1) {
         }
         sq = (s64)v.d2.x.v * v.d2.x.v;
         sq += (s64)v.d2.z.v * v.d2.z.v;
-        cp = (CPRegs *)0x40002B0;
-        cp->mode = 1;
-        cp->input = sq << 2;
-        while (cp->mode & 0x8000) {
+        DS_MMIO_W16(0x040002B0u, 1);
+        DS_MMIO_W64(0x040002B8u, (u64)(sq << 2));
+        while (DS_MMIO_R16(0x040002B0u) & 0x8000) {
         }
-        res = DS_MMIO_R32(0x40002B4u);
+        res = DS_MMIO_R32(0x040002B4u);
         v.d2y = v.d2.y;
         w.pnew.v = -(u16)func_020985d8(v.d2y.v, (s32)(res + 1) >> 1);
         self->pitch = w.pnew;
@@ -331,20 +347,25 @@ void func_0201dc58(ds_ptr self_va, s32 arg1) {
         }
     }
     idx = (self->yaw.v >> 4) * 2;
-    func_020c8244(&v.rot, *(s16 *)((u8 *)DS_ADDR(data_020f88c4) + idx * 2), *(s16 *)((u8 *)DS_ADDR(data_020f88c4) + (idx + 1) * 2));
+    func_020c8244(rot_va,
+                  DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) idx << 1),
+                  DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(idx + 1) << 1));
     if ((s16)self->pitchCur.v != 0) {
         idx = (self->pitchCur.v >> 4) * 2;
-        func_020c8228(&v.rotX, *(s16 *)((u8 *)DS_ADDR(data_020f88c4) + idx * 2), *(s16 *)((u8 *)DS_ADDR(data_020f88c4) + (idx + 1) * 2));
-        func_020c8260(&v.rotX, &v.rot, &v.rot);
+        func_020c8228(rotX_va,
+                      DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32) idx << 1),
+                      DS_FIELD_R(s16, DS_ADDR(data_020f88c4), (u32)(idx + 1) << 1));
+        func_020c8260(rotX_va, rot_va, rot_va);
     }
-    self->rotA[1] = v.rot.m[0];
-    self->rotB[0] = v.rot.m[1];
-    self->rotB[1] = v.rot.m[2];
-    self->rotB[2] = v.rot.m[3];
-    self->rotB[3] = v.rot.m[4];
-    self->rotB[4] = v.rot.m[5];
-    self->rotB[5] = v.rot.m[6];
-    self->rotB[6] = v.rot.m[7];
-    self->rotB[7] = v.rot.m[8];
-    func_02010384(self, arg1);
+    DS_FIELD_W(s16, self->rotA, 2, (s16) rot->m[0]);
+    DS_FIELD_W(s16, self->rotB, 0, (s16) rot->m[1]);
+    DS_FIELD_W(s16, self->rotB, 2, (s16) rot->m[2]);
+    DS_FIELD_W(s16, self->rotB, 4, (s16) rot->m[3]);
+    DS_FIELD_W(s16, self->rotB, 6, (s16) rot->m[4]);
+    DS_FIELD_W(s16, self->rotB, 8, (s16) rot->m[5]);
+    DS_FIELD_W(s16, self->rotB, 10, (s16) rot->m[6]);
+    DS_FIELD_W(s16, self->rotB, 12, (s16) rot->m[7]);
+    DS_FIELD_W(s16, self->rotB, 14, (s16) rot->m[8]);
+    func_02010384(self_va, arg1);
+    ds_stack_restore(mark);
 }

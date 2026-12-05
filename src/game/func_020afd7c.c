@@ -4,7 +4,11 @@
 
 void func_020afd7c(s32 arg0, s32 arg1) {
     func_020afcac(2);
-    if (MB_StartParentFromIdle(arg1) != 0) {
+    /* ARM line 13-14: mov r0, r4 (arg1); bl MB_StartParentFromIdle.
+     * This is a plain direct bl. The frozen ARM tests r0 immediately after
+     * the call; r0 was loaded with arg1 at line 13. */
+    MB_StartParentFromIdle(arg1);
+    if (arg1 != 0) {
         func_020afcac(7);
         return;
     }

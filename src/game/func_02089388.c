@@ -30,10 +30,8 @@ typedef struct Item {
     u8 a;
     u8 b;} Item;
 typedef struct Obj Obj;
-typedef struct ObjVt {
-    ds_ptr f0;
-    ds_ptr f1;
-    s32 (*f2)(Obj *);} ObjVt;
+/* Vtable slot +0x8: s32 fn(ds_ptr) (ARM: ldr r1,[obj,#0]; ldr r1,[r1,#8]; blx r1). */
+typedef s32 (*FnSlot8)(ds_ptr);
 typedef struct Obj {
     ds_ptr vt;
     u8 pad4[0xac];
@@ -75,9 +73,9 @@ extern u8 data_020eebb8[][5];
 
 static inline void vec_set(Vec3 *d, const Vec3 *s) {
     if (d != s) {
-        *(s32 *) d = s->x; // FAKE: cast store keeps the x write on d itself (d->x gets re-derived from arg0 + i*64)
-        d->y       = s->y;
-        d->z       = s->z;
+        d->x = s->x;
+        d->y = s->y;
+        d->z = s->z;
     }
 }
 
@@ -86,16 +84,16 @@ static inline u16 h16v(H16 h) {
 }
 
 static inline void fill_slots(Dst *dst, u8 i) {
-    s16 *kp = (s16 *) ((u8 *) dst + i * 64 + 0x21e4); // FAKE: raw spelling of &dst->e[i].k builds it as (dst + i*64) + 0x21e4,
-                                                      // sharing dst + i*64 with the slot store
+    Obj *o = DS_PTR(Obj, DS_GLOBAL(Glob, data_0210930c).obj[i]);
+    s16 *kp = &dst->e[i].k; // &dst->e[i].k = (u8 *)dst + i*64 + 0x21e4
     u16 v;
     u8 j;
     for (j = 0; j < 5; j++) {
         if (data_020eebb8[*kp][j] != ID_NONE) {
             u8 idx = func_0208da74(data_020eebb8[*kp][j]);
-            if (data_020eebb8[*kp][j] != DS_GLOBAL(Glob, data_0210930c).obj[i]->tab[idx]) {
+            if (data_020eebb8[*kp][j] != o->tab[idx]) {
                 idx                                                   = func_0208da74(data_020eebb8[*kp][j]);
-                v                                                     = DS_GLOBAL(Glob, data_0210930c).obj[i]->tab[idx];
+                v                                                     = o->tab[idx];
                 dst->e[i].slots[func_0208da74(data_020eebb8[*kp][j])] = v;
             }
         }
@@ -107,20 +105,21 @@ void func_02089388(ds_ptr arg0_va, s32 arg1) {
     u8 i;
     u8 j;
     for (i = 0; i < SLOT_COUNT; i++) {
-        if (DS_GLOBAL(Glob, data_0210930c).obj[i] != 0) {
+        if (DS_GLOBAL(Glob, data_0210930c).obj[i] != 0u) {
+            ds_ptr obj_va = DS_GLOBAL(Glob, data_0210930c).obj[i];
             Item *item;
-            Obj *o;
-            vec_set(&arg0->e[i].pos, DS_ADDR(data_0210930c).obj[i]->pos);
-            o                = DS_GLOBAL(Glob, data_0210930c).obj[i];
+            Obj *o = DS_PTR(Obj, obj_va);
+            vec_set(&arg0->e[i].pos, &o->pos);
             arg0->e[i].ang.x = h16v(o->ang.x);
             arg0->e[i].ang.y = h16v(o->ang.y);
             arg0->e[i].ang.z = h16v(o->ang.z);
-            arg0->e[i].k     = DS_GLOBAL(Glob, data_0210930c).obj[i]->b6bb;
-            arg0->e[i].s     = DS_GLOBAL(Glob, data_0210930c).obj[i]->s6b6;
+            arg0->e[i].k     = o->b6bb;
+            arg0->e[i].s     = o->s6b6;
             arg0->e[i].on    = 1;
-            arg0->e[i].r     = DS_GLOBAL(Glob, data_0210930c).obj[i]->vt->f2(DS_GLOBAL(Glob, data_0210930c).obj[i]);
-            vec_set(&arg0->e[i].vec, DS_ADDR(data_0210930c).obj[i]->vec);
-            item = DS_GLOBAL(Glob, data_0210930c).obj[i]->item;
+            /* ARM: ldr r1,[obj,#0] (vtable), ldr r1,[r1,#8] (slot 8), blx r1. */
+            arg0->e[i].r     = DS_VCALL(obj_va, 0x8u, FnSlot8, obj_va);
+            vec_set(&arg0->e[i].vec, &o->vec);
+            item = DS_PTR(Item, o->item);
             if (item != 0) {
                 arg0->e[i].pair[arg1].a = item->a;
                 arg0->e[i].pair[arg1].b = item->b;

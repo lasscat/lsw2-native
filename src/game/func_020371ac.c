@@ -13,38 +13,47 @@ typedef struct {
     u16 bit1 : 1;
     u16 r1 : 14;} M2C_B;
 
-#define M2C_COND()                                                                                                       \
-    (DS_FIELD_R(ds_ptr, self, 0x18) != 0 &&                                                                              \
-     func_0205d060((void *) DS_ADDR(data_021027f8), (s32) DS_FIELD_R(ds_ptr, self, 0x18), DS_FIELD_R(u8, self, 0x15)) == 0)
-
 void func_020371ac(ds_ptr self) {
+    ds_ptr obj;
     u8 a;
-    u8 b;
     u16 v;
+    ds_ptr cond_obj;
+    s32 cond_flag;
 
     if (DS_FIELD_R(ds_ptr, self, 0x24) != 0) {
-        func_02018200((void *) DS_FIELD_R(ds_ptr, self, 0x4), (s32) DS_FIELD_R(ds_ptr, self, 0x24), 0);
+        func_02018200(DS_FIELD_R(ds_ptr, self, 0x4), DS_FIELD_R(ds_ptr, self, 0x24), 0);
     }
 
     switch (DS_FIELD_R(u8, self, 0xd)) {
         case 0:
             a = DS_FIELD_R(u8, self, 0x1d);
-            b = DS_FIELD_R(u8, self, 0x1e);
-            DS_FIELD_R(ds_ptr, self, 0x4)->action(DS_FIELD_R(u16, self, 0x10), a != 0, b != 0, 0);
+            obj = DS_FIELD_R(ds_ptr, self, 0x4);
+            DS_VCALL(obj, 0x24, void (*)(ds_ptr, u16, s32, s32, s32),
+                     obj, DS_FIELD_R(u16, self, 0x10), (a != 0) ? 1 : 0,
+                     DS_FIELD_R(u8, self, 0x1e) != 0 ? 1 : 0, 0);
             DS_FIELD_W(u8, self, 0xd, 1);
             return;
         case 1:
             a = DS_FIELD_R(u8, self, 0x1d);
-            if (a != 0 || ((M2C_B *) ((u8 *) DS_FIELD_R(ds_ptr, self, 0x4) + 0x14e))->bit1 != 1) {
-                if (M2C_COND()) {
+            obj = DS_FIELD_R(ds_ptr, self, 0x4);
+            if (a != 0 || ((((u32) DS_FIELD_R(u16, obj + 0x100u, 0x4e)) << 30u) >> 31u) != 1) {
+                cond_obj = DS_FIELD_R(ds_ptr, self, 0x18);
+                cond_flag = (s32) DS_FIELD_R(u8, self, 0x15);
+                if (cond_obj != 0 &&
+                    func_0205d060((s32) DS_ADDR(data_021027f8), (s32) cond_obj, cond_flag) == 0) {
                     goto tail;
                 }
                 break;
             }
         tail:
-            if (M2C_COND()) {
-                DS_FIELD_W(u8, self, 0x14, 0);
-                DS_FIELD_R(ds_ptr, self, 0x4)->action(0, 0, 1, 0);
+            {
+                cond_obj = DS_FIELD_R(ds_ptr, self, 0x18);
+                cond_flag = (s32) DS_FIELD_R(u8, self, 0x15);
+                if (cond_obj != 0 &&
+                    func_0205d060((s32) DS_ADDR(data_021027f8), (s32) cond_obj, cond_flag) == 0) {
+                    DS_FIELD_W(u8, self, 0x14, 0);
+                    DS_VCALL(obj, 0x24, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0, 0, 1, 0);
+                }
             }
             func_02037308(self);
             break;
@@ -56,7 +65,7 @@ void func_020371ac(ds_ptr self) {
         return;
     }
     v                            = DS_FIELD_R(u16, self, 0x12);
-    DS_FIELD_W(u16, self, 0x12, v - 1);
+    DS_FIELD_W(u16, self, 0x12, (u16) (v - 1u));
     if (v != 0) {
         return;
     }

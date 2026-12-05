@@ -24,7 +24,8 @@ typedef struct {
 
 typedef struct {
     s32 min[3];
-    s32 max[3];} Box;
+    s32 max[3];
+} Box;
 
 typedef struct {
     s32 a;
@@ -66,14 +67,12 @@ enum {
 };
 
 // Half extent (0.5, 1.0, 0.5); the first converted value goes to z.
-static inline void half_extent(Vec3 *v) {
-    s32 a;
-    s32 b;
-    func_02007f24(&a, 0.5);
-    func_02007f24(&b, 0.5);
-    v->x = b;
+static inline void half_extent(Vec3 *v, ds_ptr a_va, ds_ptr b_va) {
+    func_02007f24(a_va, 0.5);
+    func_02007f24(b_va, 0.5);
+    v->x = *DS_PTR(s32, b_va);
     v->y = FX_ONE;
-    v->z = a;
+    v->z = *DS_PTR(s32, a_va);
 }
 
 static inline void obj_base3(Obj *o, s32 x, s32 y, s32 z) {
@@ -96,9 +95,10 @@ static inline void vec_rot_y(Vec3 *v, u16 ang) {
     s32 z;
     s32 nx;
     s32 t;
+    u32 slot = (u32)((ang >> 4) * 2);
 
-    s  = DS_ADDR(data_020f88c4)[(ang >> 4) * 2];
-    c  = DS_ADDR(data_020f88c4)[(ang >> 4) * 2 + 1];
+    s  = *DS_PTR(s16, (u32)DS_ADDR(data_020f88c4) + slot * (u32)sizeof(s16));
+    c  = *DS_PTR(s16, (u32)DS_ADDR(data_020f88c4) + (slot + 1u) * (u32)sizeof(s16));
     x  = v->x;
     z  = v->z;
     t  = (s32) (((s64) z * s + 0x800) >> 12);
@@ -118,65 +118,80 @@ static inline void vec_rot_y(Vec3 *v, u16 ang) {
    and 4 wait on actor bits (0x14e bit 1, 0x5d2 bit 0) and fire actions 0x5f and 0x60. */
 void func_02036ae8(ds_ptr self) {
     ds_ptr actor;
-    Vec3 dir;
-    Vec3 v;
-    Obj o;
-    Box box;
-    s32 *p;
-    s32 px;
-    s32 py;
-    s32 pz;
+    ds_ptr a_va; ds_ptr b_va; ds_ptr dir_va; ds_ptr v_va;
+    ds_ptr o_va; ds_ptr box_va; ds_ptr res_va;
+    Vec3 *dir; Vec3 *v; Obj *o; Box *box;
+    s32 px; s32 py; s32 pz; s32 world;
+    ds_ptr mark = ds_stack_mark();
 
-    switch (self->state) {
+    a_va    = ds_stack_alloc(sizeof(s32));
+    b_va    = ds_stack_alloc(sizeof(s32));
+    dir_va  = ds_stack_alloc(sizeof(Vec3));
+    v_va    = ds_stack_alloc(sizeof(Vec3));
+    o_va    = ds_stack_alloc(sizeof(Obj));
+    box_va  = ds_stack_alloc(sizeof(Box));
+    res_va  = ds_stack_alloc(sizeof(Res));
+    dir = DS_PTR(Vec3, dir_va);
+    v   = DS_PTR(Vec3, v_va);
+    o   = DS_PTR(Obj, o_va);
+    box = DS_PTR(Box, box_va);
+
+    switch (DS_FIELD_R(u8, self, 0xD)) {
         case 0:
-            dir.x = 0;
-            dir.y = 0;
-            dir.z = DELTA_Z;
-            vec_rot_y(&dir, self->actor->angle);
-            half_extent(&v);
-            actor = self->actor;
-            pz    = actor->pos.z;
-            py    = actor->pos.y + FX_ONE;
-            px    = actor->pos.x;
-            obj_base3(&o, px, py, pz);
-            func_0200af88((s8 *) &o.f24[0], -1);
-            o.f24[2] = 0;
-            o.vptr   = DS_ADDR(data_020fe438);
-            o.b0     = 0;
-            o.b1     = 0;
-            o.b2     = 0;
-            o.f24[1] = OBJ_KIND_BOX;
-            func_0204c594(&o, &v);
-            p = (s32 *) &box;
-            do {
-                *p++ = 0;
-            } while (p < (s32 *) (&box + 1));
-            func_0204c6e8(&box, &o);
-            if (func_01ff9188(DS_GLOBAL(Glob, data_0210930c).in->v, &box, &dir).b < MIN_OVERLAP) {
-                DS_VCALL(self->actor, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), self->actor, 0x5e, 0, 1, 0);
-                self->state = 1;
+            dir->x = 0;
+            dir->y = 0;
+            dir->z = DELTA_Z;
+            actor = DS_FIELD_R(ds_ptr, self, 4);
+            vec_rot_y(dir, DS_FIELD_R(u16, actor, 0xCA));
+            half_extent(v, a_va, b_va);
+            pz = DS_FIELD_R(s32, actor, 0xB8);
+            py = DS_FIELD_R(s32, actor, 0xB4) + FX_ONE;
+            px = DS_FIELD_R(s32, actor, 0xB0);
+            obj_base3(o, px, py, pz);
+            func_0200af88((u32)o_va + 0x24, -1);
+            o->f24[2] = 0;
+            o->vptr   = DS_ADDR(data_020fe438);
+            o->b0     = 0;
+            o->b1     = 0;
+            o->b2     = 0;
+            o->f24[1] = OBJ_KIND_BOX;
+            func_0204c594(o_va, v_va);
+            {
+                s32 *p = (s32 *) box;
+                do {
+                    *p++ = 0;
+                } while (p < (s32 *) (box + 1));
+            }
+            func_0204c6e8(box_va, o_va);
+            world = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x384);
+            func_01ff9188(res_va, (ds_ptr) world, box_va, dir_va);
+            if (DS_FIELD_R(s32, res_va, 4) < MIN_OVERLAP) {
+                DS_VCALL(actor, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), actor, 0x5e, 0, 1, 0);
+                DS_FIELD_W(u8, self, 0xD, 1);
             } else {
-                self->flags |= 1;
+                DS_FIELD_W(u8, self, 0xC, (u8)(DS_FIELD_R(u8, self, 0xC) | 1));
             }
             break;
         case 1:
-            actor = self->actor;
-            if (actor->f14e_1 == 1) {
+            actor = DS_FIELD_R(ds_ptr, self, 4);
+            if (((DS_FIELD_R(u16, actor, 0x14E) >> 1) & 1u) == 1u) {
                 DS_VCALL(actor, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), actor, 0x5f, 1, 1, 0);
-                self->state = 2;
+                DS_FIELD_W(u8, self, 0xD, 2);
             }
             break;
         case 2:
-            actor = self->actor;
-            if (actor->f5d2 & 1) {
+            actor = DS_FIELD_R(ds_ptr, self, 4);
+            if ((DS_FIELD_R(u16, actor, 0x5D2) & 1u) != 0u) {
                 DS_VCALL(actor, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), actor, 0x60, 0, 1, 0);
-                self->state = 4;
+                DS_FIELD_W(u8, self, 0xD, 4);
             }
             break;
         case 4:
-            if (self->actor->f14e_1 == 1) {
-                self->flags |= 1;
+            actor = DS_FIELD_R(ds_ptr, self, 4);
+            if (((DS_FIELD_R(u16, actor, 0x14E) >> 1) & 1u) == 1u) {
+                DS_FIELD_W(u8, self, 0xC, (u8)(DS_FIELD_R(u8, self, 0xC) | 1));
             }
             break;
     }
+    ds_stack_restore(mark);
 }
