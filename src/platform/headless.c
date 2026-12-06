@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "platform.h"
+#include "crash_log.h"
 #include "ds_mem.h"
 #include "ds_os.h"
 #include "ds_parity.h"
@@ -9,7 +10,7 @@
 
 const char platform_options[] =
     "[--keys FRAME:MASK[/X/Y],...] [--dump DIR] [--dumpfrom F] [--every N] "
-    "[--parity DIR] [--warp N] [--warp-from M] [--state-log]";
+    "[--parity DIR] [--warp N] [--warp-from M] [--state-log] [--replay FILE]";
 static const char *keys, *dump_dir;
 static PlatformInput current_input;
 static const char *parity_dir;
@@ -20,6 +21,11 @@ static int warp_target = -1, warp_from = -1;
 static bool state_log;
 static u32 dump_from, dump_every = 1u;
 static u32 status_updates, last_status[7] = {0xFFFFFFFFu};
+static bool replay_active, replay_explicit_limit, replay_wide;
+static int replay_scale = 1;
+static CrashReplay replay;
+static size_t replay_input_cursor, replay_config_cursor;
+static u64 replay_poll;
 
 static bool is_hub_slot(u32 slot) {
     return slot >= 10u && slot <= 15u;
@@ -188,6 +194,43 @@ bool platform_init(const PlatformConfig *config) {
         previous = frame;
     }
     parity_dir = config->parity_dir;
+    replay_active = false;
+    replay_explicit_limit = config->frame_limit != 0u;
+    replay_input_cursor = 0u;
+    replay_config_cursor = 0u;
+    replay_poll = 0u;
+    current_input = (PlatformInput){0};
+    if (config->replay_path) {
+        char err[256] = {0};
+        if (!ds_crash_replay_load(config->replay_path, &replay, err, sizeof(err))) {
+            fprintf(stderr, "lsw2-native: cannot load replay '%s': %s\n",
+                    config->replay_path, err[0] ? err : "invalid format");
+            return false;
+        }
+        replay_active = true;
+        if (replay.owner[0]) ds_rom_set_owner(replay.owner);
+        if (replay.has_rtc) {
+            ds_os_set_fixed_rtc(1, replay.rtc_year, replay.rtc_month, replay.rtc_day,
+                                replay.rtc_week, replay.rtc_hour, replay.rtc_minute, replay.rtc_second);
+        }
+        if (!ds_card_set_memory_save(replay.save_data, replay.save_size)) {
+            fprintf(stderr, "lsw2-native: out of memory staging replay save\n");
+            ds_crash_replay_free(&replay);
+            replay_active = false;
+            return false;
+        }
+        if (replay.resolution_scale != 1 || replay.widescreen) {
+            if (ds_platform_set_render_mode(replay.resolution_scale, replay.widescreen)) {
+                replay_scale = replay.resolution_scale;
+                replay_wide = replay.widescreen;
+            }
+        }
+        state_log = true;
+        fprintf(stderr,
+                "lsw2-native: replaying '%s' (target frame %u, %zu input events, scale %dx, wide %d, save %u bytes)\n",
+                config->replay_path, replay.crash_frame, replay.input_count,
+                replay.resolution_scale, replay.widescreen ? 1 : 0, replay.save_size);
+    }
     if (parity_dir) {
         char path[1024];
         int count = snprintf(path, sizeof path, "%s/plan.txt", parity_dir);
@@ -210,6 +253,28 @@ bool platform_init(const PlatformConfig *config) {
 }
 
 bool platform_poll(u32 frame, PlatformInput *input) {
+    if (replay_active) {
+        if (!replay_explicit_limit && replay.crash_frame > 0u && frame > replay.crash_frame + 120u) {
+            fprintf(stderr, "lsw2-native: replay reached frame %u (+120 past crash frame %u) without crashing\n",
+                    frame, replay.crash_frame);
+            return false;
+        }
+        while (replay_config_cursor < replay.config_count &&
+               replay.configs[replay_config_cursor].poll_index <= replay_poll) {
+            const CrashReplayConfig *cfg = &replay.configs[replay_config_cursor++];
+            if (ds_platform_set_render_mode(cfg->scale, cfg->wide)) {
+                replay_scale = cfg->scale;
+                replay_wide = cfg->wide;
+            }
+        }
+        while (replay_input_cursor < replay.input_count &&
+               replay.inputs[replay_input_cursor].poll_index <= replay_poll) {
+            current_input = replay.inputs[replay_input_cursor++].input;
+        }
+        *input = current_input;
+        replay_poll++;
+        return true;
+    }
     while (keys && *keys) {
         const char *next = keys;
         u32 at;
@@ -225,7 +290,10 @@ bool platform_poll(u32 frame, PlatformInput *input) {
 
 bool platform_wants_frame(void) {
     u32 frame = ds_platform_frame();
-    return dump_dir != NULL && frame >= dump_from && ((frame - dump_from) % dump_every) == 0u;
+    if (dump_dir != NULL) {
+        return frame >= dump_from && ((frame - dump_from) % dump_every) == 0u;
+    }
+    return replay_active && (replay.crash_frame == 0u || frame + 600u >= replay.crash_frame);
 }
 
 static void write_le32(u8 *dst, u32 word) {
@@ -233,6 +301,7 @@ static void write_le32(u8 *dst, u32 word) {
 }
 
 void platform_present(u32 frame, const u32 *top, const u32 *bottom) {
+    if (!dump_dir) return;
     char path[1024];
     int count = snprintf(path, sizeof path, "%s/%06u.bmp", dump_dir, frame);
     FILE *file = count >= 0 && (size_t)count < sizeof path ? fopen(path, "wb") : NULL;
@@ -251,14 +320,19 @@ void platform_present(u32 frame, const u32 *top, const u32 *bottom) {
     header[26] = 1;
     header[28] = 24;
     bool ok = fwrite(header, 1, sizeof header, file) == sizeof header;
+    int top_stride = (replay_wide ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH) * replay_scale;
+    int top_x0 = replay_wide ? ((DS_WIDE_WIDTH - DS_SCREEN_WIDTH) / 2) * replay_scale : 0;
+    int bot_stride = DS_SCREEN_WIDTH * replay_scale;
     for (int y = HEIGHT - 1; y >= 0 && ok; y--) {
-        const u32 *line = y < DS_SCREEN_HEIGHT ? top + y * DS_SCREEN_WIDTH
-                         : bottom + (y - DS_SCREEN_HEIGHT) * DS_SCREEN_WIDTH;
+        const u32 *line = y < DS_SCREEN_HEIGHT
+            ? top + (y * replay_scale) * top_stride + top_x0
+            : bottom + ((y - DS_SCREEN_HEIGHT) * replay_scale) * bot_stride;
         u8 row[ROW_BYTES];
         for (int x = 0; x < DS_SCREEN_WIDTH; x++) {
-            row[3 * x] = (u8)(line[x] >> 16);
-            row[3 * x + 1] = (u8)(line[x] >> 8);
-            row[3 * x + 2] = (u8)line[x];
+            u32 px = line[x * replay_scale];
+            row[3 * x] = (u8)(px >> 16);
+            row[3 * x + 1] = (u8)(px >> 8);
+            row[3 * x + 2] = (u8)px;
         }
         ok = fwrite(row, 1, sizeof row, file) == sizeof row;
     }
@@ -278,5 +352,15 @@ void platform_audio_queue(const s16 *samples, u32 frames) {
 void platform_shutdown(void) {
     ds_parity_set_state_hook(NULL);
     ds_parity_set_hooks(NULL, NULL);
-    if (parity_plan) fclose(parity_plan);
+    if (parity_plan) {
+        fclose(parity_plan);
+        parity_plan = NULL;
+    }
+    if (replay_active) {
+        ds_crash_replay_free(&replay);
+        replay_active = false;
+    }
+    replay_scale = 1;
+    replay_wide = false;
+    ds_platform_release_render_buffers();
 }

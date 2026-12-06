@@ -5,6 +5,7 @@
  * translate through DS_PTR / DS_FIELD_*.
  */
 #include "ds_compat.h"
+#include "ds_crash.h"
 #include "ds_fn_table.h"
 #include "game_protos.h"
 
@@ -20,7 +21,9 @@
  * -------------------------------------------------------------------------- */
 
 void ds_abort(void) {
-    fprintf(stderr, "[lsw2-native] ds_abort() called\n");
+    const char msg[] = "[lsw2-native] ds_abort() called";
+    fprintf(stderr, "%s\n", msg);
+    ds_runtime_record_fatal(msg);
     abort();
 }
 

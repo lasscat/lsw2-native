@@ -7,6 +7,7 @@
  * -0xE) inspect heap allocations identically to native DS code.
  */
 #include "ds_compat.h"
+#include "ds_crash.h"
 #include "ds_os.h"
 #include "game_protos.h"
 
@@ -103,10 +104,13 @@ static void heap_verify(const char *tag, ds_ptr heap, ds_ptr arg) {
                 }
             }
             if (bad) {
-                fprintf(stderr,
-                        "[heap_verify] CORRUPT (%s) heap=0x%08x arg=0x%08x list=%s[%u] cur=0x%08x "
-                        "prev=0x%08x head=0x%08x tail=0x%08x bounds=[0x%08x..0x%08x)\n",
-                        tag, heap, arg, lname, cnt, cur, prev, head, tail, start, end);
+                char fatal_msg[256];
+                snprintf(fatal_msg, sizeof(fatal_msg),
+                         "[heap_verify] CORRUPT (%s) heap=0x%08x arg=0x%08x list=%s[%u] cur=0x%08x "
+                         "prev=0x%08x head=0x%08x tail=0x%08x bounds=[0x%08x..0x%08x)",
+                         tag, heap, arg, lname, cnt, cur, prev, head, tail, start, end);
+                fprintf(stderr, "%s\n", fatal_msg);
+                ds_runtime_record_fatal(fatal_msg);
                 if (!oob) {
                     fprintf(stderr,
                             "  cur hdr: sig=0x%04x attr=0x%04x size=0x%x prev=0x%08x next=0x%08x\n",
@@ -152,9 +156,12 @@ static void heap_verify(const char *tag, ds_ptr heap, ds_ptr arg) {
             cnt++;
         }
         if (cnt >= 200000u || (cur == 0u && prev != tail)) {
-            fprintf(stderr,
-                    "[heap_verify] TAIL/CYCLE (%s) heap=0x%08x arg=0x%08x list=%s cnt=%u prev=0x%08x tail=0x%08x\n",
-                    tag, heap, arg, lname, cnt, prev, tail);
+            char fatal_msg[256];
+            snprintf(fatal_msg, sizeof(fatal_msg),
+                     "[heap_verify] TAIL/CYCLE (%s) heap=0x%08x arg=0x%08x list=%s cnt=%u prev=0x%08x tail=0x%08x",
+                     tag, heap, arg, lname, cnt, prev, tail);
+            fprintf(stderr, "%s\n", fatal_msg);
+            ds_runtime_record_fatal(fatal_msg);
 #if defined(__APPLE__)
             void *frames[32];
             int   nf = backtrace(frames, 32);

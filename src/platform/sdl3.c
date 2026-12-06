@@ -1,6 +1,8 @@
 #include "desktop.h"
+#include "crash_log.h"
 #include "ds_host_file.h"
 #include "ds_mem.h"
+#include "ds_os.h"
 #include "ds_parity.h"
 #include "ds_rom.h"
 #include "ds_symbols.h"
@@ -14,12 +16,14 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 const char platform_options[] = "[--mute] [--configdir DIR]";
 static DesktopConfig settings;
 static char *pref_dir, *config_path;
 static const char *save_override, *pref_override;
 static bool force_mute, config_dirty, quitting, paused, switching, restarted;
+static u64 poll_count;
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *screens[2];
@@ -242,9 +246,154 @@ static bool set_metal(bool enabled) {
 }
 #endif
 
+static char *crashes_dir_path(void) {
+    return pref_dir ? ds_host_join_path(pref_dir, "crashes") : NULL;
+}
+
+#ifdef __APPLE__
+static void open_in_finder(const char *path, bool reveal_file) {
+    if (!path || !*path) return;
+    const char *args[4];
+    int n = 0;
+    args[n++] = "/usr/bin/open";
+    if (reveal_file) args[n++] = "-R";
+    args[n++] = path;
+    args[n] = NULL;
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_Process *proc = NULL;
+    if (props &&
+        SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args) &&
+        SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true)) {
+        proc = SDL_CreateProcessWithProperties(props);
+    }
+    if (props) SDL_DestroyProperties(props);
+    if (proc) SDL_DestroyProcess(proc);
+}
+#endif
+
+static void check_previous_crash(void) {
+    char *dir = crashes_dir_path();
+    if (!dir) return;
+    char last_path[1024];
+    bool had_crash = ds_crash_log_take_last_crash(dir, last_path, sizeof(last_path));
+    free(dir);
+    if (!had_crash) return;
+
+    char *msg = NULL;
+    SDL_asprintf(&msg,
+                 "LSW2 Native crashed in the previous session.\n\n"
+                 "A crash log was saved to:\n%s",
+                 last_path);
+#ifdef __APPLE__
+    const SDL_MessageBoxButtonData buttons[] = {
+        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Continue"},
+        {0, 1, "Reveal in Finder"}
+    };
+    SDL_MessageBoxData box = {
+        .flags = SDL_MESSAGEBOX_WARNING,
+        .window = window,
+        .title = "Previous Session Crashed",
+        .message = msg ? msg : last_path,
+        .numbuttons = 2,
+        .buttons = buttons
+    };
+    int chosen = 0;
+    if (SDL_ShowMessageBox(&box, &chosen) && chosen == 1) {
+        open_in_finder(last_path, true);
+    }
+#else
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Previous Session Crashed",
+                             msg ? msg : last_path, window);
+#endif
+    SDL_free(msg);
+}
+
+static void on_game_update(void);
+
+static void on_state_factory(u32 type, s32 a2, s32 *a3, s32 a4) {
+    ds_crash_log_record_state(type, a2, a3 ? *a3 : 0, a4);
+}
+
+static void refresh_parity_hooks(void) {
+    bool need_update = settings.video_stats || ds_crash_log_active();
+    ds_parity_set_hooks(need_update ? on_game_update : NULL, NULL);
+    ds_parity_set_state_hook(ds_crash_log_active() ? on_state_factory : NULL);
+}
+
+static void *read_initial_save(u32 *out_size) {
+    *out_size = 0u;
+    const char *dir = save_override ? save_override : pref_dir;
+    if (!dir) return NULL;
+    const DsRomHeader *hdr = ds_rom_header();
+    const char *code = hdr && hdr->game_code[0] ? hdr->game_code : "LSW2";
+    char name[9];
+    snprintf(name, sizeof(name), "%.4s.sav", code);
+    char *path = ds_host_join_path(dir, name);
+    if (!path) return NULL;
+    size_t len = 0u;
+    void *data = SDL_LoadFile(path, &len);
+    free(path);
+    if (data && len > 0u && len <= 4u * 1024u * 1024u) {
+        *out_size = (u32)len;
+        return data;
+    }
+    SDL_free(data);
+    return NULL;
+}
+
+static void start_crash_logging(bool full_replay) {
+    if (ds_crash_log_active()) return;
+    char *dir = crashes_dir_path();
+    if (!dir) return;
+
+    time_t now = time(NULL);
+    struct tm *lt = localtime(&now);
+    s32 y = (lt && lt->tm_year >= 100) ? (lt->tm_year - 100 > 99 ? 99 : lt->tm_year - 100) : 0;
+    s32 m = lt ? lt->tm_mon + 1 : 1;
+    s32 d = lt ? lt->tm_mday : 1;
+    s32 w = lt ? lt->tm_wday : 0;
+    s32 h = lt ? lt->tm_hour : 0;
+    s32 mi = lt ? lt->tm_min : 0;
+    s32 s = lt ? lt->tm_sec : 0;
+    if (full_replay) ds_os_set_fixed_rtc(1, y, m, d, w, h, mi, s);
+
+    u32 save_size = 0u;
+    void *save_data = full_replay ? read_initial_save(&save_size) : NULL;
+
+    CrashSessionMeta meta = {
+        .crashes_dir = dir,
+        .owner = "Player",
+        .texture_pack = settings.texture_pack,
+        .resolution_scale = frame_scale,
+        .widescreen = frame_wide,
+        .gpu_3d = settings.gpu_3d,
+        .present_60 = settings.present_60,
+        .skip_intro = settings.skip_intro,
+        .analog_stick = settings.analog_stick,
+        .replay_complete = full_replay,
+        .start_frame = full_replay ? 0u : ds_platform_frame(),
+        .has_rtc = full_replay,
+        .rtc_year = y,
+        .rtc_month = m,
+        .rtc_day = d,
+        .rtc_week = w,
+        .rtc_hour = h,
+        .rtc_minute = mi,
+        .rtc_second = s,
+        .initial_save = (const u8 *)save_data,
+        .initial_save_size = save_size
+    };
+    if (!ds_crash_log_start(&meta)) {
+        fprintf(stderr, "lsw2-native: could not start crash log in '%s'\n", dir);
+    }
+    SDL_free(save_data);
+    free(dir);
+    refresh_parity_hooks();
+}
+
 #ifdef __APPLE__
 static void open_settings(void) {
-    if (settings_window_open(window, &settings)) {
+    if (settings_window_open(window, &settings, ds_crash_log_is_full_replay())) {
         finger_down = false;
         if (!paused) set_audio_paused(true);
     } else {
@@ -268,6 +417,9 @@ static void apply_settings(void) {
         settings_window_error("Could not store the selected folder.");
         return;
     }
+    int prev_scale = frame_scale;
+    bool prev_wide = frame_wide;
+    bool prev_gpu = settings.gpu_3d;
     if ((draft->resolution_scale != frame_scale || draft->widescreen != frame_wide) &&
         !resize_framebuffers(draft->resolution_scale, draft->widescreen)) {
         SDL_free(pack);
@@ -282,6 +434,7 @@ static void apply_settings(void) {
     settings.present_60 = draft->present_60;
     settings.analog_stick = draft->analog_stick;
     settings.skip_intro = draft->skip_intro;
+    settings.debug_crashes = draft->debug_crashes;
     if (pack_changed) {
         SDL_free(settings.texture_pack);
         settings.texture_pack = pack;
@@ -293,6 +446,15 @@ static void apply_settings(void) {
     if (settings.gpu_3d != draft->gpu_3d) metal_ok = set_metal(draft->gpu_3d);
 #endif
     settings.gpu_3d = draft->gpu_3d;
+    if (settings.debug_crashes && !ds_crash_log_active()) {
+        start_crash_logging(false);
+    } else if (!settings.debug_crashes && ds_crash_log_active()) {
+        ds_crash_log_stop_discard();
+        refresh_parity_hooks();
+    } else if (ds_crash_log_active() &&
+               (frame_scale != prev_scale || frame_wide != prev_wide || settings.gpu_3d != prev_gpu)) {
+        ds_crash_log_record_config(poll_count, frame_scale, frame_wide, settings.gpu_3d);
+    }
     set_texture_scale();
     set_vsync();
     redraw = true;
@@ -312,6 +474,16 @@ static void handle_settings_event(const SDL_Event *event) {
         dialog_pending = true;
         SDL_ShowOpenFolderDialog(dialog_callback, NULL, settings_window_get(),
                                  folder && folder[0] == '/' ? folder : pref_dir, false);
+        break;
+    }
+    case SETTINGS_OPEN_CRASH_LOGS: {
+        char *dir = crashes_dir_path();
+        if (!dir || !ds_host_ensure_dir(dir)) {
+            settings_window_error("Could not create the crash logs folder.");
+        } else {
+            open_in_finder(dir, false);
+        }
+        free(dir);
         break;
     }
     case SETTINGS_NONE: break;
@@ -535,9 +707,9 @@ static void pump_events(bool waiting, bool active_game) {
 }
 
 int desktop_load_rom(const char *requested, const PlatformConfig *options, const char *directory) {
-    if (options->keys || options->dump_dir || options->parity_dir ||
+    if (options->keys || options->dump_dir || options->parity_dir || options->replay_path ||
         options->warp_slot >= 0 || options->state_log) {
-        fprintf(stderr, "lsw2-native: --keys, --dump, --parity, --warp and --state-log require lsw2-native-headless\n");
+        fprintf(stderr, "lsw2-native: --keys, --dump, --parity, --replay, --warp and --state-log require lsw2-native-headless\n");
         return 2;
     }
     pref_override = directory;
@@ -567,6 +739,7 @@ int desktop_load_rom(const char *requested, const PlatformConfig *options, const
         fprintf(stderr, "lsw2-native: could not allocate scaled render buffers, using 1x\n");
     }
     set_vsync();
+    check_previous_crash();
 
     const char *path = requested && *requested ? requested : settings.rom_path;
     if (path && ds_rom_load_usa_file(path, true)) {
@@ -612,6 +785,11 @@ static void count_update(void) {
     guest_updates++;
 }
 
+static void on_game_update(void) {
+    if (settings.video_stats) count_update();
+    if (ds_crash_log_active()) ds_crash_log_record_update();
+}
+
 static void update_intro(u32 frame) {
     if (!fast_forward_intro) return;
     /* State 6 at +0x84 of the USA startup-screen object is the title's
@@ -631,7 +809,9 @@ static void update_intro(u32 frame) {
 
 bool platform_init(const PlatformConfig *config) {
     if (!config->save_dir && pref_dir) ds_card_set_save_dir(pref_dir);
-    if (settings.video_stats) ds_parity_set_hooks(count_update, NULL);
+    poll_count = 0u;
+    if (settings.debug_crashes) start_crash_logging(true);
+    else refresh_parity_hooks();
     fast_forward_intro = settings.skip_intro;
     if (settings.texture_pack || settings.texture_keys) set_texture_pack();
 #ifdef LSW2_METAL_GX
@@ -650,7 +830,9 @@ bool platform_poll(u32 frame, PlatformInput *input) {
 #endif
         if (!quitting && redraw) {
             if (!draw()) {
-                fprintf(stderr, "lsw2-native: SDL present failed: %s\n", SDL_GetError());
+                const char *err = SDL_GetError();
+                fprintf(stderr, "lsw2-native: SDL present failed: %s\n", err);
+                ds_crash_log_note_fatal(err);
                 ds_platform_stop(1);
             }
             redraw = false;
@@ -667,6 +849,9 @@ bool platform_poll(u32 frame, PlatformInput *input) {
                 settings.resolution_scale = frame_scale;
                 settings.widescreen = frame_wide;
                 config_dirty = true;
+                if (ds_crash_log_active()) {
+                    ds_crash_log_record_config(poll_count, frame_scale, frame_wide, settings.gpu_3d);
+                }
             } else {
                 fprintf(stderr, "lsw2-native: could not change render dimensions\n");
             }
@@ -674,25 +859,27 @@ bool platform_poll(u32 frame, PlatformInput *input) {
         pending_scale = 0;
         toggle_wide = false;
     }
-    if (!(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS)) return true;
-
-    int key_count;
-    const bool *keys = SDL_GetKeyboardState(&key_count);
-    desktop_controls(&settings, keys, key_count, gamepad, input);
-    float x, y;
-    bool down;
-    if (finger_down) {
-        int width, height;
-        down = SDL_GetWindowSize(window, &width, &height);
-        x = down ? touch_x * width : 0;
-        y = down ? touch_y * height : 0;
-    } else {
-        down = SDL_GetMouseFocus() == window && (SDL_GetMouseState(&x, &y) & SDL_BUTTON_LMASK);
+    if (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) {
+        int key_count;
+        const bool *keys = SDL_GetKeyboardState(&key_count);
+        desktop_controls(&settings, keys, key_count, gamepad, input);
+        float x, y;
+        bool down;
+        if (finger_down) {
+            int width, height;
+            down = SDL_GetWindowSize(window, &width, &height);
+            x = down ? touch_x * width : 0;
+            y = down ? touch_y * height : 0;
+        } else {
+            down = SDL_GetMouseFocus() == window && (SDL_GetMouseState(&x, &y) & SDL_BUTTON_LMASK);
+        }
+        if (down && SDL_RenderCoordinatesFromWindow(renderer, x, y, &x, &y)) {
+            ScreenRects rects = get_rects();
+            desktop_touch(&rects, x, y, input);
+        }
     }
-    if (down && SDL_RenderCoordinatesFromWindow(renderer, x, y, &x, &y)) {
-        ScreenRects rects = get_rects();
-        desktop_touch(&rects, x, y, input);
-    }
+    if (ds_crash_log_active()) ds_crash_log_record_input(poll_count, input);
+    poll_count++;
     return true;
 }
 
@@ -705,7 +892,9 @@ static void upload_frame(const u32 *top, const u32 *bottom) {
     const int top_pitch = (frame_wide ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH) * frame_scale * (int)sizeof(u32);
     if (!SDL_UpdateTexture(screens[0], NULL, top, top_pitch) ||
         !SDL_UpdateTexture(screens[1], NULL, bottom, pitch)) {
-        fprintf(stderr, "lsw2-native: SDL screen upload failed: %s\n", SDL_GetError());
+        const char *err = SDL_GetError();
+        fprintf(stderr, "lsw2-native: SDL screen upload failed: %s\n", err);
+        ds_crash_log_note_fatal(err);
         ds_platform_stop(1);
     }
     have_frame = true;
@@ -714,7 +903,9 @@ static void upload_frame(const u32 *top, const u32 *bottom) {
 
 static void present_frame(void) {
     if (!draw()) {
-        fprintf(stderr, "lsw2-native: SDL present failed: %s\n", SDL_GetError());
+        const char *err = SDL_GetError();
+        fprintf(stderr, "lsw2-native: SDL present failed: %s\n", err);
+        ds_crash_log_note_fatal(err);
         ds_platform_stop(1);
     }
     redraw = false;
@@ -862,7 +1053,8 @@ void platform_shutdown(void) {
                 (unsigned long long)paced_intervals,
                 (unsigned long long)audio_frames, audio_underruns);
     }
-    if (settings.video_stats) ds_parity_set_hooks(NULL, NULL);
+    ds_parity_set_state_hook(NULL);
+    ds_parity_set_hooks(NULL, NULL);
 #ifdef LSW2_METAL_GX
     if (settings.gpu_3d) set_metal(false);
 #endif

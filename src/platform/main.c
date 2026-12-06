@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "platform.h"
+#include "crash_log.h"
 #include "ds_boot.h"
 #include "ds_fn_table.h"
 #include "ds_mmio.h"
@@ -129,6 +130,8 @@ int main(int argc, char **argv) {
             config.dump_dir = argv[++i];
         } else if (strcmp(arg, "--parity") == 0 && i + 1 < argc) {
             config.parity_dir = argv[++i];
+        } else if (strcmp(arg, "--replay") == 0 && i + 1 < argc) {
+            config.replay_path = argv[++i];
         } else if (arg[0] != '-' && !rom) {
             rom = arg;
         } else {
@@ -144,6 +147,11 @@ int main(int argc, char **argv) {
         fprintf(stderr, "lsw2-native: --parity sets its own update limit and input schedule\n");
         return 2;
     }
+    if (config.replay_path && (boot_only || config.parity_dir || config.keys || config.warp_slot >= 0)) {
+        fprintf(stderr, "lsw2-native: --replay cannot be combined with --boot-only, --parity, --keys, or --warp\n");
+        return 2;
+    }
+    config.frame_limit = frame_limit;
     if (!rom) rom = getenv("LSW2_ROM");
 #ifdef LSW2_DESKTOP
     int setup_status = desktop_load_rom(rom, &config, pref_override);
@@ -180,6 +188,7 @@ int main(int argc, char **argv) {
         ds_os_set_terminate_hook(on_terminate);
         status = run_game(boot_only, frame_limit);
     }
+    ds_crash_log_finish(status);
     ds_os_set_clock_hook(NULL);
     ds_os_set_terminate_hook(NULL);
     ds_mmio_set_write_observer(NULL);

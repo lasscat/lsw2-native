@@ -4,6 +4,7 @@
  * Pure C11 implementation (zero ARM-to-C static lifting).
  */
 #include "ds_compat.h"
+#include "ds_crash.h"
 #include "ds_net.h"
 #include "ds_os.h"
 #include "ds_snd.h"
@@ -14,11 +15,43 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#if defined(__APPLE__)
-#include <execinfo.h>
+#if defined(__APPLE__) || defined(__unix__)
 #include <signal.h>
 #include <unistd.h>
 #endif
+#if defined(__APPLE__)
+#include <execinfo.h>
+#endif
+
+static ds_crash_signal_hook_fn g_crash_hook = NULL;
+static char g_last_fatal[512];
+#if defined(__APPLE__) || defined(__unix__)
+static volatile sig_atomic_t g_in_crash_handler = 0;
+#endif
+
+void ds_runtime_set_crash_hook(ds_crash_signal_hook_fn fn) {
+    g_crash_hook = fn;
+}
+
+void ds_runtime_record_fatal(const char *msg) {
+    if (!msg) {
+        g_last_fatal[0] = '\0';
+        return;
+    }
+    size_t len = strlen(msg);
+    if (len >= sizeof(g_last_fatal)) {
+        len = sizeof(g_last_fatal) - 1u;
+    }
+    memcpy(g_last_fatal, msg, len);
+    while (len > 0u && (g_last_fatal[len - 1u] == '\n' || g_last_fatal[len - 1u] == '\r')) {
+        len--;
+    }
+    g_last_fatal[len] = '\0';
+}
+
+const char *ds_runtime_last_fatal(void) {
+    return g_last_fatal[0] ? g_last_fatal : NULL;
+}
 
 static void ds_print_backtrace(void) {
 #if defined(__APPLE__)
@@ -28,16 +61,67 @@ static void ds_print_backtrace(void) {
 #endif
 }
 
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(__unix__)
+static size_t fmt_append_str(char *buf, size_t cap, size_t pos, const char *s) {
+    while (*s && pos + 1u < cap) {
+        buf[pos++] = *s++;
+    }
+    return pos;
+}
+
+static size_t fmt_append_dec(char *buf, size_t cap, size_t pos, int v) {
+    char tmp[16];
+    int n = 0;
+    unsigned int u = (v < 0) ? (0u - (unsigned int)v) : (unsigned int)v;
+    if (v < 0 && pos + 1u < cap) {
+        buf[pos++] = '-';
+    }
+    do {
+        tmp[n++] = (char)('0' + (u % 10u));
+        u /= 10u;
+    } while (u != 0u && n < (int)sizeof(tmp));
+    while (n > 0 && pos + 1u < cap) {
+        buf[pos++] = tmp[--n];
+    }
+    return pos;
+}
+
+static size_t fmt_append_ptr_hex(char *buf, size_t cap, size_t pos, const void *ptr) {
+    static const char hex[] = "0123456789abcdef";
+    uintptr_t v = (uintptr_t)ptr;
+    char tmp[24];
+    int n = 0;
+    pos = fmt_append_str(buf, cap, pos, "0x");
+    do {
+        tmp[n++] = hex[v & 0xfu];
+        v >>= 4;
+    } while (v != 0u && n < (int)sizeof(tmp));
+    while (n > 0 && pos + 1u < cap) {
+        buf[pos++] = tmp[--n];
+    }
+    return pos;
+}
+
 static void ds_crash_handler(int sig, siginfo_t *info, void *uctx) {
     (void)uctx;
-    char msg[96];
-    int n = snprintf(msg, sizeof(msg), "[lsw2-native] fatal: signal %d at fault addr %p\n",
-                     sig, info ? info->si_addr : NULL);
-    if (n > 0) {
-        (void)write(STDERR_FILENO, msg, (size_t)n);
+    if (g_in_crash_handler) {
+        _exit(128 + sig);
     }
+    g_in_crash_handler = 1;
+
+    char msg[128];
+    size_t n = 0u;
+    n = fmt_append_str(msg, sizeof(msg), n, "[lsw2-native] fatal: signal ");
+    n = fmt_append_dec(msg, sizeof(msg), n, sig);
+    n = fmt_append_str(msg, sizeof(msg), n, " at fault addr ");
+    n = fmt_append_ptr_hex(msg, sizeof(msg), n, info ? info->si_addr : NULL);
+    n = fmt_append_str(msg, sizeof(msg), n, "\n");
+    (void)write(STDERR_FILENO, msg, n);
+
     ds_print_backtrace();
+    if (g_crash_hook != NULL) {
+        g_crash_hook(sig, info ? info->si_addr : NULL, g_last_fatal[0] ? g_last_fatal : NULL);
+    }
     _exit(128 + sig);
 }
 #endif
@@ -69,16 +153,19 @@ void ds_arena_init(void) {
 
     if (!g_ds_mem.main_ram || !g_ds_mem.itcm || !g_ds_mem.dtcm || !g_ds_mem.sys_ram ||
         !g_ds_mem.scratch || !g_ds_mem.palette || !g_ds_mem.vram || !g_ds_mem.oam) {
-        fprintf(stderr, "[lsw2-native] fatal: out of memory initializing NDS arena\n");
+        const char msg[] = "[lsw2-native] fatal: out of memory initializing NDS arena";
+        fprintf(stderr, "%s\n", msg);
+        ds_runtime_record_fatal(msg);
         abort();
     }
 
+    g_last_fatal[0]     = '\0';
     g_ds_main_ram       = g_ds_mem.main_ram;
     g_ds_itcm           = g_ds_mem.itcm;
     g_ds_dtcm           = g_ds_mem.dtcm;
     g_arena_initialized = 1;
 
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(__unix__)
     {
         static int handlers_installed = 0;
         if (!handlers_installed) {
@@ -90,6 +177,9 @@ void ds_arena_init(void) {
             sigaction(SIGSEGV, &sa, NULL);
             sigaction(SIGBUS, &sa, NULL);
             sigaction(SIGABRT, &sa, NULL);
+            sigaction(SIGILL, &sa, NULL);
+            sigaction(SIGFPE, &sa, NULL);
+            sigaction(SIGTRAP, &sa, NULL);
             handlers_installed = 1;
         }
     }
@@ -107,6 +197,7 @@ void ds_arena_reset(void) {
         ds_arena_init();
         return;
     }
+    g_last_fatal[0] = '\0';
     memset(g_ds_mem.main_ram, 0, DS_MAIN_RAM_SIZE);
     memset(g_ds_mem.itcm, 0, DS_ITCM_SIZE);
     memset(g_ds_mem.dtcm, 0, DS_DTCM_SIZE);
@@ -184,7 +275,12 @@ void *ds_va_to_host(ds_ptr va) {
         return g_ds_mem.oam + (va - DS_OAM_BASE);
     }
 
-    fprintf(stderr, "[lsw2-native] fatal: ds_va_to_host unmapped address 0x%08x\n", va);
+    {
+        char msg[128];
+        snprintf(msg, sizeof(msg), "[lsw2-native] fatal: ds_va_to_host unmapped address 0x%08x", va);
+        fprintf(stderr, "%s\n", msg);
+        ds_runtime_record_fatal(msg);
+    }
     ds_print_backtrace();
     abort();
 }
@@ -218,7 +314,12 @@ ds_ptr ds_host_to_va(const void *ptr) {
     if (p >= g_ds_mem.oam && p < g_ds_mem.oam + DS_OAM_SIZE) {
         return DS_OAM_BASE + (ds_ptr)(p - g_ds_mem.oam);
     }
-    fprintf(stderr, "[lsw2-native] fatal: ds_host_to_va pointer %p outside NDS arena\n", ptr);
+    {
+        char msg[128];
+        snprintf(msg, sizeof(msg), "[lsw2-native] fatal: ds_host_to_va pointer %p outside NDS arena", ptr);
+        fprintf(stderr, "%s\n", msg);
+        ds_runtime_record_fatal(msg);
+    }
     ds_print_backtrace();
     abort();
 }
@@ -239,7 +340,11 @@ ds_ptr ds_stack_alloc(u32 size) {
         aligned = 8u;
     }
     if (g_ds_mem.scratch_sp + aligned > DS_SCRATCH_BASE + DS_SCRATCH_SIZE) {
-        fprintf(stderr, "[lsw2-native] fatal: DS scratch stack overflow (req=%u)\n", size);
+        char msg[128];
+        snprintf(msg, sizeof(msg), "[lsw2-native] fatal: DS scratch stack overflow (req=%u)", size);
+        fprintf(stderr, "%s\n", msg);
+        ds_runtime_record_fatal(msg);
+        ds_print_backtrace();
         abort();
     }
     ds_ptr va = g_ds_mem.scratch_sp;
@@ -250,7 +355,11 @@ ds_ptr ds_stack_alloc(u32 size) {
 
 void ds_stack_restore(ds_ptr mark) {
     if (mark < DS_SCRATCH_BASE || mark > DS_SCRATCH_BASE + DS_SCRATCH_SIZE) {
-        fprintf(stderr, "[lsw2-native] fatal: invalid ds_stack_restore mark 0x%08x\n", mark);
+        char msg[128];
+        snprintf(msg, sizeof(msg), "[lsw2-native] fatal: invalid ds_stack_restore mark 0x%08x", mark);
+        fprintf(stderr, "%s\n", msg);
+        ds_runtime_record_fatal(msg);
+        ds_print_backtrace();
         abort();
     }
     g_ds_mem.scratch_sp = mark;
@@ -540,7 +649,12 @@ void ds_register_fn(ds_ptr fn_va, void *host_fn) {
             return;
         }
     }
-    fprintf(stderr, "[lsw2-native] fatal: ds_fn_table full while registering 0x%08x\n", key);
+    {
+        char msg[128];
+        snprintf(msg, sizeof(msg), "[lsw2-native] fatal: ds_fn_table full while registering 0x%08x", key);
+        fprintf(stderr, "%s\n", msg);
+        ds_runtime_record_fatal(msg);
+    }
     abort();
 }
 
@@ -558,7 +672,12 @@ void *ds_lookup_fn(ds_ptr fn_va) {
             }
         }
     }
-    fprintf(stderr, "[lsw2-native] fatal: ds_lookup_fn unregistered target 0x%08x\n", fn_va);
+    {
+        char msg[128];
+        snprintf(msg, sizeof(msg), "[lsw2-native] fatal: ds_lookup_fn unregistered target 0x%08x", fn_va);
+        fprintf(stderr, "%s\n", msg);
+        ds_runtime_record_fatal(msg);
+    }
     ds_print_backtrace();
     abort();
 }

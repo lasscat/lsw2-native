@@ -4,10 +4,10 @@
 #include "desktop.h"
 
 typedef enum DesktopSettingsAction {
-    SETTINGS_NONE, SETTINGS_APPLY, SETTINGS_CANCEL, SETTINGS_CHOOSE_FOLDER
+    SETTINGS_NONE, SETTINGS_APPLY, SETTINGS_CANCEL, SETTINGS_CHOOSE_FOLDER, SETTINGS_OPEN_CRASH_LOGS
 } DesktopSettingsAction;
 
-bool settings_window_open(SDL_Window *parent, const DesktopConfig *current);
+bool settings_window_open(SDL_Window *parent, const DesktopConfig *current, bool crash_recording_full);
 SDL_Window *settings_window_get(void);
 const DesktopConfig *settings_window_draft(void);
 DesktopSettingsAction settings_window_event(const SDL_Event *event, bool dialog_pending);

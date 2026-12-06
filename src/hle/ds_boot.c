@@ -11,6 +11,7 @@
  */
 #include "ds_boot.h"
 #include "ds_compat.h"
+#include "ds_crash.h"
 #include "game_protos.h"
 
 #include <stdio.h>
@@ -214,9 +215,12 @@ DsBootStatus ds_boot_run(const DsBootHooks *hooks) {
     hooks->on_main();
 
     if (hooks->abort_on_main_return) {
-        fprintf(stderr,
-                "[lsw2-native] fatal: ds_main returned unexpectedly (ROM sentinel lr=0x%08x)\n",
-                g_boot_cpu.lr);
+        char msg[128];
+        snprintf(msg, sizeof(msg),
+                 "[lsw2-native] fatal: ds_main returned unexpectedly (ROM sentinel lr=0x%08x)",
+                 g_boot_cpu.lr);
+        fprintf(stderr, "%s\n", msg);
+        ds_runtime_record_fatal(msg);
         abort();
     }
     return DS_BOOT_MAIN_RETURNED;

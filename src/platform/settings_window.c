@@ -4,21 +4,22 @@
 #include <CoreText/CoreText.h>
 #include <string.h>
 
-enum { PANEL_WIDTH = 560, PANEL_HEIGHT = 588 };
+enum { PANEL_WIDTH = 560, PANEL_HEIGHT = 700 };
 enum {
-    PACE_ROW, WIDE_ROW, RESOLUTION_ROW, FILTER_ROW, RENDERER_ROW, STICK_ROW, INTRO_ROW, FOLDER_ROW,
-    CLEAR_BUTTON, CANCEL_BUTTON, APPLY_BUTTON, CONTROL_COUNT
+    PACE_ROW, WIDE_ROW, RESOLUTION_ROW, FILTER_ROW, RENDERER_ROW, STICK_ROW, INTRO_ROW, CRASH_ROW,
+    FOLDER_ROW, CLEAR_BUTTON, CRASH_LOGS_BUTTON, CANCEL_BUTTON, APPLY_BUTTON, CONTROL_COUNT
 };
 
 static const char *const labels[] = {
     "Presentation", "Top screen", "3D resolution", "Scaling filter", "3D renderer", "Analog stick",
-    "Startup intro"
+    "Startup intro", "Debug crashes"
 };
 
 static SDL_Window *panel;
 static SDL_Renderer *panel_renderer;
 static DesktopConfig draft;
 static int focus = APPLY_BUTTON;
+static bool recording_full;
 static const char *error;
 
 typedef struct { CGFloat r, g, b; } Color;
@@ -83,12 +84,13 @@ static void text(CGContextRef ctx, const char *value, CGFloat x, CGFloat y,
 }
 
 static SDL_FRect control_rect(int index) {
-    if (index <= INTRO_ROW) return (SDL_FRect){330, 101.0f + index * 44, 188, 32};
+    if (index <= CRASH_ROW) return (SDL_FRect){330, 101.0f + index * 44, 188, 32};
     switch (index) {
-    case FOLDER_ROW: return (SDL_FRect){330, 434, 117, 34};
-    case CLEAR_BUTTON: return (SDL_FRect){454, 434, 64, 34};
-    case CANCEL_BUTTON: return (SDL_FRect){338, 528, 90, 36};
-    default: return (SDL_FRect){440, 528, 96, 36};
+    case FOLDER_ROW: return (SDL_FRect){330, 478, 117, 34};
+    case CLEAR_BUTTON: return (SDL_FRect){454, 478, 64, 34};
+    case CRASH_LOGS_BUTTON: return (SDL_FRect){392, 552, 126, 34};
+    case CANCEL_BUTTON: return (SDL_FRect){338, 642, 90, 36};
+    default: return (SDL_FRect){440, 642, 96, 36};
     }
 }
 
@@ -102,7 +104,8 @@ static const char *value_for_row(int index) {
     case FILTER_ROW: return filters[draft.scale];
     case RENDERER_ROW: return draft.gpu_3d ? "Metal" : "Software";
     case STICK_ROW: return draft.analog_stick ? "360° analog" : "Eight-way";
-    default: return draft.skip_intro ? "Skip on launch" : "Play on launch";
+    case INTRO_ROW: return draft.skip_intro ? "Skip on launch" : "Play on launch";
+    default: return draft.debug_crashes ? "On" : "Off";
     }
 }
 
@@ -119,24 +122,34 @@ static void button(CGContextRef ctx, int index, const char *name, bool cycle, bo
 static void draw_controls(CGContextRef ctx) {
     fill(ctx, (SDL_FRect){0, 0, PANEL_WIDTH, PANEL_HEIGHT}, background, 0);
     text(ctx, "Settings", 24, 22, 360, 29, true, primary);
-    text(ctx, "Display, input, and startup", 25, 70, 460, 15, true, secondary);
-    fill(ctx, (SDL_FRect){24, 94, 512, 316}, card, 12);
-    for (int i = PACE_ROW; i <= INTRO_ROW; i++) {
+    text(ctx, "Display, input, and diagnostics", 25, 70, 460, 15, true, secondary);
+    fill(ctx, (SDL_FRect){24, 94, 512, 360}, card, 12);
+    for (int i = PACE_ROW; i <= CRASH_ROW; i++) {
         SDL_FRect box = control_rect(i);
         text(ctx, labels[i], 42, box.y + 7, 255, 16, false, primary);
         button(ctx, i, value_for_row(i), true, true);
-        if (i < INTRO_ROW) fill(ctx, (SDL_FRect){42, box.y + 38, 476, 1}, divider, 0);
+        if (i < CRASH_ROW) fill(ctx, (SDL_FRect){42, box.y + 38, 476, 1}, divider, 0);
     }
 
-    fill(ctx, (SDL_FRect){24, 420, 512, 64}, card, 12);
-    text(ctx, "Texture pack", 42, 429, 245, 16, false, primary);
+    fill(ctx, (SDL_FRect){24, 464, 512, 64}, card, 12);
+    text(ctx, "Texture pack", 42, 473, 245, 16, false, primary);
     const char *name = draft.texture_pack ? strrchr(draft.texture_pack, '/') : NULL;
     name = name && name[1] ? name + 1 : draft.texture_pack;
-    text(ctx, name ? name : "None selected", 42, 452, 272, 13, false, secondary);
+    text(ctx, name ? name : "None selected", 42, 496, 272, 13, false, secondary);
     button(ctx, FOLDER_ROW, "Choose Folder", false, true);
     button(ctx, CLEAR_BUTTON, "Clear", false, draft.texture_pack != NULL);
 
-    if (error) text(ctx, error, 25, 497, 512, 13, false, warning);
+    fill(ctx, (SDL_FRect){24, 538, 512, 64}, card, 12);
+    text(ctx, "Crash logs", 42, 547, 245, 16, false, primary);
+    const char *crash_status = !draft.debug_crashes
+        ? "Off - enable to record replayable crash logs"
+        : recording_full
+            ? "Recording full replay from launch"
+            : "Crash capture active (relaunch for full replay)";
+    text(ctx, crash_status, 42, 570, 340, 13, false, secondary);
+    button(ctx, CRASH_LOGS_BUTTON, "Open Folder", false, true);
+
+    if (error) text(ctx, error, 25, 614, 512, 13, false, warning);
     button(ctx, CANCEL_BUTTON, "Cancel", false, true);
     button(ctx, APPLY_BUTTON, "Apply", false, true);
 }
@@ -165,13 +178,14 @@ static bool draw(void) {
     return ok;
 }
 
-bool settings_window_open(SDL_Window *parent, const DesktopConfig *current) {
+bool settings_window_open(SDL_Window *parent, const DesktopConfig *current, bool crash_recording_full) {
     if (panel) return SDL_RaiseWindow(panel);
     char *pack = current->texture_pack ? SDL_strdup(current->texture_pack) : NULL;
     if (current->texture_pack && !pack) return SDL_SetError("Could not copy the texture pack path");
     draft = *current;
     draft.texture_pack = pack;
     focus = APPLY_BUTTON;
+    recording_full = crash_recording_full;
     error = NULL;
     if (SDL_CreateWindowAndRenderer("LSW2 Native Settings", PANEL_WIDTH, PANEL_HEIGHT,
                                     SDL_WINDOW_HIGH_PIXEL_DENSITY, &panel, &panel_renderer)) {
@@ -208,8 +222,10 @@ static DesktopSettingsAction activate(int index, int step) {
     case RENDERER_ROW: draft.gpu_3d = !draft.gpu_3d; break;
     case STICK_ROW: draft.analog_stick = !draft.analog_stick; break;
     case INTRO_ROW: draft.skip_intro = !draft.skip_intro; break;
+    case CRASH_ROW: draft.debug_crashes = !draft.debug_crashes; break;
     case FOLDER_ROW: return SETTINGS_CHOOSE_FOLDER;
     case CLEAR_BUTTON: settings_window_folder(NULL); break;
+    case CRASH_LOGS_BUTTON: return SETTINGS_OPEN_CRASH_LOGS;
     case CANCEL_BUTTON: return SETTINGS_CANCEL;
     case APPLY_BUTTON: return SETTINGS_APPLY;
     }
@@ -235,7 +251,7 @@ DesktopSettingsAction settings_window_event(const SDL_Event *event, bool dialog_
             break;
         case SDL_SCANCODE_LEFT:
         case SDL_SCANCODE_RIGHT:
-            if (focus <= INTRO_ROW) return activate(focus, event->key.scancode == SDL_SCANCODE_LEFT ? -1 : 1);
+            if (focus <= CRASH_ROW) return activate(focus, event->key.scancode == SDL_SCANCODE_LEFT ? -1 : 1);
             break;
         case SDL_SCANCODE_RETURN:
         case SDL_SCANCODE_KP_ENTER:

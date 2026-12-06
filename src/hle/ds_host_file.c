@@ -23,19 +23,35 @@ char *ds_host_join_path(const char *directory, const char *name) {
     return path;
 }
 
+static bool ensure_dir_exact(const char *path) {
+    struct stat info;
+    if (mkdir(path, 0755) == 0) return true;
+    return errno == EEXIST && stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+}
+
 static bool create_parents(char *path) {
     for (char *p = path; *p; p++) {
         if (*p != '/' || p == path || p[-1] == '/') continue;
         *p = '\0';
-        bool exists = mkdir(path, 0755) == 0;
-        if (!exists && errno == EEXIST) {
-            struct stat info;
-            exists = stat(path, &info) == 0 && S_ISDIR(info.st_mode);
-        }
+        bool exists = ensure_dir_exact(path);
         *p = '/';
         if (!exists) return false;
     }
     return true;
+}
+
+bool ds_host_ensure_dir(const char *path) {
+    if (!path || !*path) return false;
+    size_t len = strlen(path);
+    char *copy = malloc(len + 1u);
+    if (!copy) return false;
+    memcpy(copy, path, len + 1u);
+    while (len > 1u && copy[len - 1u] == '/') {
+        copy[--len] = '\0';
+    }
+    bool ok = create_parents(copy) && ensure_dir_exact(copy);
+    free(copy);
+    return ok;
 }
 
 static void sync_parent(char *path) {

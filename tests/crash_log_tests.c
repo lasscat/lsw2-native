@@ -1,0 +1,329 @@
+#include "crash_log.h"
+#include "ds_compat.h"
+#include "ds_host_file.h"
+#include "ds_mem.h"
+#include "ds_rom.h"
+#include "game_protos.h"
+
+#include <dirent.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+/* Minimal platform stubs so lsw2platform's hardware.c resolves without sdl3/headless. */
+_Noreturn void ds_platform_stop(int status) { _exit(status); }
+bool platform_poll(u32 frame, PlatformInput *input) { (void)frame; (void)input; return true; }
+bool platform_wants_frame(void) { return false; }
+void platform_present(u32 frame, const u32 *top, const u32 *bottom) { (void)frame; (void)top; (void)bottom; }
+void platform_audio_queue(const s16 *samples, u32 frames) { (void)samples; (void)frames; }
+
+#define CHECK(cond) do { \
+    if (!(cond)) { \
+        fprintf(stderr, "%s:%d: %s failed\n", __FILE__, __LINE__, #cond); \
+        return false; \
+    } \
+} while (0)
+
+static bool remove_tree(const char *path) {
+    DIR *dir = opendir(path);
+    if (!dir) return true;
+    struct dirent *ent;
+    bool ok = true;
+    while ((ent = readdir(dir)) != NULL) {
+        if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+        char *child = ds_host_join_path(path, ent->d_name);
+        if (!child) {
+            ok = false;
+            break;
+        }
+        struct stat st;
+        if (lstat(child, &st) == 0 && S_ISDIR(st.st_mode)) {
+            if (!remove_tree(child)) ok = false;
+        } else if (unlink(child) != 0) {
+            ok = false;
+        }
+        free(child);
+    }
+    closedir(dir);
+    if (rmdir(path) != 0) ok = false;
+    return ok;
+}
+
+static bool count_files(const char *dir_path, const char *prefix, int *out_count) {
+    *out_count = 0;
+    DIR *dir = opendir(dir_path);
+    if (!dir) return false;
+    struct dirent *ent;
+    size_t plen = strlen(prefix);
+    while ((ent = readdir(dir)) != NULL) {
+        if (strncmp(ent->d_name, prefix, plen) == 0) (*out_count)++;
+    }
+    closedir(dir);
+    return true;
+}
+
+static bool read_whole_file(const char *path, char **out_buf, size_t *out_len) {
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return false;
+    if (fseek(fp, 0, SEEK_END) != 0) {
+        fclose(fp);
+        return false;
+    }
+    long len = ftell(fp);
+    if (len < 0 || fseek(fp, 0, SEEK_SET) != 0) {
+        fclose(fp);
+        return false;
+    }
+    char *buf = malloc((size_t)len + 1u);
+    if (!buf) {
+        fclose(fp);
+        return false;
+    }
+    size_t got = fread(buf, 1u, (size_t)len, fp);
+    fclose(fp);
+    buf[got] = '\0';
+    *out_buf = buf;
+    *out_len = got;
+    return true;
+}
+
+static bool test_roundtrip_and_abnormal_exit(const char *root) {
+    char *dir = ds_host_join_path(root, "roundtrip");
+    CHECK(dir != NULL);
+
+    u8 initial_save[512];
+    for (u32 i = 0; i < sizeof(initial_save); i++) {
+        initial_save[i] = (u8)((i * 73u + 19u) & 0xFFu);
+    }
+
+    CrashSessionMeta meta = {
+        .crashes_dir = dir,
+        .owner = "Tester",
+        .texture_pack = "/tmp/packs/hd",
+        .resolution_scale = 3,
+        .widescreen = true,
+        .gpu_3d = true,
+        .present_60 = false,
+        .skip_intro = true,
+        .analog_stick = true,
+        .replay_complete = true,
+        .start_frame = 0u,
+        .has_rtc = true,
+        .rtc_year = 26,
+        .rtc_month = 12,
+        .rtc_day = 6,
+        .rtc_week = 0,
+        .rtc_hour = 14,
+        .rtc_minute = 30,
+        .rtc_second = 45,
+        .initial_save = initial_save,
+        .initial_save_size = sizeof(initial_save)
+    };
+    CHECK(ds_crash_log_start(&meta));
+    CHECK(ds_crash_log_active());
+    CHECK(ds_crash_log_is_full_replay());
+
+    PlatformInput p0 = {0};
+    ds_crash_log_record_input(0, &p0); /* suppressed because unchanged from initial zero */
+    ds_crash_log_record_input(1, &p0);
+
+    PlatformInput p2 = {.buttons = BUTTON_A | BUTTON_START, .touch_down = true, .touch_x = 120, .touch_y = 85};
+    ds_crash_log_record_input(2, &p2);
+    ds_crash_log_record_input(3, &p2); /* unchanged, ignored */
+
+    PlatformInput p4 = {.analog_move = true, .analog_angle = 0x4000u};
+    ds_crash_log_record_input(4, &p4);
+
+    ds_crash_log_record_config(5, 2, false, false);
+    ds_crash_log_note_fatal("simulated fatal failure");
+    ds_crash_log_finish(1);
+    CHECK(!ds_crash_log_active());
+
+    char last_path[1024] = {0};
+    CHECK(ds_crash_log_take_last_crash(dir, last_path, sizeof(last_path)));
+    CHECK(!ds_crash_log_take_last_crash(dir, last_path, sizeof(last_path)));
+
+    char *text = NULL;
+    size_t text_len = 0;
+    CHECK(read_whole_file(last_path, &text, &text_len));
+    CHECK(strstr(text, "reason=abnormal_exit\n") != NULL);
+    CHECK(strstr(text, "fatal_msg=simulated fatal failure\n") != NULL);
+    CHECK(strstr(text, "[backtrace]\n") != NULL);
+    free(text);
+
+    CrashReplay replay;
+    char err[256] = {0};
+    CHECK(ds_crash_replay_load(last_path, &replay, err, sizeof(err)));
+    CHECK(replay.replay_complete);
+    CHECK(strcmp(replay.owner, "Tester") == 0);
+    CHECK(replay.has_rtc && replay.rtc_year == 26 && replay.rtc_month == 12 && replay.rtc_day == 6);
+    CHECK(replay.rtc_hour == 14 && replay.rtc_minute == 30 && replay.rtc_second == 45);
+    CHECK(replay.resolution_scale == 3 && replay.widescreen && replay.gpu_3d);
+    CHECK(replay.save_size == sizeof(initial_save) && replay.save_data != NULL);
+    CHECK(memcmp(replay.save_data, initial_save, sizeof(initial_save)) == 0);
+    CHECK(replay.input_count == 2);
+    CHECK(replay.inputs[0].poll_index == 2 &&
+          replay.inputs[0].input.buttons == (BUTTON_A | BUTTON_START) &&
+          replay.inputs[0].input.touch_down &&
+          replay.inputs[0].input.touch_x == 120 &&
+          replay.inputs[0].input.touch_y == 85);
+    CHECK(replay.inputs[1].poll_index == 4 &&
+          replay.inputs[1].input.analog_move &&
+          replay.inputs[1].input.analog_angle == 0x4000u);
+    CHECK(replay.config_count == 1 &&
+          replay.configs[0].poll_index == 5 &&
+          replay.configs[0].scale == 2 &&
+          !replay.configs[0].wide &&
+          !replay.configs[0].gpu_3d);
+    ds_crash_replay_free(&replay);
+
+    free(dir);
+    return true;
+}
+
+static bool test_clean_exit_deletes_active_log(const char *root) {
+    char *dir = ds_host_join_path(root, "clean");
+    CHECK(dir != NULL);
+
+    CrashSessionMeta meta = {
+        .crashes_dir = dir,
+        .owner = "Player",
+        .resolution_scale = 1,
+        .replay_complete = true
+    };
+    CHECK(ds_crash_log_start(&meta));
+    ds_crash_log_finish(0);
+
+    int active_count = -1, crash_count = -1;
+    CHECK(count_files(dir, "active-", &active_count));
+    CHECK(count_files(dir, "crash-", &crash_count));
+    CHECK(active_count == 0 && crash_count == 0);
+
+    char unused[256];
+    CHECK(!ds_crash_log_take_last_crash(dir, unused, sizeof(unused)));
+    free(dir);
+    return true;
+}
+
+static bool test_signal_crash_handler_in_child(const char *root) {
+    char *dir = ds_host_join_path(root, "sigcrash");
+    CHECK(dir != NULL);
+    CHECK(ds_host_ensure_dir(dir));
+
+    pid_t pid = fork();
+    CHECK(pid >= 0);
+    if (pid == 0) {
+        ds_arena_init();
+        CrashSessionMeta meta = {
+            .crashes_dir = dir,
+            .owner = "Child",
+            .resolution_scale = 2,
+            .replay_complete = true,
+            .has_rtc = true,
+            .rtc_year = 26,
+            .rtc_month = 1,
+            .rtc_day = 2,
+            .rtc_week = 5,
+            .rtc_hour = 3,
+            .rtc_minute = 4,
+            .rtc_second = 5
+        };
+        if (!ds_crash_log_start(&meta)) _exit(99);
+        PlatformInput btn = {.buttons = BUTTON_B};
+        ds_crash_log_record_input(12, &btn);
+        (void)ds_va_to_host(0xDEADBEEFu);
+        _exit(98);
+    }
+
+    int status = 0;
+    CHECK(waitpid(pid, &status, 0) == pid);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 128 + SIGABRT);
+
+    char last_path[1024] = {0};
+    CHECK(ds_crash_log_take_last_crash(dir, last_path, sizeof(last_path)));
+
+    char *text = NULL;
+    size_t len = 0;
+    CHECK(read_whole_file(last_path, &text, &len));
+    CHECK(strstr(text, "reason=signal\n") != NULL);
+    CHECK(strstr(text, "signal=6 (SIGABRT)\n") != NULL);
+    CHECK(strstr(text, "0xdeadbeef") != NULL);
+    CHECK(strstr(text, "[backtrace]\n") != NULL);
+    CHECK(strstr(text, "--replay \"") != NULL);
+    free(text);
+
+    CrashReplay replay;
+    char err[256] = {0};
+    CHECK(ds_crash_replay_load(last_path, &replay, err, sizeof(err)));
+    CHECK(replay.input_count == 1 &&
+          replay.inputs[0].poll_index == 12 &&
+          replay.inputs[0].input.buttons == BUTTON_B);
+    ds_crash_replay_free(&replay);
+
+    free(dir);
+    return true;
+}
+
+static bool test_memory_save_isolation(const char *root) {
+    char *dir = ds_host_join_path(root, "memsave");
+    CHECK(dir != NULL);
+    CHECK(ds_host_ensure_dir(dir));
+    char *disk_save = ds_host_join_path(dir, "LSW2.sav");
+    CHECK(disk_save != NULL);
+
+    ds_arena_init();
+    ds_card_reset();
+    ds_card_set_save_dir(dir);
+
+    u8 snap[512];
+    for (u32 i = 0; i < sizeof(snap); i++) snap[i] = (u8)(0xA5u ^ i);
+    CHECK(ds_card_set_memory_save(snap, sizeof(snap)));
+
+    /* Type 0x0901 => dev=1 (EEPROM), shift=9 => 512 bytes */
+    CHECK(CARD_IdentifyBackup(0x0901) == 1);
+    u32 sz = 0;
+    const u8 *buf = ds_card_backup_data(&sz);
+    CHECK(sz == 512 && buf != NULL && memcmp(buf, snap, sizeof(snap)) == 0);
+
+    /* Modify DS RAM and write via CARDi_RequestStreamCommand (cmd 7 = write backup) */
+    ds_ptr src = DS_MAIN_RAM_BASE + 0x1000u;
+    for (u32 i = 0; i < 64u; i++) {
+        *DS_PTR(u8, src + i) = (u8)(0x5Au + i);
+    }
+    CHECK(CARDi_RequestStreamCommand(src, 0u, 64u, 0, 0u, 0, 7u, 0u, 0u) == 1);
+    buf = ds_card_backup_data(&sz);
+    CHECK(buf[0] == 0x5Au && buf[63] == (u8)(0x5Au + 63u));
+
+    /* Verify memory-save mode did NOT write LSW2.sav to disk */
+    CHECK(access(disk_save, F_OK) != 0);
+
+    ds_card_reset();
+    ds_arena_shutdown();
+    free(disk_save);
+    free(dir);
+    return true;
+}
+
+int main(void) {
+    char tmpl[] = "m7-crash-log-tests-XXXXXX";
+    char *root = mkdtemp(tmpl);
+    if (!root) {
+        fprintf(stderr, "mkdtemp failed\n");
+        return 1;
+    }
+
+    bool ok = test_roundtrip_and_abnormal_exit(root) &&
+              test_clean_exit_deletes_active_log(root) &&
+              test_signal_crash_handler_in_child(root) &&
+              test_memory_save_isolation(root);
+
+    if (!remove_tree(root)) {
+        fprintf(stderr, "cleanup of %s failed\n", root);
+        ok = false;
+    }
+    return ok ? 0 : 1;
+}

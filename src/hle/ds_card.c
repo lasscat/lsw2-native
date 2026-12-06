@@ -25,6 +25,9 @@ static s32    g_backup_lock_id    = 0;
 static int    g_card_lock_depth   = 0;
 static ds_ptr g_pulled_out_cb     = 0u;
 static char  *g_save_path;
+static u8    *g_mem_save_buf;
+static u32    g_mem_save_size;
+static bool   g_mem_save_enabled;
 
 /* --------------------------------------------------------------------------
  * Spinlock IDs (OS_GetLockID / OS_ReleaseLockID @ 0x027FFFB0)
@@ -114,7 +117,7 @@ static char *resolve_save_path(void) {
 }
 
 static void flush_save_file(void) {
-    if (g_backup_buf == NULL || g_backup_size == 0u) {
+    if (g_mem_save_enabled || g_backup_buf == NULL || g_backup_size == 0u) {
         return;
     }
     char *derived = g_save_path ? NULL : resolve_save_path();
@@ -127,6 +130,13 @@ static void flush_save_file(void) {
 
 static void load_save_file(void) {
     if (g_backup_buf == NULL || g_backup_size == 0u) {
+        return;
+    }
+    if (g_mem_save_enabled) {
+        if (g_mem_save_buf != NULL && g_mem_save_size > 0u) {
+            u32 copy_size = g_mem_save_size < g_backup_size ? g_mem_save_size : g_backup_size;
+            memcpy(g_backup_buf, g_mem_save_buf, (size_t)copy_size);
+        }
         return;
     }
     char *derived = g_save_path ? NULL : resolve_save_path();
@@ -149,8 +159,28 @@ void ds_card_reset(void) {
     g_backup_lock_id    = 0;
     g_card_lock_depth   = 0;
     g_pulled_out_cb     = 0u;
+    free(g_mem_save_buf);
+    g_mem_save_buf      = NULL;
+    g_mem_save_size     = 0u;
+    g_mem_save_enabled  = false;
     ds_card_set_save_path(NULL);
     ds_card_set_save_dir(NULL);
+}
+
+bool ds_card_set_memory_save(const u8 *data, u32 size) {
+    u8 *copy = NULL;
+    if (data != NULL && size > 0u) {
+        copy = (u8 *)malloc((size_t)size);
+        if (!copy) {
+            return false;
+        }
+        memcpy(copy, data, (size_t)size);
+    }
+    free(g_mem_save_buf);
+    g_mem_save_buf     = copy;
+    g_mem_save_size    = copy ? size : 0u;
+    g_mem_save_enabled = true;
+    return true;
 }
 
 static void set_path(char **slot, const char *path) {

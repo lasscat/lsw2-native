@@ -62,6 +62,7 @@ void ds_rom_set_owner(const char *owner);
 void      ds_card_reset(void);
 void      ds_card_set_save_path(const char *path);
 void      ds_card_set_save_dir(const char *dir_path); /* auto-derives <dir>/<GAME_CODE>.sav */
+bool      ds_card_set_memory_save(const u8 *data, u32 size);
 const u8 *ds_card_backup_data(u32 *out_size);
 
 #ifdef __cplusplus

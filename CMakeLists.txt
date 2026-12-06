@@ -9,6 +9,18 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+execute_process(
+    COMMAND git rev-parse --short HEAD
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    OUTPUT_VARIABLE LSW2_GIT_COMMIT
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+    RESULT_VARIABLE LSW2_GIT_RESULT
+)
+if(NOT LSW2_GIT_RESULT EQUAL 0 OR NOT LSW2_GIT_COMMIT)
+    set(LSW2_GIT_COMMIT "unknown")
+endif()
+
 set(LSW2_COMMON_WARNINGS
     -Wall
     -Wextra
@@ -99,6 +111,7 @@ endif()
 option(LSW2_BUILD_SDL "Build the SDL3 desktop executable" ON)
 option(LSW2_MACOS_BUNDLE "Build the desktop executable as a macOS app bundle" ON)
 add_library(lsw2platform STATIC
+    src/platform/crash_log.c
     src/platform/hardware.c
     src/platform/ppu.c
     src/platform/gx.c
@@ -106,6 +119,10 @@ add_library(lsw2platform STATIC
     src/platform/audio.c
 )
 target_link_libraries(lsw2platform PRIVATE lsw2runtime)
+target_compile_definitions(lsw2platform PRIVATE
+    LSW2_VERSION="${PROJECT_VERSION}"
+    LSW2_GIT_COMMIT="${LSW2_GIT_COMMIT}"
+)
 target_compile_options(lsw2platform PRIVATE ${LSW2_C_WARNINGS})
 
 add_executable(lsw2-native-headless src/platform/main.c src/platform/headless.c)
@@ -274,3 +291,9 @@ if(LSW2_BUILD_SDL)
     target_compile_options(lsw2_desktop_tests PRIVATE ${LSW2_C_WARNINGS})
     add_test(NAME desktop_tests COMMAND lsw2_desktop_tests)
 endif()
+
+add_executable(lsw2_crash_log_tests tests/crash_log_tests.c)
+target_include_directories(lsw2_crash_log_tests PRIVATE src/platform)
+target_link_libraries(lsw2_crash_log_tests PRIVATE lsw2platform lsw2runtime)
+target_compile_options(lsw2_crash_log_tests PRIVATE ${LSW2_C_WARNINGS})
+add_test(NAME crash_log_tests COMMAND lsw2_crash_log_tests)

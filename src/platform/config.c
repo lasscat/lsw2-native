@@ -85,6 +85,8 @@ static void read_setting(DesktopConfig *config, const char *name, const char *va
         config->present_60 = read_bool(value, config->present_60);
     } else if (strcmp(name, "skip_intro") == 0) {
         config->skip_intro = read_bool(value, config->skip_intro);
+    } else if (strcmp(name, "debug_crashes") == 0) {
+        config->debug_crashes = read_bool(value, config->debug_crashes);
     } else if (strcmp(name, "resolution_scale") == 0) {
         config->resolution_scale = read_int(value, 1, DS_MAX_RENDER_SCALE, config->resolution_scale);
     } else if (strcmp(name, "widescreen") == 0) {
@@ -169,7 +171,7 @@ bool desktop_config_save(const DesktopConfig *config, const char *path) {
         "rom=%s\nlayout=%s\nscale=%s\nwidth=%d\nheight=%d\nfullscreen=%s\n"
         "volume=%d\nmute=%s\ndeadzone=%d\nstick_x=%s\nstick_y=%s\nstick_mode=%s\n"
         "present_60=%d\nwidescreen=%d\ngpu_3d=%d\nvideo_stats=%d\nresolution_scale=%d\n"
-        "texture_pack=%s\ntexture_keys=%d\nskip_intro=%d\n",
+        "texture_pack=%s\ntexture_keys=%d\nskip_intro=%d\ndebug_crashes=%d\n",
         config->rom_path ? config->rom_path : "", layout_names[config->layout],
         scale_names[config->scale], config->width, config->height,
         config->fullscreen ? "true" : "false", config->volume, config->mute ? "true" : "false",
@@ -177,7 +179,8 @@ bool desktop_config_save(const DesktopConfig *config, const char *path) {
         binding_name(SDL_GetGamepadStringForAxis(config->axis_y)),
         config->analog_stick ? "analog" : "dpad", config->present_60,
         config->widescreen, config->gpu_3d, config->video_stats, config->resolution_scale,
-        config->texture_pack ? config->texture_pack : "", config->texture_keys, config->skip_intro) != 0;
+        config->texture_pack ? config->texture_pack : "", config->texture_keys,
+        config->skip_intro, config->debug_crashes) != 0;
     for (int i = 0; ok && i < DESKTOP_BUTTON_COUNT; i++) {
         ok = SDL_IOprintf(out, "key_%s=%s\npad_%s=%s\n", button_names[i],
                           binding_name(SDL_GetScancodeName(config->keys[i])), button_names[i],

@@ -21,12 +21,14 @@ typedef struct PlatformConfig {
     const char *dump_dir;
     const char *save_dir;
     const char *parity_dir;
+    const char *replay_path;
     bool mute;
     int warp_slot;   /* -1 = disabled, 0..73 = target slot */
     int warp_from;   /* -1 = any non-hub, 0..73 = specific source slot */
     bool state_log;  /* emit state/status/warp lines to stdout */
     u32 dump_from;   /* first frame to dump (default 0) */
     u32 dump_every;  /* dump every N frames (default 1) */
+    u32 frame_limit; /* 0 = unlimited */
 } PlatformConfig;
 
 typedef struct PlatformInput {
