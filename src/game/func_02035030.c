@@ -39,7 +39,7 @@ enum {
 void func_02035030(ds_ptr this_va) {
     Obj *obj = DS_PTR(Obj, this_va);
     ds_ptr mark, flag_va, k1c_va, k22_va, k28_va, k2e_va;
-    ds_ptr w_va, k38_va, k3e_va, k44_va, k16_va;
+    ds_ptr w_va, keys_va, k38_va, k3e_va, k44_va, k16_va;
     Key *k2e;
     u8 *w;
     u8 *flag;
@@ -52,9 +52,10 @@ void func_02035030(ds_ptr this_va) {
     k28_va = ds_stack_alloc(6u);
     k2e_va = ds_stack_alloc(6u);
     w_va = ds_stack_alloc(4u);
-    k38_va = ds_stack_alloc(6u);
-    k3e_va = ds_stack_alloc(6u);
-    k44_va = ds_stack_alloc(6u);
+    keys_va = ds_stack_alloc(6u * 3u);
+    k38_va = keys_va;
+    k3e_va = keys_va + 6u;
+    k44_va = keys_va + 12u;
     k16_va = ds_stack_alloc(6u);
     k2e = DS_PTR(Key, k2e_va);
     w = DS_PTR(u8, w_va);

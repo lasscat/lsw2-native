@@ -7,6 +7,7 @@
  * Verified instruction-by-instruction against ../lsw2-cpp/build/usa/asm/_dsd_gap@itcm_0.s.
  */
 #include "ds_compat.h"
+#include "ds_os.h"
 #include "game_protos.h"
 
 typedef struct DsBitReader {
@@ -186,6 +187,8 @@ void func_01ff8000(ds_ptr src, ds_ptr dst, ds_ptr size_ptr) {
             u32 dist_hi = br_read_gamma7(&br);
             if (dist_hi == 0xFFu) {
                 /* End-of-stream marker. */
+                u32 out_bytes = (u32)(wr.dst - dst) + (wr.pending >> 31);
+                ds_os_advance_clock(out_bytes * 12u);
                 return;
             }
             u32 dist = dist_hi - 1u;

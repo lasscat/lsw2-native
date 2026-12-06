@@ -50,11 +50,9 @@ void func_0200e738(ds_ptr arg0, ds_ptr arg1) {
         func_020a99bc(func_020aaeb4(), 4);
         position = other->f30;
         global   = func_020aaeb4();
-        if ((global + 0x264u) != ds_host_to_va(&position)) {
-            DS_FIELD_W(s32, global, 0x264, position.x);
-            DS_FIELD_W(s32, global, 0x268, position.y);
-            DS_FIELD_W(s32, global, 0x26c, position.z);
-        }
+        DS_FIELD_W(s32, global, 0x264, position.x);
+        DS_FIELD_W(s32, global, 0x268, position.y);
+        DS_FIELD_W(s32, global, 0x26c, position.z);
         return;
     }
     if (kind == 4) {

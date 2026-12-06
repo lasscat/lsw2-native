@@ -118,8 +118,8 @@ void func_02089388(ds_ptr arg0_va, s32 arg1) {
             /* ARM: ldr r1,[obj,#0] (vtable), ldr r1,[r1,#8] (slot 8), blx r1. */
             arg0->e[i].r     = DS_VCALL(obj_va, 0x8u, FnSlot8, obj_va);
             vec_set(&arg0->e[i].vec, &o->vec);
-            item = DS_PTR(Item, o->item);
-            if (item != 0) {
+            item = (o->item != 0u) ? DS_PTR(Item, o->item) : NULL;
+            if (item != NULL) {
                 arg0->e[i].pair[arg1].a = item->a;
                 arg0->e[i].pair[arg1].b = item->b;
             } else {

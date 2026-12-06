@@ -34,10 +34,10 @@ void func_0205e984(ds_ptr a0_va, ds_ptr a1_va, s32 a2, ds_ptr a3) {
     if (p) {
         p = func_0201abbc(p, a3);
     }
-    table  = DS_FIELD_R(ds_ptr, a0_va, 0);
-    obj_va = table + (u32)a2 * 4u;
-    obj    = DS_FIELD_PTR(Obj, table, (u32)a2 * 4u);
+    table = DS_FIELD_R(ds_ptr, a0_va, 0);
     DS_FIELD_W(ds_ptr, table, (u32)a2 * 4u, p);
+    obj_va = DS_FIELD_R(ds_ptr, table, (u32)a2 * 4u);
+    obj    = (obj_va != 0u) ? DS_PTR(Obj, obj_va) : NULL;
 
     fb = a1->fb;
     func_02060cd0(obj_va, fb, (obj->f8 & 0x80000000u) ? 0u : 1u);

@@ -22,6 +22,7 @@ typedef struct {
 
 void func_0200c6d4(ds_ptr arg0, s32 idx, ds_ptr out_va) {
     Vec3 *out = (out_va != 0u) ? DS_PTR(Vec3, out_va) : NULL;
+    ds_ptr mark = ds_stack_mark();
     ds_ptr e_va;
     ds_ptr res_va;
     Mtx43f *res;
@@ -34,4 +35,5 @@ void func_0200c6d4(ds_ptr arg0, s32 idx, ds_ptr out_va) {
     out->x = res->_30;
     out->y = res->_31;
     out->z = res->_32;
+    ds_stack_restore(mark);
 }

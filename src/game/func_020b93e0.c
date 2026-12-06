@@ -25,6 +25,6 @@ void func_020b93e0(s32 a0) {
     u32 first = DS_FIELD_R(u16, DS_ADDR(data_02100a76), (u32)a0 << 2);
 
     for (i = 0; i < count; i++) {
-        func_020ba948(((Entry *) DS_ADDR(data_02100d98))[first + i].id);
+        func_020ba948(DS_PTR(Entry, DS_ADDR(data_02100d98))[first + i].id);
     }
 }

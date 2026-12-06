@@ -333,6 +333,15 @@ KNOWN_HLE_PROTOS = {
     "func_020ac9ec": "void func_020ac9ec(ds_ptr self)",
     "func_020ad218": "void func_020ad218(ds_ptr self, s32 seed)",
     "func_020ad308": "void func_020ad308(ds_ptr self)",
+    # J. M5 PRNG & arg-type fixes
+    "func_02062d10": "u32 func_02062d10(void)",
+    "func_02018010": "s32 func_02018010(ds_ptr, ds_ptr, u16)",
+    # K. M5 2-arg deserializer callbacks in 0x020c0xxx
+    "func_020c0434": "ds_ptr func_020c0434(ds_ptr self, ds_ptr in_va)",
+    "func_020c06e4": "ds_ptr func_020c06e4(ds_ptr self, ds_ptr in_va)",
+    "func_020c088c": "ds_ptr func_020c088c(ds_ptr self, ds_ptr in_va)",
+    # L. M5 return-value fix for func_02061194 -> obj->fb4 in func_0209f640
+    "func_02061194": "ds_ptr func_02061194(ds_ptr self, u32 index, ds_ptr out_va)",
 }
 
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")

@@ -65,7 +65,7 @@ void func_02083e94(ds_ptr arg0) {
     func_0206574c(arg0 + 0xd8 + 0xc00, 0, 0);
     func_02053f9c(DS_ADDR(data_02101b98), 0);
 
-    func_02007f24(f_va, 1.75);
+    func_02007f24(f_va, 0.5);
     DS_FIELD_W(u32, arg0, 0xd14, DS_FIELD_R(u32, f_va, 0));
     v                             = func_0205e818(0xc00, 4, 4);
     DS_FIELD_W(u32, arg0, 0xd08, v);

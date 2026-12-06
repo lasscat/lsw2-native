@@ -48,13 +48,24 @@ static int run_game(bool boot_only, u32 frame_limit) {
     return exit_status;
 }
 
+static bool parse_u32(const char *number, u32 min_val, u32 max_val, u32 *out) {
+    char *end;
+    uintmax_t value = strtoumax(number, &end, 10);
+    if (number[0] < '0' || number[0] > '9' || *end || value < min_val || value > max_val) {
+        return false;
+    }
+    *out = (u32)value;
+    return true;
+}
+
 int main(int argc, char **argv) {
     const char *rom = NULL;
-    PlatformConfig config = {0};
+    PlatformConfig config = {.warp_slot = -1, .warp_from = -1, .dump_every = 1u};
     u32 frame_limit = 0;
     bool boot_only = false;
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
+        u32 parsed;
         if (strcmp(arg, "--help") == 0) {
             usage(argv[0]);
             return 0;
@@ -63,15 +74,41 @@ int main(int argc, char **argv) {
             boot_only = true;
         } else if (strcmp(arg, "--mute") == 0) {
             config.mute = true;
+        } else if (strcmp(arg, "--state-log") == 0) {
+            config.state_log = true;
         } else if (strcmp(arg, "--frames") == 0 && i + 1 < argc) {
             const char *number = argv[++i];
-            char *end;
-            uintmax_t value = strtoumax(number, &end, 10);
-            if (number[0] < '0' || number[0] > '9' || *end || value == 0 || value > UINT32_MAX) {
+            if (!parse_u32(number, 1u, UINT32_MAX, &frame_limit)) {
                 fprintf(stderr, "lsw2-native: invalid frame count '%s'\n", number);
                 return 2;
             }
-            frame_limit = (u32)value;
+        } else if (strcmp(arg, "--warp") == 0 && i + 1 < argc) {
+            const char *number = argv[++i];
+            if (!parse_u32(number, 0u, 73u, &parsed)) {
+                fprintf(stderr, "lsw2-native: invalid --warp slot '%s' (expected 0..73)\n", number);
+                return 2;
+            }
+            config.warp_slot = (int)parsed;
+            config.state_log = true;
+        } else if (strcmp(arg, "--warp-from") == 0 && i + 1 < argc) {
+            const char *number = argv[++i];
+            if (!parse_u32(number, 0u, 73u, &parsed)) {
+                fprintf(stderr, "lsw2-native: invalid --warp-from slot '%s' (expected 0..73)\n", number);
+                return 2;
+            }
+            config.warp_from = (int)parsed;
+        } else if (strcmp(arg, "--dumpfrom") == 0 && i + 1 < argc) {
+            const char *number = argv[++i];
+            if (!parse_u32(number, 0u, UINT32_MAX, &config.dump_from)) {
+                fprintf(stderr, "lsw2-native: invalid --dumpfrom frame '%s'\n", number);
+                return 2;
+            }
+        } else if (strcmp(arg, "--every") == 0 && i + 1 < argc) {
+            const char *number = argv[++i];
+            if (!parse_u32(number, 1u, UINT32_MAX, &config.dump_every)) {
+                fprintf(stderr, "lsw2-native: invalid --every stride '%s'\n", number);
+                return 2;
+            }
         } else if (strcmp(arg, "--savedir") == 0 && i + 1 < argc) {
             config.save_dir = argv[++i];
         } else if (strcmp(arg, "--keys") == 0 && i + 1 < argc) {
@@ -86,6 +123,10 @@ int main(int argc, char **argv) {
             usage(argv[0]);
             return 2;
         }
+    }
+    if (config.warp_from >= 0 && config.warp_slot < 0) {
+        fprintf(stderr, "lsw2-native: --warp-from requires --warp\n");
+        return 2;
     }
     if (config.parity_dir && (boot_only || frame_limit || config.keys)) {
         fprintf(stderr, "lsw2-native: --parity sets its own update limit and input schedule\n");

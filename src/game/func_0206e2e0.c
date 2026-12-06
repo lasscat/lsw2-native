@@ -32,11 +32,14 @@ void func_0206e2e0(ds_ptr obj_va) {
             return;
         case 0:
             if (DS_GLOBAL(s32, data_027e02a8) & 0x40) {
-                Payload p;
-                p.b = (u8) obj->f14;
-                p.c = (u8) obj->f18;
-                p.a = obj->f29;
-                func_020b04f0(DS_ADDR(data_0210794c), 48, ds_host_to_va(&p), 255);
+                ds_ptr mark = ds_stack_mark();
+                ds_ptr p_va = ds_stack_alloc((u32) sizeof(Payload));
+                Payload *p  = DS_PTR(Payload, p_va);
+                p->b = (u8) obj->f14;
+                p->c = (u8) obj->f18;
+                p->a = obj->f29;
+                func_020b04f0(DS_ADDR(data_0210794c), 48, p_va, 255);
+                ds_stack_restore(mark);
                 return;
             }
             func_020861bc(DS_ADDR(data_02104d90), 10, 0);
@@ -46,10 +49,13 @@ void func_0206e2e0(ds_ptr obj_va) {
             return;
         case 1:
             if (DS_GLOBAL(s32, data_027e02a8) & 0x40) {
-                Payload p;
-                p.b = (u8) obj->f1C;
-                p.a = obj->f2A;
-                func_020b04f0(DS_ADDR(data_0210794c), 49, ds_host_to_va(&p), 255);
+                ds_ptr mark = ds_stack_mark();
+                ds_ptr p_va = ds_stack_alloc((u32) sizeof(Payload));
+                Payload *p  = DS_PTR(Payload, p_va);
+                p->b = (u8) obj->f1C;
+                p->a = obj->f2A;
+                func_020b04f0(DS_ADDR(data_0210794c), 49, p_va, 255);
+                ds_stack_restore(mark);
                 return;
             }
             func_020861bc(DS_ADDR(data_02104d90), 10, 1);

@@ -90,7 +90,7 @@ ds_ptr func_020029c4(ds_ptr self, s32 a1, u32 kind, s32 a3, ds_ptr a4) {
         }
     }
     DS_FIELD_W(u8, self, 0x5D9, *DS_PTR(u8, DS_ADDR(data_020ef583) + (u32)off));
-    DS_FIELD_W(s16, self, 0x6B8, *DS_PTR(s16, DS_ADDR(data_020ef57f) + (u32)off));
+    DS_FIELD_W(s16, self, 0x6B8, DS_FIELD_R(u8, DS_ADDR(data_020ef57f), (u32)off));
     DS_FIELD_W(s16, self, 0x6B6, DS_FIELD_R(s16, self, 0x6B8));
     for (i = 0; i < 5; i++) {
         DS_FIELD_W(u16, self, 0x6E8 + i * 2, 0xFA);

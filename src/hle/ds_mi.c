@@ -13,6 +13,7 @@
  *   - func_020cf708 (MI_CompressHuffman)
  */
 #include "ds_compat.h"
+#include "ds_os.h"
 #include "game_protos.h"
 
 #include <string.h>
@@ -112,6 +113,12 @@ s32 MI_Copy64B(ds_ptr src, ds_ptr dst) {
     return (s32)mi_read32(src + 48u);
 }
 
+void func_020cf518(ds_ptr dst) {
+    for (u32 i = 0u; i < 9u; i++) {
+        *DS_PTR(u32, dst + i * 4u) = 0u;
+    }
+}
+
 s32 func_020cf528(ds_ptr dst) {
     for (u32 i = 0u; i < 16u; i++) {
         *DS_PTR(u32, dst + i * 4u) = 0u;
@@ -208,7 +215,8 @@ void MI_StopDma(u32 ch) {
 void func_020cf544(ds_ptr src, ds_ptr dst) {
     u32 hdr           = *DS_PTR(const u32, src);
     u32 bit_size      = hdr & 0x0Fu;
-    s32 rem           = (s32)(hdr >> 8);
+    u32 total_out     = hdr >> 8;
+    s32 rem           = (s32)total_out;
     u32 syms_per_word = (bit_size & 7u) + 4u;
     u32 shift_in      = 32u - bit_size;
 
@@ -246,6 +254,9 @@ void func_020cf544(ds_ptr src, ds_ptr dst) {
             }
             word <<= 1;
         }
+    }
+    if (total_out != 0u) {
+        ds_os_advance_clock(total_out * 12u);
     }
 }
 

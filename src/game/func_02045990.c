@@ -166,7 +166,8 @@ void func_02045990(ds_ptr self_va) {
     }
     info = NULL;
     if (e4->f6EC != 0xFA) {
-        info = DS_PTR(Info, func_0208dad8(e4->f6EC));
+        ds_ptr info_va = func_0208dad8(e4->f6EC);
+        info = (info_va != 0u) ? DS_PTR(Info, info_va) : NULL;
     }
     kind = 0;
     if (info != NULL) {

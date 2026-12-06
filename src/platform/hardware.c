@@ -25,7 +25,7 @@ enum {
 };
 static const u32 DMA_ENABLE = UINT32_C(0x80000000);
 
-static u32 frame, max_frames;
+static u32 frame, max_frames, last_swap_frame;
 static u16 line;
 static u32 cycles_to_event, tick_remainder;
 static bool in_hblank, dma_running, irq_running;
@@ -115,6 +115,8 @@ static void run_dma(u32 channel, u32 mode) {
     if (control & DMA_IRQ) raise_irq(1u << (8 + channel));
 }
 
+static void advance_clock(u32 cycles);
+
 static void observe_write(u32 addr, u32 width, u32 value) {
     if (addr < DS_REG_VRAMCNT_A + 10 && addr + width > DS_REG_VRAMCNT_A) {
         ds_ppu_remap_vram();
@@ -122,6 +124,11 @@ static void observe_write(u32 addr, u32 width, u32 value) {
         if (addr < DS_REG_MTX_MODE) ds_gx_fifo_word(value);
         else ds_gx_write(addr, value);
         ds_gx_update_status();
+        if (addr == 0x04000540u && *DS_PTR(u32, SYS_VBLANK_COUNT) != 0u) {
+            u32 swap_cycles = (frame - last_swap_frame <= 4u) ? 300000u : 375000u;
+            advance_clock(swap_cycles);
+            last_swap_frame = frame;
+        }
     } else if (addr < DS_REG_GXSTAT + 4 && addr + width > DS_REG_GXSTAT) {
         ds_gx_update_status();
     } else if (!dma_running && addr >= DMA_BASE && addr < DMA_BASE + 48) {
@@ -197,6 +204,7 @@ static void start_hblank(void) {
 }
 
 static void advance_clock(u32 cycles) {
+    if (cycles != 0u && irq_running) return;
     u32 start_frame = frame;
     bool wait_vblank = cycles == 0;
     dispatch_irqs();
@@ -235,4 +243,8 @@ void ds_platform_hardware_init(u32 frame_limit) {
     ds_mmio_set_write_observer(observe_write);
     ds_gx_init();
     poll_input();
+}
+
+u32 ds_platform_frame(void) {
+    return frame;
 }

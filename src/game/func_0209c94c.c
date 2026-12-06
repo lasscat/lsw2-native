@@ -43,7 +43,7 @@ void func_0209c94c(ds_ptr self) {
     if (DS_GLOBAL(Touch, data_021044a4).b4) {
         sel = 4;
         for (i = 0; i < 4; i++) {
-            Rect *rects = (Rect *) (DS_ADDR(data_020f7734) + 2);
+            Rect *rects = DS_PTR(Rect, DS_ADDR(data_020f7734) + 2u);
             u16 y       = (u16) (s16) (s32) DS_GLOBAL(Touch, data_021044a4).f2c;
             u16 x       = (u16) (s16) (s32) DS_GLOBAL(Touch, data_021044a4).f2a;
             u16 h       = rects[i].h;

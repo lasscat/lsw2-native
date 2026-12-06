@@ -25,6 +25,7 @@ typedef struct {
     s32 seed;} Rng;
 
 void func_020629c4(void) {
+    ds_ptr mark;
     ds_ptr date_va;
     ds_ptr time_va;
     Date *date;
@@ -32,6 +33,7 @@ void func_020629c4(void) {
     Rng *r;
     s32 seed;
 
+    mark    = ds_stack_mark();
     time_va = ds_stack_alloc(sizeof(Time));
     date_va = ds_stack_alloc(sizeof(Date));
     RTC_GetDateTime(date_va, time_va);
@@ -45,4 +47,5 @@ void func_020629c4(void) {
     r->count += 1;
     func_02062b6c(seed);
     DS_FIELD_W(u8, DS_ADDR(data_02104344), 0, 0);
+    ds_stack_restore(mark);
 }

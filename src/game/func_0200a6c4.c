@@ -282,8 +282,7 @@ s32 func_0200a6c4(ds_ptr from, ds_ptr to_va, ds_ptr out_va, u32 max, s32 mask, u
             out[count] = o_va;
             count++;
             if (count >= max) {
-                ds_stack_restore(mark);
-                return (s32) count;
+                break;
             }
             n_va = n->next;
         }

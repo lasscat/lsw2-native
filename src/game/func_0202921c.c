@@ -7,9 +7,16 @@
  */
 
 void func_0202921c(ds_ptr arg0, u16 arg1) {
+    ds_ptr mark;
+    ds_ptr arg1_va;
+
     if (arg0 == 0) {
         return;
     }
-    func_0204a5f8(arg0 + 0x5ce, ds_host_to_va(&arg1));
+    mark    = ds_stack_mark();
+    arg1_va = ds_stack_alloc((u32) sizeof(u16));
+    *DS_PTR(u16, arg1_va) = arg1;
+    func_0204a5f8(arg0 + 0x5ce, arg1_va);
+    ds_stack_restore(mark);
     func_020291d4(arg0, 0x40);
 }

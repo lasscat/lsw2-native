@@ -17,7 +17,7 @@
  *   reached through an object argument). The second call really loads its
  *   vtable from [self,#0] and keeps DS_VCALL(self, 0x14, ...).
  */
-void func_02061194(ds_ptr self, u32 index, ds_ptr out_va) {
+ds_ptr func_02061194(ds_ptr self, u32 index, ds_ptr out_va) {
     ds_ptr entry = func_0205e80c(0x08u, 3u, 4);
     s32 id = 0;
     ds_ptr node;
@@ -75,5 +75,5 @@ void func_02061194(ds_ptr self, u32 index, ds_ptr out_va) {
 
     DS_FIELD_W(u32, out_va, 0x00u, DS_FIELD_R(u32, entry, 0x04u));
     /* ldr r2,[r0] (vtable at self+0), ldr r2,[r2,#0x14], blx r2. */
-    DS_VCALL(self, 0x14u, void (*)(ds_ptr, ds_ptr), self, last);
+    return DS_VCALL(self, 0x14u, ds_ptr (*)(ds_ptr, ds_ptr), self, last);
 }

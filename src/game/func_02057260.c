@@ -52,8 +52,10 @@ void func_02057260(void) {
         }
         flag  = DS_PTR(u8, DS_ADDR(data_02104d90) + i + SLOT_FLAGS_OFFSET);
         *flag = 0xFF;
-        owner = DS_PTR(Owner, DS_PTR(ds_ptr, DS_ADDR(data_0210930c))[19 + i]);
-        if (owner != NULL && (src = DS_PTR(Source, owner->source)) != NULL) {
+        ds_ptr owner_va = DS_PTR(ds_ptr, DS_ADDR(data_0210930c))[19 + i];
+        owner = (owner_va != 0u) ? DS_PTR(Owner, owner_va) : NULL;
+        if (owner != NULL && owner->source != 0u) {
+            src = DS_PTR(Source, owner->source);
             if (slot != &src->vec) {
                 DS_GLOBAL(Game, data_02104d90).vecs[i].x = src->vec.x;
                 DS_GLOBAL(Game, data_02104d90).vecs[i].y = src->vec.y;

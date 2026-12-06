@@ -272,9 +272,9 @@ static void box_seg(BoxV *out, const BoxV *vin, const BoxV *vout, int comp, s32 
 }
 
 static int box_plane(BoxV *v, int n, int comp) {
-    BoxV t[10];
+    BoxV t[64];
     int c = 0;
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < n && c < 62; i++) {
         int pr = i ? i - 1 : n - 1, nx = i + 1 < n ? i + 1 : 0;
         BoxV x = v[i];
         if (x.p[comp] > x.p[3]) {
@@ -285,7 +285,7 @@ static int box_plane(BoxV *v, int n, int comp) {
     }
     n = c;
     c = 0;
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < n && c < 62; i++) {
         int pr = i ? i - 1 : n - 1, nx = i + 1 < n ? i + 1 : 0;
         BoxV x = t[i];
         if (x.p[comp] < -x.p[3]) {
@@ -310,7 +310,7 @@ static void box_test(const u32 *p) {
                                   (s64)corner[i][2] * clip.m[8 + k] + (s64)0x1000 * clip.m[12 + k]) >> 12);
     box_result = 0;
     for (int f = 0; f < 6; f++) {
-        BoxV face[10];
+        BoxV face[64];
         for (int k = 0; k < 4; k++) face[k] = cube[faces[f][k]];
         int n = box_plane(face, 4, 2);
         n = box_plane(face, n, 1);

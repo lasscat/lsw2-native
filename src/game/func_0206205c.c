@@ -167,6 +167,9 @@ void func_0206205c(ds_ptr obj_va, s32 idx, ds_ptr pos_va) {
     if (cur_entry(obj)->far <= dist) {
         return;
     }
+    DS_MMIO_W16(DS_REG_DIVCNT, 0u);
+    DS_MMIO_W32(DS_REG_DIV_NUMER, 0x1000000u);
+    DS_MMIO_W64(DS_REG_DIV_DENOM, (u64)(u32)dist);
     e                                      = cur_entry(obj);
     color.x                                = e->color.x;
     color.y                                = e->color.y;

@@ -41,9 +41,9 @@ ds_ptr func_0200ea7c(ds_ptr self) {
         radius    = (u32)DS_FIELD_R(u8, obj, 0x1ACu) << 12;
         radius_sq = (s32)(((s64)radius * radius + 0x800) >> 12);
         if ((dist < radius_sq) &&
-            (func_02018010(self, (u16)obj,
+            (func_02018010(self, obj,
                            (u16)((s32)((u32)DS_FIELD_R(u16, obj, 0x1AAu) << 16) / DEGREES_PER_TURN)) != 0)) {
-            if ((DS_FIELD_R(u32, obj, 0x8u) & OBJ_EXCLUDE_FLAG) == OBJ_EXCLUDE_FLAG) {
+            if ((DS_FIELD_R(u32, obj, 0x8u) & OBJ_EXCLUDE_FLAG) != OBJ_EXCLUDE_FLAG) {
                 if (func_020111b0(self, (s32)DS_FIELD_R(u32, obj, 0x194u)) != 0) {
                     DS_FIELD_W(s32, DS_FIELD_R(ds_ptr, self, 0x810u), 0x1BCu, 0);
                     return obj;

@@ -6,7 +6,7 @@ void func_0206612c(s32 arg0, ds_ptr arg1, s32 arg2) {
     u8 *var_r1;
     u8 *var_r2;
 
-    var_r1 = DS_PTR(u8, arg1);
+    var_r1 = (arg1 != 0u) ? DS_PTR(u8, arg1) : NULL;
     var_r2 = DS_PTR(u8, DS_ADDR(data_021046fc) + ((u32)arg2 << 6));
     if ((var_r1 != NULL) && (*var_r1 != 0)) {
         do {

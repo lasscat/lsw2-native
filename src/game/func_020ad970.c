@@ -1,6 +1,7 @@
 /* Converted from lsw2-cpp (func_020ad970) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
 #include "game_protos.h"
+#include <string.h>
 
 typedef struct {
     u8 f00;
@@ -85,7 +86,12 @@ s32 func_020ad970(s32 arg0, s32 mode, u16 arg2, u16 arg3, u8 arg4) {
     get_work()->f94          = (mode == 2);
     func_020ad528(DS_ADDR(data_020fffe8));
     if (get_work()->userName[0] == 0) {
-        OS_GetOwnerInfo(ds_host_to_va(&owner));
+        ds_ptr mark     = ds_stack_mark();
+        ds_ptr owner_va = ds_stack_alloc((u32) sizeof(OwnerInfo));
+        memset(DS_PTR(u8, owner_va), 0, sizeof(OwnerInfo));
+        OS_GetOwnerInfo(owner_va);
+        owner = *DS_PTR(OwnerInfo, owner_va);
+        ds_stack_restore(mark);
         get_work()->nameBuf     = func_0205e818(owner.nickNameLength * sizeof(u16), 3, NAME_BUF_ALIGN);
         get_work()->nameBufSize = owner.nickNameLength * 2;
         for (i = 0; is_less(i, owner.nickNameLength); i++) {

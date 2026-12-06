@@ -7,17 +7,24 @@
  * -0xE) inspect heap allocations identically to native DS code.
  */
 #include "ds_compat.h"
+#include "ds_os.h"
 #include "game_protos.h"
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#if defined(__APPLE__)
+#include <execinfo.h>
+#include <unistd.h>
+#endif
 
 enum {
-    EXPHEAP_SIG_HEAP  = 0x48505845u, /* 'EXPH' */
+    EXPHEAP_SIG_HEAP  = 0x45585048u, /* 'EXPH' in memory bytes */
     EXPHEAP_SIG_FREE  = 0x4652u,     /* 'FR' */
     EXPHEAP_SIG_USED  = 0x5544u,     /* 'UD' */
     EXPHEAP_HEAD_SIZE = 0x38u,
     EXPHEAP_MBLK_SIZE = 0x10u,
-    EXPHEAP_MIN_FREE  = 0x14u,       /* 0x10 header + 4-byte minimum payload */
+    EXPHEAP_MIN_FREE  = 0x10u,       /* 0x10 header + 0-byte minimum payload */
 
     EXPHEAP_OFF_ATTR      = 0x20u,
     EXPHEAP_OFF_FREELIST  = 0x24u,
@@ -34,6 +41,129 @@ enum {
     MBLK_PREV = 0x08u, /* ds_ptr */
     MBLK_NEXT = 0x0Cu  /* ds_ptr */
 };
+
+static int heap_check_enabled(void) {
+    static int cached = -1;
+    if (cached < 0) {
+        const char *env = getenv("LSW2_HEAP_CHECK");
+        cached = (env != NULL && env[0] != '\0' && env[0] != '0') ? 1 : 0;
+    }
+    return cached;
+}
+
+static void heap_dump_bytes(ds_ptr start_va, u32 len) {
+    if (start_va < 0x02000000u || start_va + len > 0x02400000u) {
+        return;
+    }
+    const u8 *p = DS_PTR(const u8, start_va);
+    for (u32 i = 0u; i < len; i++) {
+        if ((i & 15u) == 0u) {
+            fprintf(stderr, "  0x%08x:", start_va + i);
+        }
+        fprintf(stderr, " %02x", p[i]);
+        if ((i & 15u) == 15u || i + 1u == len) {
+            fprintf(stderr, "\n");
+        }
+    }
+}
+
+static void heap_verify(const char *tag, ds_ptr heap, ds_ptr arg) {
+    if (!heap_check_enabled() || heap == 0u) {
+        return;
+    }
+    ds_ptr start = DS_FIELD_R(ds_ptr, heap, 0x18u);
+    ds_ptr end   = DS_FIELD_R(ds_ptr, heap, 0x1Cu);
+
+    for (int is_used = 0; is_used < 2; is_used++) {
+        const char *lname   = is_used ? "used" : "free";
+        u16         exp_sig = is_used ? (u16)EXPHEAP_SIG_USED : (u16)EXPHEAP_SIG_FREE;
+        ds_ptr      list    = heap + (is_used ? EXPHEAP_OFF_USEDLIST : EXPHEAP_OFF_FREELIST);
+        ds_ptr      head    = DS_FIELD_R(ds_ptr, list, 0u);
+        ds_ptr      tail    = DS_FIELD_R(ds_ptr, list, 4u);
+        ds_ptr      cur     = head;
+        ds_ptr      prev    = 0u;
+        u32         cnt     = 0u;
+
+        while (cur != 0u && cnt < 200000u) {
+            int oob = (cur < start || cur + EXPHEAP_MBLK_SIZE > end);
+            int bad = oob;
+            u16 sig = 0u, attr = 0u;
+            u32 bsize = 0u;
+            ds_ptr bprev = 0u, bnext = 0u;
+            if (!oob) {
+                sig   = DS_FIELD_R(u16, cur, MBLK_SIG);
+                attr  = DS_FIELD_R(u16, cur, MBLK_ATTR);
+                bsize = DS_FIELD_R(u32, cur, MBLK_SIZE);
+                bprev = DS_FIELD_R(ds_ptr, cur, MBLK_PREV);
+                bnext = DS_FIELD_R(ds_ptr, cur, MBLK_NEXT);
+                if (sig != exp_sig || bprev != prev ||
+                    (bnext != 0u && (bnext < start || bnext + EXPHEAP_MBLK_SIZE > end)) ||
+                    bsize > (end - (cur + EXPHEAP_MBLK_SIZE))) {
+                    bad = 1;
+                }
+            }
+            if (bad) {
+                fprintf(stderr,
+                        "[heap_verify] CORRUPT (%s) heap=0x%08x arg=0x%08x list=%s[%u] cur=0x%08x "
+                        "prev=0x%08x head=0x%08x tail=0x%08x bounds=[0x%08x..0x%08x)\n",
+                        tag, heap, arg, lname, cnt, cur, prev, head, tail, start, end);
+                if (!oob) {
+                    fprintf(stderr,
+                            "  cur hdr: sig=0x%04x attr=0x%04x size=0x%x prev=0x%08x next=0x%08x\n",
+                            sig, attr, bsize, bprev, bnext);
+                    fprintf(stderr, "  bytes [cur-32 .. cur+16):\n");
+                    heap_dump_bytes(cur - 32u, 48u);
+                }
+                if (prev >= start && prev + EXPHEAP_MBLK_SIZE <= end) {
+                    fprintf(stderr,
+                            "  prev hdr (0x%08x): sig=0x%04x attr=0x%04x size=0x%x prev=0x%08x next=0x%08x\n",
+                            prev, DS_FIELD_R(u16, prev, MBLK_SIG), DS_FIELD_R(u16, prev, MBLK_ATTR),
+                            DS_FIELD_R(u32, prev, MBLK_SIZE), DS_FIELD_R(ds_ptr, prev, MBLK_PREV),
+                            DS_FIELD_R(ds_ptr, prev, MBLK_NEXT));
+                }
+                ds_ptr target = bad ? cur : 0u;
+                ds_ptr ucur   = DS_FIELD_R(ds_ptr, heap + EXPHEAP_OFF_USEDLIST, 0u);
+                u32    ucnt   = 0u;
+                while (ucur >= start && ucur + EXPHEAP_MBLK_SIZE <= end && ucnt < 200000u) {
+                    u32    usize = DS_FIELD_R(u32, ucur, MBLK_SIZE);
+                    u16    uattr = DS_FIELD_R(u16, ucur, MBLK_ATTR);
+                    ds_ptr uend  = ucur + EXPHEAP_MBLK_SIZE + usize;
+                    if (uend == target || (ucur < target && target < uend)) {
+                        fprintf(stderr,
+                                "  preceding/containing used blk=0x%08x payload=0x%08x size=0x%x end=0x%08x group=%u\n",
+                                ucur, ucur + EXPHEAP_MBLK_SIZE, usize, uend, (u32)(uattr & 0xFFu));
+                    }
+                    ds_ptr unext = DS_FIELD_R(ds_ptr, ucur, MBLK_NEXT);
+                    if (unext == 0u || unext < start || unext + EXPHEAP_MBLK_SIZE > end) {
+                        break;
+                    }
+                    ucur = unext;
+                    ucnt++;
+                }
+#if defined(__APPLE__)
+                void *frames[32];
+                int   nf = backtrace(frames, 32);
+                backtrace_symbols_fd(frames, nf, STDERR_FILENO);
+#endif
+                abort();
+            }
+            prev = cur;
+            cur  = bnext;
+            cnt++;
+        }
+        if (cnt >= 200000u || (cur == 0u && prev != tail)) {
+            fprintf(stderr,
+                    "[heap_verify] TAIL/CYCLE (%s) heap=0x%08x arg=0x%08x list=%s cnt=%u prev=0x%08x tail=0x%08x\n",
+                    tag, heap, arg, lname, cnt, prev, tail);
+#if defined(__APPLE__)
+            void *frames[32];
+            int   nf = backtrace(frames, 32);
+            backtrace_symbols_fd(frames, nf, STDERR_FILENO);
+#endif
+            abort();
+        }
+    }
+}
 
 static void mblk_list_remove(ds_ptr list_va, ds_ptr blk_va) {
     ds_ptr head = DS_FIELD_R(ds_ptr, list_va, 0u);
@@ -52,9 +182,6 @@ static void mblk_list_remove(ds_ptr list_va, ds_ptr blk_va) {
     } else if (tail == blk_va) {
         DS_FIELD_W(ds_ptr, list_va, 4u, prev);
     }
-
-    DS_FIELD_W(ds_ptr, blk_va, MBLK_PREV, 0u);
-    DS_FIELD_W(ds_ptr, blk_va, MBLK_NEXT, 0u);
 }
 
 static void mblk_list_insert(ds_ptr list_va, ds_ptr blk_va, ds_ptr prev_va) {
@@ -93,9 +220,9 @@ static void init_mblock(ds_ptr blk_va, u16 sig, u16 attr, u32 payload_size) {
     DS_FIELD_W(ds_ptr, blk_va, MBLK_NEXT, 0u);
 }
 
-static void recycle_region(ds_ptr heap_va, ds_ptr start_va, ds_ptr end_va) {
-    if (end_va <= start_va || (end_va - start_va) < EXPHEAP_MIN_FREE) {
-        return;
+static int recycle_region(ds_ptr heap_va, ds_ptr start_va, ds_ptr end_va) {
+    if (end_va <= start_va) {
+        return 0;
     }
 
     ds_ptr free_list = heap_va + EXPHEAP_OFF_FREELIST;
@@ -121,9 +248,13 @@ static void recycle_region(ds_ptr heap_va, ds_ptr start_va, ds_ptr end_va) {
         ds_ptr right_end = next_free + EXPHEAP_MBLK_SIZE + DS_FIELD_R(u32, next_free, MBLK_SIZE);
         mblk_list_remove(free_list, next_free);
         DS_FIELD_W(u32, prev_free, MBLK_SIZE, right_end - (prev_free + EXPHEAP_MBLK_SIZE));
-    } else if (merge_left) {
+        return 1;
+    }
+    if (merge_left) {
         DS_FIELD_W(u32, prev_free, MBLK_SIZE, end_va - (prev_free + EXPHEAP_MBLK_SIZE));
-    } else if (merge_right) {
+        return 1;
+    }
+    if (merge_right) {
         ds_ptr right_end = next_free + EXPHEAP_MBLK_SIZE + DS_FIELD_R(u32, next_free, MBLK_SIZE);
         ds_ptr rp        = DS_FIELD_R(ds_ptr, next_free, MBLK_PREV);
         ds_ptr rn        = DS_FIELD_R(ds_ptr, next_free, MBLK_NEXT);
@@ -142,10 +273,15 @@ static void recycle_region(ds_ptr heap_va, ds_ptr start_va, ds_ptr end_va) {
         } else {
             DS_FIELD_W(ds_ptr, free_list, 4u, start_va);
         }
-    } else {
-        init_mblock(start_va, EXPHEAP_SIG_FREE, 0u, end_va - (start_va + EXPHEAP_MBLK_SIZE));
-        mblk_list_insert(free_list, start_va, prev_free);
+        return 1;
     }
+
+    if ((end_va - start_va) < EXPHEAP_MIN_FREE) {
+        return 0;
+    }
+    init_mblock(start_va, EXPHEAP_SIG_FREE, 0u, end_va - (start_va + EXPHEAP_MBLK_SIZE));
+    mblk_list_insert(free_list, start_va, prev_free);
+    return 1;
 }
 
 static u32 align_up_u32(u32 val, u32 align) {
@@ -215,6 +351,7 @@ ds_ptr NNS_FndAllocFromExpHeapEx(ds_ptr heap, u32 size, s32 alignment) {
     if (heap == 0u) {
         return 0u;
     }
+    heap_verify("alloc_pre", heap, size);
     if (size == 0u) {
         size = 1u;
     }
@@ -324,6 +461,10 @@ ds_ptr NNS_FndAllocFromExpHeapEx(ds_ptr heap, u32 size, s32 alignment) {
         memset(DS_PTR(u8, chosen_payload), 0, (size_t)used_size);
     }
 
+    heap_verify("alloc_post", heap, chosen_payload);
+    if (*DS_PTR(u32, 0x027FFC3Cu) != 0u) {
+        ds_os_advance_clock(1200u);
+    }
     return chosen_payload;
 }
 
@@ -333,6 +474,7 @@ void NNS_FndFreeToExpHeap(s32 heap_s, s32 mem_s) {
     }
     ds_ptr heap    = (ds_ptr)heap_s;
     ds_ptr mem     = (ds_ptr)mem_s;
+    heap_verify("free_pre", heap, mem);
     ds_ptr blk     = mem - EXPHEAP_MBLK_SIZE;
     u16    attr    = DS_FIELD_R(u16, blk, MBLK_ATTR);
     u32    bsize   = DS_FIELD_R(u32, blk, MBLK_SIZE);
@@ -342,15 +484,14 @@ void NNS_FndFreeToExpHeap(s32 heap_s, s32 mem_s) {
 
     mblk_list_remove(heap + EXPHEAP_OFF_USEDLIST, blk);
     recycle_region(heap, r_start, r_end);
+    heap_verify("free_post", heap, mem);
 }
 
 s32 NNS_FndResizeForMBlockExpHeap(ds_ptr heap, ds_ptr mem, u32 new_size) {
     if (heap == 0u || mem == 0u) {
         return 0;
     }
-    if (new_size == 0u) {
-        new_size = 1u;
-    }
+    heap_verify("resize_pre", heap, mem);
     new_size = (new_size + 3u) & ~3u;
 
     ds_ptr blk      = mem - EXPHEAP_MBLK_SIZE;
@@ -361,13 +502,10 @@ s32 NNS_FndResizeForMBlockExpHeap(ds_ptr heap, ds_ptr mem, u32 new_size) {
     }
 
     if (new_size < old_size) {
-        u32 diff = old_size - new_size;
-        if (diff >= EXPHEAP_MIN_FREE) {
-            ds_ptr split_start = mem + new_size;
-            ds_ptr split_end   = mem + old_size;
-            recycle_region(heap, split_start, split_end);
+        if (recycle_region(heap, mem + new_size, mem + old_size)) {
             DS_FIELD_W(u32, blk, MBLK_SIZE, new_size);
         }
+        heap_verify("resize_post", heap, mem);
         return (s32)DS_FIELD_R(u32, blk, MBLK_SIZE);
     }
 
@@ -401,6 +539,7 @@ s32 NNS_FndResizeForMBlockExpHeap(ds_ptr heap, ds_ptr mem, u32 new_size) {
     if ((DS_FIELD_R(u32, heap, EXPHEAP_OFF_ATTR) & 1u) != 0u && grown_size > old_size) {
         memset(DS_PTR(u8, mem + old_size), 0, (size_t)(grown_size - old_size));
     }
+    heap_verify("resize_post", heap, mem);
     return (s32)grown_size;
 }
 

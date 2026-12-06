@@ -28,11 +28,9 @@ void func_020595a8(s32 arg0, ds_ptr arg1) {
         var_r1 = 0;
     }
     if (var_r1 != 0) {
-        if ((obj + 0xBCu) != ds_host_to_va(pa)) {
-            DS_FIELD_W(s32, obj, 0xBC, pa[0]);
-            DS_FIELD_W(s32, obj, 0xC0, pa[1]);
-            DS_FIELD_W(s32, obj, 0xC4, pa[2]);
-        }
+        DS_FIELD_W(s32, obj, 0xBC, pa[0]);
+        DS_FIELD_W(s32, obj, 0xC0, pa[1]);
+        DS_FIELD_W(s32, obj, 0xC4, pa[2]);
         DS_FIELD_W(u8, obj, 0xD1, 1);
     }
     if (!(DS_FIELD_R(s32, obj, 8) & 0x100000)) {

@@ -13,10 +13,12 @@
 void func_02093568(ds_ptr arg0_va, s32 arg1, ds_ptr arg2, ds_ptr arg3_va) {
     s32 *arg0 = (arg0_va != 0u) ? DS_PTR(s32, arg0_va) : NULL;
     s32 *arg3 = (arg3_va != 0u) ? DS_PTR(s32, arg3_va) : NULL;
-    u32 local = 0;
+    ds_ptr mark     = ds_stack_mark();
+    ds_ptr local_va = ds_stack_alloc((u32) sizeof(u32));
     u32 i;
     u32 count = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x29);
 
+    *DS_PTR(u32, local_va) = 0u;
     *arg0 = 0;
     if (arg3 != 0) {
         *arg3 = 0;
@@ -25,11 +27,12 @@ void func_02093568(ds_ptr arg0_va, s32 arg1, ds_ptr arg2, ds_ptr arg3_va) {
         ds_ptr entry = (ds_ptr)((u32)arg1 + ((u32)i << 2));
         ds_ptr v = DS_FIELD_R(ds_ptr, entry, 0x4C);
         if (v != 0) {
-            func_02007eb4(ds_host_to_va(&local), arg2, (ds_ptr)((u32)v + 0xB0U));
-            *arg0 = local;
+            func_02007eb4(local_va, arg2, (ds_ptr)((u32)v + 0xB0U));
+            *arg0 = (s32)*DS_PTR(u32, local_va);
             if (arg3 != 0) {
                 *arg3 = (s32)DS_FIELD_R(ds_ptr, entry, 0x4C);
             }
         }
     }
+    ds_stack_restore(mark);
 }

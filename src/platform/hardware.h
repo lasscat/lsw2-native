@@ -31,5 +31,6 @@ void ds_audio_advance(u32 cycles);
 void ds_audio_flush(void);
 
 void ds_platform_hardware_init(u32 frame_limit);
+u32 ds_platform_frame(void);
 
 #endif

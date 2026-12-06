@@ -68,17 +68,17 @@ enum {
 };
 
 static inline void cp_set_sqrt64(u64 param) {
-    *(volatile u16 *) REG_SQRTCNT    = SQRTCNT_MODE_64BIT;
-    *(volatile u64 *) REG_SQRT_PARAM = param;
+    DS_MMIO_W16(REG_SQRTCNT, SQRTCNT_MODE_64BIT);
+    DS_MMIO_W64(REG_SQRT_PARAM, param);
 }
 
 static inline void cp_wait_sqrt(void) {
-    while (*(volatile u16 *) REG_SQRTCNT & SQRTCNT_BUSY) {
+    while (DS_MMIO_R16(REG_SQRTCNT) & SQRTCNT_BUSY) {
     }
 }
 
 static inline u32 cp_sqrt_result(void) {
-    return *(volatile u32 *) REG_SQRT_RESULT;
+    return DS_MMIO_R32(REG_SQRT_RESULT);
 }
 
 static inline void set_angle(Obj *o, u16 *f, Angle v) {

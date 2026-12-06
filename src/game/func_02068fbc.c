@@ -75,8 +75,9 @@ void func_02068fbc(ds_ptr self_va) {
             if (i >= PLAYER_SLOTS) {
                 return;
             }
-            o = DS_PTR(Item, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c),
-                                        (u32) i * 4u + 0x4cu));
+            ds_ptr o_va = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c),
+                                       (u32) i * 4u + 0x4cu);
+            o = (o_va != 0u) ? DS_PTR(Item, o_va) : NULL;
             if (o != NULL && (o->flags & SLOT_STATE_MASK) == SLOT_STATE_SET) {
                 v = o->f6bb;
             } else {

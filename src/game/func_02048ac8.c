@@ -112,7 +112,7 @@ L_1ac: {
     r3 = DS_FIELD_R(ds_ptr, r6, 0x4u);
     r0v2 = (r2b != 0u) ? 0x40u : 0x80u;
     r0h2 = DS_FIELD_R(u16, r3, 0x5ceu);
-    if (r0h2 & (u16)(r0v2 << 8)) {
+    if (r0h2 & (u16)r0v2) {
         r5 = 1u;
     } else {
         r5 = 0u;
@@ -152,10 +152,11 @@ L_25c:
     if (r1h & 0x800u) {
         goto L_28c;
     }
-    if (DS_FIELD_R(u16, r2, 0x5ceu) & 0x800u) {
-        if (DS_FIELD_R(u8, r6, 0x31u) == 0u) {
-            goto L_300;
-        }
+    if (!(DS_FIELD_R(u16, r2, 0x5ceu) & 0x800u)) {
+        goto L_300;
+    }
+    if (DS_FIELD_R(u8, r6, 0x31u) != 0u) {
+        goto L_300;
     }
 L_28c:
     r2 = DS_FIELD_R(ds_ptr, r6, 0x4u);

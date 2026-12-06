@@ -102,13 +102,13 @@ static inline s32 fx_val(const Fx *p) {
 
 static inline s32 has_link(Obj *obj) {
     s32 flag = 0;
-    u8 *p;
+    ds_ptr p;
     if (obj->f40 != 0 && obj->f41 != 0) {
-        p = DS_PTR(u8, obj->f54);
-        if (p) {
-            p -= 4;
+        p = obj->f54;
+        if (p != 0u) {
+            p -= 4u;
         }
-        if (p) {
+        if (p != 0u) {
             flag = 1;
         }
     }

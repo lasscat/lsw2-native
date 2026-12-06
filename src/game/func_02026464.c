@@ -35,7 +35,7 @@ ds_ptr func_02026464(ds_ptr self, u32 arg1, s32 arg2, ds_ptr arg3) {
         case 0x2f:
             p    = DS_FIELD_R(ds_ptr, self, 0xdc);
             q    = p + (u32)DS_FIELD_R(u16, p, 0xe);
-            base = q + (u32)DS_FIELD_R(s32, q, 0xc);
+            base = p + (u32)DS_FIELD_R(s32, q, 0xc);
             tbl  = base + 0x40u;
             idx  = DS_FIELD_R(u16, tbl, 6);
             val  = DS_FIELD_R(u16, tbl, idx);

@@ -5,6 +5,7 @@
  */
 #include "ds_compat.h"
 #include "ds_net.h"
+#include "ds_os.h"
 #include "ds_snd.h"
 #include "ds_tp.h"
 #include "game_protos.h"
@@ -13,6 +14,33 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(__APPLE__)
+#include <execinfo.h>
+#include <signal.h>
+#include <unistd.h>
+#endif
+
+static void ds_print_backtrace(void) {
+#if defined(__APPLE__)
+    void *frames[32];
+    int   n = backtrace(frames, 32);
+    backtrace_symbols_fd(frames, n, STDERR_FILENO);
+#endif
+}
+
+#if defined(__APPLE__)
+static void ds_crash_handler(int sig, siginfo_t *info, void *uctx) {
+    (void)uctx;
+    char msg[96];
+    int n = snprintf(msg, sizeof(msg), "[lsw2-native] fatal: signal %d at fault addr %p\n",
+                     sig, info ? info->si_addr : NULL);
+    if (n > 0) {
+        (void)write(STDERR_FILENO, msg, (size_t)n);
+    }
+    ds_print_backtrace();
+    _exit(128 + sig);
+}
+#endif
 
 /* --------------------------------------------------------------------------
  * 32-bit NDS Virtual Arena
@@ -49,6 +77,23 @@ void ds_arena_init(void) {
     g_ds_itcm           = g_ds_mem.itcm;
     g_ds_dtcm           = g_ds_mem.dtcm;
     g_arena_initialized = 1;
+
+#if defined(__APPLE__)
+    {
+        static int handlers_installed = 0;
+        if (!handlers_installed) {
+            struct sigaction sa;
+            memset(&sa, 0, sizeof(sa));
+            sa.sa_sigaction = ds_crash_handler;
+            sigemptyset(&sa.sa_mask);
+            sa.sa_flags = SA_SIGINFO;
+            sigaction(SIGSEGV, &sa, NULL);
+            sigaction(SIGBUS, &sa, NULL);
+            sigaction(SIGABRT, &sa, NULL);
+            handlers_installed = 1;
+        }
+    }
+#endif
 
     ds_mmio_reset();
     ds_fn_table_reset();
@@ -140,6 +185,7 @@ void *ds_va_to_host(ds_ptr va) {
     }
 
     fprintf(stderr, "[lsw2-native] fatal: ds_va_to_host unmapped address 0x%08x\n", va);
+    ds_print_backtrace();
     abort();
 }
 
@@ -173,6 +219,7 @@ ds_ptr ds_host_to_va(const void *ptr) {
         return DS_OAM_BASE + (ds_ptr)(p - g_ds_mem.oam);
     }
     fprintf(stderr, "[lsw2-native] fatal: ds_host_to_va pointer %p outside NDS arena\n", ptr);
+    ds_print_backtrace();
     abort();
 }
 
@@ -512,5 +559,22 @@ void *ds_lookup_fn(ds_ptr fn_va) {
         }
     }
     fprintf(stderr, "[lsw2-native] fatal: ds_lookup_fn unregistered target 0x%08x\n", fn_va);
+    ds_print_backtrace();
     abort();
+}
+
+static ds_clock_hook_fn g_clock_hook = NULL;
+
+void ds_os_set_clock_hook(ds_clock_hook_fn fn) {
+    g_clock_hook = fn;
+}
+
+ds_clock_hook_fn ds_os_get_clock_hook(void) {
+    return g_clock_hook;
+}
+
+void ds_os_advance_clock(u32 cycles) {
+    if (g_clock_hook != NULL && cycles != 0u) {
+        g_clock_hook(cycles);
+    }
 }

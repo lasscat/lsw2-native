@@ -52,7 +52,8 @@ u32 ds_rom_chip_id(void);
 /* Stage loaded ROM into g_ds_mem (ARM9 binary, ARM7 binary, 0x027FFE00 header copy,
  * 0x027FF800/0x027FFC00 boot area, 0x027FFC80 user settings, 0x027FFFB0 spinlock mask,
  * POSTFLG=1). Call before ds_boot_crt0_memory() / ds_boot_run(). Returns 1 on success. */
-int ds_rom_stage_arena(void);
+int  ds_rom_stage_arena(void);
+void ds_rom_set_owner(const char *owner);
 
 /* Cartridge backup save backend configuration (src/hle/ds_card.c). */
 void      ds_card_reset(void);

@@ -42,16 +42,19 @@ void func_02067908(ds_ptr arg0_va, s32 arg1) {
     node_va = DS_FIELD_R(ds_ptr, elem, 4);
     node = DS_PTR(Node, node_va);
     if (node->type == 0x11) {
-        VecFx32 v;
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr v_va = ds_stack_alloc((u32) sizeof(VecFx32));
+        VecFx32 *v  = DS_PTR(VecFx32, v_va);
         {
             s32 a = node->x << 12;
             s32 b = node->z << 12;
             s32 c = node->y << 12;
-            v.x   = a;
-            v.y   = c;
-            v.z   = b;
+            v->x  = a;
+            v->y  = c;
+            v->z  = b;
         }
-        func_020aa890(func_020aaeb4(), ds_host_to_va(&v));
+        func_020aa890(func_020aaeb4(), v_va);
+        ds_stack_restore(mark);
         return;
     }
     if (node->type == 9) {

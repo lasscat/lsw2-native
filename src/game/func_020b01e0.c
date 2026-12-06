@@ -1,6 +1,7 @@
 /* Converted from lsw2-cpp (func_020b01e0) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
 #include "game_protos.h"
+#include <string.h>
 
 /* Reconstructed from USA ARM9 at 0x020b01e0 (200 bytes). */
 s32 func_020b01e0(s32 arg0) {
@@ -14,7 +15,13 @@ s32 func_020b01e0(s32 arg0) {
         OS_RestoreInterrupts(flags);
         return 0;
     }
-    MI_CpuCopy8(DS_ADDR(data_0210da88), ds_host_to_va(buf), 14);
+    {
+        ds_ptr mark   = ds_stack_mark();
+        ds_ptr buf_va = ds_stack_alloc(14u);
+        MI_CpuCopy8(DS_ADDR(data_0210da88), buf_va, 14);
+        memcpy(buf, DS_PTR(const u8, buf_va), 14);
+        ds_stack_restore(mark);
+    }
     OS_RestoreInterrupts(flags);
     if (buf[2] & mask) {
         return 2;

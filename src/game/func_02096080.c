@@ -75,7 +75,7 @@ void func_02096080(ds_ptr self_va, ds_ptr arg1) {
     ds_ptr b_va;
     ds_ptr sp_va;
     Spawned *sp;
-    Mgr **pp;
+    ds_ptr m_va;
     Mgr *m;
     ds_ptr e;
 
@@ -111,8 +111,8 @@ void func_02096080(ds_ptr self_va, ds_ptr arg1) {
             ds_stack_restore(mark);
         }
         /* Literal data_02107860 holds the manager pointer (ldr r4, .L; ldr ip,[r4]). */
-        pp = (Mgr **) DS_FIELD_PTR(ds_ptr, DS_ADDR(data_02107860), 0);
-        m  = *pp;
+        m_va = DS_GLOBAL(ds_ptr, data_02107860);
+        m    = DS_PTR(Mgr, m_va);
         v.x = 0;
         v.y = 0;
         v.z = 0;
@@ -121,11 +121,13 @@ void func_02096080(ds_ptr self_va, ds_ptr arg1) {
             vec_set(&sp->pos, &v);
             sp->fd1 = 1;
         }
-        func_0209bce0((s32) ds_host_to_va(*pp), (s32) self->f3b, 5);
-        (*pp)->f6  = 1;
-        (*pp)->f8  = 0;
-        (*pp)->f42 = 0;
-        func_0209bd50((s32) ds_host_to_va(*pp), -1);
+        func_0209bce0((s32) m_va, (s32) self->f3b, 5);
+        m_va   = DS_GLOBAL(ds_ptr, data_02107860);
+        m      = DS_PTR(Mgr, m_va);
+        m->f6  = 1;
+        m->f8  = 0;
+        m->f42 = 0;
+        func_0209bd50((s32) m_va, -1);
     } else {
         s8 c = DS_FIELD_R(s8, DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad0), 0x41);
         if (c == -1) {

@@ -55,11 +55,11 @@ static inline s32 vec_mag(const Vec3 *v) {
     t = (s64) v->x * v->x;
     t += (s64) v->y * v->y;
     t += (s64) v->z * v->z;
-    *(volatile u16 *) REG_SQRTCNT = SQRTCNT_64BIT;
-    *(u64 *) REG_SQRT_PARAM       = t << 2;
-    while (*(volatile u16 *) REG_SQRTCNT & SQRTCNT_BUSY) {
+    DS_MMIO_W16(REG_SQRTCNT, SQRTCNT_64BIT);
+    DS_MMIO_W64(REG_SQRT_PARAM, (u64) (t << 2));
+    while (DS_MMIO_R16(REG_SQRTCNT) & SQRTCNT_BUSY) {
     }
-    return ((s32) * (volatile u32 *) REG_SQRT_RESULT + 1) >> 1;
+    return ((s32) DS_MMIO_R32(REG_SQRT_RESULT) + 1) >> 1;
 }
 
 /* Reset a cost record before filling it in. */

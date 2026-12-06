@@ -64,7 +64,8 @@ void func_02033b30(ds_ptr self, ds_ptr sysp_va) {
     ds_ptr mgr_va = DS_ADDR(data_0210930c);
     ds_ptr sys_va = DS_GLOBAL(ds_ptr, data_02107860);
     Sys *sysp = (sys_va != 0u) ? DS_PTR(Sys, sys_va) : NULL;
-    ds_ptr obj_va;
+    ds_ptr first_va;
+    ds_ptr obj_va = selfp->obj;
     ds_ptr mark;
     ds_ptr a_va;
     ds_ptr b_va;
@@ -93,8 +94,8 @@ void func_02033b30(ds_ptr self, ds_ptr sysp_va) {
             rad.v = *a;
         }
     }
-    obj_va = DS_FIELD_R(ds_ptr, mgr_va, 0x4c);
-    *pos = DS_PTR(Obj, obj_va)->pos;
+    first_va = DS_FIELD_R(ds_ptr, mgr_va, 0x4c);
+    *pos = DS_PTR(Obj, first_va)->pos;
     if (sysp->active != 0) {
         for (i = 0; i < DS_PTR(const u8, DS_ADDR(data_021027f8))[0x29]; i++) {
             ds_ptr slot_va = DS_FIELD_R(ds_ptr, mgr_va, 0x4c + ((u32) i << 2));

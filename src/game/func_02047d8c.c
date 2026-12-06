@@ -62,9 +62,9 @@ static inline Ang ang_make(u16 v) {
     return r;
 }
 
-static inline Ang *ctl_get(Ang *out, ds_ptr ctl_va) {
-    func_0204a5bc(ds_host_to_va(out), ctl_va);
-    return out;
+static inline Ang *ctl_get(ds_ptr out_va, ds_ptr ctl_va) {
+    func_0204a5bc(out_va, ctl_va);
+    return DS_PTR(Ang, out_va);
 }
 
 static inline void ang_half_diff_to(Ang *out, const Ang *a, Ang off, Ang b) {
@@ -86,15 +86,23 @@ void func_02047d8c(ds_ptr self_va) {
     Entity *ent = DS_PTR(Entity, self->ent);
     ds_ptr ctl_va = ds_host_to_va(ent->ctl);
     Entity *tgt;
-    Ang a;
+    ds_ptr mark    = ds_stack_mark();
+    ds_ptr a_va    = ds_stack_alloc((u32) sizeof(Ang));
+    ds_ptr b_va    = ds_stack_alloc((u32) sizeof(Ang));
+    ds_ptr ang_va  = ds_stack_alloc((u32) sizeof(Ang));
+    ds_ptr thr_va  = ds_stack_alloc((u32) sizeof(s32));
+    ds_ptr v_va    = ds_stack_alloc((u32) (3 * sizeof(s32)));
+    Ang *a   = DS_PTR(Ang, a_va);
+    Ang *ang = DS_PTR(Ang, ang_va);
+    s32 *thr = DS_PTR(s32, thr_va);
+    s32 *v   = DS_PTR(s32, v_va);
     Ang r;
-    Ang b;
-    Ang ang = { 0 };
     Ang h;
     Ang k8;
     Ang k;
-    s32 thr = 0;
-    s32 v[3];
+
+    ang->v = 0;
+    *thr   = 0;
 
     if (self->timer != 0) {
         self->timer--;
@@ -107,9 +115,9 @@ void func_02047d8c(ds_ptr self_va) {
     }
     if (self->timer == 0) {
         func_02048038(self_va);
-        a = ent->ang;
-        if (func_0204a590(ctl_va, ds_host_to_va(&a)) != 0u) {
-            ang_add_to_n(&r, ctl_get(&b, ctl_va), a);
+        *a = ent->ang;
+        if (func_0204a590(ctl_va, a_va) != 0u) {
+            ang_add_to_n(&r, ctl_get(b_va, ctl_va), *a);
             ang_set(&ent->turn, r);
         } else {
             tgt = NULL;
@@ -119,15 +127,15 @@ void func_02047d8c(ds_ptr self_va) {
                 s32 dx;
                 V3 *tp = &tgt->pos;
                 union { u64 bits; f64 value; } kf;
-                func_0200ad80(ds_host_to_va(v), ds_host_to_va(tgt->mtx));
+                func_0200ad80(v_va, ds_host_to_va(tgt->mtx));
                 dz = ent->pos.z - tp->z;
                 dy = ent->pos.y - tp->y;
                 dx = ent->pos.x - tp->x;
                 kf.bits = 0x3febb645a1cac083ULL;
-                func_02007f24(ds_host_to_va(&thr), kf.value);
-                if ((s32) (((s64) dx * v[0] + (s64) dy * v[1] + (s64) dz * v[2] + 0x800) >> 12) > thr) {
-                    func_0201807c((s32) ds_host_to_va(&ang), (s32) self->ent, ds_host_to_va(tp), 0);
-                    ang_set(&ent->turn, ang);
+                func_02007f24(thr_va, kf.value);
+                if ((s32) (((s64) dx * v[0] + (s64) dy * v[1] + (s64) dz * v[2] + 0x800) >> 12) > *thr) {
+                    func_0201807c((s32) ang_va, (s32) self->ent, ds_host_to_va(tp), 0);
+                    ang_set(&ent->turn, *ang);
                     ang_make_to(&k8, 0x8000);
                     ang_half_diff_to(&h, &tgt->ang, k8, ent->turn);
                     ang_set(&ent->turn, ang_add2(&ent->turn, h));
@@ -143,4 +151,5 @@ void func_02047d8c(ds_ptr self_va) {
         func_0204a544(ctl_va, self->ent);
         self->flag |= 1;
     }
+    ds_stack_restore(mark);
 }

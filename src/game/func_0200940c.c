@@ -72,11 +72,9 @@ void func_0200940c(ds_ptr out_va, ds_ptr origin_va, ds_vec3 dir, ds_ptr sphere_v
     s32 *dist;
 
     if ((dir.x == 0) && (dir.y == 0) && (dir.z == 0)) {
-        if (ds_host_to_va(&dir) != DS_ADDR(data_020ff9b4)) {
-            dir.x = DS_GLOBAL(Vec, data_020ff9b4).x;
-            dir.y = DS_GLOBAL(Vec, data_020ff9b4).y;
-            dir.z = DS_GLOBAL(Vec, data_020ff9b4).z;
-        }
+        dir.x = DS_GLOBAL(Vec, data_020ff9b4).x;
+        dir.y = DS_GLOBAL(Vec, data_020ff9b4).y;
+        dir.z = DS_GLOBAL(Vec, data_020ff9b4).z;
     } else {
         lenSq = (s64) dir.x * dir.x;
         lenSq += (s64) dir.y * dir.y;

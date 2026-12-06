@@ -19,7 +19,7 @@ void func_02086ea0(ds_ptr base, s32 bit) {
     DS_PTR(u32, table)[index] &= ~mask;
     DS_PTR(u32, table)[index] |= mask;
     for (i = 0; i < 0xFA; i++) {
-        if (((Entry *) DS_ADDR(data_020f4910))[i].f0 == 4 && ((Entry *) DS_ADDR(data_020f4910))[i].f2 == bit) {
+        if (DS_PTR(Entry, DS_ADDR(data_020f4910))[i].f0 == 4 && DS_PTR(Entry, DS_ADDR(data_020f4910))[i].f2 == bit) {
             func_020865ac(base, i);
         }
     }

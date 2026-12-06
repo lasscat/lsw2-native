@@ -165,17 +165,19 @@ static void engine_sort_sprites(ds_ptr ctx, ds_ptr cam, s32 min_order) {
         s32 dx    = pos[0] - cam_x;
         s32 dy    = pos[1] - cam_y;
         s32 dz    = pos[2] - cam_z;
-        s32 depth = (s32)(((s64)dir_x * dx + (s64)dir_y * dy + (s64)dir_z * dz + 0x800) >> 12);
+        s32    depth = (s32)(((s64)dir_x * dx + (s64)dir_y * dy + (s64)dir_z * dz + 0x800) >> 12);
+        ds_ptr node  = DS_FIELD_R(ds_ptr, ctx, 0xCE4u);
+        DS_FIELD_W(ds_ptr, node, 0x00u, ent);
+        DS_FIELD_W(s32, node, 0x04u, depth);
+        DS_FIELD_W(u8, node, 0x0Au, (u8)layer);
+        DS_FIELD_W(u16, node, 0x08u, 0u);
         if (depth < 0) {
             ent = DS_FIELD_R(ds_ptr, ent, 0x90u);
             continue;
         }
-
-        ds_ptr node = DS_FIELD_R(ds_ptr, ctx, 0xCE4u);
-        DS_FIELD_W(ds_ptr, node, 0x00u, ent);
-        DS_FIELD_W(s32, node, 0x04u, depth);
-        DS_FIELD_W(u8, node, 0x0Au, (u8)layer);
-        DS_FIELD_W(u16, node, 0x08u, ((tflags & 0x20u) == 0u) ? 0x8000u : 0u);
+        if ((tflags & 0x20u) == 0u) {
+            DS_FIELD_W(u16, node, 0x08u, 0x8000u);
+        }
 
         s32    kind   = DS_FIELD_R(s32, spr, 0x44u);
         ds_ptr ctx_hd = DS_FIELD_R(ds_ptr, ctx, 0xCDCu);

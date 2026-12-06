@@ -20,7 +20,7 @@ void func_020166c8(ds_ptr arg0) {
     if (r2 >= 0x18) goto L484;
     if (r2 > 4) return;
     if (r2 < 3) return;
-    if (r2 == 4) goto L484;
+    if (r2 == 3 || r2 == 4) goto L484;
     return;
 
 L64:

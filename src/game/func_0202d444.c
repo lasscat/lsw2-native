@@ -20,8 +20,8 @@ enum {
 /* Copies the position at +0xb0 of an object into the DS buffer `out` and raises it by LIFT_Y. */
 static inline void get_lifted_pos(ds_ptr out, ds_ptr o) {
     DS_FIELD_W(s32, out, 0, DS_FIELD_R(s32, o, 0xb0));
-    DS_FIELD_W(s32, out, 4, DS_FIELD_R(s32, o, 0xb4));
-    DS_FIELD_W(s32, out, 8, DS_FIELD_R(s32, o, 0xb8) + LIFT_Y);
+    DS_FIELD_W(s32, out, 4, DS_FIELD_R(s32, o, 0xb4) + LIFT_Y);
+    DS_FIELD_W(s32, out, 8, DS_FIELD_R(s32, o, 0xb8));
 }
 
 /* Returns the first of the `count` candidates in `list` that passes two checks from `obj`, else NULL

@@ -3,7 +3,6 @@
 #include "game_protos.h"
 
 void func_02056744(s32 arg0, ds_ptr arg1) {
-    s32 sp4[3];
     u8 var_r1;
     ds_ptr temp_ip;
     ds_ptr temp_r0;
@@ -23,14 +22,18 @@ loop_5:
         return;
     }
     if (temp_ip == 0u) {
+        ds_ptr mark   = ds_stack_mark();
+        ds_ptr sp4_va = ds_stack_alloc((u32) (3 * sizeof(s32)));
+        s32 *sp4      = DS_PTR(s32, sp4_va);
         sp4[0] = DS_FIELD_R(s32, temp_r0, 0xB0u);
         sp4[1] = DS_FIELD_R(s32, temp_r0, 0xB4u);
         sp4[2] = DS_FIELD_R(s32, temp_r0, 0xB8u);
         func_02091b88(DS_ADDR(data_0210930c), (s32) var_r1,
                       (s32) DS_FIELD_R(u8, temp_r0, 0x6BBu),
-                      (s32) ds_host_to_va(sp4), 0u);
+                      (s32) sp4_va, 0u);
         DS_FIELD_W(s32, temp_r0, 0x8u, DS_FIELD_R(s32, temp_r0, 0x8u) | 2);
-        func_02091a78(DS_ADDR(data_0210930c), ds_host_to_va(sp4));
+        func_02091a78(DS_ADDR(data_0210930c), sp4_va);
+        ds_stack_restore(mark);
         return;
     }
     var_r1 += 1;

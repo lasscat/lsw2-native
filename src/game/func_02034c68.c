@@ -76,6 +76,7 @@ static inline u16 ang_jitter(ds_ptr f4_va) {
  */
 void func_02034c68(ds_ptr this_va) {
     ds_ptr mark;
+    ds_ptr keys_va;
     ds_ptr k3a_va;
     ds_ptr k34_va;
     ds_ptr k2e_va;
@@ -100,10 +101,11 @@ void func_02034c68(ds_ptr this_va) {
         func_02030038(this_va);
         return;
     }
-    mark   = ds_stack_mark();
-    k34_va = ds_stack_alloc((u32) sizeof(Key));
-    k3a_va = ds_stack_alloc((u32) sizeof(Key));
-    k2e_va = ds_stack_alloc((u32) sizeof(Key));
+    mark    = ds_stack_mark();
+    keys_va = ds_stack_alloc((u32) sizeof(Key) * 2u);
+    k34_va  = keys_va;
+    k3a_va  = keys_va + (u32) sizeof(Key);
+    k2e_va  = ds_stack_alloc((u32) sizeof(Key));
     k28_va = ds_stack_alloc((u32) sizeof(Key));
     k22_va = ds_stack_alloc((u32) sizeof(Key));
     k1c_va = ds_stack_alloc((u32) sizeof(Key));

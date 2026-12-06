@@ -125,14 +125,13 @@ void func_020265e4(ds_ptr arg0, s32 arg1, ...) {
                     DS_FIELD_W(u16, (ds_ptr) (sl + 0x200u), 32u, (u16) (cur_rel - step));
                 }
             }
+            ctr = DS_FIELD_R(s16, (ds_ptr) (sl + 0x100u), 190u);
+            DS_FIELD_W(u16, (ds_ptr) (sl + 0x100u), 190u, (u16) (ctr - 1));
+            if (ctr == 0) {
+                DS_FIELD_W(u16, (ds_ptr) (sl + 0x100u), 190u, 12u);
+                func_02026b48(sl, (s32) bestp);
+            }
         }
-    }
-
-    ctr = DS_FIELD_R(s16, (ds_ptr) (sl + 0x100u), 190u);
-    DS_FIELD_W(u16, (ds_ptr) (sl + 0x100u), 190u, (u16) (ctr - 1));
-    if (ctr == 0) {
-        DS_FIELD_W(u16, (ds_ptr) (sl + 0x100u), 190u, 12u);
-        func_02026b48(sl, (s32) bestp);
     }
 
     state = DS_FIELD_R(u16, (ds_ptr) (sl + 0x200u), 18u);

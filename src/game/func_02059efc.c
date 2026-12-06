@@ -18,9 +18,14 @@ u32 func_02059efc(ds_ptr src_va, ds_ptr dst) {
         case 2:
             func_020cf544(src_va, dst);
             break;
-        case 6:
-            func_01ff8000(src_va + 4, dst, (ds_ptr) (uintptr_t) &size);
+        case 6: {
+            ds_ptr mark    = ds_stack_mark();
+            ds_ptr size_va = ds_stack_alloc(4u);
+            DS_FIELD_W(u32, size_va, 0u, size);
+            func_01ff8000(src_va + 4, dst, size_va);
+            ds_stack_restore(mark);
             break;
+        }
         case 8:
             break;
     }

@@ -90,8 +90,8 @@ void func_0205ed08(ds_ptr ctx_va) {
                 /* ARM 0x00a0..0x00b8: obj=[data_021092f4]; vcall slot +4;
                  * *(u16 *)(ret + 0x6a) = saved. */
                 ds_ptr o_va = DS_GLOBAL(ds_ptr, data_021092f4);
-                u8 *r = DS_VCALL(o_va, 4, u8 *(*)(ds_ptr), o_va);
-                *(u16 *)(r + 0x6a) = DS_PTR(Loc, loc_va)->saved;
+                ds_ptr r_va = DS_VCALL(o_va, 4, ds_ptr (*)(ds_ptr), o_va);
+                DS_FIELD_W(u16, r_va, 0x6au, DS_PTR(Loc, loc_va)->saved);
             }
         }
     }

@@ -279,7 +279,7 @@ void func_01ffb8f0(ds_ptr rs_va, u32 opt, ds_ptr mat_va, u32 idxMat) {
                 cmd[4] = GE_OPS_TEX;
                 cmd[5] = res->prmTexImage;
                 cmd[6] = res->prmTexPltt;
-                NNS_G3dGeBufferOP_N(cmd[0], cmd_va, GE_PARAM_COUNT);
+                NNS_G3dGeBufferOP_N(cmd[0], cmd_va + 4u, GE_PARAM_COUNT);
                 if (res->flag & RESFLAG_TEXMTX_ANY) {
                     DS_ICALL(rs->funcTexMtx, TexMtxFn, ds_host_to_va(res));
                 }

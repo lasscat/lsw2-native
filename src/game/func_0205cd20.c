@@ -24,10 +24,11 @@ s32 func_0205cd20(s32 idx, ds_ptr out_va, s32 size) {
 
     val     = 0;
     pending = 0;
-    buf     = DS_PTR(u8, DS_GLOBAL(HuffState, data_020fe5c8).data);
-    if (buf == NULL) {
+    ds_ptr buf_va = DS_GLOBAL(HuffState, data_020fe5c8).data;
+    if (buf_va == 0u) {
         return 1;
     }
+    buf     = DS_PTR(u8, buf_va);
     n    = 0;
     bit  = 0;
     src  = buf + DS_PTR(u32, DS_GLOBAL(HuffState, data_020fe5c8).offsets)[(u32)idx];

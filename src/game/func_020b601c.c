@@ -130,7 +130,8 @@ void func_020b601c(s32 arg0, s32 arg1) {
             func_020b8d2c(voice[8]);
             func_020b6308(arg0);
             for (i = 0; i < 3; i++) {
-                u8 *p = DS_PTR(u8, desc->ptr[i]);
+                ds_ptr p_va = desc->ptr[i];
+                u8 *p = (p_va != 0u) ? DS_PTR(u8, p_va) : NULL;
                 if (p != 0 && (p[8] & 1)) {
                     chan->flags0b |= 0x8 << i;
                 }

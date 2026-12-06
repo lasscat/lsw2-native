@@ -43,6 +43,7 @@ enum {
     DS_REG_SWAP_BUFFERS  = 0x04000540u,
     DS_REG_RDLINES_COUNT = 0x04000504u,
     DS_REG_CLIPMTX_RES   = 0x04000640u,
+    DS_REG_VECMTX_RES    = 0x04000680u,
     DS_REG_BG0CNT_SUB    = 0x04001008u,
     DS_REG_BG1CNT_SUB    = 0x0400100Au,
     DS_REG_BG2PA_SUB     = 0x04001020u,
@@ -1150,9 +1151,19 @@ void ds_g3x_init(void) {
     DS_MMIO_W32(DS_REG_ALPHA_TEST + 8u, 0u);
 }
 
+void G3_LoadMtx43(s32 mtx_va) {
+    DS_MMIO_W32(DS_REG_GXFIFO, 0x17u);
+    MIi_CpuSend32((ds_ptr)mtx_va, DS_REG_GXFIFO, 48u);
+}
+
 void G3_MultMtx43(s32 mtx_va) {
     DS_MMIO_W32(DS_REG_GXFIFO, 0x19u);
     MIi_CpuSend32((ds_ptr)mtx_va, DS_REG_GXFIFO, 48u);
+}
+
+void G3_MultMtx33(s32 mtx_va) {
+    DS_MMIO_W32(DS_REG_GXFIFO, 0x1Au);
+    MIi_CpuSend32((ds_ptr)mtx_va, DS_REG_GXFIFO, 36u);
 }
 
 void G3_Shininess(s32 tbl_va) {
@@ -1185,6 +1196,14 @@ s32 G3X_GetClipMtx(ds_ptr mtx_out) {
         return -1;
     }
     MI_Copy64B(DS_REG_CLIPMTX_RES, mtx_out);
+    return 0;
+}
+
+s32 G3X_GetVectorMtx(ds_ptr mtx_out) {
+    if ((DS_MMIO_R32(DS_REG_GXSTAT) & 0x08000000u) != 0u) {
+        return -1;
+    }
+    MI_Copy36B(DS_REG_VECMTX_RES, mtx_out);
     return 0;
 }
 

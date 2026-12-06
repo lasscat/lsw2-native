@@ -52,6 +52,7 @@ void func_02007408(ds_ptr self_va, s32 arg1, s32 arg2) {
     a = DS_FIELD_R(u16, self_va, 0xca);
     DS_FIELD_W(u16, a_va, 0, a);
     ok = func_0204a590(self_va + 0x5ce, a_va);
+    a = DS_FIELD_R(u16, a_va, 0);
     if (ok == 0 && arg1 == 0) {
         ds_stack_restore(mark);
         return;

@@ -26,13 +26,21 @@ void func_01ffa494(void) {
         return;
     }
     {
-        s32 i    = (line + 1) * WORDS_PER_LINE;
-        s32 *src = DS_PTR(s32, DS_GLOBAL(ds_ptr, data_027e0390)) + i;
-        s32 *dst = DS_PTR(s32, DS_GLOBAL(ds_ptr, data_027e038c));
-        dst[0]   = src[0];
-        dst[1]   = src[1];
-        dst[2]   = src[2];
-        dst[3]   = src[3];
+        s32 i      = (line + 1) * WORDS_PER_LINE;
+        s32 *src   = DS_PTR(s32, DS_GLOBAL(ds_ptr, data_027e0390)) + i;
+        ds_ptr va  = DS_GLOBAL(ds_ptr, data_027e038c);
+        if (va >= 0x04000000u && va < 0x04002000u) {
+            DS_MMIO_W32(va + 0u, (u32) src[0]);
+            DS_MMIO_W32(va + 4u, (u32) src[1]);
+            DS_MMIO_W32(va + 8u, (u32) src[2]);
+            DS_MMIO_W32(va + 12u, (u32) src[3]);
+        } else {
+            s32 *dst = DS_PTR(s32, va);
+            dst[0]   = src[0];
+            dst[1]   = src[1];
+            dst[2]   = src[2];
+            dst[3]   = src[3];
+        }
     }
     set_irq_check(IRQ_HBLANK);
 }

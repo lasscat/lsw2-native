@@ -18,7 +18,7 @@ void func_02095ee8(s32 a0, s32 a1, s32 a2) {
     if (a1 == 0xA || a2 == 0xA) {
         return;
     }
-    idx = (u32)a0 + (u32)a2 * 10u;
-    DS_PTR(u8, (u32)a1)[idx] = 100;
-    DS_PTR(u8, (u32)a1 + idx)[100] = 100;
+    idx = (u32)a0 + (u32)a1 + (u32)a2 * 10u;
+    DS_FIELD_W(u8, idx, 0u, 100u);
+    DS_FIELD_W(u8, idx, 100u, 100u);
 }

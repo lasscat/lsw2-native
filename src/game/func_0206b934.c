@@ -10,14 +10,15 @@ enum {
     OBJ_STATE = 0x60,
     OBJ_F64 = 0x64,
     OBJ_F68 = 0x68,
+    OBJ_F6C = 0x6c,
     OBJ_F70 = 0x70,
-    OBJ_FLAGS = 0x80,
-    OBJ_F82 = 0x82,
-    OBJ_F84 = 0x84,
-    OBJ_F86 = 0x86,
-    OBJ_F8C = 0x8c,
-    OBJ_F8E = 0x8e,
-    OBJ_F90 = 0x90,
+    OBJ_FLAGS = 0x880,
+    OBJ_F82 = 0x882,
+    OBJ_F84 = 0x884,
+    OBJ_F86 = 0x886,
+    OBJ_F8C = 0x88c,
+    OBJ_F8E = 0x88e,
+    OBJ_F90 = 0x890,
     OBJ_SLOT_STRIDE = 0x20,
     OBJ_SLOT_OBJ = 0x00,
     OBJ_SLOT_F18 = 0x18,
@@ -148,7 +149,7 @@ void func_0206b934(ds_ptr self, s32 index, s32 a2, s32 a3, s32 a4, s32 a5) {
     /* state=2; f86=3; f6c=-1; clear f0/f4/f2/f6/f7/f8. */
     DS_FIELD_W(s32, self, OBJ_STATE, 2);
     DS_FIELD_W(u16, self, OBJ_F86, 3);
-    DS_FIELD_W(s32, self, OBJ_F68, -1);
+    DS_FIELD_W(s32, self, OBJ_F6C, -1);
     flags = DS_FIELD_R(u16, self, OBJ_FLAGS);
     flags &= (u16) ~ (FLAG_F0 | FLAG_F4 | FLAG_F2 | FLAG_F6 | FLAG_F7 | FLAG_F8);
     DS_FIELD_W(u16, self, OBJ_FLAGS, flags);

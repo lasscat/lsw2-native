@@ -81,7 +81,7 @@ void func_02017d24(ds_ptr obj_va) {
         vec_set(&obj->pos, &np);
         obj->posDirty = POS_DIRTY;
     }
-    parent = DS_PTR(Parent, obj->parent);
+    parent = (obj->parent != 0u) ? DS_PTR(Parent, obj->parent) : NULL;
     if (parent == NULL) {
         return;
     }

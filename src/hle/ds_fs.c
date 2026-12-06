@@ -17,6 +17,7 @@
  *   +0x2C pos       (u32, ROM byte offset)
  */
 #include "ds_compat.h"
+#include "ds_os.h"
 #include "ds_rom.h"
 #include "game_protos.h"
 
@@ -305,6 +306,23 @@ s32 func_020d2cbc(ds_ptr file_va, ds_ptr dst_va, s32 len) {
 
     DS_FIELD_W(u32, file_va, 0x2Cu, pos + n);
     DS_FIELD_W(u32, file_va, 0x14u, FS_RES_SUCCESS);
+    if (n > 0u) {
+        enum {
+            CARD_FIXED_CYCLES        = 4750u,
+            FS_READ_CPU_OVERHEAD_CYC = 3000u,
+            CARD_CYCLES_PER_8_BYTES  = 59u
+        };
+        u32 fixed_cycles = CARD_FIXED_CYCLES;
+        if (*DS_PTR(u32, 0x027FFC3Cu) != 0u) {
+            fixed_cycles += FS_READ_CPU_OVERHEAD_CYC;
+        }
+        u64 cycles = (u64)fixed_cycles + ((u64)n * (u64)CARD_CYCLES_PER_8_BYTES) / 8ull;
+        while (cycles > 0ull) {
+            u32 step = (cycles > 0x10000000ull) ? 0x10000000u : (u32)cycles;
+            ds_os_advance_clock(step);
+            cycles -= step;
+        }
+    }
     return (s32)n;
 }
 

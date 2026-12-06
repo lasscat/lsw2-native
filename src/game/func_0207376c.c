@@ -75,7 +75,7 @@ void func_0207376c(ds_ptr arg0, s32 arg1, ds_ptr arg2) {
             DS_FIELD_W(u8, DS_ADDR(data_02106d90), 0xC28, 1);
         /* frame counters polled by the wait loop in func_020013a4 */
             DS_GLOBAL(u32, data_02102838)                    = 0;
-            *(volatile u32 *) DS_ADDR(data_02102840) = 0; // FAKE: volatile frame-counter store keeps literal loads in target slots
+            DS_GLOBAL(u32, data_02102840)                    = 0; // FAKE: volatile frame-counter store keeps literal loads in target slots
             for (i = 0; i < 3; i++) {
                 buf->recs[i].v[4] = DS_GLOBAL(Tbl, data_02104d90).ents[i].e;
                 buf->recs[i].v[0] = DS_GLOBAL(Tbl, data_02104d90).ents[i].a;

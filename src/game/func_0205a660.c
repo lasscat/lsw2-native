@@ -4,12 +4,11 @@
 
 /* ARM has no direct bl: the callee address is loaded from DS memory and
  * dispatched with blx r3 (arm.txt line 21, byte offset 0x34 = 52). */
-typedef s32 (*fn_t)(s32 *, s32, s32);
+typedef s32 (*fn_t)(ds_ptr, s32, s32);
 
 void func_0205a660(ds_ptr p, s32 a1, s32 a2, s32 a3) {
     s32 n;
     ds_ptr q;
-    s32 *qh;
     ds_ptr fn_va;
     s32 ret;
     s32 shift;
@@ -18,7 +17,6 @@ void func_0205a660(ds_ptr p, s32 a1, s32 a2, s32 a3) {
 
     n = DS_FIELD_R(s32, p, 0x28);
     q = (ds_ptr) ((u32) p + (u32) (n >> 1)); /* ARM add r0, r6, r0, asr #1 */
-    qh = DS_PTR(s32, q);
     if (n & 1) {
         /* ldr r3,[q,#0]; ldr r1,[p,#0x24]; ldr r3,[r3,r1] */
         ds_ptr table = DS_FIELD_R(ds_ptr, q, 0);
@@ -28,7 +26,7 @@ void func_0205a660(ds_ptr p, s32 a1, s32 a2, s32 a3) {
         /* ldreq r3,[p,#0x24]; beq 0x30: r3 is the function VA itself. */
         fn_va = DS_FIELD_R(ds_ptr, p, 0x24);
     }
-    ret   = DS_ICALL(fn_va, fn_t, qh, a1, a2);
+    ret   = DS_ICALL(fn_va, fn_t, q, a1, a2);
     shift = (a1 & 1) * 4;
     byte_base = DS_FIELD_R(ds_ptr, p, 0);
     byte_va = (ds_ptr) ((u32) byte_base + (u32) ret);

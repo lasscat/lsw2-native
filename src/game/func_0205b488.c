@@ -16,8 +16,12 @@ void func_0205b488(ds_ptr out_va, ds_ptr rec_va, s32 node) {
     Unk0205b488Rec *rec = (rec_va != 0u) ? DS_PTR(Unk0205b488Rec, rec_va) : NULL;
     s32 cur = node;
     if (node == rec->unk_08) {
-        func_0205b5d8(ds_host_to_va(&node));
-        rec->unk_08 = node;
+        ds_ptr mark    = ds_stack_mark();
+        ds_ptr node_va = ds_stack_alloc((u32) sizeof(s32));
+        *DS_PTR(s32, node_va) = node;
+        func_0205b5d8(node_va);
+        rec->unk_08 = *DS_PTR(s32, node_va);
+        ds_stack_restore(mark);
     }
     *out = func_0205b850(cur, rec->unk_04);
     func_0205e84c(cur);

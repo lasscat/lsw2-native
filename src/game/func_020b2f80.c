@@ -66,7 +66,8 @@ void func_020b2f80(ds_ptr self, ds_ptr req_va) {
     u8 *objE;
     u16 angY;
     u16 angX;
-    Vec3 pos;
+    ds_ptr pos_va;
+    Vec3 *pos;
     u8 *res;
     Ent *ent;
     u8 *obj;
@@ -84,7 +85,9 @@ void func_020b2f80(ds_ptr self, ds_ptr req_va) {
         return;
     }
     info = DS_PTR(Info, info_va);
-    vec_make(&pos, req->pos.x, req->pos.y, req->pos.z);
+    pos_va = ds_stack_alloc((u32) sizeof(Vec3));
+    pos = DS_PTR(Vec3, pos_va);
+    vec_make(pos, req->pos.x, req->pos.y, req->pos.z);
     angY = req->angY;
     angX = req->angX;
     if (info->type == 0xd) {
@@ -115,13 +118,19 @@ void func_020b2f80(ds_ptr self, ds_ptr req_va) {
         ang[0] = angY;
         ang[1] = angX;
         ang[2] = 0;
-        obj    = DS_PTR(u8, func_0205e80c(0x1e0, 3, 4));
+        {
+            ds_ptr obj_va = func_0205e80c(0x1e0, 3, 4);
+            obj = (obj_va != 0u) ? DS_PTR(u8, obj_va) : NULL;
+        }
         if (obj != NULL) {
             scale[0] = FX32_ONE;
             scale[1] = FX32_ONE;
             scale[2] = FX32_ONE;
-            func_020accac(mtx_va, ds_host_to_va(&pos), ang_va, scale_va);
-            obj = DS_PTR(u8, func_0200cb48(ds_host_to_va(obj), 0x226, 0, (s32)mtx_va));
+            func_020accac(mtx_va, pos_va, ang_va, scale_va);
+            {
+                ds_ptr obj2_va = func_0200cb48(ds_host_to_va(obj), 0x226, 0, (s32)mtx_va);
+                obj = (obj2_va != 0u) ? DS_PTR(u8, obj2_va) : NULL;
+            }
         }
         ent       = DS_PTR(Ent, ds_host_to_va(obj));
         ent->f1c2 = 1;
@@ -140,7 +149,8 @@ void func_020b2f80(ds_ptr self, ds_ptr req_va) {
             ent->f1c0 = 1;
             idx       = (u32) info->f22;
             ent->f1bc = (s32) idx;
-            res       = DS_PTR(u8, DS_PTR(ds_ptr, DS_ADDR(data_02109358))[idx]);
+            ds_ptr res_va = DS_PTR(ds_ptr, DS_ADDR(data_02109358))[idx];
+            res       = (res_va != 0u) ? DS_PTR(u8, res_va) : NULL;
         }
         func_02007f24(a_va, 2.8);
         func_02007f24(b_va, 1.0);
@@ -170,13 +180,19 @@ void func_020b2f80(ds_ptr self, ds_ptr req_va) {
         mtx2_va = ds_stack_alloc(0x48);
         ang = DS_PTR(u16, ang2_va);
 
-        objE = DS_PTR(u8, func_0205e80c(0x1d4, 3, 4));
+        {
+            ds_ptr obj_va = func_0205e80c(0x1d4, 3, 4);
+            objE = (obj_va != 0u) ? DS_PTR(u8, obj_va) : NULL;
+        }
         if (objE != NULL) {
             ang[0] = angY;
             ang[1] = angX;
             ang[2] = 0;
-            func_020accac(mtx2_va, ds_host_to_va(&pos), ang2_va, info_va + 0xcu);
-            objE = DS_PTR(u8, func_020187d0(ds_host_to_va(objE), info->type, info->f21, info->f23, 0, (s32)mtx2_va, 0));
+            func_020accac(mtx2_va, pos_va, ang2_va, info_va + 0xcu);
+            {
+                ds_ptr obj2_va = func_020187d0(ds_host_to_va(objE), info->type, info->f21, info->f23, 0, (s32)mtx2_va, 0);
+                objE = (obj2_va != 0u) ? DS_PTR(u8, obj2_va) : NULL;
+            }
         }
         func_02018ad8(ds_host_to_va(objE), 1);
         resE = NULL;
@@ -192,7 +208,8 @@ void func_020b2f80(ds_ptr self, ds_ptr req_va) {
         } else {
             u32 idx              = (u32) info->f22;
             ((Ent *) objE)->f1bc = (s32) idx;
-            resE                 = DS_PTR(u8, DS_PTR(ds_ptr, DS_ADDR(data_02109358))[idx]);
+            ds_ptr res_va = DS_PTR(ds_ptr, DS_ADDR(data_02109358))[idx];
+            resE                 = (res_va != 0u) ? DS_PTR(u8, res_va) : NULL;
         }
         if (resE != NULL) {
             func_020192d8(ds_host_to_va(objE), ds_host_to_va(resE) + 0xb0);

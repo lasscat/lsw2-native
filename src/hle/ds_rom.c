@@ -13,6 +13,7 @@ static u8         *g_rom_buf    = NULL;
 static u32         g_rom_size   = 0u;
 static int         g_rom_loaded = 0;
 static DsRomHeader g_rom_hdr;
+static char        g_rom_owner[11] = "Player";
 
 static u16 rd16_le(const u8 *p) {
     return (u16)p[0] | ((u16)p[1] << 8);
@@ -79,6 +80,7 @@ void ds_rom_unload(void) {
     g_rom_size   = 0u;
     g_rom_loaded = 0;
     memset(&g_rom_hdr, 0, sizeof(g_rom_hdr));
+    memcpy(g_rom_owner, "Player", 7u);
 }
 
 int ds_rom_load_memory(const u8 *data, u32 size) {
@@ -185,7 +187,7 @@ static void stage_user_settings(void) {
         0xF0u, 0x0Fu, 0xF0u, 0x0Bu, 0xFFu, 0xBFu
     };
     static const u8 k_mac[6] = { 0x00u, 0x09u, 0xBFu, 0x11u, 0x22u, 0x33u };
-    static const char k_owner[] = "Player";
+    const char *owner = (g_rom_owner[0] != '\0') ? g_rom_owner : "Player";
 
     u8 *u = DS_PTR(u8, 0x027FFC80u);
     memset(u, 0, 0x80u);
@@ -195,8 +197,8 @@ static void stage_user_settings(void) {
     u[0x04u] = 1u; /* birth day */
 
     u32 n = 0u;
-    while (k_owner[n] != '\0' && n < 10u) {
-        u[0x06u + 2u * n] = (u8)k_owner[n];
+    while (owner[n] != '\0' && n < 10u) {
+        u[0x06u + 2u * n] = (u8)owner[n];
         n++;
     }
     u[0x1Au] = (u8)n;
@@ -218,6 +220,20 @@ static void stage_user_settings(void) {
     u[0x7Bu] = 0x10u;
 }
 
+void ds_rom_set_owner(const char *owner) {
+    u32 n = 0u;
+    memset(g_rom_owner, 0, sizeof(g_rom_owner));
+    if (owner != NULL) {
+        while (owner[n] != '\0' && n < 10u) {
+            g_rom_owner[n] = owner[n];
+            n++;
+        }
+    }
+    if (g_rom_loaded) {
+        stage_user_settings();
+    }
+}
+
 int ds_rom_stage_arena(void) {
     if (!g_rom_loaded) {
         return 0;
@@ -230,8 +246,9 @@ int ds_rom_stage_arena(void) {
            g_rom_buf + g_rom_hdr.arm9_rom_offset,
            (size_t)g_rom_hdr.arm9_size);
 
-    /* 2. Copy first 0x170 bytes of ROM header to 0x027FFE00 (read by NitroSDK FS/CARD). */
+    /* 2. Copy ROM header to 0x027FFE00 (NitroSDK FS/CARD) and 0x027FFA80 (firmware copy). */
     memcpy(DS_PTR(u8, 0x027FFE00u), g_rom_buf, 0x170u);
+    memcpy(DS_PTR(u8, 0x027FFA80u), g_rom_buf, 0x160u);
 
     /* 3. Load ARM7 image if mapped within Main RAM (matches NDS loader / lsw2port). */
     if (g_rom_hdr.arm7_size > 0u &&

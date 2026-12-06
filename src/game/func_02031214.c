@@ -281,7 +281,7 @@ s32 func_02031214(ds_ptr self_va, u16 target, u16 step, ...) {
                     HalfWord half;
                     ang_init(&half, 0x8000u);
                     face = ang_plus(fx_atan2(pl2->n.x, pl2->n.z), half);
-                    if (ang_diff(face, body->ang) >= 0) {
+                    if (ang_diff(face, body->ang) < 0) {
                         HalfWord quarter = mk_ang(0x4000u);
                         side_off(off, ang_plus(face, quarter));
                         vec_add(p1, &body->pos, off);

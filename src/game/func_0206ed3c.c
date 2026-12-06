@@ -6,8 +6,9 @@ typedef struct {
     u16 v;} HalfWord;
 
 void func_0206ed3c(ds_ptr arg0) {
-    ds_ptr p;
-    u32 f;
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr p_va = ds_stack_alloc((u32) sizeof(ds_ptr));
+    ds_ptr f_va = ds_stack_alloc((u32) sizeof(u32));
     u8 i;
 
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
@@ -26,14 +27,15 @@ void func_0206ed3c(ds_ptr arg0) {
     func_02072f30(DS_GLOBAL(u32, data_027e02a4), 0xee, 4, 0);
     func_02093c9c(DS_ADDR(data_0210930c), 1);
     DS_FIELD_W(s32, arg0, 0x8c, 1);
-    func_02066168(arg0 + 0x54, *(s32 *) (DS_ADDR(data_02106d90) + 0xad0) + 0x69);
-    i                           = 0;
+    func_02066168(arg0 + 0x54, DS_FIELD_R(s32, DS_ADDR(data_02106d90), 0xad0u) + 0x69);
+    i                      = 0;
     DS_FIELD_W(u8, arg0, 0x90, 0);
-    p                           = func_02066708(0x7c);
-    f                           = 0x7FFFFFFF;
-    while (DS_PTR(u8, p)[0] != 0) {
-        DS_FIELD_W(s32, arg0, 0x8c, func_02065af8(arg0 + 0x54, DS_FIELD_R(s32, arg0, 0x8c), 0x80, i * 0x19 + 8, 0xff, ds_host_to_va(&p), 1, ds_host_to_va(&f)));
+    *DS_PTR(ds_ptr, p_va)  = func_02066708(0x7c);
+    *DS_PTR(u32, f_va)     = 0x7FFFFFFF;
+    while (DS_PTR(u8, *DS_PTR(ds_ptr, p_va))[0] != 0) {
+        DS_FIELD_W(s32, arg0, 0x8c, func_02065af8(arg0 + 0x54, DS_FIELD_R(s32, arg0, 0x8c), 0x80, i * 0x19 + 8, 0xff, p_va, 1, f_va));
         i = (u8) (i + 1);
     }
     func_0206f200(arg0);
+    ds_stack_restore(mark);
 }

@@ -33,7 +33,7 @@ enum {
 };
 
 #define A_MATRIX     0x8cu
-#define A_ROTATION   0xc8cu
+#define A_ROTATION   0xc8u
 #define A_POSITION_X 0xb0u
 #define A_SCALE_X    0xbcu
 #define A_ROT_DIRTY  0xd0u

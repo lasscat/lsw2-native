@@ -41,7 +41,6 @@ static u64                  g_tick_offset        = 0ull;
 static int                  g_fixed_tick_enabled = 0;
 static u64                  g_fixed_tick_val     = 0ull;
 static int                  g_poweroff_requested = 0;
-static ds_clock_hook_fn     g_clock_hook         = NULL;
 
 static int g_fixed_rtc_enabled = 0;
 static s32 g_fixed_rtc_year    = 0;
@@ -55,7 +54,7 @@ static s32 g_fixed_rtc_second  = 0;
 void ds_os_reset(void) {
     g_cpsr_irq_dis       = 0u;
     g_vblank_hook        = NULL;
-    g_clock_hook         = NULL;
+    ds_os_set_clock_hook(NULL);
     g_terminate_hook     = NULL;
     g_tick_started       = 0;
     memset(&g_tick_start, 0, sizeof(g_tick_start));
@@ -75,10 +74,6 @@ void ds_os_reset(void) {
 
 void ds_os_set_vblank_hook(ds_vblank_hook_fn fn) {
     g_vblank_hook = fn;
-}
-
-void ds_os_set_clock_hook(ds_clock_hook_fn fn) {
-    g_clock_hook = fn;
 }
 
 void ds_os_set_terminate_hook(ds_terminate_hook_fn fn) {
@@ -219,17 +214,66 @@ void OS_Init(void) {
 
     DS_FIELD_W(s32, DS_ADDR(OSi_Initialized), 0u, 1);
 
-    /* OS_InitException calls OS_GetConsoleType, which stores this at 0x020CD8C8. */
+    /* OS_InitException calls OS_GetConsoleType, which stores this at 0x020CD8C8,
+     * and sets the hardware/DTCM exception vector at 0x027FFD9C. */
     DS_GLOBAL(u32, data_02101550) = 0x82000001u;
+    *DS_PTR(ds_ptr, 0x027FFD9Cu)  = 0x020CE458u;
 
     DS_FIELD_W(ds_ptr, DS_ADDR(OSi_IrqThreadQueue), 0u, 0u);
     DS_FIELD_W(ds_ptr, DS_ADDR(OSi_IrqThreadQueue), 4u, 0u);
 
-    DS_FIELD_W(u16, DS_ADDR(OSi_ThreadInfo), 0u, 0u);
-    DS_FIELD_W(u16, DS_ADDR(OSi_ThreadInfo), 2u, 0u);
-    DS_FIELD_W(ds_ptr, DS_ADDR(OSi_ThreadInfo), 4u, 0u);
-    DS_FIELD_W(ds_ptr, DS_ADDR(OSi_ThreadInfo), 8u, 0u);
-    DS_FIELD_W(ds_ptr, DS_ADDR(OSi_ThreadInfo), 12u, 0u);
+    /* OS_InitThread (0x020CD140): launcher + idle threads and thread list. */
+    ds_ptr sw_cb = DS_ADDR(OSi_SystemCallbackInSwitchThread);
+    if (DS_FIELD_R(u32, sw_cb, 0x0Cu) == 0u) {
+        ds_ptr thread_info = DS_ADDR(OSi_ThreadInfo);
+        ds_ptr launcher    = DS_ADDR(OSi_LauncherThread);
+        ds_ptr idle        = DS_ADDR(OSi_IdleThread);
+
+        DS_FIELD_W(ds_ptr, sw_cb, 0x08u, thread_info + 4u);
+        DS_FIELD_W(u32, sw_cb, 0x0Cu, 1u);
+        DS_FIELD_W(u32, sw_cb, 0x20u, 1u);
+
+        DS_FIELD_W(u16, thread_info, 0x00u, 0u);
+        DS_FIELD_W(u16, thread_info, 0x02u, 0u);
+        DS_FIELD_W(ds_ptr, thread_info, 0x04u, launcher);
+        DS_FIELD_W(ds_ptr, thread_info, 0x08u, launcher);
+        DS_FIELD_W(ds_ptr, thread_info, 0x0Cu, 0u);
+        *DS_PTR(ds_ptr, 0x027FFFA0u) = thread_info;
+
+        DS_FIELD_W(u32, launcher, 0x64u, 1u);
+        DS_FIELD_W(ds_ptr, launcher, 0x68u, idle);
+        DS_FIELD_W(u32, launcher, 0x6Cu, 0u);
+        DS_FIELD_W(u32, launcher, 0x70u, 16u);
+        DS_FIELD_W(ds_ptr, launcher, 0x74u, 0u);
+        DS_FIELD_W(ds_ptr, launcher, 0x90u, 0x027E2780u);
+        DS_FIELD_W(ds_ptr, launcher, 0x94u, 0x027E3780u);
+        DS_FIELD_W(u32, launcher, 0x98u, 0u);
+        DS_FIELD_W(u32, launcher, 0x9Cu, 0u);
+        DS_FIELD_W(u32, launcher, 0xA0u, 0u);
+        *DS_PTR(u32, 0x027E377Cu) = 0xFDDB597Du;
+        *DS_PTR(u32, 0x027E2780u) = 0x7BF9DD5Bu;
+
+        memset(DS_PTR(u8, idle), 0, 0xB8u);
+        DS_FIELD_W(u32, idle, 0x00u, 0x1Fu);
+        DS_FIELD_W(ds_ptr, idle, 0x38u, 0x02115658u);
+        DS_FIELD_W(ds_ptr, idle, 0x3Cu, 0x020CD384u);
+        DS_FIELD_W(ds_ptr, idle, 0x40u, 0x020CD740u);
+        DS_FIELD_W(ds_ptr, idle, 0x44u, 0x0211569Cu);
+        DS_FIELD_W(u32, idle, 0x64u, 1u);
+        DS_FIELD_W(ds_ptr, idle, 0x68u, 0u);
+        DS_FIELD_W(u32, idle, 0x6Cu, 1u);
+        DS_FIELD_W(u32, idle, 0x70u, 32u);
+        DS_FIELD_W(ds_ptr, idle, 0x90u, 0x021155D8u);
+        DS_FIELD_W(ds_ptr, idle, 0x94u, 0x021156A0u);
+        *DS_PTR(u32, 0x0211569Cu) = 0xFDDB597Du;
+        *DS_PTR(u32, 0x021155D8u) = 0x7BF9DD5Bu;
+    }
+
+    /* OS_InitVAlarm, OS_InitReset, and PXI_InitFifo static initialization flags. */
+    DS_FIELD_W(u16, DS_ADDR(OSi_UseVAlarm), 0u, 1u);
+    DS_FIELD_W(u16, DS_ADDR(OSi_IsResetOccurred), 2u, 1u);
+    DS_GLOBAL(u16, FifoCtrlInit) = 1u;
+    DS_PTR(ds_ptr, DS_ADDR(OS_IRQTable))[18] = 0x020D1338u;
 
     if (DS_GLOBAL(u32, data_02115420) == 0u) {
         /* OS_InitLock initializes the ARM9 allocation bitmap at 0x020CCC1C. */
@@ -321,9 +365,7 @@ void OS_InitAlarm(void) {
 }
 
 void OS_SpinWait(u32 cycles) {
-    if (g_clock_hook != NULL && cycles != 0) {
-        g_clock_hook(cycles);
-    }
+    ds_os_advance_clock(cycles);
     if (!g_fixed_tick_enabled) {
         g_tick_offset += (u64)(cycles >> 6);
     }
@@ -331,9 +373,10 @@ void OS_SpinWait(u32 cycles) {
 }
 
 s32 OS_Halt(void) {
+    ds_clock_hook_fn clock_hook = ds_os_get_clock_hook();
     ds_net_poll();
-    if (g_clock_hook != NULL) {
-        g_clock_hook(0);
+    if (clock_hook != NULL) {
+        clock_hook(0);
     }
     if (g_vblank_hook != NULL) {
         g_vblank_hook();
@@ -342,13 +385,14 @@ s32 OS_Halt(void) {
 }
 
 void func_020ce878(void) {
-    if (g_clock_hook == NULL) {
+    ds_clock_hook_fn clock_hook = ds_os_get_clock_hook();
+    if (clock_hook == NULL) {
         u32 vcount = *DS_PTR(u32, DS_SYS_VBLANK_COUNT);
         *DS_PTR(u32, DS_SYS_VBLANK_COUNT) = vcount + 1u;
     }
     ds_net_poll();
-    if (g_clock_hook != NULL) {
-        g_clock_hook(0);
+    if (clock_hook != NULL) {
+        clock_hook(0);
     }
     if (g_vblank_hook != NULL) {
         g_vblank_hook();
@@ -443,7 +487,9 @@ void DC_StoreRange(ds_ptr start, u32 size) {
 
 void DC_FlushRange(ds_ptr start, u32 size) {
     DS_UNUSED(start);
-    DS_UNUSED(size);
+    if (size >= 256u) {
+        ds_os_advance_clock(size);
+    }
 }
 
 /* --------------------------------------------------------------------------

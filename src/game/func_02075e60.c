@@ -86,9 +86,15 @@ void func_02075e60(ds_ptr obj_va) {
         if (d2 > 0) {
             func_0201b318(obj->items[1], 1);
         }
-        q4.c = d1;
-        q4.d = d2;
-        func_020a0eb0(func_020aaeb4(), ds_host_to_va(&q4.c));
+        {
+            ds_ptr mark  = ds_stack_mark();
+            ds_ptr q4_va = ds_stack_alloc((u32) sizeof(Quad));
+            Quad *q4p    = DS_PTR(Quad, q4_va);
+            q4p->c       = d1;
+            q4p->d       = d2;
+            func_020a0eb0(func_020aaeb4(), q4_va + (u32) offsetof(Quad, c));
+            ds_stack_restore(mark);
+        }
         return;
     } else {
         obj->f24 = 0;

@@ -32,7 +32,7 @@ typedef struct Obj {
     s8 pos_mode3[NUM_POSITIONS];} Obj;
 
 static inline u16 last_index(u8 mode) {
-    return ((const u16 *) ((const u8 *) DS_ADDR(data_020ee2a0) + LAST_INDEX_TABLE_OFFSET))[mode];
+    return DS_PTR(const u16, DS_ADDR(data_020ee2a0) + (u32)LAST_INDEX_TABLE_OFFSET)[mode];
 }
 
 void func_0207a3e0(ds_ptr o_va) {

@@ -7,6 +7,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 #include "ds_gx.h"
+#include "ds_os.h"
 
 /* --------------------------------------------------------------------------
  * GE Buffer & Global State Helpers (Self-Contained, Decoupled from lsw2game)
@@ -118,6 +119,14 @@ s32 NNS_GfdRegisterNewVramTransferTask(s32 type, s32 dst_addr, s32 p_src, s32 sz
     u32    len = DS_FIELD_R(u32, mgr, VTM_LEN);
     u16    num = DS_FIELD_R(u16, mgr, VTM_NUM_TASKS);
 
+    if (len != 0u && (u32)num == len) {
+        if ((DS_MMIO_R32(DS_REG_IME) & 1u) != 0u &&
+            (DS_MMIO_R32(DS_REG_IE) & 1u) != 0u &&
+            DS_PTR(ds_ptr, DS_ADDR(OS_IRQTable))[0] != 0u) {
+            NNS_GfdDoVramTransfer();
+            num = DS_FIELD_R(u16, mgr, VTM_NUM_TASKS);
+        }
+    }
     if (len == 0u || (u32)num == len) {
         return 0;
     }
@@ -134,6 +143,7 @@ s32 NNS_GfdRegisterNewVramTransferTask(s32 type, s32 dst_addr, s32 p_src, s32 sz
     DS_FIELD_W(u16, mgr, VTM_IDX_REAR, (u16)(((u32)rear + 1u) % len));
     DS_FIELD_W(u16, mgr, VTM_NUM_TASKS, (u16)(num + 1u));
     DS_FIELD_W(u32, mgr, VTM_TOTAL_SZ, DS_FIELD_R(u32, mgr, VTM_TOTAL_SZ) + (u32)sz_byte);
+    ds_os_advance_clock(2000u);
     return 1;
 }
 
@@ -798,6 +808,56 @@ ds_ptr NNS_G3dGlbGetInvV(void) {
         DS_FIELD_W(u32, glb, 0xFCu, fc | 8u);
     }
     return DS_ADDR(data_027e0d14);
+}
+
+static void g3d_calc_srt_camera_mtx(void) {
+    MTX_Concat43(DS_ADDR(data_027e0cd0), DS_ADDR(data_027e0c60), DS_ADDR(data_027e0d44));
+    ds_ptr glb = DS_ADDR(NNS_G3dGlb);
+    MTX_ScaleApply43(DS_ADDR(data_027e0d44), DS_ADDR(data_027e0d44),
+                     DS_FIELD_R(s32, glb, 0xECu), DS_FIELD_R(s32, glb, 0xF0u),
+                     DS_FIELD_R(s32, glb, 0xF4u));
+    g3d_mtx_inverse43(DS_ADDR(data_027e0d44), DS_ADDR(data_027e0d74));
+}
+
+ds_ptr NNS_G3dGlbGetWV(void) {
+    ds_ptr glb = DS_ADDR(NNS_G3dGlb);
+    u32    fc  = DS_FIELD_R(u32, glb, 0xFCu);
+    if ((fc & 0x80u) == 0u) {
+        g3d_calc_srt_camera_mtx();
+        DS_FIELD_W(u32, glb, 0xFCu, fc | 0x80u);
+    }
+    return DS_ADDR(data_027e0d44);
+}
+
+ds_ptr NNS_G3dGlbGetInvWV(void) {
+    ds_ptr glb = DS_ADDR(NNS_G3dGlb);
+    u32    fc  = DS_FIELD_R(u32, glb, 0xFCu);
+    if ((fc & 0x80u) == 0u) {
+        g3d_calc_srt_camera_mtx();
+        DS_FIELD_W(u32, glb, 0xFCu, fc | 0x80u);
+    }
+    return DS_ADDR(data_027e0d74);
+}
+
+void NNS_G3dGetCurrentMtx(s32 pos_va, s32 nrm_va) {
+    ds_g3d_ge_flush_buffer();
+    DS_MMIO_W32(DS_REG_MTX_MODE, 0u);
+    DS_MMIO_W32(DS_REG_MTX_PUSH, 0u);
+    DS_MMIO_W32(DS_REG_MTX_IDENTITY, 0u);
+    if (pos_va != 0) {
+        ds_ptr mark = ds_stack_mark();
+        ds_ptr sp0  = ds_stack_alloc(64u);
+        while (G3X_GetClipMtx(sp0) != 0) {
+        }
+        MTX_Copy44To43_(sp0, (ds_ptr)pos_va);
+        ds_stack_restore(mark);
+    }
+    if (nrm_va != 0) {
+        while (G3X_GetVectorMtx((ds_ptr)nrm_va) != 0) {
+        }
+    }
+    DS_MMIO_W32(DS_REG_MTX_POP, 1u);
+    DS_MMIO_W32(DS_REG_MTX_MODE, 2u);
 }
 
 static void g3d_inv_async_fx64c(s32 denom) {
@@ -1537,6 +1597,190 @@ void func_020c800c(ds_ptr result) {
     words[17] = 2;
     ds_g3d_ge_buffer_op_n((flags & 8u) ? 0x101610u : 0x101810u, params, 18u);
     ds_stack_restore(mark);
+}
+
+static u16 g3d_get_mat_col_anm_value(ds_ptr base_va, u32 color, u32 index) {
+    if ((color & 0x20000000u) != 0u) {
+        return (u16)color;
+    }
+    const u16 *p = DS_PTR(const u16, base_va + (color & 0xFFFFu));
+    if ((color & 0xC0000000u) == 0u) {
+        return p[index];
+    }
+    u32 n = (color & 0x1FFF0000u) >> 16;
+    u32 k;
+    if ((color & 0x40000000u) != 0u) {
+        if ((index & 1u) != 0u) {
+            if (index > n) {
+                return p[(n >> 1) + 1u];
+            }
+            k = index >> 1;
+        } else {
+            return p[index >> 1];
+        }
+    } else {
+        if ((index & 3u) != 0u) {
+            if (index > n) {
+                return p[(n >> 2) + (index & 3u)];
+            }
+            if ((index & 1u) != 0u) {
+                u32 ia;
+                u32 ib;
+                if ((index & 2u) != 0u) {
+                    ia = (index >> 2) + 1u;
+                    ib = index >> 2;
+                } else {
+                    ia = index >> 2;
+                    ib = (index >> 2) + 1u;
+                }
+                u32 c0 = p[ia];
+                u32 c1 = p[ib];
+                return (u16)(((((c0 & 0x7C1Fu) * 3u + (c1 & 0x7C1Fu)) >> 2) & 0x7C1Fu) |
+                             ((((c0 & 0x03E0u) * 3u + (c1 & 0x03E0u)) >> 2) & 0x03E0u));
+            }
+            k = index >> 2;
+        } else {
+            return p[index >> 2];
+        }
+    }
+    u32 c0 = p[k];
+    u32 c1 = p[k + 1u];
+    return (u16)(((((c0 & 0x7C1Fu) + (c1 & 0x7C1Fu)) >> 1) & 0x7C1Fu) |
+                 ((((c0 & 0x03E0u) + (c1 & 0x03E0u)) >> 1) & 0x03E0u));
+}
+
+static u16 g3d_get_mat_col_anm_alpha_value(ds_ptr base_va, u32 color, u32 index) {
+    if ((color & 0x20000000u) != 0u) {
+        return (u16)color;
+    }
+    const u8 *p = DS_PTR(const u8, base_va + (color & 0xFFFFu));
+    if ((color & 0xC0000000u) == 0u) {
+        return (u16)p[index];
+    }
+    u32 n = (color & 0x1FFF0000u) >> 16;
+    if ((color & 0x40000000u) != 0u) {
+        if ((index & 1u) != 0u) {
+            if (index > n) {
+                return (u16)p[(n >> 1) + 1u];
+            }
+            return (u16)(((u32)p[index >> 1] + (u32)p[(index >> 1) + 1u]) >> 1);
+        }
+        return (u16)p[index >> 1];
+    }
+    if ((index & 3u) != 0u) {
+        if (index > n) {
+            return (u16)p[(n >> 2) + (index & 3u)];
+        }
+        if ((index & 1u) != 0u) {
+            u32 ia;
+            u32 ib;
+            if ((index & 2u) != 0u) {
+                ia = (index >> 2) + 1u;
+                ib = index >> 2;
+            } else {
+                ia = index >> 2;
+                ib = (index >> 2) + 1u;
+            }
+            return (u16)(((u32)p[ia] * 3u + (u32)p[ib]) >> 2);
+        }
+        return (u16)(((u32)p[index >> 2] + (u32)p[(index >> 2) + 1u]) >> 1);
+    }
+    return (u16)p[index >> 2];
+}
+
+void ds_g3d_anm_calc_bma(ds_ptr result, ds_ptr anm_obj, u8 data_idx) {
+    ds_ptr anm_va  = DS_FIELD_R(ds_ptr, anm_obj, 8u);
+    u32    frame   = (u32)(DS_FIELD_R(s32, anm_obj, 0u) >> 12);
+    ds_ptr data_va = g3d_get_res_data_by_idx(anm_va + 8u, (u32)data_idx);
+
+    u32 tag_diff  = DS_FIELD_R(u32, data_va, 0x00u);
+    u32 tag_amb   = DS_FIELD_R(u32, data_va, 0x04u);
+    u32 tag_spec  = DS_FIELD_R(u32, data_va, 0x08u);
+    u32 tag_emi   = DS_FIELD_R(u32, data_va, 0x0Cu);
+    u32 tag_alpha = DS_FIELD_R(u32, data_va, 0x10u);
+
+    u32 diff  = g3d_get_mat_col_anm_value(anm_va, tag_diff, frame);
+    u32 amb   = g3d_get_mat_col_anm_value(anm_va, tag_amb, frame);
+    u32 old0  = DS_FIELD_R(u32, result, 0x04u);
+    DS_FIELD_W(u32, result, 0x04u, (old0 & 0x8000u) | diff | (amb << 16));
+
+    u32 emi   = g3d_get_mat_col_anm_value(anm_va, tag_emi, frame);
+    u32 spec  = g3d_get_mat_col_anm_value(anm_va, tag_spec, frame);
+    u32 old1  = DS_FIELD_R(u32, result, 0x08u);
+    DS_FIELD_W(u32, result, 0x08u, (old1 & 0x8000u) | spec | (emi << 16));
+
+    u32 alpha = g3d_get_mat_col_anm_alpha_value(anm_va, tag_alpha, frame);
+    u32 attr  = DS_FIELD_R(u32, result, 0x0Cu);
+    DS_FIELD_W(u32, result, 0x0Cu, (attr & ~0x001F0000u) | (alpha << 16));
+}
+
+void ds_g3d_anm_calc_btp(ds_ptr result, ds_ptr anm_obj, u8 data_idx) {
+    ds_ptr res_anm    = DS_FIELD_R(ds_ptr, anm_obj, 8u);
+    u32    frame      = ((u32)DS_FIELD_R(s32, anm_obj, 0u) << 4) >> 16;
+    u16    dict_off   = DS_FIELD_R(u16, res_anm, 0x12u);
+    ds_ptr p          = res_anm + 0x0Cu + dict_off;
+    u16    size_unit  = DS_FIELD_R(u16, p, 0u);
+    ds_ptr data_va    = p + 4u + (u32)size_unit * (u32)data_idx;
+    u16    count      = DS_FIELD_R(u16, data_va, 0u);
+    s16    scale      = DS_FIELD_R(s16, data_va, 4u);
+    u16    offset     = DS_FIELD_R(u16, data_va, 6u);
+    ds_ptr entries_va = res_anm + offset;
+    u32    idx        = (u32)((s32)scale * (s32)frame) >> 12;
+
+    while (idx != 0u && DS_FIELD_R(u16, entries_va, idx * 4u) >= frame) {
+        idx--;
+    }
+    while (idx + 1u < count && DS_FIELD_R(u16, entries_va, (idx + 1u) * 4u) <= frame) {
+        idx++;
+    }
+
+    ds_ptr fv_va       = entries_va + idx * 4u;
+    ds_ptr res_tex     = DS_FIELD_R(ds_ptr, anm_obj, 0x14u);
+    u8     tex_idx     = DS_FIELD_R(u8, fv_va, 2u);
+    ds_ptr tex_name_va = res_anm + DS_FIELD_R(u16, res_anm, 8u) + (u32)tex_idx * 16u;
+    ds_ptr p_va        = g3d_get_res_dict_data_by_name(res_tex + 0x3Cu, tex_name_va);
+
+    if (p_va != 0u) {
+        u32 p0     = DS_FIELD_R(u32, p_va, 0u);
+        u32 p1     = DS_FIELD_R(u32, p_va, 4u);
+        u16 sel    = ((p0 & 0x1C000000u) != 0x14000000u) ? (u16)DS_FIELD_R(u32, res_tex, 0x08u)
+                                                         : (u16)DS_FIELD_R(u32, res_tex, 0x18u);
+        u32 m      = DS_FIELD_R(u32, result, 0x10u) & 0xC00F0000u;
+        u16 orig_w = (u16)(p1 & 0x7FFu);
+        u16 orig_h = (u16)((p1 >> 11) & 0x7FFu);
+
+        DS_FIELD_W(u32, result, 0x10u, m | (p0 + (u32)sel));
+        DS_FIELD_W(u16, result, 0x2Cu, orig_w);
+        DS_FIELD_W(u16, result, 0x2Eu, orig_h);
+        DS_FIELD_W(s32, result, 0x30u, 0x1000);
+        DS_FIELD_W(s32, result, 0x34u, 0x1000);
+    }
+
+    u8 pltt_idx = DS_FIELD_R(u8, fv_va, 3u);
+    if (pltt_idx != 0xFFu) {
+        ds_ptr pltt_name_va = res_anm + DS_FIELD_R(u16, res_anm, 0x0Au) + (u32)pltt_idx * 16u;
+        ds_ptr pltt_dict_va = res_tex + DS_FIELD_R(u16, res_tex, 0x34u);
+        ds_ptr entry_va     = g3d_get_res_dict_data_by_name(pltt_dict_va, pltt_name_va);
+        if (entry_va != 0u) {
+            u32 other = (u16)DS_FIELD_R(u32, res_tex, 0x2Cu);
+            u32 value = DS_FIELD_R(u16, entry_va, 0u);
+            u16 flags = DS_FIELD_R(u16, entry_va, 2u);
+            if ((flags & 1u) == 0u) {
+                value = (u16)(value >> 1);
+                other = (u16)(other >> 1);
+            }
+            DS_FIELD_W(u32, result, 0x14u, value + other);
+        }
+    }
+}
+
+void ds_g3d_anm_calc_bva(ds_ptr result, ds_ptr anm_obj, u8 data_idx) {
+    ds_ptr res_anm  = DS_FIELD_R(ds_ptr, anm_obj, 8u);
+    s32    frame    = DS_FIELD_R(s32, anm_obj, 0u) >> 12;
+    u16    num_node = DS_FIELD_R(u16, res_anm, 6u);
+    u32    bit_idx  = (u32)(frame * (s32)num_node + (s32)data_idx);
+    u32    word     = DS_FIELD_R(u32, res_anm + ((bit_idx >> 5) * 4u), 0x0Cu);
+    DS_FIELD_W(u32, result, 0u, word & (1u << (bit_idx & 31u)));
 }
 
 void ds_g3d_anm_init_bva(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl) {

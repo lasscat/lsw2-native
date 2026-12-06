@@ -96,9 +96,10 @@ void func_02093700(ds_ptr arg0) {
                 loc->a[1] = 0;
                 loc->a[2] = 0;
                 {
-                    s32 t2   = DS_FIELD_R(s16, ptr, 4) << 12;
-                    s32 t1   = DS_FIELD_R(s16, ptr, 2) << 12;
-                    s32 t0   = DS_FIELD_R(s16, ptr, 0) << 12;
+                    ds_ptr p = DS_FIELD_R(ds_ptr, ptr, 0u);
+                    s32 t2   = DS_FIELD_R(s16, p, 4u) << 12;
+                    s32 t1   = DS_FIELD_R(s16, p, 2u) << 12;
+                    s32 t0   = DS_FIELD_R(s16, p, 0u) << 12;
                     loc->b[0] = t0;
                     loc->b[1] = t1;
                     loc->b[2] = t2;

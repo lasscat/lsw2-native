@@ -98,8 +98,8 @@ void func_0203095c(ds_ptr arg0, u32 arg1, s32 arg2) {
     trig    = DS_PTR(s16, DS_ADDR(data_020f88c4));
     s_val   = trig[idx * 2];
     c_val   = trig[idx * 2 + 1];
-    vz      = (s32)(((s64)r1t * (s64)s_val + 0x800) >> 12);
-    vx      = (s32)(((s64)r1t * (s64)c_val + 0x800) >> 12);
+    vx      = (s32)(((s64)r1t * (s64)s_val + 0x800) >> 12);
+    vz      = (s32)(((s64)r1t * (s64)c_val + 0x800) >> 12);
     saved_y = DS_FIELD_R(s32, ent_va, 0x64u);
 
     /* ARM: 0x3fd00000_00000000 (0.25) */

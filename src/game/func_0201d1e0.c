@@ -170,43 +170,41 @@ void func_0201d1e0(ds_ptr self_va, s32 arg1, ...) {
         }
     } else {
         alt_va = self->alt;
-        if (alt_va != 0u) {
-            alt = DS_PTR(Obj, alt_va);
-            if ((alt->flags & TRACK_FLAGS_MASK) && alt->type == TRACK_TYPE) {
-                if (alt->kind == TRACK_KIND_DIRECT) {
+        alt = (alt_va != 0u) ? DS_PTR(Obj, alt_va) : NULL;
+        if (alt != NULL && (alt->flags & TRACK_FLAGS_MASK) && alt->type == TRACK_TYPE) {
+            if (alt->kind == TRACK_KIND_DIRECT) {
+                self_set_pos(self, &alt->node.pos);
+                func_0201d14c(self_va);
+                child_va = self->child;
+                child = DS_PTR(Child, child_va);
+                child_set_pos(child, &alt->node.pos);
+            } else {
+                anchor_va = alt->anchor;
+                if (anchor_valid(anchor_va)) {
+                    anchor = DS_PTR(Anchor, anchor_va);
+                    self_set_pos(self, &anchor->pos);
+                    func_0201d14c(self_va);
+                    child_va = self->child;
+                    child = DS_PTR(Child, child_va);
+                    child_set_pos(child, &anchor->pos);
+                } else {
                     self_set_pos(self, &alt->node.pos);
                     func_0201d14c(self_va);
                     child_va = self->child;
                     child = DS_PTR(Child, child_va);
                     child_set_pos(child, &alt->node.pos);
-                } else {
-                    anchor_va = alt->anchor;
-                    if (anchor_valid(anchor_va)) {
-                        anchor = DS_PTR(Anchor, anchor_va);
-                        self_set_pos(self, &anchor->pos);
-                        func_0201d14c(self_va);
-                        child_va = self->child;
-                        child = DS_PTR(Child, child_va);
-                        child_set_pos(child, &anchor->pos);
-                    } else {
-                        self_set_pos(self, &alt->node.pos);
-                        func_0201d14c(self_va);
-                        child_va = self->child;
-                        child = DS_PTR(Child, child_va);
-                        child_set_pos(child, &alt->node.pos);
-                    }
                 }
-                child_va = self->child;
-                if (child_va != 0u) {
-                    child = DS_PTR(Child, child_va);
-                    child->active = 1;
-                }
-            } else {
-                child_va = self->child;
-                if (child_va != 0u) {
-                    child = DS_PTR(Child, child_va);
-                    child->active = 0;
-                }
+            }
+            child_va = self->child;
+            if (child_va != 0u) {
+                child = DS_PTR(Child, child_va);
+                child->active = 1;
+            }
+        } else {
+            child_va = self->child;
+            if (child_va != 0u) {
+                child = DS_PTR(Child, child_va);
+                child->active = 0;
             }
         }
         self->flags &= ~FLAG_BIT0;

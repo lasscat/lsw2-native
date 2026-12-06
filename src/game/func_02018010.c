@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_02018010(ds_ptr arg0, u16 arg1, u16 arg2) {
+s32 func_02018010(ds_ptr arg0, ds_ptr arg1, u16 arg2) {
     ds_ptr mark = ds_stack_mark();
     ds_ptr buf_va = ds_stack_alloc(sizeof(u16) * 2);
     u16 *buf = DS_PTR(u16, buf_va);

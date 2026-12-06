@@ -90,11 +90,11 @@ void func_02030d88(ds_ptr arg0) {
     func_01ff9188(frame + 56u, (ds_ptr)r4v, frame + 120u, frame + 108u);
     if (DS_FIELD_R(s32, frame, 60u) < 0x2000) {
         ds_ptr sub_tbl = DS_FIELD_R(ds_ptr, (ds_ptr)r4v, 4u);
-        u32 idx = (u32)DS_FIELD_R(u16, frame, 56u);
+        u32 idx = (u32)DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, frame, 56u), 0u);
         ds_ptr tri0 = sub_tbl + DS_FIELD_R(u32, sub_tbl, 16u) + idx * 12u;
         ds_ptr tri1;
         func_0204c7b0(frame + 92u, tri0);
-        idx = (u32)DS_FIELD_R(u16, frame, 56u);
+        idx = (u32)DS_FIELD_R(u16, DS_FIELD_R(ds_ptr, frame, 56u), 0u);
         tri1 = sub_tbl + DS_FIELD_R(u32, sub_tbl, 16u) + idx * 12u;
         func_0204c7b0(frame + 64u, tri1);
         func_0204e5a0(frame + 44u, frame + 120u, frame + 64u);
@@ -141,6 +141,7 @@ void func_02030d88(ds_ptr arg0) {
     q    = (s32)(prod >> 12);
     DS_FIELD_W(s32, frame, 36u, q);
 
+    ang = 0;
     if (func_0200aef8(p + 96u, frame + 80u, q) == 0) {
         prod = ((s64)DS_FIELD_R(s32, p, 104u) * (s64)DS_FIELD_R(s32, p, 104u)) +
                ((s64)DS_FIELD_R(s32, p, 96u) * (s64)DS_FIELD_R(s32, p, 96u));
@@ -157,22 +158,22 @@ void func_02030d88(ds_ptr arg0) {
         DS_FIELD_W(s32, frame, 20u, DS_FIELD_R(s32, p, 100u));
         hv  = func_020985d8(DS_FIELD_R(s32, p, 100u), (s32)((u32)sqrtres + 1u) >> 1);
         ang = (s16)(u16)(-(s32)hv);
-        if ((s32)ang < -0x2000) {
-            ang = (s16)-0x2000;
-        } else if ((s32)ang > 0x2000) {
-            ang = (s16)0x2000;
-        }
+    }
+    if ((s32)ang < -0x2000) {
+        ang = (s16)-0x2000;
+    } else if ((s32)ang > 0x2000) {
+        ang = (s16)0x2000;
+    }
 
-        DS_FIELD_W(u16, frame, 8u, 0x38eu);
-        DS_FIELD_W(u16, frame, 16u, DS_FIELD_R(u16, p, 200u));
-        tmp = (s32)(u16)ang;
-        func_02098504(frame + 16u, (u16)tmp, 0x38eu);
+    DS_FIELD_W(u16, frame, 8u, 0x38eu);
+    DS_FIELD_W(u16, frame, 16u, DS_FIELD_R(u16, p, 200u));
+    tmp = (s32)(u16)ang;
+    func_02098504(frame + 16u, (u16)tmp, 0x38eu);
 
-        cur = DS_FIELD_R(u16, frame, 16u);
-        if (DS_FIELD_R(u16, p, 200u) != cur) {
-            DS_FIELD_W(u16, p, 200u, cur);
-            DS_FIELD_W(u8, p, 208u, 1u);
-        }
+    cur = DS_FIELD_R(u16, frame, 16u);
+    if (DS_FIELD_R(u16, p, 200u) != cur) {
+        DS_FIELD_W(u16, p, 200u, cur);
+        DS_FIELD_W(u8, p, 208u, 1u);
     }
 
     ds_stack_restore(mark);

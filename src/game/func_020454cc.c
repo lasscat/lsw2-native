@@ -41,7 +41,7 @@ enum {
  *    (count == 0) or 2 (idx != 9); then either advance count and call virtual
  *    slot 0x08, or set fc bit 0, clear mask1a8 bit 8 and call func_0204a400
  *    with mode 3 (and func_0204a544 when func_0204a530 says so).
- * 5. Tail at 0x364: if entity flag bit 1 at +0x14e is set, return immediately;
+ * 5. Tail at 0x364: if entity flag bit 1 at +0x14e is clear, return immediately;
  *    otherwise set fc bit 0 and clear mask1a8 bit 8.
  */
 void func_020454cc(ds_ptr self)
@@ -152,8 +152,8 @@ void func_020454cc(ds_ptr self)
         }
     }
 
-    /* 0x364 tail: bit 1 set returns before fc/mask are touched. */
-    if ((DS_FIELD_R(u16, ent_va, ENT_FLAGS14E) & (1u << 1)) == 0u) {
+    /* 0x364 tail: bit 1 clear returns before fc/mask are touched. */
+    if ((DS_FIELD_R(u16, ent_va, ENT_FLAGS14E) & (1u << 1)) != 0u) {
         DS_FIELD_W(u8, self, SELF_FC, (u8)(DS_FIELD_R(u8, self, SELF_FC) | 1u));
         DS_FIELD_W(u16, ent_va, ENT_MASK1A8,
                    (u16)(DS_FIELD_R(u16, ent_va, ENT_MASK1A8) & ~0x100u));

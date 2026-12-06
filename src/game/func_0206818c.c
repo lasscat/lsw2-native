@@ -5,7 +5,9 @@
 void func_0206818c(ds_ptr a0_va) {
     u8 *a0 = (a0_va != 0u) ? DS_PTR(u8, a0_va) : NULL;
     u32 *p;
-    u32 v[3];
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr v_va = ds_stack_alloc((u32) (3 * sizeof(u32)));
+    u32 *v      = DS_PTR(u32, v_va);
     u16 d;
     u16 e;
 
@@ -19,5 +21,6 @@ void func_0206818c(ds_ptr a0_va) {
     v[0] += func_02062ab4(-e, e) << 12;
     v[1] += func_02062ab4(-e, e) << 12;
     v[2] += func_02062ab4(-e, e) << 12;
-    func_020b9584(d, ds_host_to_va(v));
+    func_020b9584(d, v_va);
+    ds_stack_restore(mark);
 }

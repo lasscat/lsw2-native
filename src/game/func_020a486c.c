@@ -374,13 +374,17 @@ void func_020a486c(ds_ptr self_va) {
         if (self->speed >= vec_mag(&d)) {
             vec_set(&pos, &self->target);
             if (self->forward && self->idx < self->lastIdx) {
+                ds_ptr next_va;
                 self->idx++;
                 node = DS_PTR(PathNode, (ds_ptr) func_02067b48(self->points, self->idx));
-                next = DS_PTR(PathNode, (ds_ptr) func_020a51cc(self_va));
+                next_va = (ds_ptr) func_020a51cc(self_va);
+                next = (next_va != 0u) ? DS_PTR(PathNode, next_va) : NULL;
             } else if (!self->forward && self->idx > self->lastIdx) {
+                ds_ptr next_va;
                 self->idx--;
                 node = DS_PTR(PathNode, (ds_ptr) func_02067b48(self->points, self->idx));
-                next = DS_PTR(PathNode, (ds_ptr) func_020a51cc(self_va));
+                next_va = (ds_ptr) func_020a51cc(self_va);
+                next = (next_va != 0u) ? DS_PTR(PathNode, next_va) : NULL;
             }
         } else {
             vec_dir(&d);

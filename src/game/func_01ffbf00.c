@@ -231,7 +231,7 @@ void func_01ffbf00(ds_ptr rs_va, u32 opt) {
         }
     }
     {
-        u32 arg = DS_FIELD_R(u32, DS_ADDR(data_027e02bc), idx * 4u);
+        u32 arg = DS_FIELD_R(u8, DS_ADDR(data_027e02bc), idx);
         if (arg) {
             DS_PTR(u32, arg_va)[0] = arg;
             NNS_G3dGeBufferOP_N(GEOP_MTX_STORE, arg_va, 1);

@@ -161,7 +161,7 @@ void func_02016248(ds_ptr self_va) {
     dir->x    = 0;
     dir->y    = 0;
     dir->z    = 0;
-    mount     = DS_PTR(Mount, self->mount);
+    mount     = (self->mount != 0u) ? DS_PTR(Mount, self->mount) : NULL;
     if (mount != NULL && mount->active != 0) {
         useMount = 1;
     }

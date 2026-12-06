@@ -78,8 +78,8 @@ void func_0209f640(ds_ptr obj_va, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
     obj->f9c = arg1;
     obj->fae = DS_FIELD_R(u16, arg1_va, 0);
     if (DS_FIELD_R(u16, arg1_va, ARG_F8) != 0xffff) {
-        func_02061194(DS_ADDR(data_027e03a0), (u32)DS_FIELD_R(u16, arg1_va, ARG_F8),
-                      (ds_ptr)((u32)obj_va + 0xb8));
+        obj->fb4 = (s32)func_02061194(DS_ADDR(data_027e03a0), (u32)DS_FIELD_R(u16, arg1_va, ARG_F8),
+                                      (ds_ptr)((u32)obj_va + 0xb8));
     }
     if (DS_FIELD_R(u16, arg1_va, ARG_F6) != 0xffff) {
         obj->fa0 = (s32)func_0205ab1c(DS_FIELD_R(u16, arg1_va, ARG_F6));

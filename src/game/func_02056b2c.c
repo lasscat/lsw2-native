@@ -76,5 +76,5 @@ void func_02056b2c(ds_ptr unused, ds_ptr msg_va) {
             DS_GLOBAL(struct Table, data_02104d90).slot[3].dirty = 1;
         }
     }
-    *(u32 *) (DS_ADDR(data_02102900) + 0x58) = msg[2];
+    DS_FIELD_W(u32, DS_ADDR(data_02102900), 0x58u, msg[2]);
 }

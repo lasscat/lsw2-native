@@ -60,7 +60,7 @@ s32 func_020299a0(ds_ptr arg0, ds_ptr owner_va, u16 ang) {
     ds_ptr mark;
 
     DS_UNUSED(arg0);
-    sh = DS_PTR(Shape, owner->shape);
+    sh = (owner->shape != 0u) ? DS_PTR(Shape, owner->shape) : NULL;
     if (sh != NULL) {
         if (sh->kind == 3) {
             horiz = sh->f2c;

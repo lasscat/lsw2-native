@@ -476,39 +476,74 @@ static void swap_ds_elems(ds_ptr a_va, ds_ptr b_va, u32 elem_size) {
     }
 }
 
-static void sift_down_ds(ds_ptr base, u32 start, u32 end, u32 elem_size, ds_ptr cmp_fn) {
-    u32 root = start;
-    while (root * 2u + 1u < end) {
-        u32 child = root * 2u + 1u;
-        if (child + 1u < end) {
-            s32 c = DS_ICALL(cmp_fn, s32 (*)(ds_ptr, ds_ptr),
-                             base + child * elem_size, base + (child + 1u) * elem_size);
-            if (c < 0) {
-                child += 1u;
-            }
-        }
-        s32 rc = DS_ICALL(cmp_fn, s32 (*)(ds_ptr, ds_ptr),
-                          base + root * elem_size, base + child * elem_size);
-        if (rc < 0) {
-            swap_ds_elems(base + root * elem_size, base + child * elem_size, elem_size);
-            root = child;
-        } else {
-            return;
-        }
-    }
-}
-
 void func_020dde64(ds_ptr base, u32 count, u32 elem_size, ds_ptr cmp_fn, ds_ptr work_buf) {
-    DS_UNUSED(work_buf);
-    if (count <= 1u || elem_size == 0u || cmp_fn == 0u) {
+    if ((s32)count <= 1 || elem_size == 0u || cmp_fn == 0u) {
         return;
     }
-    for (u32 start = count / 2u; start > 0u; start--) {
-        sift_down_ds(base, start - 1u, count, elem_size, cmp_fn);
-    }
-    for (u32 end = count; end > 1u; end--) {
-        swap_ds_elems(base, base + (end - 1u) * elem_size, elem_size);
-        sift_down_ds(base, 0u, end - 1u, elem_size, cmp_fn);
+
+    ds_ptr  local_stk[128];
+    ds_ptr *stk_base = (work_buf != 0u) ? DS_PTR(ds_ptr, work_buf) : local_stk;
+    ds_ptr *sp       = stk_base;
+
+    *sp++ = base;
+    *sp++ = base + (count - 1u) * elem_size;
+
+    u32 shift = 32u - (u32)__builtin_clz(elem_size);
+
+    while (sp > stk_base) {
+        ds_ptr hi = *--sp;
+        ds_ptr lo = *--sp;
+
+        if (hi - lo == elem_size) {
+            if (DS_ICALL(cmp_fn, s32 (*)(ds_ptr, ds_ptr), lo, hi) > 0) {
+                swap_ds_elems(lo, hi, elem_size);
+            }
+            continue;
+        }
+
+        ds_ptr mid = lo + (((hi - lo) >> shift) * elem_size);
+        swap_ds_elems(mid, lo, elem_size);
+
+        ds_ptr i = lo + elem_size;
+        ds_ptr j = hi;
+        for (;;) {
+            while (i < hi && DS_ICALL(cmp_fn, s32 (*)(ds_ptr, ds_ptr), i, lo) < 0) {
+                i += elem_size;
+            }
+            while (DS_ICALL(cmp_fn, s32 (*)(ds_ptr, ds_ptr), j, lo) > 0) {
+                j -= elem_size;
+            }
+            if (i >= j) {
+                break;
+            }
+            swap_ds_elems(i, j, elem_size);
+            i += elem_size;
+            j -= elem_size;
+            if (i > j) {
+                break;
+            }
+        }
+        swap_ds_elems(lo, j, elem_size);
+
+        if ((j - lo) > (hi - j)) {
+            if (j > lo + elem_size) {
+                *sp++ = lo;
+                *sp++ = j - elem_size;
+            }
+            if (j + elem_size < hi) {
+                *sp++ = j + elem_size;
+                *sp++ = hi;
+            }
+        } else {
+            if (j + elem_size < hi) {
+                *sp++ = j + elem_size;
+                *sp++ = hi;
+            }
+            if (j > lo + elem_size) {
+                *sp++ = lo;
+                *sp++ = j - elem_size;
+            }
+        }
     }
 }
 
@@ -526,10 +561,13 @@ extern s32  ds_gfd_free_lnk_pltt_vram(s32 key);
 extern s32  ds_g3d_blend_mat_default(ds_ptr p_res, ds_ptr p_anm_obj, u32 mat_id);
 extern s32  ds_g3d_blend_vis_default(ds_ptr p_res, ds_ptr p_anm_obj, u32 node_id);
 extern void ds_g3d_anm_init_bma(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
+extern void ds_g3d_anm_calc_bma(ds_ptr result, ds_ptr anm_obj, u8 data_idx);
 extern void ds_g3d_anm_init_btp(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
+extern void ds_g3d_anm_calc_btp(ds_ptr result, ds_ptr anm_obj, u8 data_idx);
 extern void ds_g3d_anm_init_bta(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
 extern void ds_g3d_anm_calc_bta(ds_ptr result, ds_ptr anim, u8 index);
 extern void ds_g3d_anm_init_bva(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
+extern void ds_g3d_anm_calc_bva(ds_ptr result, ds_ptr anm_obj, u8 data_idx);
 extern void ds_g3d_anm_init_bca(ds_ptr anm_obj, ds_ptr res_anm, ds_ptr res_mdl);
 
 /* --------------------------------------------------------------------------
@@ -615,6 +653,7 @@ void ds_fn_table_register_runtime(void) {
     ds_register_fn(DS_ADDR(MI_DmaFill16Async), (void *)MI_DmaFill16Async);
     ds_register_fn(DS_ADDR(MI_HBlankDmaCopy16), (void *)MI_HBlankDmaCopy16);
     ds_register_fn(DS_ADDR(MI_StopDma), (void *)MI_StopDma);
+    ds_register_fn(DS_ADDR(func_020cf518), (void *)func_020cf518);
     ds_register_fn(DS_ADDR(func_020cf528), (void *)func_020cf528);
     ds_register_fn(DS_ADDR(func_020cf544), (void *)func_020cf544);
     ds_register_fn(DS_ADDR(func_020cf708), (void *)func_020cf708);
@@ -628,10 +667,15 @@ void ds_fn_table_register_runtime(void) {
     ds_register_fn(DS_ADDR(func_020c93c8), (void *)func_020c93c8);
     ds_register_fn(DS_ADDR(VEC_CrossProduct), (void *)VEC_CrossProduct);
     ds_register_fn(DS_ADDR(VEC_Normalize), (void *)VEC_Normalize);
+    ds_register_fn(DS_ADDR(VEC_Mag), (void *)VEC_Mag);
     ds_register_fn(DS_ADDR(MTX_Identity33_), (void *)MTX_Identity33_);
     ds_register_fn(DS_ADDR(MTX_Identity44_), (void *)MTX_Identity44_);
+    ds_register_fn(DS_ADDR(MTX_Copy43To44_), (void *)MTX_Copy43To44_);
     ds_register_fn(DS_ADDR(MTX_Copy44To43_), (void *)MTX_Copy44To43_);
+    ds_register_fn(DS_ADDR(MTX_ScaleApply33), (void *)MTX_ScaleApply33);
+    ds_register_fn(DS_ADDR(MTX_ScaleApply43), (void *)MTX_ScaleApply43);
     ds_register_fn(DS_ADDR(MTX_Concat43), (void *)MTX_Concat43);
+    ds_register_fn(DS_ADDR(MTX_Concat44), (void *)MTX_Concat44);
     ds_register_fn(DS_ADDR(func_020c8228), (void *)func_020c8228);
     ds_register_fn(DS_ADDR(func_020c8244), (void *)func_020c8244);
     ds_register_fn(DS_ADDR(func_020c8260), (void *)func_020c8260);
@@ -703,11 +747,14 @@ void ds_fn_table_register_runtime(void) {
     ds_register_fn(DS_ADDR(GX_DispOff), (void *)GX_DispOff);
     ds_register_fn(DS_ADDR(GX_HBlankIntr), (void *)GX_HBlankIntr);
     ds_register_fn(DS_ADDR(GXx_SetMasterBrightness_), (void *)GXx_SetMasterBrightness_);
+    ds_register_fn(DS_ADDR(G3_LoadMtx43), (void *)G3_LoadMtx43);
     ds_register_fn(DS_ADDR(G3_MultMtx43), (void *)G3_MultMtx43);
+    ds_register_fn(DS_ADDR(G3_MultMtx33), (void *)G3_MultMtx33);
     ds_register_fn(DS_ADDR(G3_Shininess), (void *)G3_Shininess);
     ds_register_fn(DS_ADDR(G3X_SetClearColor), (void *)G3X_SetClearColor);
     ds_register_fn(DS_ADDR(G3X_SetFog), (void *)G3X_SetFog);
     ds_register_fn(DS_ADDR(G3X_GetClipMtx), (void *)G3X_GetClipMtx);
+    ds_register_fn(DS_ADDR(G3X_GetVectorMtx), (void *)G3X_GetVectorMtx);
     ds_register_fn(DS_ADDR(G3X_GetBoxTestResult), (void *)G3X_GetBoxTestResult);
     ds_register_fn(DS_ADDR(G3i_LookAt_), (void *)G3i_LookAt_);
     ds_register_fn(DS_ADDR(G3i_OrthoW_), (void *)G3i_OrthoW_);
@@ -740,6 +787,9 @@ void ds_fn_table_register_runtime(void) {
     ds_register_fn(DS_ADDR(NNS_G3dGeSetBuffer), (void *)NNS_G3dGeSetBuffer);
     ds_register_fn(DS_ADDR(NNS_G3dGeSendDL), (void *)NNS_G3dGeSendDL);
     ds_register_fn(DS_ADDR(NNS_G3dGlbGetInvV), (void *)NNS_G3dGlbGetInvV);
+    ds_register_fn(DS_ADDR(NNS_G3dGlbGetWV), (void *)NNS_G3dGlbGetWV);
+    ds_register_fn(DS_ADDR(NNS_G3dGlbGetInvWV), (void *)NNS_G3dGlbGetInvWV);
+    ds_register_fn(DS_ADDR(NNS_G3dGetCurrentMtx), (void *)NNS_G3dGetCurrentMtx);
     ds_register_fn(DS_ADDR(NNS_G3dGlbMaterialColorDiffAmb), (void *)NNS_G3dGlbMaterialColorDiffAmb);
     ds_register_fn(DS_ADDR(NNS_G3dGlbMaterialColorSpecEmi), (void *)NNS_G3dGlbMaterialColorSpecEmi);
     ds_register_fn(DS_ADDR(NNS_G3dGlbPolygonAttr), (void *)NNS_G3dGlbPolygonAttr);
@@ -781,11 +831,14 @@ void ds_fn_table_register_runtime(void) {
     ds_register_fn(0x020C4824u, (void *)ds_g3d_blend_vis_default);
     ds_register_fn(0x020C66B0u, (void *)ds_g3d_anm_init_bca);
     ds_register_fn(0x020C73B4u, (void *)ds_g3d_anm_init_bma);
+    ds_register_fn(DS_ADDR(func_020c744c), (void *)ds_g3d_anm_calc_bma);
     ds_register_fn(0x020C7808u, (void *)ds_g3d_anm_init_bta);
     ds_register_fn(DS_ADDR(NNSi_G3dAnmCalcNsBta), (void *)ds_g3d_anm_calc_bta);
     ds_register_fn(DS_ADDR(func_020c800c), (void *)func_020c800c);
     ds_register_fn(0x020C78E4u, (void *)ds_g3d_anm_init_btp);
+    ds_register_fn(DS_ADDR(NNSi_G3dAnmCalcNsBtp), (void *)ds_g3d_anm_calc_btp);
     ds_register_fn(0x020C7B10u, (void *)ds_g3d_anm_init_bva);
+    ds_register_fn(DS_ADDR(NNSi_G3dAnmCalcNsBva), (void *)ds_g3d_anm_calc_bva);
 
     /* Engine Sprite/Object List SDK Helpers (M4.3b) */
     ds_register_fn(DS_ADDR(func_020c099c), (void *)func_020c099c);

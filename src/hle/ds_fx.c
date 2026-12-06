@@ -148,6 +148,19 @@ void VEC_Normalize(ds_ptr src_va, ds_ptr dst_va) {
     *DS_PTR(s32, dst_va + 8u) = (s32)((div * sz + (1ll << 44)) >> 45);
 }
 
+s32 VEC_Mag(ds_ptr v_va) {
+    s32 vx = *DS_PTR(const s32, v_va + 0u);
+    s32 vy = *DS_PTR(const s32, v_va + 4u);
+    s32 vz = *DS_PTR(const s32, v_va + 8u);
+    s64 t  = ((s64)vx * vx + (s64)vy * vy + (s64)vz * vz) << 2;
+
+    DS_MMIO_W16(DS_REG_SQRTCNT, 1u);
+    DS_MMIO_W64(DS_REG_SQRT_PARAM, (u64)t);
+    while ((DS_MMIO_R16(DS_REG_SQRTCNT) & 0x8000u) != 0u) {
+    }
+    return ((s32)DS_MMIO_R32(DS_REG_SQRT_RESULT) + 1) >> 1;
+}
+
 s32 MTX_Identity44_(ds_ptr m_va) {
     for (u32 i = 0u; i < 16u; i++) {
         s32 v = ((i % 5u) == 0u) ? 0x1000 : 0;
@@ -173,6 +186,65 @@ void MTX_Copy44To43_(ds_ptr src_va, ds_ptr dst_va) {
     }
     for (u32 i = 0u; i < 12u; i++) {
         *DS_PTR(s32, dst_va + i * 4u) = tmp[i];
+    }
+}
+
+s32 MTX_Copy43To44_(ds_ptr src_va, ds_ptr dst_va) {
+    s32 tmp[12];
+    for (u32 i = 0u; i < 12u; i++) {
+        tmp[i] = *DS_PTR(const s32, src_va + i * 4u);
+    }
+    for (u32 r = 0u; r < 4u; r++) {
+        *DS_PTR(s32, dst_va + (r * 4u + 0u) * 4u) = tmp[r * 3u + 0u];
+        *DS_PTR(s32, dst_va + (r * 4u + 1u) * 4u) = tmp[r * 3u + 1u];
+        *DS_PTR(s32, dst_va + (r * 4u + 2u) * 4u) = tmp[r * 3u + 2u];
+        *DS_PTR(s32, dst_va + (r * 4u + 3u) * 4u) = (r == 3u) ? 0x1000 : 0;
+    }
+    return 0;
+}
+
+void MTX_ScaleApply33(ds_ptr src_va, ds_ptr dst_va, s32 x, s32 y, s32 z) {
+    s32 scales[3] = { x, y, z };
+    for (u32 r = 0u; r < 3u; r++) {
+        s32 s = scales[r];
+        for (u32 c = 0u; c < 3u; c++) {
+            s32 v = *DS_PTR(const s32, src_va + (r * 3u + c) * 4u);
+            *DS_PTR(s32, dst_va + (r * 3u + c) * 4u) = (s32)(((s64)s * v) >> 12);
+        }
+    }
+}
+
+void MTX_ScaleApply43(ds_ptr src_va, ds_ptr dst_va, s32 x, s32 y, s32 z) {
+    MTX_ScaleApply33(src_va, dst_va, x, y, z);
+    for (u32 c = 0u; c < 3u; c++) {
+        *DS_PTR(s32, dst_va + (9u + c) * 4u) = *DS_PTR(const s32, src_va + (9u + c) * 4u);
+    }
+}
+
+void MTX_Concat44(ds_ptr a_va, ds_ptr b_va, ds_ptr ab_va) {
+    s32 a[16];
+    s32 b[16];
+    s32 tmp[16];
+
+    for (u32 i = 0u; i < 16u; i++) {
+        a[i] = *DS_PTR(const s32, a_va + i * 4u);
+        b[i] = *DS_PTR(const s32, b_va + i * 4u);
+    }
+
+    for (u32 r = 0u; r < 4u; r++) {
+        s32 a0 = a[r * 4u + 0u];
+        s32 a1 = a[r * 4u + 1u];
+        s32 a2 = a[r * 4u + 2u];
+        s32 a3 = a[r * 4u + 3u];
+        for (u32 c = 0u; c < 4u; c++) {
+            s64 sum = (s64)a0 * b[0u * 4u + c] + (s64)a1 * b[1u * 4u + c] +
+                      (s64)a2 * b[2u * 4u + c] + (s64)a3 * b[3u * 4u + c];
+            tmp[r * 4u + c] = (s32)(sum >> 12);
+        }
+    }
+
+    for (u32 i = 0u; i < 16u; i++) {
+        *DS_PTR(s32, ab_va + i * 4u) = tmp[i];
     }
 }
 

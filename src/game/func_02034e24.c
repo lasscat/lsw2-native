@@ -39,8 +39,9 @@ typedef struct {
 void func_02034e24(ds_ptr this_va) {
     Obj *this = (this_va != 0u) ? DS_PTR(Obj, this_va) : NULL;
     ds_ptr mark = ds_stack_mark();
-    ds_ptr k2c_va = ds_stack_alloc(sizeof(Key));
-    ds_ptr k26_va = ds_stack_alloc(sizeof(Key));
+    ds_ptr keys_va = ds_stack_alloc((u32) sizeof(Key) * 2u);
+    ds_ptr k26_va = keys_va;
+    ds_ptr k2c_va = keys_va + (u32) sizeof(Key);
     ds_ptr k20_va = ds_stack_alloc(sizeof(Key));
     Key *k20 = DS_PTR(Key, k20_va);
     ds_ptr k1a_va = ds_stack_alloc(sizeof(Key));
