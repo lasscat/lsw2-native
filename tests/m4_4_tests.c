@@ -27,7 +27,8 @@ static u32 top_pixel, bottom_pixel, scene_pixel;
 static bool heard_left, heard_right;
 
 bool platform_poll(u32 frame, PlatformInput *input) {
-    *input = (PlatformInput){BUTTON_A | BUTTON_X, 80, 60, frame == 0};
+    *input = (PlatformInput){.buttons = BUTTON_A | BUTTON_X, .touch_x = 80,
+                             .touch_y = 60, .touch_down = frame == 0};
     return true;
 }
 

@@ -12,6 +12,11 @@
 #include "ds_rom.h"
 #include "game_protos.h"
 
+#ifdef LSW2_DESKTOP
+#include <SDL3/SDL_main.h>
+#include "desktop.h"
+#endif
+
 static jmp_buf stop_target;
 static int exit_status;
 
@@ -60,6 +65,9 @@ static bool parse_u32(const char *number, u32 min_val, u32 max_val, u32 *out) {
 
 int main(int argc, char **argv) {
     const char *rom = NULL;
+#ifdef LSW2_DESKTOP
+    const char *pref_override = NULL;
+#endif
     PlatformConfig config = {.warp_slot = -1, .warp_from = -1, .dump_every = 1u};
     u32 frame_limit = 0;
     bool boot_only = false;
@@ -111,6 +119,10 @@ int main(int argc, char **argv) {
             }
         } else if (strcmp(arg, "--savedir") == 0 && i + 1 < argc) {
             config.save_dir = argv[++i];
+#ifdef LSW2_DESKTOP
+        } else if (strcmp(arg, "--configdir") == 0 && i + 1 < argc) {
+            pref_override = argv[++i];
+#endif
         } else if (strcmp(arg, "--keys") == 0 && i + 1 < argc) {
             config.keys = argv[++i];
         } else if (strcmp(arg, "--dump") == 0 && i + 1 < argc) {
@@ -133,6 +145,13 @@ int main(int argc, char **argv) {
         return 2;
     }
     if (!rom) rom = getenv("LSW2_ROM");
+#ifdef LSW2_DESKTOP
+    int setup_status = desktop_load_rom(rom, &config, pref_override);
+    if (setup_status || !ds_rom_is_loaded()) {
+        platform_shutdown();
+        return setup_status;
+    }
+#else
     if (!rom || !*rom) {
         usage(argv[0]);
         return 2;
@@ -148,6 +167,7 @@ int main(int argc, char **argv) {
         ds_rom_unload();
         return 1;
     }
+#endif
 
     ds_arena_init();
     ds_os_reset();

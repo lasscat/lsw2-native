@@ -484,29 +484,59 @@ static inline u32 mix_rgb(u32 a, u32 b, u32 t) { /* t sur 256 : a*t + b*(256-t) 
 }
 
 
-static void engine_output(const Eng *engine, u32 *out) {
-    int with3d = render_engine(engine, out);
-    const u32 *color3d = with3d ? ds_gx_render() : NULL;
+static u32 composite_pixel(u32 pixel, const u32 *scene_pixel, u32 mb, u32 bright) {
+    u32 kind = (pixel >> 16) & 3;
+    u32 rgb = rgb15(pixel);
+    if (scene_pixel && kind != K_SOLID) {
+        u32 scene = *scene_pixel;
+        u32 alpha = scene >> 24;
+        scene = mix_rgb(scene, kind == K_3D ? rgb : 0, alpha + (alpha >> 7));
+        rgb = kind == K_3D ? scene : mix_rgb(rgb, scene, ((pixel >> 20) & 31) * 16);
+    }
+    if ((mb >> 14) == 1) rgb = mix_rgb(0xFFFFFF, rgb, bright * 16);
+    if ((mb >> 14) == 2) rgb = mix_rgb(0, rgb, bright * 16);
+    return rgb | 0xFF000000u;
+}
+
+static void engine_output(const Eng *engine, u32 *out, int scale, bool wide) {
+    static u32 layers[DS_SCREEN_PIXELS];
+    u32 *native = scale == 1 && !wide ? out : layers;
+    int with3d = render_engine(engine, native);
+    bool extend_3d = wide && with3d && ds_gx_wide_scene();
+    const u32 *color3d = with3d ? ds_gx_render_view(extend_3d) : NULL;
     u32 mb = io16(engine, 0x6C);
     u32 bright = mb & 31;
     if (bright > 16) bright = 16;
-    for (int i = 0; i < DS_SCREEN_PIXELS; i++) {
-        u32 pixel = out[i];
-        u32 kind = (pixel >> 16) & 3;
-        u32 rgb = rgb15(pixel);
-        if (color3d && kind != K_SOLID) {
-            u32 scene = color3d[i];
-            u32 alpha = scene >> 24;
-            scene = mix_rgb(scene, kind == K_3D ? rgb : 0, alpha + (alpha >> 7));
-            rgb = kind == K_3D ? scene : mix_rgb(rgb, scene, ((pixel >> 20) & 31) * 16);
+    if (scale == 1 && !wide) {
+        for (int i = 0; i < DS_SCREEN_PIXELS; i++) {
+            out[i] = composite_pixel(out[i], color3d ? color3d + i : NULL, mb, bright);
         }
-        if ((mb >> 14) == 1) rgb = mix_rgb(0xFFFFFF, rgb, bright * 16);
-        if ((mb >> 14) == 2) rgb = mix_rgb(0, rgb, bright * 16);
-        out[i] = rgb | 0xFF000000u;
+        return;
+    }
+    int native_width = DS_SCREEN_WIDTH * scale;
+    int width = (wide ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH) * scale;
+    int margin = (width - native_width) / 2;
+    int scene_width = extend_3d ? width : native_width;
+    u32 backdrop = PIXEL(pal16(engine->pal_bg, 0), K_3D, 0);
+    for (int y = 0; y < DS_SCREEN_HEIGHT * scale; y++) {
+        int row = y / scale * DS_SCREEN_WIDTH;
+        u32 *line = out + y * width;
+        const u32 *scene = color3d ? color3d + y * scene_width : NULL;
+        for (int x = 0; x < native_width; x++) {
+            int sx = extend_3d ? x + margin : x;
+            line[x + margin] = composite_pixel(native[row + x / scale], scene ? scene + sx : NULL, mb, bright);
+        }
+        for (int x = 0; x < margin; x++) {
+            int right = x + margin + native_width;
+            line[x] = extend_3d && ((native[row] >> 16) & 3) != K_SOLID ?
+                      composite_pixel(backdrop, scene + x, mb, bright) : 0xff000000u;
+            line[right] = extend_3d && ((native[row + DS_SCREEN_WIDTH - 1] >> 16) & 3) != K_SOLID ?
+                          composite_pixel(backdrop, scene + right, mb, bright) : 0xff000000u;
+        }
     }
 }
 
-void ds_ppu_render(u32 *top, u32 *bottom) {
+void ds_ppu_render_scaled(u32 *top, u32 *bottom, int scale, bool wide) {
     const u8 *pal = DS_PTR(const u8, DS_PAL_BASE);
     const u8 *oam = DS_PTR(const u8, DS_OAM_BASE);
     const u8 *ext_a[4], *ext_b[4];
@@ -522,6 +552,11 @@ void ds_ppu_render(u32 *top, u32 *bottom) {
              KB(128) - 1, KB(128) - 1, ext_b, objext_b};
 
     u16 power = DS_MMIO_R16(DS_REG_POWCNT1);
-    engine_output(&a, power & 0x8000u ? top : bottom);
-    engine_output(&b, power & 0x8000u ? bottom : top);
+    bool a_on_top = (power & 0x8000u) != 0;
+    engine_output(&a, a_on_top ? top : bottom, scale, wide && a_on_top);
+    engine_output(&b, a_on_top ? bottom : top, scale, wide && !a_on_top);
+}
+
+void ds_ppu_render(u32 *top, u32 *bottom) {
+    ds_ppu_render_scaled(top, bottom, 1, false);
 }

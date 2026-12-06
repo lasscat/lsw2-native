@@ -322,7 +322,7 @@ def survey(slot, d, exe, rom, reference):
         png = OUT / f"{slot:02d}.png"
         png.write_bytes(bmp_to_png(pick.read_bytes()))
         res["frame"] = int(pick.stem)
-        res["png"] = str(png.relative_to(ROOT))
+        res["png"] = str(png.relative_to(ROOT) if png.is_relative_to(ROOT) else png)
     shutil.rmtree(bmp_dir, ignore_errors=True)
     return res
 
@@ -437,14 +437,17 @@ def write_report(results):
 
 
 def main(argv=None):
+    global OUT
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("slots", nargs="*", help="slots or ranges (default 0-73)")
     ap.add_argument("--no-parity", action="store_true", help="survey only")
     ap.add_argument("--fresh", action="store_true", help="ignore cached refs and run live melonDS into temp")
     ap.add_argument("--jobs", "-j", type=int, default=1, help=f"slots in parallel (1..{MAX_JOBS})")
     ap.add_argument("--native", type=Path, default=ROOT / "build" / "lsw2-native-headless")
+    ap.add_argument("--output", type=Path, default=OUT, help="directory for run files and reports")
     ap.add_argument("--melon-port", type=int, default=3340)
     a = ap.parse_args(argv)
+    OUT = a.output.resolve()
     if not 1 <= a.jobs <= MAX_JOBS:
         sys.exit(f"--jobs must be 1..{MAX_JOBS}")
     if not os.environ.get("LSW2_ROM"):
@@ -527,7 +530,7 @@ def main(argv=None):
             + (f" (slots {pf})" if pf else ""))
     story_bad = [r["slot"] for r in results if EXPECT[r["kind"]] and r["result"] != EXPECT[r["kind"]]]
     story_bad += [r["slot"] for r in results if not EXPECT[r["kind"]] and r["result"] in ("hung", "crashed")]
-    say(f"report: {(OUT / 'report.md').relative_to(ROOT)}, {(OUT / 'report.json').relative_to(ROOT)}")
+    say(f"report: {OUT / 'report.md'}, {OUT / 'report.json'}")
     ok = not story_bad and not any(r.get("parity") == "FAIL" for r in results)
     say("levels PASSED" if ok else f"levels FAILED (slots not as expected for their kind: {story_bad})")
     return 0 if ok else 1

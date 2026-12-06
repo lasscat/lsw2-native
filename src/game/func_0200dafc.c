@@ -1,5 +1,6 @@
 /* Converted from lsw2-cpp (func_0200dafc) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_input.h"
 #include "game_protos.h"
 
 typedef struct {
@@ -327,6 +328,11 @@ void func_0200dafc(ds_ptr self_va, s32 arg, ...) {
         changed = 1;
     }
     if (changed) {
+        u16 analog_dir;
+        if (ds_input_analog(&analog_dir) && self->player == DS_GLOBAL(Cfg, data_021027f8).f2a &&
+            !func_0205d058(DS_ADDR(data_021027f8))) {
+            dir->v = analog_dir;
+        }
         func_0204a5f8(ds_host_to_va(&self->pad), dir_va);
     }
 

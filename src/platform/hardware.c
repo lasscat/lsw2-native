@@ -1,4 +1,8 @@
+#include <stdlib.h>
+
 #include "platform.h"
+#include "gx_raster.h"
+#include "ds_input.h"
 #include "ds_mem.h"
 #include "ds_mmio.h"
 #include "ds_os.h"
@@ -8,8 +12,8 @@
 #include "game_protos.h"
 
 enum {
-    FRAME_LINES = 263,
-    LINE_CYCLES = 355 * 6,
+    FRAME_LINES = DS_FRAME_LINES,
+    LINE_CYCLES = DS_SCANLINE_CYCLES,
     HBLANK_START = 268 * 6,
     IRQ_VBLANK = 1,
     IRQ_HBLANK = 2,
@@ -30,6 +34,32 @@ static u16 line;
 static u32 cycles_to_event, tick_remainder;
 static bool in_hblank, dma_running, irq_running;
 static u32 top[DS_SCREEN_PIXELS], bottom[DS_SCREEN_PIXELS];
+static u32 *scaled_screens;
+static int render_scale = 1;
+static bool wide_render;
+
+bool ds_platform_set_render_mode(int scale, bool wide) {
+    if (scale < 1 || scale > DS_MAX_RENDER_SCALE) return false;
+    u32 *screens = NULL;
+    if (scale > 1 || wide) {
+        int width = (wide ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH) + DS_SCREEN_WIDTH;
+        screens = malloc((size_t)width * DS_SCREEN_HEIGHT * scale * scale * sizeof *screens);
+        if (!screens) return false;
+    }
+    if (!ds_gx_set_render_mode(scale, wide)) {
+        free(screens);
+        return false;
+    }
+    free(scaled_screens);
+    scaled_screens = screens;
+    render_scale = scale;
+    wide_render = wide;
+    return true;
+}
+
+void ds_platform_release_render_buffers(void) {
+    ds_platform_set_render_mode(1, false);
+}
 
 static void raise_irq(u32 mask) {
     DS_MMIO_W32(DS_REG_IF, DS_MMIO_R32(DS_REG_IF) | mask);
@@ -157,6 +187,7 @@ static u16 touch_adc(int pixel, bool y) {
 static void poll_input(void) {
     PlatformInput input = {0};
     if (!platform_poll(frame, &input) || ds_os_poweroff_requested()) ds_platform_stop(0);
+    ds_input_set_analog(input.analog_move, input.analog_angle);
     DS_MMIO_W16(DS_REG_KEYINPUT, (u16)(~input.buttons & 0x3ffu));
     *DS_PTR(u16, SYS_EXT_KEYS) = (u16)(0x2c00u & ~input.buttons);
     if (input.touch_down) {
@@ -181,8 +212,15 @@ static void start_line(void) {
         poll_input();
         ds_gx_begin_frame();
         if (platform_wants_frame()) {
-            ds_ppu_render(top, bottom);
-            platform_present(frame, top, bottom);
+            if (scaled_screens) {
+                int top_width = wide_render ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH;
+                u32 *scaled_bottom = scaled_screens + top_width * DS_SCREEN_HEIGHT * render_scale * render_scale;
+                ds_ppu_render_scaled(scaled_screens, scaled_bottom, render_scale, wide_render);
+                platform_present(frame, scaled_screens, scaled_bottom);
+            } else {
+                ds_ppu_render(top, bottom);
+                platform_present(frame, top, bottom);
+            }
         }
         ds_audio_flush();
         for (u32 ch = 0; ch < 4; ch++) run_dma(ch, DMA_VBLANK);

@@ -12,7 +12,8 @@ enum {
     BUTTON_UP = 1u << 6, BUTTON_DOWN = 1u << 7,
     BUTTON_R = 1u << 8, BUTTON_L = 1u << 9,
     BUTTON_X = 1u << 10, BUTTON_Y = 1u << 11,
-    BUTTON_ALL = 0xfffu
+    BUTTON_ALL = 0xfffu,
+    BUTTON_DIRECTIONS = BUTTON_RIGHT | BUTTON_LEFT | BUTTON_UP | BUTTON_DOWN
 };
 
 typedef struct PlatformConfig {
@@ -32,6 +33,8 @@ typedef struct PlatformInput {
     u16 buttons;
     u16 touch_x, touch_y;
     bool touch_down;
+    u16 analog_angle;
+    bool analog_move;
 } PlatformInput;
 
 /* Host operations run synchronously on the emulation thread, including SDL events. */

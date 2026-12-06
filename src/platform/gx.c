@@ -1,7 +1,9 @@
 /* Adapted from lsw2port runtime/nitro-pc/gx3d.c. See LICENSE.nitro-pc. */
+#include <stdlib.h>
 #include <string.h>
 
-#include "hardware.h"
+#include "gx_raster.h"
+#include "texture_pack.h"
 #include "ds_mmio.h"
 
 typedef struct { s32 m[16]; } Mtx;
@@ -11,6 +13,9 @@ typedef struct { Vtx v[10]; int n; u32 attr, tex, pal; int translucent; } Poly;
 #define MAX_POLYS 8192
 static Poly polys[2][MAX_POLYS];
 static int poly_count[2];
+static Poly (*wide_polys)[MAX_POLYS];
+static int wide_count[2];
+static bool has_perspective[2];
 static int build = 0;
 static int swap_pending, swap_flags;
 
@@ -130,10 +135,10 @@ static void vertex(void) {
 
 static int strip_flip;
 
-static inline float plane(const Vtx *v, int p) {
+static inline float plane(const Vtx *v, int p, float x_limit) {
     switch (p) {
-    case 0: return v->w + v->x;
-    case 1: return v->w - v->x;
+    case 0: return v->w * x_limit + v->x;
+    case 1: return v->w * x_limit - v->x;
     case 2: return v->w + v->y;
     case 3: return v->w - v->y;
     case 4: return v->w + v->z;
@@ -154,14 +159,14 @@ static void lerp(Vtx *o, const Vtx *a, const Vtx *b, float t) {
 }
 
 /* decoupage aux 6 plans ; a[] doit tenir 12 sommets. Rend le nombre de sommets, au plus 10, ou 0 si rien ne reste. */
-static int clip_poly(Vtx *a, int n) {
+static int clip_poly(Vtx *a, int n, float x_limit) {
     Vtx b[12];
     int na = n;
     for (int p = 0; p < 6; p++) {
         int nb = 0;
         for (int i = 0; i < na; i++) {
             const Vtx *c = &a[i], *d = &a[(i + 1) % na];
-            float pc = plane(c, p), pd = plane(d, p);
+            float pc = plane(c, p, x_limit), pd = plane(d, p, x_limit);
             if (pc >= 0) b[nb++] = *c;
             if ((pc >= 0) != (pd >= 0) && nb < 11) lerp(&b[nb++], c, d, pc / (pc - pd));
             if (nb >= 11) break;
@@ -173,9 +178,19 @@ static int clip_poly(Vtx *a, int n) {
     return na > 10 ? 10 : na;
 }
 
+static void save_poly(Poly *q, const Vtx *a, int na) {
+    q->n = na;
+    for (int i = 0; i < na; i++) q->v[i] = a[i];
+    q->attr = cur_attr;
+    q->tex = cur_tex;
+    q->pal = cur_pal;
+    u32 alpha = (cur_attr >> 16) & 31;
+    u32 fmt = (cur_tex >> 26) & 7;
+    q->translucent = (alpha != 31 && alpha != 0) || fmt == 1 || fmt == 6;
+}
+
 static void emit_poly(const Vtx *in, int n) {
     Vtx a[12];
-    int na = n;
     for (int i = 0; i < n; i++) a[i] = in[i];
     if (prim == 2) {
         /* dans une bande, un triangle sur deux a le sens inverse */
@@ -194,18 +209,23 @@ static void emit_poly(const Vtx *in, int n) {
         if (front && !(cur_attr & 0x80)) return;
         if (!front && !(cur_attr & 0x40)) return;
     }
-    na = clip_poly(a, n);
-    if (!na) return;
-    if (poly_count[build] >= MAX_POLYS) return;
-    Poly *q = &polys[build][poly_count[build]++];
-    q->n = na;
-    for (int i = 0; i < na; i++) q->v[i] = a[i];
-    q->attr = cur_attr;
-    q->tex = cur_tex;
-    q->pal = cur_pal;
-    u32 alpha = (cur_attr >> 16) & 31;
-    u32 fmt = (cur_tex >> 26) & 7;
-    q->translucent = (alpha != 31 && alpha != 0) || fmt == 1 || fmt == 6;
+    bool perspective = proj.m[3] || proj.m[7] || proj.m[11];
+    bool expand = perspective && vp_x1 == 0 && vp_x2 == DS_SCREEN_WIDTH - 1;
+    if (wide_polys && expand && wide_count[build] < MAX_POLYS) {
+        Vtx extra[12];
+        memcpy(extra, a, (size_t)n * sizeof *extra);
+        int count = clip_poly(extra, n, (float)DS_WIDE_WIDTH / DS_SCREEN_WIDTH);
+        if (count) {
+            has_perspective[build] = true;
+            save_poly(&wide_polys[build][wide_count[build]++], extra, count);
+        }
+    }
+    int count = clip_poly(a, n, 1.0f);
+    if (!count) return;
+    if (poly_count[build] < MAX_POLYS) save_poly(&polys[build][poly_count[build]++], a, count);
+    if (wide_polys && !expand && wide_count[build] < MAX_POLYS) {
+        save_poly(&wide_polys[build][wide_count[build]++], a, count);
+    }
 }
 
 static s32 sext10(u32 v) { return (s32)(v << 22) >> 22; }
@@ -659,7 +679,10 @@ static inline u32 texel(u32 texparam, u32 palbase, s32 s, s32 t) {
 /* ------------------------------------------------------------------ textures decodees, gardees tant que la VRAM ne change pas */
 #define TEX_TABLE 4096
 #define TEX_ARENA (40u * 1024 * 1024 / 4)
-typedef struct { u32 key, pal; const u32 *pixels; } TexEntry;
+typedef struct {
+    u32 key, pal, scale;
+    const u32 *pixels;
+} TexEntry;
 static TexEntry tex_table[TEX_TABLE];
 static u32 tex_arena[TEX_ARENA];
 static u32 tex_used;
@@ -686,13 +709,17 @@ static void tex_cache_check(void) {
 }
 
 /* Une texture en RGBA 8 bits ; 0 si elle ne tient plus dans le cache. Appele avant le dessin, par un seul fil. */
-static const u32 *tex_decoded(u32 texparam, u32 pal) {
+static const u32 *tex_decoded(u32 texparam, u32 pal, u32 *scale) {
+    *scale = 1;
     u32 key = texparam & 0x3FF0FFFFu; /* sans repetition ni miroir, qui se font a la lecture */
     u32 at = ((key * 2654435761u) ^ (pal * 40503u)) >> 20;
     for (int probe = 0; probe < TEX_TABLE; probe++, at = (at + 1) & (TEX_TABLE - 1)) {
         TexEntry *e = &tex_table[at];
         if (e->pixels) {
-            if (e->key == key && e->pal == pal) return e->pixels;
+            if (e->key == key && e->pal == pal) {
+                *scale = e->scale;
+                return e->pixels;
+            }
             continue;
         }
         u32 w = 8u << ((key >> 20) & 7), h = 8u << ((key >> 23) & 7);
@@ -708,8 +735,10 @@ static const u32 *tex_decoded(u32 texparam, u32 pal) {
         tex_used += w * h;
         e->key = key;
         e->pal = pal;
-        e->pixels = out;
-        return out;
+        const u32 *replacement = ds_texture_pack_active() ? ds_texture_replacement(out, w, h, scale) : NULL;
+        e->scale = *scale;
+        e->pixels = replacement ? replacement : out;
+        return e->pixels;
     }
     return 0;
 }
@@ -723,14 +752,78 @@ static inline s32 wrap_coord(s32 c, s32 size, int repeat, int flip) {
 }
 
 /* ------------------------------------------------------------------ rasterisation a la definition demandee */
-static u32 color_buf[DS_SCREEN_PIXELS];
-static float z_buf[DS_SCREEN_PIXELS];
-static u8 id_buf[DS_SCREEN_PIXELS];
+static u32 native_color[DS_SCREEN_PIXELS];
+static float native_depth[DS_SCREEN_PIXELS];
+static u8 native_id[DS_SCREEN_PIXELS];
+static u32 *color_buf = native_color;
+static float *z_buf = native_depth;
+static u8 *id_buf = native_id;
+static int raster_scale = 1, raster_width = DS_SCREEN_WIDTH, raster_height = DS_SCREEN_HEIGHT;
+static int raster_margin;
+static bool rendered_wide;
+static bool wide_ready[2];
+static GxRasterBackend raster_backend;
 
-typedef struct { float sx, sy, iw, zw, rw, gw, bw, sw, tw; } SV;
-typedef struct { SV sv[10]; const u32 *texels; s32 tex_w, tex_h; u8 rep_s, rep_t, flip_s, flip_t, alpha_tex; } Prep;
-static Prep prep[MAX_POLYS];
-static short prep_y0[MAX_POLYS], prep_y1[MAX_POLYS];
+bool ds_gx_set_render_mode(int scale, bool wide) {
+    if (scale < 1 || scale > DS_MAX_RENDER_SCALE) return false;
+    u32 *color = native_color;
+    float *depth = native_depth;
+    u8 *id = native_id;
+    Poly (*wide_lists)[MAX_POLYS] = wide_polys;
+    if (wide && !wide_lists) {
+        wide_lists = malloc(2 * sizeof *wide_lists);
+        if (!wide_lists) return false;
+    }
+    if (scale > 1 || wide) {
+        size_t count = (size_t)(wide ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH) * DS_SCREEN_HEIGHT * scale * scale;
+        color = malloc(count * sizeof *color);
+        depth = malloc(count * sizeof *depth);
+        id = malloc(count * sizeof *id);
+        if (!color || !depth || !id) {
+            free(color);
+            free(depth);
+            free(id);
+            if (wide_lists != wide_polys) free(wide_lists);
+            return false;
+        }
+    }
+    if (wide && !wide_polys) {
+        memset(wide_ready, 0, sizeof wide_ready);
+        memset(wide_count, 0, sizeof wide_count);
+        memset(has_perspective, 0, sizeof has_perspective);
+    }
+    if (color_buf != native_color) {
+        free(color_buf);
+        free(z_buf);
+        free(id_buf);
+    }
+    if (!wide) free(wide_polys);
+    wide_polys = wide ? wide_lists : NULL;
+    color_buf = color;
+    z_buf = depth;
+    id_buf = id;
+    raster_scale = scale;
+    raster_width = DS_SCREEN_WIDTH * scale;
+    raster_height = DS_SCREEN_HEIGHT * scale;
+    list_fresh = 1;
+    return true;
+}
+
+bool ds_gx_set_scale(int scale) {
+    return ds_gx_set_render_mode(scale, false);
+}
+
+bool ds_gx_wide_scene(void) {
+    return wide_polys && wide_ready[list_shown] && has_perspective[list_shown];
+}
+
+void ds_gx_set_backend(GxRasterBackend render) {
+    raster_backend = render;
+    list_fresh = 1;
+}
+
+typedef GxScreenVertex SV;
+static GxRasterPoly prep[MAX_POLYS];
 static u32 toon8[32], edge8[8];
 typedef struct { const Poly *polys; int n; } Raster;
 
@@ -739,14 +832,17 @@ static void prepare_polys(const Raster *ra) {
     float vw = (float)(st->vx2 - st->vx1 + 1), vh = (float)(st->vy2 - st->vy1 + 1);
     for (int n = 0; n < ra->n; n++) {
         const Poly *p = &ra->polys[n];
-        Prep *q = &prep[n];
+        GxRasterPoly *q = &prep[n];
+        q->n = p->n;
+        q->attr = p->attr;
+        q->translucent = p->translucent;
         float ymin = 1e9f, ymax = -1e9f;
         for (int i = 0; i < p->n; i++) {
             const Vtx *v = &p->v[i];
             SV *o = &q->sv[i];
             float iw = v->w > 1e-6f || v->w < -1e-6f ? 1.0f / v->w : 1e6f;
-            o->sx = st->vx1 + (v->x * iw + 1.0f) * 0.5f * vw;
-            o->sy = DS_SCREEN_HEIGHT - st->vy1 - (v->y * iw + 1.0f) * 0.5f * vh;
+            o->sx = (raster_margin + st->vx1 + (v->x * iw + 1.0f) * 0.5f * vw) * raster_scale;
+            o->sy = (DS_SCREEN_HEIGHT - st->vy1 - (v->y * iw + 1.0f) * 0.5f * vh) * raster_scale;
             o->iw = iw;
             o->zw = v->z * iw;
             o->rw = v->r * iw;
@@ -757,12 +853,13 @@ static void prepare_polys(const Raster *ra) {
             if (o->sy < ymin) ymin = o->sy;
             if (o->sy > ymax) ymax = o->sy;
         }
-        prep_y0[n] = ymin < 0 ? 0 : ymin > 32000 ? 32000 : (short)ymin;
-        prep_y1[n] = ymax < 0 ? -1 : ymax > 32000 ? 32000 : (short)ymax;
+        q->y0 = ymin < 0 ? 0 : ymin > raster_height ? raster_height : (int)ymin;
+        q->y1 = ymax < 0 ? -1 : ymax >= raster_height ? raster_height - 1 : (int)ymax;
         u32 texp = p->tex, fmt = (texp >> 26) & 7;
-        q->texels = (st->disp3d & 1) && fmt ? tex_decoded(texp, p->pal) : 0;
-        q->tex_w = 8 << ((texp >> 20) & 7);
-        q->tex_h = 8 << ((texp >> 23) & 7);
+        q->tex_scale = 1;
+        q->texels = (st->disp3d & 1) && fmt ? tex_decoded(texp, p->pal, &q->tex_scale) : 0;
+        q->tex_w = (s32)(q->tex_scale << (3 + ((texp >> 20) & 7)));
+        q->tex_h = (s32)(q->tex_scale << (3 + ((texp >> 23) & 7)));
         q->rep_s = (texp >> 16) & 1;
         q->rep_t = (texp >> 17) & 1;
         q->flip_s = (texp >> 18) & 1;
@@ -771,11 +868,13 @@ static void prepare_polys(const Raster *ra) {
     }
 }
 
-static void draw_poly(const Poly *p, const Prep *q, int y0, int y1) {
+static void draw_poly(const GxRasterPoly *q) {
+    int y0 = q->y0, y1 = q->y1;
     const ListState *st = cur_state;
     const SV *sv = q->sv;
-    int clip_x0 = st->vx1, clip_x1 = st->vx2;
-    u32 attr = p->attr;
+    int clip_x0 = rendered_wide ? 0 : st->vx1 * raster_scale;
+    int clip_x1 = rendered_wide ? raster_width - 1 : (st->vx2 + 1) * raster_scale - 1;
+    u32 attr = q->attr;
     u32 mode = (attr >> 4) & 3;
     if (mode == 3) return; /* ombres : non gerees */
     u32 raw_alpha = (attr >> 16) & 31;
@@ -787,7 +886,7 @@ static void draw_poly(const Poly *p, const Prep *q, int y0, int y1) {
     int alpha_test = (disp >> 2) & 1;
     int highlight = (disp >> 1) & 1;
     u32 aref = st->aref * 255 / 31;
-    int update_depth = !p->translucent || ((attr >> 11) & 1);
+    int update_depth = !q->translucent || ((attr >> 11) & 1);
     int depth_equal = (attr >> 14) & 1;
     int wmode = st->flags & 2;
     const u32 *texels = q->texels;
@@ -796,8 +895,8 @@ static void draw_poly(const Poly *p, const Prep *q, int y0, int y1) {
         float fy = y + 0.5f;
         float xl = 1e9f, xr = -1e9f;
         SV l, r;
-        for (int i = 0; i < p->n; i++) {
-            const SV *a = &sv[i], *b = &sv[(i + 1) % p->n];
+        for (int i = 0; i < q->n; i++) {
+            const SV *a = &sv[i], *b = &sv[(i + 1) % q->n];
             if ((a->sy <= fy) == (b->sy <= fy)) continue;
             float t = (fy - a->sy) / (b->sy - a->sy);
             float x = a->sx + (b->sx - a->sx) * t;
@@ -813,9 +912,9 @@ static void draw_poly(const Poly *p, const Prep *q, int y0, int y1) {
         float diw = (r.iw - l.iw) * di, dzw = (r.zw - l.zw) * di, drw = (r.rw - l.rw) * di, dgw = (r.gw - l.gw) * di, dbw = (r.bw - l.bw) * di, dsw = (r.sw - l.sw) * di, dtw = (r.tw - l.tw) * di;
         float start = x0 + 0.5f - xl;
         float iw = l.iw + diw * start, zw = l.zw + dzw * start, rw = l.rw + drw * start, gw = l.gw + dgw * start, bw = l.bw + dbw * start, sw = l.sw + dsw * start, tcw = l.tw + dtw * start;
-        u32 *colors = color_buf + y * DS_SCREEN_WIDTH;
-        float *depths = z_buf + y * DS_SCREEN_WIDTH;
-        u8 *ids = id_buf + y * DS_SCREEN_WIDTH;
+        u32 *colors = color_buf + y * raster_width;
+        float *depths = z_buf + y * raster_width;
+        u8 *ids = id_buf + y * raster_width;
         for (int x = x0; x <= x1; x++, iw += diw, zw += dzw, rw += drw, gw += dgw, bw += dbw, sw += dsw, tcw += dtw) {
             float w = 1.0f / iw;
             /* z/w varie lineairement a l'ecran ; mode W de l'echange : la profondeur est w */
@@ -845,7 +944,7 @@ static void draw_poly(const Poly *p, const Prep *q, int y0, int y1) {
             }
             u32 a = palpha;
             if (texels) {
-                float s = sw * w, t = tcw * w;
+                float s = sw * w * q->tex_scale, t = tcw * w * q->tex_scale;
                 s32 u = wrap_coord(floor_coord(s), tw, q->rep_s, q->flip_s), v = wrap_coord(floor_coord(t), th, q->rep_t, q->flip_t);
                 u32 c = texels[v * tw + u];
                 if (!c) continue;
@@ -886,17 +985,29 @@ static void draw_poly(const Poly *p, const Prep *q, int y0, int y1) {
     }
 }
 
-static void clear_frame(void) {
+static GxRasterState raster_state(void) {
     const ListState *st = cur_state;
     u32 c = st->clear;
     u32 color = ((c & 31) * 255 / 31) | (((c >> 5) & 31) * 255 / 31) << 8 | (((c >> 10) & 31) * 255 / 31) << 16 | (((c >> 16) & 31) * 255 / 31) << 24;
-    u8 clear_id = (c >> 24) & 63;
     float zclear = st->cdepth / 16383.5f - 1.0f;
     if (st->cdepth == 0x7FFF) zclear = 1.0001f;
     if (st->flags & 2) zclear = 1e30f;
-    for (int i = 0; i < DS_SCREEN_PIXELS; i++) {
-        color_buf[i] = color;
-        z_buf[i] = zclear;
+    GxRasterState state = {
+        .disp = st->disp3d, .flags = st->flags, .aref = st->aref * 255 / 31,
+        .clear_color = color, .clear_depth = zclear,
+        .x0 = rendered_wide ? 0 : st->vx1 * raster_scale,
+        .x1 = rendered_wide ? raster_width - 1 : (st->vx2 + 1) * raster_scale - 1,
+        .width = raster_width, .height = raster_height
+    };
+    memcpy(state.toon, toon8, sizeof state.toon);
+    return state;
+}
+
+static void clear_frame(const GxRasterState *state) {
+    u8 clear_id = (cur_state->clear >> 24) & 63;
+    for (int i = 0; i < raster_width * raster_height; i++) {
+        color_buf[i] = state->clear_color;
+        z_buf[i] = state->clear_depth;
         id_buf[i] = clear_id;
     }
 }
@@ -904,9 +1015,8 @@ static void clear_frame(void) {
 static void raster_frame(const Raster *ra) {
     for (int pass = 0; pass < 2; pass++) {
         for (int i = 0; i < ra->n; i++) {
-            int last = prep_y1[i] < DS_SCREEN_HEIGHT ? prep_y1[i] : DS_SCREEN_HEIGHT - 1;
-            if (prep_y0[i] <= last && ra->polys[i].translucent == pass) {
-                draw_poly(&ra->polys[i], &prep[i], prep_y0[i], last);
+            if (prep[i].y0 <= prep[i].y1 && prep[i].translucent == pass) {
+                draw_poly(&prep[i]);
             }
         }
     }
@@ -915,12 +1025,12 @@ static void raster_frame(const Raster *ra) {
 /* contours : un pixel dont le voisin plus lointain appartient a un autre polygone */
 static void draw_edges(void) {
     const int step = 1;
-    for (int y = step; y < DS_SCREEN_HEIGHT - step; y++) {
-        for (int x = step; x < DS_SCREEN_WIDTH - step; x++) {
-            int at = y * DS_SCREEN_WIDTH + x;
+    for (int y = step; y < raster_height - step; y++) {
+        for (int x = step; x < raster_width - step; x++) {
+            int at = y * raster_width + x;
             u8 id = id_buf[at];
             float z = z_buf[at];
-            int n[4] = {at - step, at + step, at - step * DS_SCREEN_WIDTH, at + step * DS_SCREEN_WIDTH};
+            int n[4] = {at - step, at + step, at - step * raster_width, at + step * raster_width};
             for (int i = 0; i < 4; i++) {
                 if (id_buf[n[i]] != id && z < z_buf[n[i]]) {
                     color_buf[at] = (color_buf[at] & 0xFF000000u) | edge8[id >> 3];
@@ -932,11 +1042,16 @@ static void draw_edges(void) {
 }
 
 
-const u32 *ds_gx_render(void) {
-    if (!list_fresh) return color_buf;
+const u32 *ds_gx_render_view(bool wide) {
+    wide = wide && ds_gx_wide_scene();
+    if (!list_fresh && wide == rendered_wide) return color_buf;
     list_fresh = 0;
+    rendered_wide = wide;
+    raster_width = (wide ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH) * raster_scale;
+    raster_margin = wide ? DS_WIDE_MARGIN : 0;
     cur_state = &render_state;
-    Raster ra = {polys[list_shown], poly_count[list_shown]};
+    Raster ra = wide ? (Raster){wide_polys[list_shown], wide_count[list_shown]}
+                     : (Raster){polys[list_shown], poly_count[list_shown]};
     for (int i = 0; i < 32; i++) {
         u32 c = cur_state->toon[i];
         toon8[i] = ((c & 31) * 255 / 31) | (((c >> 5) & 31) * 255 / 31) << 8 | (((c >> 10) & 31) * 255 / 31) << 16;
@@ -947,10 +1062,16 @@ const u32 *ds_gx_render(void) {
     }
     tex_cache_check();
     prepare_polys(&ra);
-    clear_frame();
+    GxRasterState state = raster_state();
+    if (raster_backend && raster_backend(&state, prep, ra.n, color_buf)) return color_buf;
+    clear_frame(&state);
     raster_frame(&ra);
     if (cur_state->disp3d & 0x20) draw_edges();
     return color_buf;
+}
+
+const u32 *ds_gx_render(void) {
+    return ds_gx_render_view(false);
 }
 
 /* Latch the geometry list and texture banks at VBlank. */
@@ -985,4 +1106,7 @@ void ds_gx_begin_frame(void) {
     build = old;
     list_fresh = 1;
     poly_count[build] = 0;
+    wide_ready[list_shown] = wide_polys != NULL;
+    wide_count[build] = 0;
+    has_perspective[build] = false;
 }

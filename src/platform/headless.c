@@ -120,7 +120,8 @@ static bool read_event(const char **cursor, u32 *frame, PlatformInput *input) {
     if (*p == ',' && p[1] != '\0') p++;
     else if (*p != '\0') return false;
     *cursor = p;
-    *input = (PlatformInput){(u16)buttons, (u16)x, (u16)y, down};
+    *input = (PlatformInput){.buttons = (u16)buttons, .touch_x = (u16)x,
+                             .touch_y = (u16)y, .touch_down = down};
     return true;
 }
 

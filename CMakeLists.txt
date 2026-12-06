@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(lsw2-native LANGUAGES C CXX)
+project(lsw2-native VERSION 0.6.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -9,7 +9,6 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Strict warning/error flags enforcing 64-bit-safe 32-bit NDS Virtual Arena rules
 set(LSW2_COMMON_WARNINGS
     -Wall
     -Wextra
@@ -32,6 +31,7 @@ set(LSW2_C_WARNINGS
 # --------------------------------------------------------------------------
 add_library(lsw2runtime STATIC
     src/hle/ds_runtime.c
+    src/hle/ds_host_file.c
     src/hle/ds_boot.c
     src/hle/ds_mi.c
     src/hle/ds_fx.c
@@ -42,6 +42,7 @@ add_library(lsw2runtime STATIC
     src/hle/ds_os.c
     src/hle/ds_parity.c
     src/hle/ds_heap.c
+    src/hle/ds_input.c
     src/hle/ds_gx.c
     src/hle/ds_g3d.c
     src/hle/ds_engine_sdk.c
@@ -96,10 +97,12 @@ endif()
 # Native platform executables (M4.4)
 # --------------------------------------------------------------------------
 option(LSW2_BUILD_SDL "Build the SDL3 desktop executable" ON)
+option(LSW2_MACOS_BUNDLE "Build the desktop executable as a macOS app bundle" ON)
 add_library(lsw2platform STATIC
     src/platform/hardware.c
     src/platform/ppu.c
     src/platform/gx.c
+    src/platform/texture_pack.c
     src/platform/audio.c
 )
 target_link_libraries(lsw2platform PRIVATE lsw2runtime)
@@ -111,9 +114,46 @@ target_compile_options(lsw2-native-headless PRIVATE ${LSW2_C_WARNINGS})
 
 if(LSW2_BUILD_SDL)
     find_package(SDL3 3.2 CONFIG REQUIRED)
+    add_library(lsw2desktop STATIC src/platform/config.c src/platform/layout.c)
+    target_link_libraries(lsw2desktop PUBLIC SDL3::SDL3 PRIVATE lsw2runtime)
+    target_include_directories(lsw2desktop PUBLIC src/platform)
+    target_compile_options(lsw2desktop PRIVATE ${LSW2_C_WARNINGS})
     add_executable(lsw2-native src/platform/main.c src/platform/sdl3.c)
-    target_link_libraries(lsw2-native PRIVATE lsw2platform lsw2fntable SDL3::SDL3)
+    target_compile_definitions(lsw2-native PRIVATE LSW2_DESKTOP)
+    target_link_libraries(lsw2-native PRIVATE lsw2platform lsw2fntable lsw2desktop)
     target_compile_options(lsw2-native PRIVATE ${LSW2_C_WARNINGS})
+    if(APPLE)
+        set(metal_source "${CMAKE_CURRENT_BINARY_DIR}/gx_metal_source.h")
+        add_custom_command(OUTPUT "${metal_source}"
+            COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/src/platform/gx_metal.metal"
+                "-DOUTPUT=${metal_source}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedMetal.cmake"
+            DEPENDS src/platform/gx_metal.metal cmake/EmbedMetal.cmake
+            VERBATIM)
+        add_library(lsw2metal STATIC src/platform/gx_metal.c "${metal_source}")
+        target_include_directories(lsw2metal PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" include)
+        target_link_libraries(lsw2metal PRIVATE SDL3::SDL3)
+        target_compile_options(lsw2metal PRIVATE ${LSW2_C_WARNINGS})
+        target_link_libraries(lsw2-native PRIVATE lsw2metal)
+        target_compile_definitions(lsw2-native PRIVATE LSW2_METAL_GX)
+    endif()
+    get_target_property(LSW2_SDL_TYPE SDL3::SDL3 TYPE)
+    if(APPLE AND LSW2_MACOS_BUNDLE)
+        set_target_properties(lsw2-native PROPERTIES
+            MACOSX_BUNDLE TRUE
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in"
+            BUILD_WITH_INSTALL_RPATH TRUE
+            INSTALL_RPATH "@executable_path/../Frameworks"
+        )
+        target_compile_definitions(lsw2-native PRIVATE LSW2_MACOS_BUNDLE)
+        if(LSW2_SDL_TYPE STREQUAL "SHARED_LIBRARY")
+            add_custom_command(TARGET lsw2-native POST_BUILD
+                COMMAND "${CMAKE_COMMAND}" "-DAPP=$<TARGET_BUNDLE_DIR:lsw2-native>"
+                    "-DEXECUTABLE=$<TARGET_FILE:lsw2-native>" "-DSDL=$<TARGET_FILE:SDL3::SDL3>"
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/BundleSDL.cmake"
+                VERBATIM)
+        endif()
+    endif()
+    install(TARGETS lsw2-native BUNDLE DESTINATION . RUNTIME DESTINATION bin)
 endif()
 
 # --------------------------------------------------------------------------
@@ -205,3 +245,29 @@ target_include_directories(lsw2_m4_4_tests PRIVATE src/platform)
 target_link_libraries(lsw2_m4_4_tests PRIVATE lsw2platform lsw2fntable)
 target_compile_options(lsw2_m4_4_tests PRIVATE ${LSW2_C_WARNINGS})
 add_test(NAME m4_4_tests COMMAND lsw2_m4_4_tests)
+
+add_executable(lsw2_save_tests tests/save_tests.c)
+target_link_libraries(lsw2_save_tests PRIVATE lsw2runtime)
+target_compile_options(lsw2_save_tests PRIVATE ${LSW2_C_WARNINGS})
+add_test(NAME save_tests COMMAND lsw2_save_tests)
+
+add_executable(lsw2_render_tests tests/render_tests.c)
+target_include_directories(lsw2_render_tests PRIVATE src/platform)
+target_link_libraries(lsw2_render_tests PRIVATE lsw2platform lsw2runtime)
+target_compile_options(lsw2_render_tests PRIVATE ${LSW2_C_WARNINGS})
+add_test(NAME render_tests COMMAND lsw2_render_tests)
+if(TARGET lsw2metal)
+    target_link_libraries(lsw2_render_tests PRIVATE lsw2metal SDL3::SDL3)
+    target_compile_definitions(lsw2_render_tests PRIVATE LSW2_TEST_METAL)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/metal-tests")
+    add_test(NAME metal_tests COMMAND lsw2_render_tests --metal)
+    set_tests_properties(metal_tests PROPERTIES SKIP_RETURN_CODE 77
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/metal-tests")
+endif()
+
+if(LSW2_BUILD_SDL)
+    add_executable(lsw2_desktop_tests tests/desktop_tests.c)
+    target_link_libraries(lsw2_desktop_tests PRIVATE lsw2desktop lsw2runtime)
+    target_compile_options(lsw2_desktop_tests PRIVATE ${LSW2_C_WARNINGS})
+    add_test(NAME desktop_tests COMMAND lsw2_desktop_tests)
+endif()

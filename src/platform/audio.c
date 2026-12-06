@@ -4,7 +4,7 @@
 #include "ds_mem.h"
 #include "ds_snd.h"
 
-enum { SOUND_CLOCK = DS_ARM_CLOCK / 2, AUDIO_BUFFER_FRAMES = 1024 };
+enum { SOUND_CLOCK = DS_ARM_CLOCK / 2 };
 
 static const s16 ima_step[] = {
     7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28,
@@ -28,7 +28,7 @@ typedef struct Voice {
 } Voice;
 
 static Voice voices[SND_CHANNEL_CNT];
-static s16 buffer[AUDIO_BUFFER_FRAMES * 2];
+static s16 buffer[DS_AUDIO_BUFFER_FRAMES * 2];
 static u32 buffered, clock_phase;
 
 static int clamp(int n, int lo, int hi) {
@@ -137,7 +137,7 @@ static void mix_sample(void) {
         buffer[buffered * 2 + side] = (s16)clamp(sample * sound->master_volume / 127,
                                                  -32768, 32767);
     }
-    if (++buffered == AUDIO_BUFFER_FRAMES) ds_audio_flush();
+    if (++buffered == DS_AUDIO_BUFFER_FRAMES) ds_audio_flush();
 }
 
 void ds_audio_advance(u32 cycles) {

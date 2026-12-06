@@ -3,12 +3,12 @@
  */
 #include "ds_compat.h"
 #include "ds_rom.h"
+#include "ds_host_file.h"
 #include "game_protos.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 
 enum {
     DS_SPINLOCK_WORD0 = 0x027FFFB0u,
@@ -24,8 +24,7 @@ static int    g_backup_lock_depth = 0;
 static s32    g_backup_lock_id    = 0;
 static int    g_card_lock_depth   = 0;
 static ds_ptr g_pulled_out_cb     = 0u;
-static char   g_save_path[512];
-static char   g_save_dir[512];
+static char  *g_save_path;
 
 /* --------------------------------------------------------------------------
  * Spinlock IDs (OS_GetLockID / OS_ReleaseLockID @ 0x027FFFB0)
@@ -103,53 +102,41 @@ void CARD_SetPulledOutCallback(s32 cb_va) {
  * Save File Persistence & Backup Chip HLE
  * -------------------------------------------------------------------------- */
 
-static void resolve_save_path(char *out, size_t cap) {
-    if (g_save_path[0] != '\0') {
-        snprintf(out, cap, "%s", g_save_path);
-        return;
-    }
-    if (g_save_dir[0] != '\0') {
-        const DsRomHeader *hdr  = ds_rom_header();
-        const char        *code = (hdr != NULL && hdr->game_code[0] != '\0') ? hdr->game_code : "LSW2";
-        snprintf(out, cap, "%s/%s.sav", g_save_dir, code);
-        return;
-    }
-    out[0] = '\0';
+static char  *g_save_dir;
+
+static char *resolve_save_path(void) {
+    if (!g_save_dir) return NULL;
+    const DsRomHeader *hdr = ds_rom_header();
+    const char *code = hdr && hdr->game_code[0] ? hdr->game_code : "LSW2";
+    char name[9];
+    snprintf(name, sizeof name, "%.4s.sav", code);
+    return ds_host_join_path(g_save_dir, name);
 }
 
 static void flush_save_file(void) {
     if (g_backup_buf == NULL || g_backup_size == 0u) {
         return;
     }
-    char path[512];
-    resolve_save_path(path, sizeof(path));
-    if (path[0] == '\0') {
-        return;
+    char *derived = g_save_path ? NULL : resolve_save_path();
+    const char *path = g_save_path ? g_save_path : derived;
+    if (path && !ds_host_write_atomic(path, g_backup_buf, g_backup_size)) {
+        fprintf(stderr, "lsw2-native: could not write save '%s'\n", path);
     }
-    if (g_save_path[0] == '\0' && g_save_dir[0] != '\0') {
-        (void)mkdir(g_save_dir, 0755);
-    }
-    FILE *fp = fopen(path, "wb");
-    if (fp != NULL) {
-        (void)fwrite(g_backup_buf, 1u, (size_t)g_backup_size, fp);
-        fclose(fp);
-    }
+    free(derived);
 }
 
 static void load_save_file(void) {
     if (g_backup_buf == NULL || g_backup_size == 0u) {
         return;
     }
-    char path[512];
-    resolve_save_path(path, sizeof(path));
-    if (path[0] == '\0') {
-        return;
-    }
-    FILE *fp = fopen(path, "rb");
+    char *derived = g_save_path ? NULL : resolve_save_path();
+    const char *path = g_save_path ? g_save_path : derived;
+    FILE *fp = path ? fopen(path, "rb") : NULL;
     if (fp != NULL) {
         (void)fread(g_backup_buf, 1u, (size_t)g_backup_size, fp);
         fclose(fp);
     }
+    free(derived);
 }
 
 void ds_card_reset(void) {
@@ -162,24 +149,31 @@ void ds_card_reset(void) {
     g_backup_lock_id    = 0;
     g_card_lock_depth   = 0;
     g_pulled_out_cb     = 0u;
-    g_save_path[0]      = '\0';
-    g_save_dir[0]       = '\0';
+    ds_card_set_save_path(NULL);
+    ds_card_set_save_dir(NULL);
+}
+
+static void set_path(char **slot, const char *path) {
+    char *copy = NULL;
+    if (path && *path) {
+        size_t size = strlen(path) + 1;
+        copy = malloc(size);
+        if (!copy) {
+            fprintf(stderr, "lsw2-native: could not store save path '%s'\n", path);
+            return;
+        }
+        memcpy(copy, path, size);
+    }
+    free(*slot);
+    *slot = copy;
 }
 
 void ds_card_set_save_path(const char *path) {
-    if (path == NULL) {
-        g_save_path[0] = '\0';
-        return;
-    }
-    snprintf(g_save_path, sizeof(g_save_path), "%s", path);
+    set_path(&g_save_path, path);
 }
 
 void ds_card_set_save_dir(const char *dir_path) {
-    if (dir_path == NULL) {
-        g_save_dir[0] = '\0';
-        return;
-    }
-    snprintf(g_save_dir, sizeof(g_save_dir), "%s", dir_path);
+    set_path(&g_save_dir, dir_path);
 }
 
 const u8 *ds_card_backup_data(u32 *out_size) {

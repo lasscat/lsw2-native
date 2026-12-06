@@ -1,117 +1,542 @@
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
-#include <stdio.h>
-
-#include "platform.h"
+#include "desktop.h"
+#include "ds_host_file.h"
+#include "ds_parity.h"
 #include "ds_rom.h"
+#include "texture_pack.h"
+#ifdef LSW2_METAL_GX
+#include "gx_metal.h"
+#endif
 
-const char platform_options[] = "[--mute]";
+#include <stdio.h>
+#include <stdlib.h>
+
+const char platform_options[] = "[--mute] [--configdir DIR]";
+static DesktopConfig settings;
+static char *pref_dir, *config_path;
+static const char *save_override, *pref_override;
+static bool force_mute, config_dirty, quitting, paused, switching, restarted;
 static SDL_Window *window;
 static SDL_Renderer *renderer;
-static SDL_Texture *screens;
-static SDL_AudioStream *audio;
+static SDL_Texture *screens[2];
+static int frame_scale = 1, pending_scale;
+static bool frame_wide, toggle_wide;
+static bool have_frame, redraw;
 static SDL_Gamepad *gamepad;
+static bool finger_down;
+static SDL_FingerID finger;
+static SDL_TouchID touch;
+static float touch_x, touch_y;
 static u64 next_frame_ns, time_remainder;
+static u64 next_present_ns, present_remainder;
+static const u64 second_ns = 1000000000ull;
+static u64 uploaded_frames, displayed_frame, repeat_presents, presents, guest_updates;
+static u64 first_present_ns, last_present_ns, min_interval_ns, max_interval_ns;
+static u64 first_update_ns, last_update_ns, first_vblank_ns, last_vblank_ns;
+static u64 paced_intervals;
+static u64 audio_frames;
+static bool vsync;
+static SDL_AudioStream *audio;
+static bool audio_started;
+static unsigned audio_underruns;
+static float audio_ratio = 1.0f, audio_gain;
 
-static void open_gamepad(void) {
+/* The dialog callback can run on an SDL worker. Only the main thread owns
+ * the application, its window, and ROM state. */
+static SDL_SpinLock dialog_lock;
+static bool dialog_pending, dialog_done, dialog_shutdown, dialog_error;
+static char *dialog_path;
+
+static void SDLCALL dialog_callback(void *userdata, const char *const *files, int filter) {
+    (void)userdata;
+    (void)filter;
+    char *path = files && files[0] ? SDL_strdup(files[0]) : NULL;
+    SDL_LockSpinlock(&dialog_lock);
+    bool discard = dialog_shutdown;
+    if (!discard) {
+        dialog_path = path;
+        dialog_error = !files || (files[0] && !path);
+        dialog_done = true;
+    }
+    SDL_UnlockSpinlock(&dialog_lock);
+    if (discard) SDL_free(path);
+}
+
+static void show_picker(void) {
+    static const SDL_DialogFileFilter filters[] = {{"Nintendo DS ROM", "nds"}};
+    dialog_pending = true;
+    finger_down = false;
+    SDL_ShowOpenFileDialog(dialog_callback, NULL, window, filters, 1, settings.rom_path, false);
+}
+
+static bool take_dialog_result(char **path, bool *error) {
+    SDL_LockSpinlock(&dialog_lock);
+    bool ready = dialog_done;
+    if (ready) {
+        *path = dialog_path;
+        *error = dialog_error;
+        dialog_path = NULL;
+        dialog_done = false;
+    }
+    SDL_UnlockSpinlock(&dialog_lock);
+    if (ready) dialog_pending = false;
+    return ready;
+}
+
+static void show_error(const char *title, const char *detail) {
+    fprintf(stderr, "lsw2-native: %s: %s\n", title, detail);
+    char *copy = SDL_strdup(detail);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, copy ? copy : title, window);
+    SDL_free(copy);
+}
+
+static void invalid_rom(const char *path) {
+    char *detail = NULL;
+    SDL_asprintf(&detail, "Could not read a valid USA (AL7E) ROM from:\n%s", path);
+    show_error("Invalid ROM", detail ? detail : "Choose the USA (AL7E) Nintendo DS ROM.");
+    SDL_free(detail);
+}
+
+static void save_config(void) {
+    if (config_path && config_dirty && desktop_config_save(&settings, config_path)) {
+        config_dirty = false;
+    } else if (config_dirty) {
+        fprintf(stderr, "lsw2-native: could not write desktop preferences\n");
+    }
+}
+
+static void remember_rom(const char *path) {
+    char *absolute = ds_host_absolute_path(path);
+    const char *value = absolute ? absolute : path;
+    if (!settings.rom_path || SDL_strcmp(settings.rom_path, value) != 0) {
+        char *copy = SDL_strdup(value);
+        if (copy) {
+            SDL_free(settings.rom_path);
+            settings.rom_path = copy;
+            config_dirty = true;
+        }
+    }
+    free(absolute);
+}
+
+static void open_gamepad(SDL_JoystickID removed) {
     int count = 0;
     SDL_JoystickID *ids = SDL_GetGamepads(&count);
-    if (count > 0) gamepad = SDL_OpenGamepad(ids[0]);
+    for (int i = 0; ids && i < count && !gamepad; i++) {
+        if (ids[i] != removed) gamepad = SDL_OpenGamepad(ids[i]);
+    }
     SDL_free(ids);
 }
 
-bool platform_init(const PlatformConfig *config) {
-    if (config->keys || config->dump_dir || config->parity_dir ||
-        config->warp_slot >= 0 || config->state_log) {
-        fprintf(stderr, "lsw2-native: --keys, --dump, --parity, --warp and --state-log require lsw2-native-headless\n");
+static void set_vsync(void) {
+    SDL_DisplayID display = SDL_GetDisplayForWindow(window);
+    const SDL_DisplayMode *mode = display ? SDL_GetCurrentDisplayMode(display) : NULL;
+    /* A slower display must not clock the guest. Use the timer in that case. */
+    vsync = !settings.present_60 && mode && mode->refresh_rate >= 59.826f &&
+            SDL_SetRenderVSync(renderer, 1);
+    if (!vsync) SDL_SetRenderVSync(renderer, 0);
+    next_frame_ns = 0;
+}
+
+static void set_texture_scale(void) {
+    SDL_ScaleMode mode = settings.scale == SCALE_LINEAR ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST;
+    SDL_SetTextureScaleMode(screens[0], mode);
+    SDL_SetTextureScaleMode(screens[1], mode);
+}
+
+static bool resize_framebuffers(int scale, bool wide) {
+    SDL_Texture *replacement[2] = {NULL, NULL};
+    for (int i = 0; i < 2; i++) {
+        int width = (i == 0 && wide) ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH;
+        replacement[i] = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING,
+                                           width * scale, DS_SCREEN_HEIGHT * scale);
+        if (!replacement[i]) break;
+    }
+    if (!replacement[0] || !replacement[1] ||
+        ((scale != frame_scale || wide != frame_wide) && !ds_platform_set_render_mode(scale, wide))) {
+        if (replacement[0]) SDL_DestroyTexture(replacement[0]);
+        if (replacement[1]) SDL_DestroyTexture(replacement[1]);
         return false;
     }
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) ||
-        !SDL_CreateWindowAndRenderer("LSW2 Native", DS_SCREEN_WIDTH * 2,
-                                     DS_SCREEN_HEIGHT * 4, SDL_WINDOW_RESIZABLE,
-                                     &window, &renderer) ||
-        !SDL_SetRenderLogicalPresentation(renderer, DS_SCREEN_WIDTH, DS_SCREEN_HEIGHT * 2,
-                                          SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
-        fprintf(stderr, "lsw2-native: SDL video initialization failed: %s\n", SDL_GetError());
-        return false;
+    for (int i = 0; i < 2; i++) {
+        if (screens[i]) SDL_DestroyTexture(screens[i]);
+        screens[i] = replacement[i];
     }
-    screens = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING,
-                                DS_SCREEN_WIDTH, DS_SCREEN_HEIGHT * 2);
-    if (!screens || !SDL_SetTextureScaleMode(screens, SDL_SCALEMODE_NEAREST)) {
-        fprintf(stderr, "lsw2-native: SDL texture initialization failed: %s\n", SDL_GetError());
-        return false;
+    frame_scale = scale;
+    frame_wide = wide;
+    have_frame = false;
+    set_texture_scale();
+    return true;
+}
+
+static ScreenRects get_rects(void) {
+    int width = 0, height = 0;
+    SDL_GetRenderOutputSize(renderer, &width, &height);
+    return desktop_screen_rects(settings.layout, settings.scale, width, height, frame_wide);
+}
+
+static bool draw(void) {
+    ScreenRects rects = get_rects();
+    return SDL_RenderClear(renderer) &&
+           (!have_frame || rects.top.w == 0 || SDL_RenderTexture(renderer, screens[0], NULL, &rects.top)) &&
+           (!have_frame || rects.bottom.w == 0 || SDL_RenderTexture(renderer, screens[1], NULL, &rects.bottom)) &&
+           SDL_RenderPresent(renderer);
+}
+
+static void open_audio(void) {
+    if (force_mute) return;
+    SDL_AudioSpec spec = {SDL_AUDIO_S16, 2, DS_AUDIO_RATE};
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
     }
-    if (!config->mute) {
-        SDL_AudioSpec spec = {SDL_AUDIO_S16, 2, DS_AUDIO_RATE};
-        if (SDL_InitSubSystem(SDL_INIT_AUDIO)) {
-            audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
+    if (audio) {
+        audio_gain = settings.mute ? 0.0f : settings.volume / 100.0f;
+    } else {
+        fprintf(stderr, "lsw2-native: SDL audio unavailable: %s\n", SDL_GetError());
+    }
+}
+
+static void set_audio_paused(bool suspend) {
+    if (audio && audio_started) {
+        if (suspend) {
+            SDL_PauseAudioStreamDevice(audio);
+        } else {
+            audio_gain = 0.0f;
+            SDL_ResumeAudioStreamDevice(audio);
         }
-        if (!audio) fprintf(stderr, "lsw2-native: SDL audio unavailable: %s\n", SDL_GetError());
     }
-    if (!config->save_dir) {
-        char *pref = SDL_GetPrefPath(NULL, "lsw2-native");
-        if (pref) ds_card_set_save_dir(pref);
-        SDL_free(pref);
+    next_frame_ns = 0;
+}
+
+static bool restart_with_rom(const char *path) {
+    const char *base = SDL_GetBasePath();
+#if defined(LSW2_MACOS_BUNDLE)
+    const char *program = "Contents/MacOS/lsw2-native";
+#else
+    const char *program = "lsw2-native";
+#endif
+    char *executable = base ? ds_host_join_path(base, program) : NULL;
+    if (!executable) return false;
+    char *absolute = ds_host_absolute_path(path);
+    const char *args[8] = {executable, absolute ? absolute : path};
+    int count = 2;
+    if (force_mute) args[count++] = "--mute";
+    if (save_override) {
+        args[count++] = "--savedir";
+        args[count++] = save_override;
     }
-    open_gamepad();
+    if (pref_override) {
+        args[count++] = "--configdir";
+        args[count++] = pref_override;
+    }
+    args[count] = NULL;
+    SDL_PropertiesID properties = SDL_CreateProperties();
+    save_config();
+    SDL_Process *process = NULL;
+    if (properties && SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args) &&
+        SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true)) {
+        process = SDL_CreateProcessWithProperties(properties);
+    }
+    if (properties) SDL_DestroyProperties(properties);
+    free(absolute);
+    free(executable);
+    if (!process) return false;
+    SDL_DestroyProcess(process);
+    return true;
+}
+
+static void change_rom_result(void) {
+    char *path;
+    bool error;
+    if (!take_dialog_result(&path, &error)) return;
+    if (error) {
+        show_error("ROM picker unavailable", "Supply the USA (AL7E) ROM on the command line.");
+    } else if (path) {
+        if (!ds_rom_load_usa_file(path, false)) {
+            invalid_rom(path);
+        } else if (restart_with_rom(path)) {
+            restarted = true;
+            quitting = true;
+        } else {
+            show_error("Could not restart", SDL_GetError());
+        }
+    }
+    SDL_free(path);
+    switching = false;
+    if (!paused && !quitting) set_audio_paused(false);
+}
+
+static void desktop_key(SDL_Scancode key) {
+    switch (key) {
+    case SDL_SCANCODE_F2:
+        settings.layout = (ScreenLayout)((settings.layout + 1) % LAYOUT_COUNT);
+        break;
+    case SDL_SCANCODE_F3:
+        settings.scale = (ScreenScale)((settings.scale + 1) % SCALE_COUNT);
+        set_texture_scale();
+        break;
+    case SDL_SCANCODE_F4:
+        paused = !paused;
+        SDL_SetWindowTitle(window, paused ? "LSW2 Native (Paused)" : "LSW2 Native");
+        set_audio_paused(paused);
+        return;
+    case SDL_SCANCODE_F5:
+        switching = true;
+        if (!paused) set_audio_paused(true);
+        show_picker();
+        return;
+    case SDL_SCANCODE_F6:
+        settings.mute = !settings.mute;
+        break;
+    case SDL_SCANCODE_F7:
+        settings.volume = settings.volume >= 10 ? settings.volume - 10 : 0;
+        break;
+    case SDL_SCANCODE_F8:
+        settings.volume = settings.volume <= 90 ? settings.volume + 10 : 100;
+        break;
+    case SDL_SCANCODE_F9:
+        toggle_wide = !toggle_wide;
+        return;
+    case SDL_SCANCODE_F10:
+        pending_scale = (pending_scale ? pending_scale : frame_scale) % DS_MAX_RENDER_SCALE + 1;
+        return;
+    case SDL_SCANCODE_F11: {
+        bool fullscreen = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
+        if (!SDL_SetWindowFullscreen(window, !fullscreen)) return;
+        settings.fullscreen = !fullscreen;
+        break;
+    }
+    default:
+        return;
+    }
+    redraw = true;
+    config_dirty = true;
+}
+
+static void handle_event(const SDL_Event *event, bool active_game) {
+    switch (event->type) {
+    case SDL_EVENT_QUIT:
+    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+        quitting = true;
+        break;
+    case SDL_EVENT_KEY_DOWN:
+        if (!dialog_pending && !event->key.repeat) {
+            if (event->key.scancode == SDL_SCANCODE_ESCAPE) quitting = true;
+            else if (active_game) desktop_key(event->key.scancode);
+        }
+        break;
+    case SDL_EVENT_WINDOW_RESIZED:
+        if (!settings.fullscreen && !(SDL_GetWindowFlags(window) &
+                                      (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED))) {
+            settings.width = event->window.data1;
+            settings.height = event->window.data2;
+            config_dirty = true;
+        }
+        redraw = true;
+        break;
+    case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+    case SDL_EVENT_WINDOW_EXPOSED:
+        redraw = true;
+        break;
+    case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+    case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+        settings.fullscreen = event->type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN;
+        config_dirty = true;
+        redraw = true;
+        break;
+    case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+        set_vsync();
+        break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+        finger_down = false;
+        break;
+    case SDL_EVENT_FINGER_DOWN:
+        if (!finger_down && !dialog_pending && !paused) {
+            touch = event->tfinger.touchID;
+            finger = event->tfinger.fingerID;
+            touch_x = event->tfinger.x;
+            touch_y = event->tfinger.y;
+            finger_down = true;
+        }
+        break;
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+        if (finger_down && touch == event->tfinger.touchID && finger == event->tfinger.fingerID) {
+            finger_down = event->type == SDL_EVENT_FINGER_MOTION;
+            touch_x = event->tfinger.x;
+            touch_y = event->tfinger.y;
+        }
+        break;
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        if (gamepad && event->gdevice.which == SDL_GetGamepadID(gamepad)) {
+            SDL_CloseGamepad(gamepad);
+            gamepad = NULL;
+            open_gamepad(event->gdevice.which);
+        }
+        break;
+    case SDL_EVENT_GAMEPAD_ADDED:
+        if (!gamepad) open_gamepad(0);
+        break;
+    default:
+        break;
+    }
+}
+
+static void pump_events(bool waiting, bool active_game) {
+    SDL_Event event;
+    if (waiting && SDL_WaitEventTimeout(&event, 16)) handle_event(&event, active_game);
+    while (!quitting && SDL_PollEvent(&event)) handle_event(&event, active_game);
+}
+
+int desktop_load_rom(const char *requested, const PlatformConfig *options, const char *directory) {
+    if (options->keys || options->dump_dir || options->parity_dir ||
+        options->warp_slot >= 0 || options->state_log) {
+        fprintf(stderr, "lsw2-native: --keys, --dump, --parity, --warp and --state-log require lsw2-native-headless\n");
+        return 2;
+    }
+    pref_override = directory;
+    force_mute = options->mute;
+    save_override = options->save_dir;
+    desktop_config_defaults(&settings);
+    pref_dir = directory ? SDL_strdup(directory) : SDL_GetPrefPath(NULL, "lsw2-native");
+    config_path = pref_dir ? ds_host_join_path(pref_dir, "config.ini") : NULL;
+    desktop_config_load(&settings, config_path);
+
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+    if (!SDL_Init(SDL_INIT_VIDEO) ||
+        !SDL_CreateWindowAndRenderer("LSW2 Native", settings.width, settings.height,
+                                    SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY,
+                                    &window, &renderer)) {
+        show_error("SDL video initialization failed", SDL_GetError());
+        return 1;
+    }
+    if (SDL_InitSubSystem(SDL_INIT_GAMEPAD)) open_gamepad(0);
+    SDL_SetWindowMinimumSize(window, 128, 96);
+    if (!resize_framebuffers(settings.resolution_scale, settings.widescreen)) {
+        if ((!settings.widescreen && settings.resolution_scale == 1) || !resize_framebuffers(1, false)) {
+            show_error("SDL texture initialization failed", SDL_GetError());
+            return 1;
+        }
+        fprintf(stderr, "lsw2-native: could not allocate scaled render buffers, using 1x\n");
+    }
+    set_vsync();
+
+    const char *path = requested && *requested ? requested : settings.rom_path;
+    if (path && ds_rom_load_usa_file(path, true)) {
+        remember_rom(path);
+    } else {
+        if (path) {
+            invalid_rom(path);
+            if (requested && *requested) return 1;
+        }
+        if (!draw()) return 1;
+        show_picker();
+        while (!quitting) {
+            pump_events(true, false);
+            char *selection;
+            bool error;
+            if (quitting || !take_dialog_result(&selection, &error)) continue;
+            if (error) {
+                show_error("ROM picker unavailable", "Supply the USA (AL7E) ROM on the command line.");
+                return 1;
+            }
+            if (!selection) return 0;
+            bool valid = ds_rom_load_usa_file(selection, true) != 0;
+            if (valid) remember_rom(selection);
+            else invalid_rom(selection);
+            SDL_free(selection);
+            if (valid) break;
+            show_picker();
+        }
+    }
+    if (quitting) {
+        ds_rom_unload();
+        return 0;
+    }
+    save_config();
+    if (settings.fullscreen && !SDL_SetWindowFullscreen(window, true)) settings.fullscreen = false;
+    return 0;
+}
+
+static void count_update(void) {
+    last_update_ns = SDL_GetTicksNS();
+    if (!guest_updates) first_update_ns = last_update_ns;
+    guest_updates++;
+}
+
+bool platform_init(const PlatformConfig *config) {
+    if (!config->save_dir && pref_dir) ds_card_set_save_dir(pref_dir);
+    if (settings.video_stats) ds_parity_set_hooks(count_update, NULL);
+    char *relative_pack = NULL;
+    if (settings.texture_pack && settings.texture_pack[0] != '/' && pref_dir) {
+        relative_pack = ds_host_join_path(pref_dir, settings.texture_pack);
+    }
+    const char *pack = settings.texture_pack && settings.texture_pack[0] == '/' ?
+                       settings.texture_pack : relative_pack;
+    if (pack || settings.texture_keys) {
+        ds_texture_pack_open(pack, settings.texture_keys);
+    }
+    free(relative_pack);
+#ifdef LSW2_METAL_GX
+    if (settings.gpu_3d) {
+        if (gx_metal_init("metal")) ds_gx_set_backend(gx_metal_render);
+        else fprintf(stderr, "lsw2-native: Metal GX unavailable, using software: %s\n", SDL_GetError());
+    }
+#endif
+    open_audio();
     return true;
 }
 
 bool platform_poll(u32 frame, PlatformInput *input) {
-    static const struct { SDL_Scancode key; u16 button; } keymap[] = {
-        {SDL_SCANCODE_X, BUTTON_A}, {SDL_SCANCODE_Z, BUTTON_B},
-        {SDL_SCANCODE_RSHIFT, BUTTON_SELECT}, {SDL_SCANCODE_RETURN, BUTTON_START},
-        {SDL_SCANCODE_RIGHT, BUTTON_RIGHT}, {SDL_SCANCODE_LEFT, BUTTON_LEFT},
-        {SDL_SCANCODE_UP, BUTTON_UP}, {SDL_SCANCODE_DOWN, BUTTON_DOWN},
-        {SDL_SCANCODE_W, BUTTON_R}, {SDL_SCANCODE_Q, BUTTON_L},
-        {SDL_SCANCODE_S, BUTTON_X}, {SDL_SCANCODE_A, BUTTON_Y}
-    };
-    static const struct { SDL_GamepadButton key; u16 button; } padmap[] = {
-        {SDL_GAMEPAD_BUTTON_EAST, BUTTON_A}, {SDL_GAMEPAD_BUTTON_SOUTH, BUTTON_B},
-        {SDL_GAMEPAD_BUTTON_BACK, BUTTON_SELECT}, {SDL_GAMEPAD_BUTTON_START, BUTTON_START},
-        {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, BUTTON_RIGHT}, {SDL_GAMEPAD_BUTTON_DPAD_LEFT, BUTTON_LEFT},
-        {SDL_GAMEPAD_BUTTON_DPAD_UP, BUTTON_UP}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, BUTTON_DOWN},
-        {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, BUTTON_R}, {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, BUTTON_L},
-        {SDL_GAMEPAD_BUTTON_NORTH, BUTTON_X}, {SDL_GAMEPAD_BUTTON_WEST, BUTTON_Y}
-    };
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
-        if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
-            (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_ESCAPE)) {
-            return false;
-        }
-        if (event.type == SDL_EVENT_GAMEPAD_REMOVED && gamepad &&
-            event.gdevice.which == SDL_GetGamepadID(gamepad)) {
-            SDL_CloseGamepad(gamepad);
-            gamepad = NULL;
-            open_gamepad();
-        }
-        if (event.type == SDL_EVENT_GAMEPAD_ADDED && !gamepad) open_gamepad();
-    }
-    const bool *keys = SDL_GetKeyboardState(NULL);
-    for (size_t i = 0; i < sizeof keymap / sizeof keymap[0]; i++) {
-        if (keys[keymap[i].key]) input->buttons |= keymap[i].button;
-    }
-    if (gamepad) {
-        for (size_t i = 0; i < sizeof padmap / sizeof padmap[0]; i++) {
-            if (SDL_GetGamepadButton(gamepad, padmap[i].key)) input->buttons |= padmap[i].button;
-        }
-        int x = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
-        int y = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
-        if (x > 16000) input->buttons |= BUTTON_RIGHT;
-        if (x < -16000) input->buttons |= BUTTON_LEFT;
-        if (y > 16000) input->buttons |= BUTTON_DOWN;
-        if (y < -16000) input->buttons |= BUTTON_UP;
-    }
-    float x, y;
-    if ((SDL_GetMouseState(&x, &y) & SDL_BUTTON_LMASK) &&
-        SDL_RenderCoordinatesFromWindow(renderer, x, y, &x, &y) &&
-        x >= 0 && x < DS_SCREEN_WIDTH && y >= DS_SCREEN_HEIGHT && y < DS_SCREEN_HEIGHT * 2) {
-        input->touch_down = true;
-        input->touch_x = (u16)x;
-        input->touch_y = (u16)(y - DS_SCREEN_HEIGHT);
-    }
     (void)frame;
+    pump_events(false, true);
+    while (!quitting && (paused || switching)) {
+        if (switching) change_rom_result();
+        if (!quitting && redraw) {
+            if (!draw()) {
+                fprintf(stderr, "lsw2-native: SDL present failed: %s\n", SDL_GetError());
+                ds_platform_stop(1);
+            }
+            redraw = false;
+        }
+        if (!quitting && (paused || switching)) pump_events(true, true);
+    }
+    if (quitting) return false;
+    if (pending_scale || toggle_wide) {
+        int scale = pending_scale ? pending_scale : frame_scale;
+        bool wide = toggle_wide ? !frame_wide : frame_wide;
+        if (scale != frame_scale || wide != frame_wide) {
+            if (resize_framebuffers(scale, wide)) {
+                settings.resolution_scale = frame_scale;
+                settings.widescreen = frame_wide;
+                config_dirty = true;
+            } else {
+                fprintf(stderr, "lsw2-native: could not change render dimensions\n");
+            }
+        }
+        pending_scale = 0;
+        toggle_wide = false;
+    }
+    if (!(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS)) return true;
+
+    int key_count;
+    const bool *keys = SDL_GetKeyboardState(&key_count);
+    desktop_controls(&settings, keys, key_count, gamepad, input);
+    float x, y;
+    bool down;
+    if (finger_down) {
+        int width, height;
+        down = SDL_GetWindowSize(window, &width, &height);
+        x = down ? touch_x * width : 0;
+        y = down ? touch_y * height : 0;
+    } else {
+        down = SDL_GetMouseFocus() == window && (SDL_GetMouseState(&x, &y) & SDL_BUTTON_LMASK);
+    }
+    if (down && SDL_RenderCoordinatesFromWindow(renderer, x, y, &x, &y)) {
+        ScreenRects rects = get_rects();
+        desktop_touch(&rects, x, y, input);
+    }
     return true;
 }
 
@@ -119,52 +544,182 @@ bool platform_wants_frame(void) {
     return true;
 }
 
-void platform_present(u32 frame, const u32 *top, const u32 *bottom) {
-    const SDL_Rect top_rect = {0, 0, DS_SCREEN_WIDTH, DS_SCREEN_HEIGHT};
-    const SDL_Rect bottom_rect = {0, DS_SCREEN_HEIGHT, DS_SCREEN_WIDTH, DS_SCREEN_HEIGHT};
-    int pitch = DS_SCREEN_WIDTH * (int)sizeof(u32);
-    if (!SDL_UpdateTexture(screens, &top_rect, top, pitch) ||
-        !SDL_UpdateTexture(screens, &bottom_rect, bottom, pitch) ||
-        !SDL_RenderClear(renderer) ||
-        !SDL_RenderTexture(renderer, screens, NULL, NULL) ||
-        !SDL_RenderPresent(renderer)) {
+static void upload_frame(const u32 *top, const u32 *bottom) {
+    const int pitch = DS_SCREEN_WIDTH * frame_scale * (int)sizeof(u32);
+    const int top_pitch = (frame_wide ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH) * frame_scale * (int)sizeof(u32);
+    if (!SDL_UpdateTexture(screens[0], NULL, top, top_pitch) ||
+        !SDL_UpdateTexture(screens[1], NULL, bottom, pitch)) {
+        fprintf(stderr, "lsw2-native: SDL screen upload failed: %s\n", SDL_GetError());
+        ds_platform_stop(1);
+    }
+    have_frame = true;
+    uploaded_frames++;
+}
+
+static void present_frame(void) {
+    if (!draw()) {
         fprintf(stderr, "lsw2-native: SDL present failed: %s\n", SDL_GetError());
         ds_platform_stop(1);
     }
-    /* The audio stream drains independently. Pace the guest at the DS video rate. */
+    redraw = false;
+    if (!settings.video_stats) return;
     u64 now = SDL_GetTicksNS();
-    if (next_frame_ns > now) {
-        SDL_DelayPrecise(next_frame_ns - now);
-    } else if (frame == 0 || now - next_frame_ns > 17000000u) {
-        next_frame_ns = now;
+    if (presents) {
+        u64 interval = now - last_present_ns;
+        if (!min_interval_ns || interval < min_interval_ns) min_interval_ns = interval;
+        if (interval > max_interval_ns) max_interval_ns = interval;
+        if (interval >= 15 * second_ns / 1000 && interval <= 18 * second_ns / 1000) paced_intervals++;
+    } else {
+        first_present_ns = now;
     }
-    time_remainder += 560190ull * 1000000000ull;
+    last_present_ns = now;
+    presents++;
+    if (displayed_frame == uploaded_frames) repeat_presents++;
+    displayed_frame = uploaded_frames;
+}
+
+static void wait_until(u64 deadline) {
+    u64 now = SDL_GetTicksNS();
+    if (deadline > now) SDL_DelayPrecise(deadline - now);
+}
+
+static void advance_present(void) {
+    present_remainder += second_ns;
+    next_present_ns += present_remainder / 60;
+    present_remainder %= 60;
+}
+
+void platform_present(u32 frame, const u32 *top, const u32 *bottom) {
+    (void)frame;
+    const u64 frame_time = DS_FRAME_CYCLES * second_ns;
+    u64 now = SDL_GetTicksNS();
+    if (!next_frame_ns || (now > next_frame_ns && now - next_frame_ns > 2 * frame_time / DS_ARM_CLOCK)) {
+        next_frame_ns = next_present_ns = now;
+        time_remainder = present_remainder = 0;
+    }
+    if (settings.present_60) {
+        /* The guest still retires one VBlank per DS period. A faster host
+         * samples the latest completed pair of screens, including repeats. */
+        while (next_present_ns < next_frame_ns) {
+            u64 deadline = next_present_ns;
+            advance_present();
+            if (next_present_ns <= SDL_GetTicksNS()) continue;
+            wait_until(deadline);
+            present_frame();
+        }
+        wait_until(next_frame_ns);
+        upload_frame(top, bottom);
+        if (next_present_ns == next_frame_ns) {
+            present_frame();
+            advance_present();
+        }
+    } else {
+        if (!vsync && next_frame_ns > now) SDL_DelayPrecise(next_frame_ns - now);
+        upload_frame(top, bottom);
+        present_frame();
+        if (vsync) wait_until(next_frame_ns);
+    }
+    time_remainder += frame_time;
     next_frame_ns += time_remainder / DS_ARM_CLOCK;
     time_remainder %= DS_ARM_CLOCK;
+    if (settings.video_stats) {
+        last_vblank_ns = SDL_GetTicksNS();
+        if (uploaded_frames == 1) first_vblank_ns = last_vblank_ns;
+    }
+}
+
+static double measured_rate(u64 count, u64 first, u64 last) {
+    return count > 1 && last > first ? (count - 1) * (double)second_ns / (last - first) : 0.0;
 }
 
 void platform_audio_queue(const s16 *samples, u32 frames) {
     if (!audio) return;
     const int bytes_per_frame = 2 * (int)sizeof(s16);
-    int queued = SDL_GetAudioStreamQueued(audio);
-    if (queued > DS_AUDIO_RATE / 10 * bytes_per_frame) SDL_ClearAudioStream(audio);
-    if (!SDL_PutAudioStreamData(audio, samples, (int)frames * bytes_per_frame)) {
+    const int target_frames = DS_AUDIO_RATE / 18;
+    int queued_bytes = SDL_GetAudioStreamQueued(audio);
+    int queued = queued_bytes / bytes_per_frame;
+    if (audio_started && queued_bytes == 0) {
+        SDL_PauseAudioStreamDevice(audio);
+        audio_started = false;
+        audio_ratio = 1.0f;
+        audio_gain = 0.0f;
+        audio_underruns++;
+    }
+    if (audio_started) {
+        /* A few milliseconds of queue error should move pitch imperceptibly.
+         * Bound the correction and smooth it across several guest frames. */
+        float correction = (float)(queued - target_frames) / (DS_AUDIO_RATE * 2);
+        float target_ratio = 1.0f + SDL_clamp(correction, -0.02f, 0.02f);
+        audio_ratio += (target_ratio - audio_ratio) * 0.08f;
+    }
+    float target_gain = settings.mute ? 0.0f : settings.volume / 100.0f;
+    s16 scaled[DS_AUDIO_BUFFER_FRAMES * 2];
+    if (target_gain != 1.0f || audio_gain != 1.0f) {
+        for (u32 i = 0; i < frames; i++) {
+            float gain = audio_gain + (target_gain - audio_gain) * (float)(i + 1) / frames;
+            scaled[i * 2] = (s16)(samples[i * 2] * gain);
+            scaled[i * 2 + 1] = (s16)(samples[i * 2 + 1] * gain);
+        }
+        samples = scaled;
+        audio_gain = target_gain;
+    }
+    if (queued_bytes < 0 || !SDL_SetAudioStreamFrequencyRatio(audio, audio_ratio) ||
+        !SDL_PutAudioStreamData(audio, samples, (int)frames * bytes_per_frame)) {
         fprintf(stderr, "lsw2-native: SDL audio stopped: %s\n", SDL_GetError());
         SDL_DestroyAudioStream(audio);
         audio = NULL;
         return;
     }
-    if (SDL_AudioStreamDevicePaused(audio) &&
-        SDL_GetAudioStreamQueued(audio) >= DS_AUDIO_RATE / 30 * bytes_per_frame) {
-        SDL_ResumeAudioStreamDevice(audio);
+    if (!audio_started && queued + (int)frames >= target_frames) {
+        audio_started = SDL_ResumeAudioStreamDevice(audio);
     }
+    audio_frames += frames;
 }
 
 void platform_shutdown(void) {
+    SDL_LockSpinlock(&dialog_lock);
+    dialog_shutdown = true;
+    char *unused = dialog_path;
+    dialog_path = NULL;
+    SDL_UnlockSpinlock(&dialog_lock);
+    SDL_free(unused);
+    if (!restarted) save_config();
     if (gamepad) SDL_CloseGamepad(gamepad);
     if (audio) SDL_DestroyAudioStream(audio);
-    if (screens) SDL_DestroyTexture(screens);
+    if (audio_underruns) {
+        fprintf(stderr, "lsw2-native: rebuffered audio %u time(s)\n", audio_underruns);
+    }
+    if (settings.video_stats && presents > 1) {
+        double elapsed = (double)(last_present_ns - first_present_ns) / second_ns;
+        fprintf(stderr, "lsw2-native: %.3f s, %llu presents (%.3f Hz), %llu repeated VBlanks, "
+                "%llu VBlanks (%.3f Hz), %llu guest updates (%.3f Hz), "
+                "present intervals %.3f..%.3f ms (%llu within 15..18 ms), "
+                "audio %llu frames and %u rebuffer(s)\n",
+                elapsed, (unsigned long long)presents, measured_rate(presents, first_present_ns, last_present_ns),
+                (unsigned long long)repeat_presents, (unsigned long long)uploaded_frames,
+                measured_rate(uploaded_frames, first_vblank_ns, last_vblank_ns),
+                (unsigned long long)guest_updates, measured_rate(guest_updates, first_update_ns, last_update_ns),
+                min_interval_ns / 1e6, max_interval_ns / 1e6,
+                (unsigned long long)paced_intervals,
+                (unsigned long long)audio_frames, audio_underruns);
+    }
+    if (settings.video_stats) ds_parity_set_hooks(NULL, NULL);
+#ifdef LSW2_METAL_GX
+    if (settings.gpu_3d) {
+        ds_gx_set_backend(NULL);
+        gx_metal_shutdown(settings.video_stats);
+    }
+#endif
+    if (ds_texture_pack_active()) ds_texture_pack_close();
+    if (frame_scale > 1 || frame_wide) ds_platform_release_render_buffers();
+    for (int i = 0; i < 2; i++) {
+        if (screens[i]) SDL_DestroyTexture(screens[i]);
+    }
     if (renderer) SDL_DestroyRenderer(renderer);
     if (window) SDL_DestroyWindow(window);
+    SDL_free(settings.rom_path);
+    SDL_free(settings.texture_pack);
+    SDL_free(pref_dir);
+    free(config_path);
     SDL_Quit();
 }

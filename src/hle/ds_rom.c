@@ -103,7 +103,17 @@ int ds_rom_load_memory(const u8 *data, u32 size) {
     return 1;
 }
 
-int ds_rom_load_file(const char *path) {
+static bool valid_usa_cartridge(const DsRomHeader *header, u32 size) {
+    return strcmp(header->game_code, "AL7E") == 0 &&
+           header->arm9_entry_addr == 0x02000800u && header->arm9_ram_addr == DS_MAIN_RAM_BASE &&
+           header->arm9_rom_offset >= 0x200u && header->arm9_size > 0x800u &&
+           header->arm7_rom_offset >= 0x200u && header->arm7_rom_offset <= size &&
+           header->arm7_size && header->arm7_size <= size - header->arm7_rom_offset &&
+           header->fnt_offset >= 0x200u && header->fnt_size >= 8u &&
+           header->fat_offset >= 0x200u && header->fat_size >= 8u;
+}
+
+static int load_rom_file(const char *path, bool usa_only, bool activate) {
     enum {
         MAX_ROM_BYTES = 256u * 1024u * 1024u
     };
@@ -143,9 +153,14 @@ int ds_rom_load_file(const char *path) {
     }
 
     DsRomHeader hdr;
-    if (!parse_and_validate_header(buf, size, &hdr)) {
+    if (!parse_and_validate_header(buf, size, &hdr) ||
+        (usa_only && !valid_usa_cartridge(&hdr, size))) {
         free(buf);
         return 0;
+    }
+    if (!activate) {
+        free(buf);
+        return 1;
     }
 
     ds_rom_unload();
@@ -154,6 +169,14 @@ int ds_rom_load_file(const char *path) {
     g_rom_hdr    = hdr;
     g_rom_loaded = 1;
     return 1;
+}
+
+int ds_rom_load_file(const char *path) {
+    return load_rom_file(path, false, true);
+}
+
+int ds_rom_load_usa_file(const char *path, bool activate) {
+    return load_rom_file(path, true, activate);
 }
 
 int ds_rom_is_loaded(void) {

@@ -8,6 +8,7 @@
 #ifndef LSW2_DS_ROM_H
 #define LSW2_DS_ROM_H
 
+#include <stdbool.h>
 #include "ds_types.h"
 
 #ifdef __cplusplus
@@ -37,6 +38,8 @@ typedef struct DsRomHeader {
 
 /* Load a .nds ROM from a host file path or an in-memory buffer. Returns 1 on success, 0 on error. */
 int  ds_rom_load_file(const char *path);
+/* Check the desktop USA cartridge requirements, optionally making it active. */
+int  ds_rom_load_usa_file(const char *path, bool activate);
 int  ds_rom_load_memory(const u8 *data, u32 size);
 void ds_rom_unload(void);
 
