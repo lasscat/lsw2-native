@@ -219,7 +219,6 @@ static void start_line(void) {
             ds_ppu_capture();
             capture_armed = false;
         }
-        ds_gx_begin_frame();
         if (platform_wants_frame()) {
             if (scaled_screens) {
                 int top_width = wide_render ? DS_WIDE_WIDTH : DS_SCREEN_WIDTH;
@@ -231,6 +230,7 @@ static void start_line(void) {
                 platform_present(frame, top, bottom);
             }
         }
+        ds_gx_begin_frame();
         ds_audio_flush();
         for (u32 ch = 0; ch < 4; ch++) run_dma(ch, DMA_VBLANK);
         ++*DS_PTR(u32, SYS_VBLANK_COUNT);

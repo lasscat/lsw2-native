@@ -364,6 +364,72 @@ static bool display_capture_wipe_test(void) {
            ds_gx_set_scale(1);
 }
 
+static bool bitmap_obj_2d_test(void) {
+    /* Verify 2D Bitmap OBJ Y-tile stride (* 8 scanlines) for both 256px and 128px widths. */
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 3, 0x84u); /* Bank D -> Sub OBJ (0x06600000) */
+    ds_ppu_remap_vram();
+    u8 *vram = DS_PTR(u8, 0x06600000u);
+    memset(vram, 0, 128u * 1024u);
+    /* Paint 3 horizontal 64px bands in a 256px-wide bitmap: red, green, blue. */
+    static const u16 band_col[3] = {0x801Fu, 0x83E0u, 0xFC00u};
+    for (u32 y = 0; y < 192u; y++) {
+        u16 c = band_col[y / 64u];
+        for (u32 x = 0; x < 256u; x++) {
+            u32 off = (y * 256u + x) * 2u;
+            vram[off] = (u8)c;
+            vram[off + 1u] = (u8)(c >> 8);
+        }
+    }
+    u8 *oam_sub = DS_PTR(u8, DS_OAM_BASE + 0x400u);
+    memset(oam_sub, 0, 0x400u);
+    for (u32 i = 0; i < 3u; i++) {
+        for (u32 j = 0; j < 4u; j++) {
+            u8 *e = oam_sub + (i * 4u + j) * 8u;
+            u32 a01 = (i * 64u) | ((j * 64u) << 16) | 0xC0000C00u;
+            u16 a2 = (u16)((i * 0x100u + j * 8u) | 0xF000u);
+            e[0] = (u8)a01; e[1] = (u8)(a01 >> 8);
+            e[2] = (u8)(a01 >> 16); e[3] = (u8)(a01 >> 24);
+            e[4] = (u8)a2; e[5] = (u8)(a2 >> 8);
+        }
+    }
+    DS_MMIO_W16(DS_REG_POWCNT1, 0x820Fu); /* Engine A top, Engine B bottom */
+    DS_MMIO_W32(DS_REG_DISPCNT, 0x10000u);
+    DS_MMIO_W32(DS_REG_DISPCNT_SUB, 0x11025u); /* Mode 5, OBJ on, 2D bitmap 256px wide */
+    u32 *top = malloc((size_t)DS_SCREEN_PIXELS * 2u * sizeof *top);
+    CHECK(top);
+    u32 *bottom = top + DS_SCREEN_PIXELS;
+    ds_ppu_render(top, bottom);
+    CHECK(bottom[32 * DS_SCREEN_WIDTH + 32] == 0xFF0000FFu);
+    CHECK(bottom[96 * DS_SCREEN_WIDTH + 160] == 0xFF00FF00u);
+    CHECK(bottom[160 * DS_SCREEN_WIDTH + 224] == 0xFFFF0000u);
+
+    /* Also verify 128px-wide 2D bitmap OBJ with Y tile >= 32 (exercises 6-bit Y-tile field). */
+    memset(vram, 0, 128u * 1024u);
+    for (u32 y = 256u; y < 272u; y++) {
+        for (u32 x = 16u; x < 32u; x++) {
+            u32 off = (y * 128u + x) * 2u;
+            vram[off] = 0x1Fu;
+            vram[off + 1u] = 0xFCu; /* magenta (R=31, B=31, alpha=1) */
+        }
+    }
+    memset(oam_sub, 0, 0x400u);
+    for (u32 k = 1u; k < 128u; k++) oam_sub[k * 8u + 1u] = 0x02u; /* hide unused OBJs */
+    /* 16x16 bitmap OBJ at (0, 0), tile = (256/8)<<4 | (16/8) = 0x202, alpha=15 */
+    oam_sub[0] = 0x00u; oam_sub[1] = 0x0Cu;
+    oam_sub[2] = 0x00u; oam_sub[3] = 0x40u;
+    oam_sub[4] = 0x02u; oam_sub[5] = 0xF2u;
+    DS_MMIO_W32(DS_REG_DISPCNT_SUB, 0x11005u); /* 2D bitmap 128px wide */
+    ds_ppu_render(top, bottom);
+    CHECK(bottom[8 * DS_SCREEN_WIDTH + 8] == 0xFFFF00FFu);
+
+    free(top);
+    memset(oam_sub, 0, 0x400u);
+    DS_MMIO_W32(DS_REG_DISPCNT_SUB, 0x10000u);
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 3, 0u);
+    ds_ppu_remap_vram();
+    return true;
+}
+
 static void load_test_perspective(void) {
     /* Clip space: xc = x, yc = y, zc = -z - 1, wc = -z (near plane at z = -0.5). */
     static const s32 proj[16] = {
@@ -455,7 +521,7 @@ int main(int argc, char **argv) {
 #endif
     if (ok) ok = wide_scene_test(NULL);
     if (ok) ok = near_plane_cull_test();
-    if (ok) ok = vram_overlap_remap_test() && display_capture_wipe_test();
+    if (ok) ok = vram_overlap_remap_test() && display_capture_wipe_test() && bitmap_obj_2d_test();
     ds_gx_set_backend(NULL);
     ds_gx_set_scale(1);
     ds_arena_shutdown();

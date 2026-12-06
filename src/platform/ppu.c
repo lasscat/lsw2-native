@@ -326,12 +326,12 @@ static void render_objs(const Eng *e, int y) {
             if (mode == 3) {
                 u32 off;
                 if ((e->dispcnt >> 6) & 1) {
-                    u32 bnd = (e->dispcnt >> 22) & 1 ? 256 : 128;
-                    off = tile * bnd + (ty * w + tx) * 2;
+                    u32 bnd = (e->main && ((e->dispcnt >> 22) & 1)) ? 256u : 128u;
+                    off = tile * bnd + (u32)(ty * w + tx) * 2u;
                 } else if ((e->dispcnt >> 5) & 1) {
-                    off = ((tile & 0x1F) * 8 + ((tile >> 5) & 0x1F) * 256 + ty * 256 + tx) * 2;
+                    off = ((tile & 0x1Fu) * 8u + (((tile >> 5) & 0x1Fu) * 8u + (u32)ty) * 256u + (u32)tx) * 2u;
                 } else {
-                    off = ((tile & 0xF) * 8 + ((tile >> 4) & 0x1F) * 128 + ty * 128 + tx) * 2;
+                    off = ((tile & 0xFu) * 8u + (((tile >> 4) & 0x3Fu) * 8u + (u32)ty) * 128u + (u32)tx) * 2u;
                 }
                 u16 c = obj16(e, off);
                 if (!(c & 0x8000) || pal == 0) continue;

@@ -23,7 +23,7 @@ enum {
 } while (0)
 
 static u32 frames, samples, alarms;
-static u32 top_pixel, bottom_pixel, scene_pixel;
+static u32 top_pixel, bottom_pixel, scene_pixel, bottom_top_pixel, bottom_low_pixel;
 static bool heard_left, heard_right;
 
 bool platform_poll(u32 frame, PlatformInput *input) {
@@ -41,6 +41,8 @@ void platform_present(u32 frame, const u32 *top, const u32 *bottom) {
     top_pixel = top[0];
     bottom_pixel = bottom[0];
     scene_pixel = top[DS_SCREEN_WIDTH * 96 + 128];
+    bottom_top_pixel = bottom[DS_SCREEN_WIDTH * 32 + 128];
+    bottom_low_pixel = bottom[DS_SCREEN_WIDTH * 160 + 128];
 }
 
 void platform_audio_queue(const s16 *audio, u32 count) {
@@ -143,12 +145,85 @@ int main(void) {
     CHECK(*DS_PTR(u16, TEST_TOUCH + 10) == 60 * 16);
     CHECK(top_pixel == 0xffff0000 && bottom_pixel == 0xff00ff00);
     CHECK(DS_MMIO_R16(0x04000604) == 1);
-    CHECK((scene_pixel & 0xffffff00u) == 0xff000000u && (scene_pixel & 0xffu) >= 254);
+    CHECK(scene_pixel == 0xffff0000);
 
     OS_Halt();
     CHECK(frames == 2 && *DS_PTR(u32, 0x027ffc3c) == 2);
     CHECK(OS_GetTick() == (192u * 2130u + 560190u) / 64);
     CHECK(func_020d36c0() == 0);
+    CHECK((scene_pixel & 0xffffff00u) == 0xff000000u && (scene_pixel & 0xffu) >= 254);
+
+    /* Dual-screen 3D ping-pong (as in func_0205f1f0): alternating POWCNT1, display
+     * capture to Banks C/D, Sub BG3 on top and 4x3 64x64 2D bitmap OBJs on bottom
+     * must keep each screen's 3D scene on its own screen without flickering. */
+    *DS_PTR(u16, DS_PAL_BASE) = 0x0000;
+    *DS_PTR(u16, DS_PAL_BASE + 0x400) = 0x0000;
+    DS_MMIO_W32(DS_REG_DISPCNT + 0x350, 31u << 16);
+    DS_MMIO_W32(DS_REG_DISPCNT, 0x10108);
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x80); /* Bank C -> LCDC */
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 3, 0x80); /* Bank D -> LCDC */
+    for (int iter = 0; iter < 3; iter++) {
+        /* Pass 0: submit full-screen RED 3D quad for TOP screen. */
+        DS_MMIO_W32(0x040004a4, 0x001f00c0);
+        DS_MMIO_W32(0x04000480, 0x001fu);
+        DS_MMIO_W32(0x04000500, 1); /* quad */
+        DS_MMIO_W32(0x0400048c, 0xf000f000u); DS_MMIO_W32(0x0400048c, 0);
+        DS_MMIO_W32(0x0400048c, 0xf0001000u); DS_MMIO_W32(0x0400048c, 0);
+        DS_MMIO_W32(0x0400048c, 0x10001000u); DS_MMIO_W32(0x0400048c, 0);
+        DS_MMIO_W32(0x0400048c, 0x1000f000u); DS_MMIO_W32(0x0400048c, 0);
+        DS_MMIO_W32(0x04000504, 0);
+        DS_MMIO_W32(0x04000540, 1);
+        func_020ce878();
+        if (iter >= 1) {
+            /* Odd pass just presented: Main A = BOTTOM (blue in lower band), Sub B = TOP (Bank C red). */
+            CHECK((scene_pixel & 0xffffff00u) == 0xff000000u && (scene_pixel & 0xffu) >= 248);
+            CHECK(bottom_top_pixel == 0xff000000u);
+            CHECK((bottom_low_pixel & 0x0000ffffu) == 0u && ((bottom_low_pixel >> 16) & 0xffu) >= 248);
+        }
+        DS_MMIO_W16(DS_REG_POWCNT1, 0x820fu);
+        DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x80u); /* Bank C -> LCDC */
+        DS_MMIO_W8(DS_REG_VRAMCNT_A + 3, 0x84u); /* Bank D -> Sub OBJ */
+        DS_MMIO_W32(DS_REG_DISPCAPCNT, 0x80320010u);
+        DS_MMIO_W32(DS_REG_DISPCNT_SUB, 0x11025u);
+        for (u32 i = 0; i < 3u; i++) {
+            for (u32 j = 0; j < 4u; j++) {
+                ds_ptr e = DS_OAM_BASE + 0x400u + (i * 4u + j) * 8u;
+                *DS_PTR(u32, e) = (i * 64u) | ((j * 64u) << 16) | 0xc0000c00u;
+                *DS_PTR(u16, e + 4u) = (u16)((i * 0x100u + j * 8u) | 0xf000u);
+            }
+        }
+
+        /* Pass 1: submit BLUE 3D quad in lower third (y = 128..191) for BOTTOM screen. */
+        DS_MMIO_W32(0x040004a4, 0x001f00c0);
+        DS_MMIO_W32(0x04000480, 0x7c00u);
+        DS_MMIO_W32(0x04000500, 1); /* quad */
+        DS_MMIO_W32(0x0400048c, 0xf000f000u); DS_MMIO_W32(0x0400048c, 0);
+        DS_MMIO_W32(0x0400048c, 0xf0001000u); DS_MMIO_W32(0x0400048c, 0);
+        DS_MMIO_W32(0x0400048c, 0xfab01000u); DS_MMIO_W32(0x0400048c, 0);
+        DS_MMIO_W32(0x0400048c, 0xfab0f000u); DS_MMIO_W32(0x0400048c, 0);
+        DS_MMIO_W32(0x04000504, 0);
+        DS_MMIO_W32(0x04000540, 1);
+        func_020ce878();
+        if (iter >= 1) {
+            /* Even pass just presented: Main A = TOP (red), Sub B = BOTTOM (Bank D bitmap OBJs). */
+            CHECK((scene_pixel & 0xffffff00u) == 0xff000000u && (scene_pixel & 0xffu) >= 248);
+            CHECK(bottom_top_pixel == 0xff000000u);
+            CHECK((bottom_low_pixel & 0x0000ffffu) == 0u && ((bottom_low_pixel >> 16) & 0xffu) >= 248);
+        }
+        DS_MMIO_W16(DS_REG_POWCNT1, 0x020fu);
+        DS_MMIO_W8(DS_REG_VRAMCNT_A + 3, 0x80u); /* Bank D -> LCDC */
+        DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x84u); /* Bank C -> Sub BG */
+        DS_MMIO_W32(DS_REG_DISPCAPCNT, 0x80330010u);
+        DS_MMIO_W32(DS_REG_DISPCNT_SUB, 0x10805u);
+        DS_MMIO_W16(DS_REG_DISPCNT_SUB + 0x30u, 0x100u);
+        DS_MMIO_W16(DS_REG_DISPCNT_SUB + 0x32u, 0u);
+        DS_MMIO_W16(DS_REG_DISPCNT_SUB + 0x34u, 0u);
+        DS_MMIO_W16(DS_REG_DISPCNT_SUB + 0x36u, 0x100u);
+        DS_MMIO_W32(DS_REG_DISPCNT_SUB + 0x38u, 0u);
+        DS_MMIO_W32(DS_REG_DISPCNT_SUB + 0x3cu, 0u);
+        DS_MMIO_W16(DS_REG_DISPCNT_SUB + 0x0eu, 0x4084u);
+    }
+
     ds_arena_shutdown();
     puts("M4.4 platform bridge smoke passed");
     return 0;
