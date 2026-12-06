@@ -38,6 +38,9 @@ static bool config_test(void) {
     CHECK(config.axis_x == SDL_GAMEPAD_AXIS_RIGHTX && config.axis_y == SDL_GAMEPAD_AXIS_INVALID);
     CHECK(config.keys[0] == SDL_SCANCODE_K && config.keys[1] == SDL_SCANCODE_UNKNOWN);
     CHECK(config.keys[2] == SDL_SCANCODE_RSHIFT);
+    CHECK(desktop_key_reserved(SDL_SCANCODE_ESCAPE) && desktop_key_reserved(SDL_SCANCODE_F1) &&
+          desktop_key_reserved(SDL_SCANCODE_F12) && !desktop_key_reserved(SDL_SCANCODE_W) &&
+          !desktop_key_reserved(SDL_SCANCODE_SPACE));
     CHECK(config.buttons[10] == SDL_GAMEPAD_BUTTON_LEFT_STICK);
     CHECK(config.buttons[11] == SDL_GAMEPAD_BUTTON_INVALID);
     bool keyboard[SDL_SCANCODE_COUNT] = {0};

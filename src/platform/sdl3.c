@@ -613,6 +613,7 @@ static void apply_settings(void) {
     settings.analog_stick = draft->analog_stick;
     settings.skip_intro = draft->skip_intro;
     settings.debug_crashes = draft->debug_crashes;
+    SDL_memcpy(settings.keys, draft->keys, sizeof settings.keys);
     if (pack_changed) {
         SDL_free(settings.texture_pack);
         settings.texture_pack = pack;

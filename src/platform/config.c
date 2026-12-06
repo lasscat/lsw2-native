@@ -54,7 +54,7 @@ static bool read_bool(const char *value, bool fallback) {
     return fallback;
 }
 
-static bool reserved_key(SDL_Scancode key) {
+bool desktop_key_reserved(SDL_Scancode key) {
     return key == SDL_SCANCODE_ESCAPE || (key >= SDL_SCANCODE_F1 && key <= SDL_SCANCODE_F12);
 }
 
@@ -111,7 +111,7 @@ static void read_setting(DesktopConfig *config, const char *name, const char *va
         if (index < 0) return;
         SDL_Scancode key = SDL_GetScancodeFromName(value);
         if (SDL_strcasecmp(value, "none") == 0) config->keys[index] = SDL_SCANCODE_UNKNOWN;
-        else if (key != SDL_SCANCODE_UNKNOWN && !reserved_key(key)) config->keys[index] = key;
+        else if (key != SDL_SCANCODE_UNKNOWN && !desktop_key_reserved(key)) config->keys[index] = key;
     } else if (strncmp(name, "pad_", 4) == 0) {
         int index = name_index(name + 4, button_names, DESKTOP_BUTTON_COUNT);
         if (index < 0) return;

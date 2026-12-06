@@ -31,6 +31,7 @@ typedef struct DesktopConfig {
 void desktop_config_defaults(DesktopConfig *config);
 void desktop_config_load(DesktopConfig *config, const char *path);
 bool desktop_config_save(const DesktopConfig *config, const char *path);
+bool desktop_key_reserved(SDL_Scancode key);
 void desktop_controls(const DesktopConfig *config, const bool *keys, int key_count,
                       SDL_Gamepad *gamepad, PlatformInput *input);
 
