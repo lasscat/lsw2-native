@@ -7,6 +7,8 @@
 #include "platform.h"
 #include "crash_log.h"
 #include "ds_boot.h"
+#include "ds_compat.h"
+#include "ds_debug.h"
 #include "ds_fn_table.h"
 #include "ds_mmio.h"
 #include "ds_os.h"
@@ -28,6 +30,21 @@ _Noreturn void ds_platform_stop(int status) {
 
 static void on_terminate(void) {
     ds_platform_stop(0);
+}
+
+static bool execute_debug_warp(u32 slot) {
+    if (slot >= DS_DEBUG_SLOT_COUNT) return false;
+    DsDebugStatus st;
+    ds_debug_read_status(&st);
+    func_02088b78(DS_ADDR(data_02104df4));
+    DS_FIELD_W(u8, DS_ADDR(data_02104d90), 0x50u, 0u);
+    DS_FIELD_W(s8, DS_ADDR(data_02104d90), 0x51u, -1);
+    DS_GLOBAL(u32, data_02104d90) &= ~1u;
+    func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 4, (s32)slot, 0);
+    if (st.overlay_state != 0x30u) {
+        func_0205ecc4((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+    }
+    return true;
 }
 
 static void usage(const char *name) {
@@ -180,6 +197,8 @@ int main(int argc, char **argv) {
     ds_arena_init();
     ds_os_reset();
     ds_card_reset();
+    ds_debug_reset();
+    ds_debug_set_warp_executor(execute_debug_warp);
     if (config.save_dir) ds_card_set_save_dir(config.save_dir);
     ds_fn_table_init();
 
@@ -189,6 +208,8 @@ int main(int argc, char **argv) {
         status = run_game(boot_only, frame_limit);
     }
     ds_crash_log_finish(status);
+    ds_debug_set_warp_executor(NULL);
+    ds_debug_reset();
     ds_os_set_clock_hook(NULL);
     ds_os_set_terminate_hook(NULL);
     ds_mmio_set_write_observer(NULL);

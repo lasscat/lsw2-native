@@ -139,6 +139,11 @@ static bool test_roundtrip_and_abnormal_exit(const char *root) {
     ds_crash_log_record_input(4, &p4);
 
     ds_crash_log_record_config(5, 2, false, false);
+    ds_crash_log_record_debug(5, DS_DEBUG_EV_MOVE_SPEED, 3);
+    ds_crash_log_record_debug(6, DS_DEBUG_EV_GOD_MODE, 1);
+    ds_crash_log_record_debug(6, DS_DEBUG_EV_MOON_JUMP, 1);
+    ds_crash_log_record_debug(7, DS_DEBUG_EV_NOCLIP, 1);
+    ds_crash_log_record_debug(8, DS_DEBUG_EV_WARP, 47);
     ds_crash_log_note_fatal("simulated fatal failure");
     ds_crash_log_finish(1);
     CHECK(!ds_crash_log_active());
@@ -179,6 +184,22 @@ static bool test_roundtrip_and_abnormal_exit(const char *root) {
           replay.configs[0].scale == 2 &&
           !replay.configs[0].wide &&
           !replay.configs[0].gpu_3d);
+    CHECK(replay.debug_count == 5);
+    CHECK(replay.debug_events[0].poll_index == 5 &&
+          replay.debug_events[0].kind == DS_DEBUG_EV_MOVE_SPEED &&
+          replay.debug_events[0].value == 3);
+    CHECK(replay.debug_events[1].poll_index == 6 &&
+          replay.debug_events[1].kind == DS_DEBUG_EV_GOD_MODE &&
+          replay.debug_events[1].value == 1);
+    CHECK(replay.debug_events[2].poll_index == 6 &&
+          replay.debug_events[2].kind == DS_DEBUG_EV_MOON_JUMP &&
+          replay.debug_events[2].value == 1);
+    CHECK(replay.debug_events[3].poll_index == 7 &&
+          replay.debug_events[3].kind == DS_DEBUG_EV_NOCLIP &&
+          replay.debug_events[3].value == 1);
+    CHECK(replay.debug_events[4].poll_index == 8 &&
+          replay.debug_events[4].kind == DS_DEBUG_EV_WARP &&
+          replay.debug_events[4].value == 47);
     ds_crash_replay_free(&replay);
 
     free(dir);
@@ -308,6 +329,70 @@ static bool test_memory_save_isolation(const char *root) {
     return true;
 }
 
+static u32 g_test_warped_slot = 0xFFFFFFFFu;
+static bool test_warp_exec(u32 slot) {
+    g_test_warped_slot = slot;
+    return true;
+}
+
+static bool test_debug_runtime_state(void) {
+    ds_arena_init();
+    ds_debug_reset();
+    CHECK(ds_debug_move_speed() == 1);
+    CHECK(!ds_debug_god_mode() && !ds_debug_moon_jump() && !ds_debug_noclip());
+    CHECK(!ds_debug_any_gameplay_mod());
+
+    ds_debug_set_move_speed(99);
+    CHECK(ds_debug_move_speed() == DS_DEBUG_MAX_MOVE_SPEED);
+    CHECK(ds_debug_any_gameplay_mod());
+    ds_debug_set_move_speed(0);
+    CHECK(ds_debug_move_speed() == 1);
+    CHECK(!ds_debug_any_gameplay_mod());
+
+    for (u32 i = 0; i < DS_DEBUG_SLOT_COUNT; i++) {
+        CHECK(strcmp(ds_debug_slot_name(i), "Unknown") != 0);
+        CHECK(strcmp(ds_debug_slot_kind(i), "unknown") != 0);
+    }
+    CHECK(strcmp(ds_debug_slot_name(DS_DEBUG_CANTINA_SLOT), "Cantina Main") == 0);
+    CHECK(!ds_debug_request_warp(DS_DEBUG_SLOT_COUNT));
+
+    /* Set up synthetic Main RAM state: base=4 (level), slot=6, overlay=0x30, active player. */
+    ds_ptr base_obj = DS_MAIN_RAM_BASE + 0x200000u;
+    ds_ptr over_obj = DS_MAIN_RAM_BASE + 0x200100u;
+    ds_ptr player_obj = DS_MAIN_RAM_BASE + 0x200200u;
+    *DS_PTR(u32, 0x02102900u) = base_obj;
+    *DS_PTR(u32, 0x02102904u) = over_obj;
+    *DS_PTR(u32, base_obj + 4u) = 4u;
+    *DS_PTR(u32, base_obj + 0x0Cu) = 6u;
+    *DS_PTR(u32, over_obj + 4u) = 0x1Eu; /* loading overlay => busy */
+    *DS_PTR(u8, 0x02102822u) = 1u;
+    *DS_PTR(u32, 0x02109358u + 4u) = player_obj;
+    *DS_PTR(s32, player_obj + 0xB0u) = 0x2800; /* 2.5 */
+
+    CHECK(ds_debug_is_active_player(player_obj));
+    CHECK(!ds_debug_is_active_player(base_obj));
+
+    g_test_warped_slot = 0xFFFFFFFFu;
+    ds_debug_set_warp_executor(test_warp_exec);
+    CHECK(ds_debug_request_warp(47u));
+    CHECK(!ds_debug_tick_warp()); /* blocked while loading overlay 0x1e */
+    CHECK(ds_debug_pending_warp() == 47);
+
+    *DS_PTR(u32, over_obj + 4u) = 0x30u; /* normal HUD => ready */
+    CHECK(ds_debug_tick_warp());
+    CHECK(g_test_warped_slot == 47u);
+    CHECK(!ds_debug_has_pending_warp());
+
+    DsDebugStatus st;
+    ds_debug_read_status(&st);
+    CHECK(st.in_level && st.level_slot == 6u && st.pos_x == 0x2800 && st.player_va == player_obj);
+
+    ds_debug_set_warp_executor(NULL);
+    ds_debug_reset();
+    ds_arena_shutdown();
+    return true;
+}
+
 int main(void) {
     char tmpl[] = "m7-crash-log-tests-XXXXXX";
     char *root = mkdtemp(tmpl);
@@ -319,7 +404,8 @@ int main(void) {
     bool ok = test_roundtrip_and_abnormal_exit(root) &&
               test_clean_exit_deletes_active_log(root) &&
               test_signal_crash_handler_in_child(root) &&
-              test_memory_save_isolation(root);
+              test_memory_save_isolation(root) &&
+              test_debug_runtime_state();
 
     if (!remove_tree(root)) {
         fprintf(stderr, "cleanup of %s failed\n", root);

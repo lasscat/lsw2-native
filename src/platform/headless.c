@@ -3,6 +3,7 @@
 
 #include "platform.h"
 #include "crash_log.h"
+#include "ds_debug.h"
 #include "ds_mem.h"
 #include "ds_os.h"
 #include "ds_parity.h"
@@ -24,7 +25,7 @@ static u32 status_updates, last_status[7] = {0xFFFFFFFFu};
 static bool replay_active, replay_explicit_limit, replay_wide;
 static int replay_scale = 1;
 static CrashReplay replay;
-static size_t replay_input_cursor, replay_config_cursor;
+static size_t replay_input_cursor, replay_config_cursor, replay_debug_cursor;
 static u64 replay_poll;
 
 static bool is_hub_slot(u32 slot) {
@@ -95,6 +96,7 @@ static void state_factory_hook(u32 type, s32 a2, s32 *a3, s32 a4) {
 }
 
 static void status_only_update(void) {
+    ds_debug_tick_warp();
     emit_status_if_changed();
 }
 
@@ -198,6 +200,7 @@ bool platform_init(const PlatformConfig *config) {
     replay_explicit_limit = config->frame_limit != 0u;
     replay_input_cursor = 0u;
     replay_config_cursor = 0u;
+    replay_debug_cursor = 0u;
     replay_poll = 0u;
     current_input = (PlatformInput){0};
     if (config->replay_path) {
@@ -265,6 +268,17 @@ bool platform_poll(u32 frame, PlatformInput *input) {
             if (ds_platform_set_render_mode(cfg->scale, cfg->wide)) {
                 replay_scale = cfg->scale;
                 replay_wide = cfg->wide;
+            }
+        }
+        while (replay_debug_cursor < replay.debug_count &&
+               replay.debug_events[replay_debug_cursor].poll_index <= replay_poll) {
+            const CrashReplayDebug *ev = &replay.debug_events[replay_debug_cursor++];
+            switch (ev->kind) {
+            case DS_DEBUG_EV_MOVE_SPEED: ds_debug_set_move_speed(ev->value); break;
+            case DS_DEBUG_EV_GOD_MODE: ds_debug_set_god_mode(ev->value != 0); break;
+            case DS_DEBUG_EV_MOON_JUMP: ds_debug_set_moon_jump(ev->value != 0); break;
+            case DS_DEBUG_EV_NOCLIP: ds_debug_set_noclip(ev->value != 0); break;
+            case DS_DEBUG_EV_WARP: ds_debug_request_warp((u32)ev->value); break;
             }
         }
         while (replay_input_cursor < replay.input_count &&

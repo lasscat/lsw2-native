@@ -1,0 +1,20 @@
+execute_process(
+    COMMAND git rev-parse --short HEAD
+    WORKING_DIRECTORY "${SOURCE_DIR}"
+    OUTPUT_VARIABLE GIT_HASH
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+    RESULT_VARIABLE GIT_RES
+)
+if(NOT GIT_RES EQUAL 0 OR NOT GIT_HASH)
+    set(GIT_HASH "unknown")
+endif()
+
+set(NEW_CONTENT "#define LSW2_GIT_COMMIT \"${GIT_HASH}\"\n")
+set(OLD_CONTENT "")
+if(EXISTS "${OUTPUT}")
+    file(READ "${OUTPUT}" OLD_CONTENT)
+endif()
+if(NOT NEW_CONTENT STREQUAL OLD_CONTENT)
+    file(WRITE "${OUTPUT}" "${NEW_CONTENT}")
+endif()

@@ -1,0 +1,445 @@
+#include "debug_window.h"
+
+#include <CoreGraphics/CoreGraphics.h>
+#include <CoreText/CoreText.h>
+#include <stdio.h>
+#include <string.h>
+
+enum { PANEL_WIDTH = 540, PANEL_HEIGHT = 650 };
+enum {
+    BTN_GAME_SPEED,
+    BTN_AUTO_FF,
+    BTN_MOVE_SPEED,
+    BTN_GOD_MODE,
+    BTN_MOON_JUMP,
+    BTN_NOCLIP,
+    BTN_SLOT_M10,
+    BTN_SLOT_M1,
+    BTN_SLOT_P1,
+    BTN_SLOT_P10,
+    BTN_WARP_GO,
+    BTN_WARP_RELOAD,
+    BTN_WARP_CANTINA,
+    BTN_WARP_PREV,
+    BTN_WARP_NEXT,
+    BTN_RESET_ALL,
+    BTN_CLOSE,
+    CONTROL_COUNT
+};
+
+static const char *const toggle_labels[] = {
+    "Game speed",
+    "Auto-FF cutscenes / loads",
+    "Player move speed",
+    "God mode (invincible)",
+    "Moon jump (hold B to fly)",
+    "Noclip (B up, Select down)"
+};
+
+static SDL_Window *panel;
+static SDL_Renderer *panel_renderer;
+static DebugPanelState cached;
+static u32 selected_slot = 6u; /* Blockade Runner 1 */
+static int focus = BTN_WARP_GO;
+static char status_notice[160];
+
+typedef struct { CGFloat r, g, b; } Color;
+static const Color background = {0.082, 0.095, 0.12};
+static const Color card       = {0.116, 0.134, 0.163};
+static const Color divider    = {0.175, 0.195, 0.230};
+static const Color primary    = {0.934, 0.945, 0.968};
+static const Color secondary  = {0.633, 0.679, 0.746};
+static const Color control    = {0.181, 0.207, 0.255};
+static const Color active_bg  = {0.16, 0.36, 0.28};
+static const Color accent_bg  = {0.16, 0.30, 0.56};
+static const Color highlight  = {0.30, 0.54, 0.92};
+static const Color warning    = {1.0, 0.76, 0.48};
+
+static CGRect cocoa_rect(SDL_FRect box) {
+    return CGRectMake(box.x, PANEL_HEIGHT - box.y - box.h, box.w, box.h);
+}
+
+static void color(CGContextRef ctx, Color rgb) {
+    CGContextSetRGBFillColor(ctx, rgb.r, rgb.g, rgb.b, 1);
+}
+
+static void fill(CGContextRef ctx, SDL_FRect box, Color rgb, int radius) {
+    color(ctx, rgb);
+    CGRect bounds = cocoa_rect(box);
+    if (!radius) {
+        CGContextFillRect(ctx, bounds);
+        return;
+    }
+    CGPathRef path = CGPathCreateWithRoundedRect(bounds, radius, radius, NULL);
+    if (path) {
+        CGContextAddPath(ctx, path);
+        CGContextFillPath(ctx);
+        CGPathRelease(path);
+    }
+}
+
+static void draw_text(CGContextRef ctx, const char *value, CGFloat x, CGFloat y,
+                      CGFloat width, CGFloat size, bool bold, Color rgb) {
+    if (!value || !*value) return;
+    CFStringRef str = CFStringCreateWithCString(NULL, value, kCFStringEncodingUTF8);
+    CTFontRef font = CTFontCreateUIFontForLanguage(
+        bold ? kCTFontUIFontEmphasizedSystem : kCTFontUIFontSystem, size, NULL);
+    if (str && font) {
+        const void *keys[] = {kCTFontAttributeName, kCTForegroundColorFromContextAttributeName};
+        const void *values[] = {font, kCFBooleanTrue};
+        CFDictionaryRef attrs = CFDictionaryCreate(NULL, keys, values, 2,
+                                                   &kCFTypeDictionaryKeyCallBacks,
+                                                   &kCFTypeDictionaryValueCallBacks);
+        CFAttributedStringRef attributed = attrs ? CFAttributedStringCreate(NULL, str, attrs) : NULL;
+        CTLineRef line = attributed ? CTLineCreateWithAttributedString(attributed) : NULL;
+        if (line) {
+            CGContextSaveGState(ctx);
+            CGContextClipToRect(ctx, CGRectMake(x, PANEL_HEIGHT - y - size * 1.5, width, size * 1.75));
+            color(ctx, rgb);
+            CGContextSetTextPosition(ctx, x, PANEL_HEIGHT - y - CTFontGetAscent(font));
+            CTLineDraw(line, ctx);
+            CGContextRestoreGState(ctx);
+            CFRelease(line);
+        }
+        if (attributed) CFRelease(attributed);
+        if (attrs) CFRelease(attrs);
+    }
+    if (str) CFRelease(str);
+    if (font) CFRelease(font);
+}
+
+static SDL_FRect control_rect(int index) {
+    if (index <= BTN_NOCLIP) {
+        return (SDL_FRect){354, 178.0f + index * 38.0f, 146, 28};
+    }
+    switch (index) {
+    case BTN_SLOT_M10:     return (SDL_FRect){40, 480, 62, 30};
+    case BTN_SLOT_M1:      return (SDL_FRect){110, 480, 56, 30};
+    case BTN_SLOT_P1:      return (SDL_FRect){174, 480, 56, 30};
+    case BTN_SLOT_P10:     return (SDL_FRect){238, 480, 62, 30};
+    case BTN_WARP_GO:      return (SDL_FRect){312, 480, 188, 30};
+    case BTN_WARP_RELOAD:  return (SDL_FRect){40, 518, 108, 30};
+    case BTN_WARP_CANTINA: return (SDL_FRect){156, 518, 108, 30};
+    case BTN_WARP_PREV:    return (SDL_FRect){272, 518, 110, 30};
+    case BTN_WARP_NEXT:    return (SDL_FRect){390, 518, 110, 30};
+    case BTN_RESET_ALL:    return (SDL_FRect){24, 598, 120, 34};
+    default:               return (SDL_FRect){426, 598, 90, 34};
+    }
+}
+
+static void draw_button(CGContextRef ctx, int index, const char *name,
+                        bool cycle, bool is_accent, bool is_on, bool enabled) {
+    SDL_FRect box = control_rect(index);
+    if (focus == index) {
+        fill(ctx, (SDL_FRect){box.x - 2, box.y - 2, box.w + 4, box.h + 4}, highlight, 8);
+    }
+    Color bg = !enabled ? card : is_accent ? accent_bg : is_on ? active_bg : control;
+    fill(ctx, box, bg, 6);
+    draw_text(ctx, name, box.x + 11, box.y + 6, box.w - (cycle ? 30 : 16), 13.5,
+              is_accent || is_on, enabled ? primary : secondary);
+    if (cycle) draw_text(ctx, "↔", box.x + box.w - 24, box.y + 5, 18, 14, false, secondary);
+}
+
+static const char *game_speed_label(int speed, bool turbo) {
+    if (turbo) return "Turbo (Tab)";
+    switch (speed) {
+    case 0: return "Max";
+    case 2: return "2×";
+    case 4: return "4×";
+    default: return "1×";
+    }
+}
+
+static void draw_controls(CGContextRef ctx) {
+    fill(ctx, (SDL_FRect){0, 0, PANEL_WIDTH, PANEL_HEIGHT}, background, 0);
+    draw_text(ctx, "Debug Tools", 24, 18, 300, 26, true, primary);
+    draw_text(ctx, "Fast testing & level warp (crash-replayable)", 24, 50, 490, 13.5, false, secondary);
+
+    /* Card 1: Live Game Status */
+    fill(ctx, (SDL_FRect){24, 76, 492, 84}, card, 10);
+    char line1[160], line2[160];
+    if (cached.status.in_level && cached.status.level_slot < DS_DEBUG_SLOT_COUNT) {
+        snprintf(line1, sizeof(line1), "Slot #%02u · %s (%s)%s",
+                 cached.status.level_slot,
+                 ds_debug_slot_name(cached.status.level_slot),
+                 ds_debug_slot_kind(cached.status.level_slot),
+                 cached.status.in_cutscene ? " [Cutscene]" : "");
+    } else {
+        snprintf(line1, sizeof(line1), "Not in level (base 0x%x · overlay 0x%x)",
+                 cached.status.base_state, cached.status.overlay_state);
+    }
+    if (cached.status.player_va != 0u) {
+        snprintf(line2, sizeof(line2), "Pos: (%.1f, %.1f, %.1f)  ·  HP: %d/%d  ·  Frame: %u",
+                 cached.status.pos_x / 4096.0,
+                 cached.status.pos_y / 4096.0,
+                 cached.status.pos_z / 4096.0,
+                 (int)cached.status.hp, (int)cached.status.max_hp,
+                 cached.frame);
+    } else {
+        snprintf(line2, sizeof(line2), "Player: none  ·  Overlay: 0x%x  ·  Frame: %u",
+                 cached.status.overlay_state, cached.frame);
+    }
+    draw_text(ctx, line1, 40, 86, 460, 14.5, true, primary);
+    draw_text(ctx, line2, 40, 110, 460, 12.5, false, secondary);
+    if (cached.pending_warp >= 0) {
+        char wbuf[128];
+        snprintf(wbuf, sizeof(wbuf), "Warping to #%02d %s...",
+                 cached.pending_warp, ds_debug_slot_name((u32)cached.pending_warp));
+        draw_text(ctx, wbuf, 40, 134, 460, 12.5, false, warning);
+    } else if (status_notice[0]) {
+        draw_text(ctx, status_notice, 40, 134, 460, 12.5, false, warning);
+    } else if (!cached.status.in_level) {
+        draw_text(ctx, "Load a save into Cantina or a level to enable warping.", 40, 134, 460, 12.5, false, secondary);
+    } else {
+        draw_text(ctx, "Ready · Gameplay tweaks & warps are logged for --replay.", 40, 134, 460, 12.5, false, secondary);
+    }
+
+    /* Card 2: Speed & Gameplay Modifiers */
+    fill(ctx, (SDL_FRect){24, 170, 492, 236}, card, 10);
+    for (int i = BTN_GAME_SPEED; i <= BTN_NOCLIP; i++) {
+        SDL_FRect box = control_rect(i);
+        draw_text(ctx, toggle_labels[i], 40, box.y + 5, 300, 14.5, false, primary);
+        char val[32];
+        bool is_on = false;
+        switch (i) {
+        case BTN_GAME_SPEED:
+            snprintf(val, sizeof(val), "%s", game_speed_label(cached.game_speed, cached.turbo_held));
+            is_on = cached.game_speed != 1 || cached.turbo_held;
+            break;
+        case BTN_AUTO_FF:
+            snprintf(val, sizeof(val), "%s", cached.auto_ff_cutscenes ? "On" : "Off");
+            is_on = cached.auto_ff_cutscenes;
+            break;
+        case BTN_MOVE_SPEED:
+            snprintf(val, sizeof(val), "%d×", cached.move_speed);
+            is_on = cached.move_speed > 1;
+            break;
+        case BTN_GOD_MODE:
+            snprintf(val, sizeof(val), "%s", cached.god_mode ? "On" : "Off");
+            is_on = cached.god_mode;
+            break;
+        case BTN_MOON_JUMP:
+            snprintf(val, sizeof(val), "%s", cached.moon_jump ? "On" : "Off");
+            is_on = cached.moon_jump;
+            break;
+        default:
+            snprintf(val, sizeof(val), "%s", cached.noclip ? "On" : "Off");
+            is_on = cached.noclip;
+            break;
+        }
+        draw_button(ctx, i, val, true, false, is_on, true);
+        if (i < BTN_NOCLIP) fill(ctx, (SDL_FRect){40, box.y + 33, 460, 1}, divider, 0);
+    }
+
+    /* Card 3: Level Warp */
+    fill(ctx, (SDL_FRect){24, 418, 492, 142}, card, 10);
+    draw_text(ctx, "Level warp (0–73)", 40, 428, 220, 14.5, true, primary);
+    char target[160];
+    snprintf(target, sizeof(target), "#%02u · %s (%s)",
+             selected_slot, ds_debug_slot_name(selected_slot), ds_debug_slot_kind(selected_slot));
+    draw_text(ctx, target, 40, 452, 460, 13.5, false, primary);
+
+    bool can_warp = cached.status.in_level;
+    draw_button(ctx, BTN_SLOT_M10, "−10", false, false, false, true);
+    draw_button(ctx, BTN_SLOT_M1,  "−1",  false, false, false, true);
+    draw_button(ctx, BTN_SLOT_P1,  "+1",  false, false, false, true);
+    draw_button(ctx, BTN_SLOT_P10, "+10", false, false, false, true);
+    draw_button(ctx, BTN_WARP_GO,  "Warp to Slot", false, true, false, can_warp);
+
+    draw_button(ctx, BTN_WARP_RELOAD,  "Reload",    false, false, false, can_warp);
+    draw_button(ctx, BTN_WARP_CANTINA, "Cantina",   false, false, false, can_warp);
+    draw_button(ctx, BTN_WARP_PREV,    "Prev Slot", false, false, false, can_warp);
+    draw_button(ctx, BTN_WARP_NEXT,    "Next Slot", false, false, false, can_warp);
+
+    /* Hotkey reference + footer buttons */
+    draw_text(ctx, "Keys: Tab=Turbo  [ ]=Speed  - ==Move  \\=God  PgUp/Dn=Warp  F12=Toggle",
+              24, 570, 492, 12, false, secondary);
+    draw_button(ctx, BTN_RESET_ALL, "Reset All", false, false, false, true);
+    draw_button(ctx, BTN_CLOSE, "Close", false, false, false, true);
+}
+
+static bool draw(void) {
+    if (!panel || !panel_renderer) return false;
+    int width, height;
+    if (!SDL_GetRenderOutputSize(panel_renderer, &width, &height)) return false;
+    SDL_Surface *surface = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
+    if (!surface) return false;
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef ctx = space ? CGBitmapContextCreate(surface->pixels, width, height, 8, surface->pitch,
+                                  space, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big) : NULL;
+    if (space) CGColorSpaceRelease(space);
+    if (!ctx) {
+        SDL_DestroySurface(surface);
+        return SDL_SetError("Could not create the debug panel canvas");
+    }
+    CGContextScaleCTM(ctx, (CGFloat)width / PANEL_WIDTH, (CGFloat)height / PANEL_HEIGHT);
+    draw_controls(ctx);
+    CGContextRelease(ctx);
+    SDL_Texture *image = SDL_CreateTextureFromSurface(panel_renderer, surface);
+    SDL_DestroySurface(surface);
+    if (!image) return false;
+    bool ok = SDL_RenderTexture(panel_renderer, image, NULL, NULL) && SDL_RenderPresent(panel_renderer);
+    SDL_DestroyTexture(image);
+    return ok;
+}
+
+bool debug_window_open(SDL_Window *parent, const DebugPanelState *state) {
+    if (panel) {
+        if (state) debug_window_refresh(state, NULL);
+        return SDL_RaiseWindow(panel);
+    }
+    if (state) {
+        cached = *state;
+        if (state->status.in_level && state->status.level_slot < DS_DEBUG_SLOT_COUNT) {
+            selected_slot = state->status.level_slot;
+        }
+    }
+    status_notice[0] = '\0';
+    focus = BTN_WARP_GO;
+    if (SDL_CreateWindowAndRenderer("LSW2 Native Debug Tools", PANEL_WIDTH, PANEL_HEIGHT,
+                                    SDL_WINDOW_HIGH_PIXEL_DENSITY, &panel, &panel_renderer)) {
+        if (parent) {
+            int px = 0, py = 0, pw = 0, ph = 0;
+            if (SDL_GetWindowPosition(parent, &px, &py) && SDL_GetWindowSize(parent, &pw, &ph)) {
+                SDL_SetWindowPosition(panel, px + pw + 16, py);
+            }
+        }
+        if (draw()) {
+            SDL_RaiseWindow(panel);
+            return true;
+        }
+    }
+    char detail[256];
+    SDL_strlcpy(detail, SDL_GetError(), sizeof(detail));
+    debug_window_close();
+    return SDL_SetError("%s", detail);
+}
+
+SDL_Window *debug_window_get(void) {
+    return panel;
+}
+
+void debug_window_refresh(const DebugPanelState *state, const char *notice) {
+    if (state) cached = *state;
+    if (notice) {
+        snprintf(status_notice, sizeof(status_notice), "%s", notice);
+    }
+    if (panel) draw();
+}
+
+u32 debug_window_selected_slot(void) {
+    return selected_slot;
+}
+
+void debug_window_select_slot(u32 slot) {
+    selected_slot = slot % DS_DEBUG_SLOT_COUNT;
+    if (panel) draw();
+}
+
+static DebugPanelAction activate(int index, int step) {
+    status_notice[0] = '\0';
+    switch (index) {
+    case BTN_GAME_SPEED:
+        return step < 0 ? DEBUG_ACTION_GAME_SPEED_PREV : DEBUG_ACTION_GAME_SPEED_NEXT;
+    case BTN_AUTO_FF:
+        return DEBUG_ACTION_TOGGLE_AUTO_FF;
+    case BTN_MOVE_SPEED:
+        return step < 0 ? DEBUG_ACTION_MOVE_SPEED_PREV : DEBUG_ACTION_MOVE_SPEED_NEXT;
+    case BTN_GOD_MODE:
+        return DEBUG_ACTION_TOGGLE_GOD_MODE;
+    case BTN_MOON_JUMP:
+        return DEBUG_ACTION_TOGGLE_MOON_JUMP;
+    case BTN_NOCLIP:
+        return DEBUG_ACTION_TOGGLE_NOCLIP;
+    case BTN_SLOT_M10:
+        selected_slot = (selected_slot + DS_DEBUG_SLOT_COUNT - 10u) % DS_DEBUG_SLOT_COUNT;
+        draw();
+        return DEBUG_ACTION_NONE;
+    case BTN_SLOT_M1:
+        selected_slot = (selected_slot + DS_DEBUG_SLOT_COUNT - 1u) % DS_DEBUG_SLOT_COUNT;
+        draw();
+        return DEBUG_ACTION_NONE;
+    case BTN_SLOT_P1:
+        selected_slot = (selected_slot + 1u) % DS_DEBUG_SLOT_COUNT;
+        draw();
+        return DEBUG_ACTION_NONE;
+    case BTN_SLOT_P10:
+        selected_slot = (selected_slot + 10u) % DS_DEBUG_SLOT_COUNT;
+        draw();
+        return DEBUG_ACTION_NONE;
+    case BTN_WARP_GO:      return DEBUG_ACTION_WARP_SELECTED;
+    case BTN_WARP_RELOAD:  return DEBUG_ACTION_WARP_RELOAD;
+    case BTN_WARP_CANTINA: return DEBUG_ACTION_WARP_CANTINA;
+    case BTN_WARP_PREV:    return DEBUG_ACTION_WARP_PREV;
+    case BTN_WARP_NEXT:    return DEBUG_ACTION_WARP_NEXT;
+    case BTN_RESET_ALL:    return DEBUG_ACTION_RESET_ALL;
+    case BTN_CLOSE:        return DEBUG_ACTION_CLOSE;
+    default:               return DEBUG_ACTION_NONE;
+    }
+}
+
+DebugPanelAction debug_window_event(const SDL_Event *event) {
+    if (!panel || !event) return DEBUG_ACTION_NONE;
+    if (event->type == SDL_EVENT_WINDOW_EXPOSED || event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) {
+        draw();
+    }
+    if (event->type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) return DEBUG_ACTION_CLOSE;
+    if (event->type == SDL_EVENT_KEY_DOWN && !event->key.repeat) {
+        switch (event->key.scancode) {
+        case SDL_SCANCODE_ESCAPE:
+        case SDL_SCANCODE_F12:
+            return DEBUG_ACTION_CLOSE;
+        case SDL_SCANCODE_D:
+            if (event->key.mod & SDL_KMOD_GUI) return DEBUG_ACTION_CLOSE;
+            break;
+        case SDL_SCANCODE_TAB:
+            focus = (focus + CONTROL_COUNT + ((event->key.mod & SDL_KMOD_SHIFT) ? -1 : 1)) % CONTROL_COUNT;
+            draw();
+            break;
+        case SDL_SCANCODE_UP:
+        case SDL_SCANCODE_DOWN:
+            focus = (focus + CONTROL_COUNT + (event->key.scancode == SDL_SCANCODE_UP ? -1 : 1)) % CONTROL_COUNT;
+            draw();
+            break;
+        case SDL_SCANCODE_LEFT:
+        case SDL_SCANCODE_RIGHT:
+            if (focus <= BTN_NOCLIP) {
+                return activate(focus, event->key.scancode == SDL_SCANCODE_LEFT ? -1 : 1);
+            }
+            if (focus >= BTN_SLOT_M10 && focus <= BTN_WARP_GO) {
+                selected_slot = (selected_slot + DS_DEBUG_SLOT_COUNT +
+                                 (event->key.scancode == SDL_SCANCODE_LEFT ? -1u : 1u)) % DS_DEBUG_SLOT_COUNT;
+                draw();
+            }
+            break;
+        case SDL_SCANCODE_RETURN:
+        case SDL_SCANCODE_KP_ENTER:
+        case SDL_SCANCODE_SPACE:
+            return activate(focus, 1);
+        default:
+            break;
+        }
+    }
+    if (event->type == SDL_EVENT_MOUSE_BUTTON_UP && event->button.button == SDL_BUTTON_LEFT) {
+        int width, height;
+        if (!SDL_GetWindowSize(panel, &width, &height) || width <= 0 || height <= 0) {
+            return DEBUG_ACTION_NONE;
+        }
+        SDL_FPoint point = {event->button.x * PANEL_WIDTH / width, event->button.y * PANEL_HEIGHT / height};
+        for (int i = 0; i < CONTROL_COUNT; i++) {
+            SDL_FRect box = control_rect(i);
+            if (SDL_PointInRectFloat(&point, &box)) {
+                focus = i;
+                return activate(i, 1);
+            }
+        }
+    }
+    return DEBUG_ACTION_NONE;
+}
+
+void debug_window_close(void) {
+    if (panel_renderer) SDL_DestroyRenderer(panel_renderer);
+    if (panel) SDL_DestroyWindow(panel);
+    panel_renderer = NULL;
+    panel = NULL;
+}

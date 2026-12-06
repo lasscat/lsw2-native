@@ -7,7 +7,8 @@
 enum { PANEL_WIDTH = 560, PANEL_HEIGHT = 700 };
 enum {
     PACE_ROW, WIDE_ROW, RESOLUTION_ROW, FILTER_ROW, RENDERER_ROW, STICK_ROW, INTRO_ROW, CRASH_ROW,
-    FOLDER_ROW, CLEAR_BUTTON, CRASH_LOGS_BUTTON, CANCEL_BUTTON, APPLY_BUTTON, CONTROL_COUNT
+    FOLDER_ROW, CLEAR_BUTTON, CRASH_LOGS_BUTTON, DEBUG_TOOLS_BUTTON, CANCEL_BUTTON, APPLY_BUTTON,
+    CONTROL_COUNT
 };
 
 static const char *const labels[] = {
@@ -89,6 +90,7 @@ static SDL_FRect control_rect(int index) {
     case FOLDER_ROW: return (SDL_FRect){330, 478, 117, 34};
     case CLEAR_BUTTON: return (SDL_FRect){454, 478, 64, 34};
     case CRASH_LOGS_BUTTON: return (SDL_FRect){392, 552, 126, 34};
+    case DEBUG_TOOLS_BUTTON: return (SDL_FRect){24, 642, 146, 36};
     case CANCEL_BUTTON: return (SDL_FRect){338, 642, 90, 36};
     default: return (SDL_FRect){440, 642, 96, 36};
     }
@@ -150,6 +152,7 @@ static void draw_controls(CGContextRef ctx) {
     button(ctx, CRASH_LOGS_BUTTON, "Open Folder", false, true);
 
     if (error) text(ctx, error, 25, 614, 512, 13, false, warning);
+    button(ctx, DEBUG_TOOLS_BUTTON, "Debug Tools (F12)", false, true);
     button(ctx, CANCEL_BUTTON, "Cancel", false, true);
     button(ctx, APPLY_BUTTON, "Apply", false, true);
 }
@@ -226,6 +229,7 @@ static DesktopSettingsAction activate(int index, int step) {
     case FOLDER_ROW: return SETTINGS_CHOOSE_FOLDER;
     case CLEAR_BUTTON: settings_window_folder(NULL); break;
     case CRASH_LOGS_BUTTON: return SETTINGS_OPEN_CRASH_LOGS;
+    case DEBUG_TOOLS_BUTTON: return SETTINGS_OPEN_DEBUG_TOOLS;
     case CANCEL_BUTTON: return SETTINGS_CANCEL;
     case APPLY_BUTTON: return SETTINGS_APPLY;
     }

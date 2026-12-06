@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "ds_debug.h"
 #include "platform.h"
 
 #ifdef __cplusplus
@@ -40,6 +41,12 @@ typedef struct CrashReplayConfig {
     bool gpu_3d;
 } CrashReplayConfig;
 
+typedef struct CrashReplayDebug {
+    u64 poll_index;
+    DsDebugEventKind kind;
+    int value;
+} CrashReplayDebug;
+
 typedef struct CrashReplay {
     bool replay_complete;
     bool has_rtc;
@@ -55,6 +62,8 @@ typedef struct CrashReplay {
     size_t input_count;
     CrashReplayConfig *configs;
     size_t config_count;
+    CrashReplayDebug *debug_events;
+    size_t debug_count;
 } CrashReplay;
 
 bool ds_crash_log_start(const CrashSessionMeta *meta);
@@ -63,6 +72,7 @@ bool ds_crash_log_is_full_replay(void);
 const char *ds_crash_log_dir(void);
 void ds_crash_log_record_input(u64 poll_index, const PlatformInput *input);
 void ds_crash_log_record_config(u64 poll_index, int scale, bool wide, bool gpu_3d);
+void ds_crash_log_record_debug(u64 poll_index, DsDebugEventKind kind, int value);
 void ds_crash_log_record_update(void);
 void ds_crash_log_record_state(u32 type, s32 a2, s32 a3, s32 a4);
 void ds_crash_log_note_fatal(const char *msg);

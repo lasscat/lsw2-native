@@ -1,5 +1,6 @@
 /* Converted from lsw2-cpp (func_02004034) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_debug.h"
 #include "game_protos.h"
 
 enum {
@@ -63,7 +64,8 @@ void func_02004034(ds_ptr o, s32 arg1, ...) {
     }
     if (DS_FIELD_R(u8, o, 0x40u) != 0 &&
         func_0204fa30((ds_ptr) ((u32) o + 0x40u)) == 5 &&
-        (DS_FIELD_R(u32, o, 8) & 0x802u) == 0) {
+        (DS_FIELD_R(u32, o, 8) & 0x802u) == 0 &&
+        !(ds_debug_noclip() && ds_debug_is_active_player(o))) {
         DS_VCALL(o, 0x40u, void (*)(ds_ptr, s32), o, 0);
     }
     if ((DS_FIELD_R(u16, o, 0x1a8u) & 0x2000u) != 0) {

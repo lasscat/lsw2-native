@@ -1,5 +1,6 @@
 /* Converted from lsw2-cpp (func_02092b74) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_debug.h"
 #include "game_protos.h"
 
 /* Exact ARM9 Obj layout (offsets recovered from the frozen ELF32 disassembly):
@@ -62,18 +63,44 @@ void func_02092b74(ds_ptr arg0_va, ds_ptr arg1_va) {
     }
 
     node_va = DS_FIELD_R(ds_ptr, arg1_va, 0x20u);
-    if (!((flags & FLAG_0004) == FLAG_0004 &&
-          node_va != 0u && DS_FIELD_R(u8, node_va, 0x26u) != 0u)) {
-        ds_ptr v_va = ds_stack_alloc(12u);
-        DS_FIELD_W(u32, v_va, 0u, (u32)vx);
-        DS_FIELD_W(u32, v_va, 4u, (u32)vy);
-        DS_FIELD_W(u32, v_va, 8u, (u32)vz);
-        DS_FIELD_W(u32, arg1_va, 0x78u, DS_FIELD_R(u32, v_va, 0u));
-        DS_FIELD_W(u32, arg1_va, 0x7Cu, DS_FIELD_R(u32, v_va, 4u));
-        DS_FIELD_W(u32, arg1_va, 0x80u, DS_FIELD_R(u32, v_va, 8u));
-        notify(arg1_va);
-        ds_stack_restore(mark);
-        return;
+    {
+        bool debug_noclip = false;
+        if (ds_debug_any_gameplay_mod() && ds_debug_is_active_player(arg1_va)) {
+            int spd = ds_debug_move_speed();
+            if (spd > 1) {
+                vx = (s32)((s64)vx * spd);
+                vz = (s32)((s64)vz * spd);
+            }
+            if (ds_debug_noclip()) {
+                u16 btn = ds_debug_buttons();
+                vy = 0;
+                if ((btn & (1u << 1)) != 0u) {
+                    vy = 0x2000;
+                } else if ((btn & (1u << 2)) != 0u) {
+                    vy = -0x2000;
+                }
+                DS_FIELD_W(s32, arg1_va, 0x64u, 0);
+                debug_noclip = true;
+            } else if (ds_debug_moon_jump() && (ds_debug_buttons() & (1u << 1)) != 0u) {
+                if (vy < 0x2000) {
+                    vy = 0x2000;
+                }
+                DS_FIELD_W(s32, arg1_va, 0x64u, 0x2000);
+            }
+        }
+        if (debug_noclip || !((flags & FLAG_0004) == FLAG_0004 &&
+              node_va != 0u && DS_FIELD_R(u8, node_va, 0x26u) != 0u)) {
+            ds_ptr v_va = ds_stack_alloc(12u);
+            DS_FIELD_W(u32, v_va, 0u, (u32)vx);
+            DS_FIELD_W(u32, v_va, 4u, (u32)vy);
+            DS_FIELD_W(u32, v_va, 8u, (u32)vz);
+            DS_FIELD_W(u32, arg1_va, 0x78u, DS_FIELD_R(u32, v_va, 0u));
+            DS_FIELD_W(u32, arg1_va, 0x7Cu, DS_FIELD_R(u32, v_va, 4u));
+            DS_FIELD_W(u32, arg1_va, 0x80u, DS_FIELD_R(u32, v_va, 8u));
+            notify(arg1_va);
+            ds_stack_restore(mark);
+            return;
+        }
     }
 
     if ((flags & FLAG_2000) != FLAG_2000) {

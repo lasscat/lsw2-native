@@ -1,5 +1,6 @@
 #include "desktop.h"
 #include "crash_log.h"
+#include "ds_debug.h"
 #include "ds_host_file.h"
 #include "ds_mem.h"
 #include "ds_os.h"
@@ -8,6 +9,7 @@
 #include "ds_symbols.h"
 #include "texture_pack.h"
 #ifdef __APPLE__
+#include "debug_window.h"
 #include "settings_window.h"
 #endif
 #ifdef LSW2_METAL_GX
@@ -31,6 +33,14 @@ static int frame_scale = 1, pending_scale;
 static bool frame_wide, toggle_wide;
 static bool have_frame, redraw;
 static bool fast_forward_intro;
+static int debug_game_speed = 1;       /* 1, 2, 4, or 0 (Max) */
+static bool debug_auto_ff_cutscenes;
+static bool turbo_held;
+static int current_speed_mode = 1;
+static int applied_speed_mode = 1;
+static u32 ff_vblank_counter;
+static u64 last_debug_panel_refresh_ns;
+static char last_window_title[160];
 static SDL_Gamepad *gamepad;
 static bool finger_down;
 static SDL_FingerID finger;
@@ -315,9 +325,177 @@ static void on_state_factory(u32 type, s32 a2, s32 *a3, s32 a4) {
 }
 
 static void refresh_parity_hooks(void) {
-    bool need_update = settings.video_stats || ds_crash_log_active();
-    ds_parity_set_hooks(need_update ? on_game_update : NULL, NULL);
+    /* Always hook updates so interactive debug warps execute at a safe frame boundary. */
+    ds_parity_set_hooks(on_game_update, NULL);
     ds_parity_set_state_hook(ds_crash_log_active() ? on_state_factory : NULL);
+}
+
+static bool is_bound_game_key(SDL_Scancode key) {
+    for (int i = 0; i < DESKTOP_BUTTON_COUNT; i++) {
+        if (settings.keys[i] == key) return true;
+    }
+    return false;
+}
+
+static void update_window_title(void) {
+    if (!window) return;
+    char title[160];
+    if (paused) {
+        snprintf(title, sizeof(title), "LSW2 Native (Paused)");
+    } else {
+        char tags[128] = "";
+        size_t pos = 0u;
+        int spd = turbo_held ? 0 : debug_game_speed;
+        if (turbo_held) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sTurbo", pos ? " | " : "");
+        } else if (spd != 1) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%s%s", pos ? " | " : "",
+                                    spd == 0 ? "Max" : spd == 4 ? "4x" : "2x");
+        }
+        if (debug_auto_ff_cutscenes) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sAutoFF", pos ? " | " : "");
+        }
+        int mspd = ds_debug_move_speed();
+        if (mspd > 1) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sMove %dx", pos ? " | " : "", mspd);
+        }
+        if (ds_debug_god_mode()) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sGod", pos ? " | " : "");
+        }
+        if (ds_debug_moon_jump()) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sMoonJump", pos ? " | " : "");
+        }
+        if (ds_debug_noclip()) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sNoclip", pos ? " | " : "");
+        }
+        if (pos > 0u) {
+            snprintf(title, sizeof(title), "LSW2 Native [%s]", tags);
+        } else {
+            snprintf(title, sizeof(title), "LSW2 Native");
+        }
+    }
+    if (strcmp(title, last_window_title) != 0) {
+        snprintf(last_window_title, sizeof(last_window_title), "%s", title);
+        SDL_SetWindowTitle(window, title);
+    }
+}
+
+static int compute_effective_speed_mode(void) {
+    if (fast_forward_intro || turbo_held) return 0;
+    if (debug_auto_ff_cutscenes) {
+        DsDebugStatus st;
+        ds_debug_read_status(&st);
+        if (st.in_level && (st.in_cutscene || st.overlay_state == 0x1Eu)) return 0;
+    }
+    return debug_game_speed;
+}
+
+static void sync_speed_state(int mode) {
+    if (mode == applied_speed_mode) return;
+    if (applied_speed_mode == 1) {
+        if (vsync && renderer) SDL_SetRenderVSync(renderer, 0);
+        if (audio && audio_started) {
+            SDL_ClearAudioStream(audio);
+            SDL_PauseAudioStreamDevice(audio);
+            audio_started = false;
+            audio_gain = 0.0f;
+        }
+        ff_vblank_counter = 0u;
+    } else if (mode == 1) {
+        set_vsync();
+        next_frame_ns = 0;
+    }
+    applied_speed_mode = mode;
+}
+
+static void step_game_speed(int dir) {
+    static const int steps[] = {1, 2, 4, 0};
+    int idx = 0;
+    for (int i = 0; i < 4; i++) {
+        if (steps[i] == debug_game_speed) {
+            idx = i;
+            break;
+        }
+    }
+    idx = (idx + 4 + (dir < 0 ? -1 : 1)) % 4;
+    debug_game_speed = steps[idx];
+    update_window_title();
+}
+
+static void set_debug_move_speed_logged(int speed) {
+    int prev = ds_debug_move_speed();
+    ds_debug_set_move_speed(speed);
+    if (ds_debug_move_speed() != prev && ds_crash_log_active()) {
+        ds_crash_log_record_debug(poll_count, DS_DEBUG_EV_MOVE_SPEED, ds_debug_move_speed());
+    }
+    update_window_title();
+}
+
+static void step_move_speed(int dir) {
+    static const int steps[] = {1, 2, 3, 5};
+    int cur = ds_debug_move_speed();
+    int idx = 0;
+    for (int i = 0; i < 4; i++) {
+        if (steps[i] == cur) {
+            idx = i;
+            break;
+        }
+    }
+    idx = (idx + 4 + (dir < 0 ? -1 : 1)) % 4;
+    set_debug_move_speed_logged(steps[idx]);
+}
+
+static void set_debug_god_logged(bool on) {
+    if (ds_debug_god_mode() == on) return;
+    ds_debug_set_god_mode(on);
+    if (ds_crash_log_active()) {
+        ds_crash_log_record_debug(poll_count, DS_DEBUG_EV_GOD_MODE, on ? 1 : 0);
+    }
+    update_window_title();
+}
+
+static void set_debug_moon_logged(bool on) {
+    if (ds_debug_moon_jump() == on) return;
+    ds_debug_set_moon_jump(on);
+    if (ds_crash_log_active()) {
+        ds_crash_log_record_debug(poll_count, DS_DEBUG_EV_MOON_JUMP, on ? 1 : 0);
+    }
+    update_window_title();
+}
+
+static void set_debug_noclip_logged(bool on) {
+    if (ds_debug_noclip() == on) return;
+    ds_debug_set_noclip(on);
+    if (ds_crash_log_active()) {
+        ds_crash_log_record_debug(poll_count, DS_DEBUG_EV_NOCLIP, on ? 1 : 0);
+    }
+    update_window_title();
+}
+
+static bool request_debug_warp_logged(u32 slot, const char **out_notice) {
+    DsDebugStatus st;
+    ds_debug_read_status(&st);
+    if (!st.in_level) {
+        if (out_notice) *out_notice = "Load a save into Cantina or a level before warping.";
+        return false;
+    }
+    if (!ds_debug_request_warp(slot)) return false;
+    if (ds_crash_log_active()) {
+        ds_crash_log_record_debug(poll_count, DS_DEBUG_EV_WARP, (int)slot);
+    }
+    if (out_notice) *out_notice = NULL;
+    return true;
+}
+
+static void reset_all_debug_mods(void) {
+    debug_game_speed = 1;
+    debug_auto_ff_cutscenes = false;
+    set_debug_move_speed_logged(1);
+    set_debug_god_logged(false);
+    set_debug_moon_logged(false);
+    set_debug_noclip_logged(false);
+    ds_debug_cancel_warp();
+    update_window_title();
 }
 
 static void *read_initial_save(u32 *out_size) {
@@ -465,6 +643,103 @@ static void apply_settings(void) {
     if (!saved) show_error("Could not save preferences", "The settings were applied for this session.");
 }
 
+static DebugPanelState build_debug_panel_state(void) {
+    DebugPanelState s = {
+        .game_speed = debug_game_speed,
+        .turbo_held = turbo_held,
+        .auto_ff_cutscenes = debug_auto_ff_cutscenes,
+        .move_speed = ds_debug_move_speed(),
+        .god_mode = ds_debug_god_mode(),
+        .moon_jump = ds_debug_moon_jump(),
+        .noclip = ds_debug_noclip(),
+        .frame = ds_platform_frame(),
+        .pending_warp = ds_debug_pending_warp()
+    };
+    ds_debug_read_status(&s.status);
+    return s;
+}
+
+static void refresh_debug_panel(const char *notice) {
+    if (!debug_window_get()) return;
+    DebugPanelState s = build_debug_panel_state();
+    debug_window_refresh(&s, notice);
+    last_debug_panel_refresh_ns = SDL_GetTicksNS();
+}
+
+static void toggle_debug_window(void) {
+    if (debug_window_get()) {
+        debug_window_close();
+        SDL_RaiseWindow(window);
+        return;
+    }
+    DebugPanelState s = build_debug_panel_state();
+    if (!debug_window_open(window, &s)) {
+        show_error("Could not open Debug Tools", SDL_GetError());
+    } else {
+        last_debug_panel_refresh_ns = SDL_GetTicksNS();
+    }
+}
+
+static void handle_debug_event(const SDL_Event *event) {
+    const char *notice = NULL;
+    DsDebugStatus st;
+    ds_debug_read_status(&st);
+    switch (debug_window_event(event)) {
+    case DEBUG_ACTION_NONE: return;
+    case DEBUG_ACTION_GAME_SPEED_PREV: step_game_speed(-1); break;
+    case DEBUG_ACTION_GAME_SPEED_NEXT: step_game_speed(1); break;
+    case DEBUG_ACTION_TOGGLE_AUTO_FF:
+        debug_auto_ff_cutscenes = !debug_auto_ff_cutscenes;
+        update_window_title();
+        break;
+    case DEBUG_ACTION_MOVE_SPEED_PREV: step_move_speed(-1); break;
+    case DEBUG_ACTION_MOVE_SPEED_NEXT: step_move_speed(1); break;
+    case DEBUG_ACTION_TOGGLE_GOD_MODE: set_debug_god_logged(!ds_debug_god_mode()); break;
+    case DEBUG_ACTION_TOGGLE_MOON_JUMP: set_debug_moon_logged(!ds_debug_moon_jump()); break;
+    case DEBUG_ACTION_TOGGLE_NOCLIP: set_debug_noclip_logged(!ds_debug_noclip()); break;
+    case DEBUG_ACTION_WARP_SELECTED:
+        request_debug_warp_logged(debug_window_selected_slot(), &notice);
+        break;
+    case DEBUG_ACTION_WARP_RELOAD:
+        if (st.in_level && st.level_slot < DS_DEBUG_SLOT_COUNT) {
+            debug_window_select_slot(st.level_slot);
+            request_debug_warp_logged(st.level_slot, &notice);
+        } else {
+            notice = "Load a save into Cantina or a level before reloading.";
+        }
+        break;
+    case DEBUG_ACTION_WARP_CANTINA:
+        debug_window_select_slot(DS_DEBUG_CANTINA_SLOT);
+        request_debug_warp_logged(DS_DEBUG_CANTINA_SLOT, &notice);
+        break;
+    case DEBUG_ACTION_WARP_PREV: {
+        u32 base = (st.in_level && st.level_slot < DS_DEBUG_SLOT_COUNT)
+                       ? st.level_slot : debug_window_selected_slot();
+        u32 prev = (base + DS_DEBUG_SLOT_COUNT - 1u) % DS_DEBUG_SLOT_COUNT;
+        debug_window_select_slot(prev);
+        request_debug_warp_logged(prev, &notice);
+        break;
+    }
+    case DEBUG_ACTION_WARP_NEXT: {
+        u32 base = (st.in_level && st.level_slot < DS_DEBUG_SLOT_COUNT)
+                       ? st.level_slot : debug_window_selected_slot();
+        u32 next = (base + 1u) % DS_DEBUG_SLOT_COUNT;
+        debug_window_select_slot(next);
+        request_debug_warp_logged(next, &notice);
+        break;
+    }
+    case DEBUG_ACTION_RESET_ALL:
+        reset_all_debug_mods();
+        notice = "Reset all debug modifiers to defaults.";
+        break;
+    case DEBUG_ACTION_CLOSE:
+        debug_window_close();
+        SDL_RaiseWindow(window);
+        return;
+    }
+    refresh_debug_panel(notice);
+}
+
 static void handle_settings_event(const SDL_Event *event) {
     switch (settings_window_event(event, dialog_pending)) {
     case SETTINGS_APPLY: apply_settings(); break;
@@ -486,6 +761,11 @@ static void handle_settings_event(const SDL_Event *event) {
         free(dir);
         break;
     }
+    case SETTINGS_OPEN_DEBUG_TOOLS:
+        finish_settings();
+        if (!debug_window_get()) toggle_debug_window();
+        else SDL_RaiseWindow(debug_window_get());
+        break;
     case SETTINGS_NONE: break;
     }
 }
@@ -577,7 +857,7 @@ static void desktop_key(SDL_Scancode key) {
         break;
     case SDL_SCANCODE_F4:
         paused = !paused;
-        SDL_SetWindowTitle(window, paused ? "LSW2 Native (Paused)" : "LSW2 Native");
+        update_window_title();
         set_audio_paused(paused);
         return;
     case SDL_SCANCODE_F5:
@@ -613,11 +893,61 @@ static void desktop_key(SDL_Scancode key) {
     config_dirty = true;
 }
 
+static bool debug_hotkey(SDL_Scancode key, SDL_Keymod mod) {
+    if (mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) return false;
+    if (is_bound_game_key(key)) return false;
+    const char *notice = NULL;
+    switch (key) {
+    case SDL_SCANCODE_LEFTBRACKET:
+        step_game_speed(-1);
+        break;
+    case SDL_SCANCODE_RIGHTBRACKET:
+        step_game_speed(1);
+        break;
+    case SDL_SCANCODE_MINUS:
+        step_move_speed(-1);
+        break;
+    case SDL_SCANCODE_EQUALS:
+        step_move_speed(1);
+        break;
+    case SDL_SCANCODE_BACKSLASH:
+        set_debug_god_logged(!ds_debug_god_mode());
+        break;
+    case SDL_SCANCODE_PAGEUP:
+    case SDL_SCANCODE_PAGEDOWN: {
+        DsDebugStatus st;
+        ds_debug_read_status(&st);
+        u32 cur = (st.in_level && st.level_slot < DS_DEBUG_SLOT_COUNT) ? st.level_slot : 6u;
+        u32 next = key == SDL_SCANCODE_PAGEUP
+                       ? (cur + 1u) % DS_DEBUG_SLOT_COUNT
+                       : (cur + DS_DEBUG_SLOT_COUNT - 1u) % DS_DEBUG_SLOT_COUNT;
+#ifdef __APPLE__
+        debug_window_select_slot(next);
+#endif
+        request_debug_warp_logged(next, &notice);
+        break;
+    }
+    default:
+        return false;
+    }
+#ifdef __APPLE__
+    refresh_debug_panel(notice);
+#else
+    (void)notice;
+#endif
+    return true;
+}
+
 static void handle_event(const SDL_Event *event, bool active_game) {
 #ifdef __APPLE__
     SDL_Window *panel = settings_window_get();
     if (panel && SDL_GetWindowFromEvent(event) == panel) {
         handle_settings_event(event);
+        return;
+    }
+    SDL_Window *dbg = debug_window_get();
+    if (dbg && SDL_GetWindowFromEvent(event) == dbg) {
+        handle_debug_event(event);
         return;
     }
     if (event->type >= SDL_EVENT_WINDOW_FIRST && event->type <= SDL_EVENT_WINDOW_LAST &&
@@ -637,9 +967,16 @@ static void handle_event(const SDL_Event *event, bool active_game) {
                 open_settings();
                 break;
             }
+            if (active_game && (event->key.scancode == SDL_SCANCODE_F12 ||
+                (event->key.scancode == SDL_SCANCODE_D && (event->key.mod & SDL_KMOD_GUI)))) {
+                toggle_debug_window();
+                break;
+            }
 #endif
             if (event->key.scancode == SDL_SCANCODE_ESCAPE) quitting = true;
-            else if (active_game) desktop_key(event->key.scancode);
+            else if (active_game && !debug_hotkey(event->key.scancode, event->key.mod)) {
+                desktop_key(event->key.scancode);
+            }
         }
         break;
     case SDL_EVENT_WINDOW_RESIZED:
@@ -786,6 +1123,7 @@ static void count_update(void) {
 }
 
 static void on_game_update(void) {
+    ds_debug_tick_warp();
     if (settings.video_stats) count_update();
     if (ds_crash_log_active()) ds_crash_log_record_update();
 }
@@ -859,9 +1197,15 @@ bool platform_poll(u32 frame, PlatformInput *input) {
         pending_scale = 0;
         toggle_wide = false;
     }
-    if (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) {
+    bool has_focus = (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    bool prev_turbo = turbo_held;
+    turbo_held = false;
+    if (has_focus) {
         int key_count;
         const bool *keys = SDL_GetKeyboardState(&key_count);
+        if (!is_bound_game_key(SDL_SCANCODE_TAB) && SDL_SCANCODE_TAB < key_count) {
+            turbo_held = keys[SDL_SCANCODE_TAB];
+        }
         desktop_controls(&settings, keys, key_count, gamepad, input);
         float x, y;
         bool down;
@@ -878,13 +1222,27 @@ bool platform_poll(u32 frame, PlatformInput *input) {
             desktop_touch(&rects, x, y, input);
         }
     }
+    current_speed_mode = compute_effective_speed_mode();
+    sync_speed_state(current_speed_mode);
+    if (turbo_held != prev_turbo) update_window_title();
+#ifdef __APPLE__
+    if (debug_window_get()) {
+        u64 now_ns = SDL_GetTicksNS();
+        if (now_ns - last_debug_panel_refresh_ns >= second_ns / 4u) {
+            refresh_debug_panel(NULL);
+        }
+    }
+#endif
     if (ds_crash_log_active()) ds_crash_log_record_input(poll_count, input);
     poll_count++;
     return true;
 }
 
 bool platform_wants_frame(void) {
-    return !fast_forward_intro;
+    if (fast_forward_intro) return false;
+    if (current_speed_mode == 0) return (ff_vblank_counter++ & 3u) == 0u;
+    if (current_speed_mode == 4) return (ff_vblank_counter++ & 1u) == 0u;
+    return true;
 }
 
 static void upload_frame(const u32 *top, const u32 *bottom) {
@@ -938,6 +1296,28 @@ static void advance_present(void) {
 
 void platform_present(u32 frame, const u32 *top, const u32 *bottom) {
     (void)frame;
+    if (current_speed_mode == 0) {
+        upload_frame(top, bottom);
+        present_frame();
+        next_frame_ns = 0;
+        return;
+    }
+    if (current_speed_mode == 2 || current_speed_mode == 4) {
+        /* 2x renders every VBlank (stride 1 -> 1/2 DS period); 4x renders every 2nd VBlank (stride 2 -> 1/2 DS period). */
+        const u64 step_time = (DS_FRAME_CYCLES * second_ns) / 2u;
+        u64 now = SDL_GetTicksNS();
+        if (!next_frame_ns || (now > next_frame_ns && now - next_frame_ns > 2 * step_time / DS_ARM_CLOCK)) {
+            next_frame_ns = now;
+            time_remainder = 0;
+        }
+        if (next_frame_ns > now) SDL_DelayPrecise(next_frame_ns - now);
+        upload_frame(top, bottom);
+        present_frame();
+        time_remainder += step_time;
+        next_frame_ns += time_remainder / DS_ARM_CLOCK;
+        time_remainder %= DS_ARM_CLOCK;
+        return;
+    }
     const u64 frame_time = DS_FRAME_CYCLES * second_ns;
     u64 now = SDL_GetTicksNS();
     if (!next_frame_ns || (now > next_frame_ns && now - next_frame_ns > 2 * frame_time / DS_ARM_CLOCK)) {
@@ -980,7 +1360,7 @@ static double measured_rate(u64 count, u64 first, u64 last) {
 }
 
 void platform_audio_queue(const s16 *samples, u32 frames) {
-    if (!audio || fast_forward_intro) return;
+    if (!audio || fast_forward_intro || current_speed_mode != 1) return;
     const int bytes_per_frame = 2 * (int)sizeof(s16);
     const int target_frames = DS_AUDIO_RATE / 18;
     int queued_bytes = SDL_GetAudioStreamQueued(audio);
@@ -1031,6 +1411,7 @@ void platform_shutdown(void) {
     SDL_UnlockSpinlock(&dialog_lock);
     SDL_free(unused);
 #ifdef __APPLE__
+    debug_window_close();
     settings_window_close();
 #endif
     if (!restarted) save_config();

@@ -1,5 +1,6 @@
 /* Converted from lsw2-cpp (func_02004f7c) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_debug.h"
 #include "game_protos.h"
 
 /* Ref/Link layout (all links are ds_ptr words inside DS RAM):
@@ -87,7 +88,7 @@ void func_02004f7c(ds_ptr self, ds_ptr other, s32 player, s32 kind) {
     if ((DS_FIELD_R(u32, DS_ADDR(data_02104d90), 0) & 4u) != 0) {
         return;
     }
-    if (func_020867ec((s32)DS_ADDR(data_02104d90), 1) != 0 &&
+    if ((func_020867ec((s32)DS_ADDR(data_02104d90), 1) != 0 || ds_debug_god_mode()) &&
         DS_FIELD_R(u16, self, 0xc) == 1) {
         return;
     }

@@ -23,6 +23,10 @@
 #define LSW2_VERSION "0.6.0"
 #endif
 
+#ifdef LSW2_HAS_GIT_COMMIT_H
+#include "lsw2_git_commit.h"
+#endif
+
 #ifndef LSW2_GIT_COMMIT
 #define LSW2_GIT_COMMIT "unknown"
 #endif
@@ -482,6 +486,11 @@ void ds_crash_log_record_config(u64 poll_index, int scale, bool wide, bool gpu_3
                (unsigned long long)poll_index, scale, wide ? 1 : 0, gpu_3d ? 1 : 0);
 }
 
+void ds_crash_log_record_debug(u64 poll_index, DsDebugEventKind kind, int value) {
+    if (!g_active) return;
+    append_fmt("D %llu %d %d\n", (unsigned long long)poll_index, (int)kind, value);
+}
+
 void ds_crash_log_record_update(void) {
     if (!g_active) return;
     GameLiveState st = snapshot_game_state();
@@ -628,8 +637,8 @@ bool ds_crash_replay_load(const char *path, CrashReplay *out, char *err, size_t 
     }
 
     enum { SEC_HEADER, SEC_EVENTS, SEC_CRASH, SEC_OTHER } section = SEC_HEADER;
-    size_t input_cap = 0u, config_cap = 0u;
-    u64 prev_input_poll = 0u, prev_config_poll = 0u;
+    size_t input_cap = 0u, config_cap = 0u, debug_cap = 0u;
+    u64 prev_input_poll = 0u, prev_config_poll = 0u, prev_debug_poll = 0u;
     u32 expected_save_size = 0u;
     bool have_save_hex = false;
     bool ok = true;
@@ -810,6 +819,51 @@ bool ds_crash_replay_load(const char *path, CrashReplay *out, char *err, size_t 
                     .wide = wide != 0,
                     .gpu_3d = gpu_3d != 0
                 };
+            } else if (line[0] == 'D' && line[1] == ' ') {
+                unsigned long long poll = 0ull;
+                int kind = -1, val = 0;
+                bool valid = sscanf(line + 2, "%llu %d %d", &poll, &kind, &val) == 3 &&
+                             poll >= prev_debug_poll;
+                if (valid) {
+                    switch ((DsDebugEventKind)kind) {
+                    case DS_DEBUG_EV_MOVE_SPEED:
+                        valid = val >= 1 && val <= DS_DEBUG_MAX_MOVE_SPEED;
+                        break;
+                    case DS_DEBUG_EV_GOD_MODE:
+                    case DS_DEBUG_EV_MOON_JUMP:
+                    case DS_DEBUG_EV_NOCLIP:
+                        valid = val == 0 || val == 1;
+                        break;
+                    case DS_DEBUG_EV_WARP:
+                        valid = val >= 0 && val < DS_DEBUG_SLOT_COUNT;
+                        break;
+                    default:
+                        valid = false;
+                        break;
+                    }
+                }
+                if (!valid) {
+                    set_err(err, err_cap, "invalid debug event on line %zu", lineno);
+                    ok = false;
+                    break;
+                }
+                prev_debug_poll = poll;
+                if (out->debug_count == debug_cap) {
+                    size_t next_cap = debug_cap ? debug_cap * 2u : 16u;
+                    CrashReplayDebug *grown = realloc(out->debug_events, next_cap * sizeof(*grown));
+                    if (!grown) {
+                        set_err(err, err_cap, "out of memory storing debug events");
+                        ok = false;
+                        break;
+                    }
+                    out->debug_events = grown;
+                    debug_cap = next_cap;
+                }
+                out->debug_events[out->debug_count++] = (CrashReplayDebug){
+                    .poll_index = (u64)poll,
+                    .kind = (DsDebugEventKind)kind,
+                    .value = val
+                };
             }
         } else if (section == SEC_CRASH) {
             if (strncmp(line, "frame=", 6) == 0) {
@@ -841,5 +895,6 @@ void ds_crash_replay_free(CrashReplay *replay) {
     free(replay->save_data);
     free(replay->inputs);
     free(replay->configs);
+    free(replay->debug_events);
     memset(replay, 0, sizeof(*replay));
 }

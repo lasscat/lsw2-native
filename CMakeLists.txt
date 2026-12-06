@@ -9,17 +9,14 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-execute_process(
-    COMMAND git rev-parse --short HEAD
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    OUTPUT_VARIABLE LSW2_GIT_COMMIT
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    ERROR_QUIET
-    RESULT_VARIABLE LSW2_GIT_RESULT
+add_custom_target(lsw2_git_commit ALL
+    COMMAND "${CMAKE_COMMAND}"
+        "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+        "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/lsw2_git_commit.h"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/GenGitCommit.cmake"
+    BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/lsw2_git_commit.h"
+    VERBATIM
 )
-if(NOT LSW2_GIT_RESULT EQUAL 0 OR NOT LSW2_GIT_COMMIT)
-    set(LSW2_GIT_COMMIT "unknown")
-endif()
 
 set(LSW2_COMMON_WARNINGS
     -Wall
@@ -53,6 +50,7 @@ add_library(lsw2runtime STATIC
     src/hle/ds_card.c
     src/hle/ds_os.c
     src/hle/ds_parity.c
+    src/hle/ds_debug.c
     src/hle/ds_heap.c
     src/hle/ds_input.c
     src/hle/ds_gx.c
@@ -118,10 +116,12 @@ add_library(lsw2platform STATIC
     src/platform/texture_pack.c
     src/platform/audio.c
 )
+add_dependencies(lsw2platform lsw2_git_commit)
+target_include_directories(lsw2platform PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(lsw2platform PRIVATE lsw2runtime)
 target_compile_definitions(lsw2platform PRIVATE
     LSW2_VERSION="${PROJECT_VERSION}"
-    LSW2_GIT_COMMIT="${LSW2_GIT_COMMIT}"
+    LSW2_HAS_GIT_COMMIT_H=1
 )
 target_compile_options(lsw2platform PRIVATE ${LSW2_C_WARNINGS})
 
@@ -140,7 +140,10 @@ if(LSW2_BUILD_SDL)
     target_link_libraries(lsw2-native PRIVATE lsw2platform lsw2fntable lsw2desktop)
     target_compile_options(lsw2-native PRIVATE ${LSW2_C_WARNINGS})
     if(APPLE)
-        target_sources(lsw2-native PRIVATE src/platform/settings_window.c)
+        target_sources(lsw2-native PRIVATE
+            src/platform/settings_window.c
+            src/platform/debug_window.c
+        )
         target_link_libraries(lsw2-native PRIVATE
             "-framework CoreFoundation" "-framework CoreGraphics" "-framework CoreText")
         set(metal_source "${CMAKE_CURRENT_BINARY_DIR}/gx_metal_source.h")

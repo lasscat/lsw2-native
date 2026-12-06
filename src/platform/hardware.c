@@ -2,6 +2,7 @@
 
 #include "platform.h"
 #include "gx_raster.h"
+#include "ds_debug.h"
 #include "ds_input.h"
 #include "ds_mem.h"
 #include "ds_mmio.h"
@@ -188,6 +189,7 @@ static void poll_input(void) {
     PlatformInput input = {0};
     if (!platform_poll(frame, &input) || ds_os_poweroff_requested()) ds_platform_stop(0);
     ds_input_set_analog(input.analog_move, input.analog_angle);
+    ds_debug_set_buttons(input.buttons);
     DS_MMIO_W16(DS_REG_KEYINPUT, (u16)(~input.buttons & 0x3ffu));
     *DS_PTR(u16, SYS_EXT_KEYS) = (u16)(0x2c00u & ~input.buttons);
     if (input.touch_down) {
