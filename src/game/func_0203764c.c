@@ -76,7 +76,7 @@ typedef struct {
 typedef void (*ActorSetAnimFn)(ds_ptr self, s32 anim, s32 flag);
 typedef void (*ActorF34Fn)(ds_ptr self, s32 arg);
 typedef void (*ActorF24Fn)(ds_ptr self, s32 a1, s32 a2, s32 a3, s32 a4);
-typedef void (*SubF8Fn)(ds_ptr self, ds_ptr arg1, s32 a2, s32 a3, s32 a4);
+typedef void (*SubF8Fn)(ds_ptr self, s32 arg1, s32 a2, s32 a3, u8 a4);
 
 static inline void VecSub(const Vec *a, const Vec *b, Vec *out) {
     out->x = a->x - b->x;
@@ -182,7 +182,7 @@ void func_0203764c(ds_ptr obj_va) {
     Obj *obj        = DS_PTR(Obj, obj_va);
     ds_ptr actor_va = obj->actor;
     Actor *a        = DS_PTR(Actor, actor_va);
-    ds_ptr sub_va   = DS_FIELD_R(ds_ptr, actor_va, 0xd4);
+    ds_ptr sub_va   = actor_va + 0xd4u;
 
     ds_ptr tmp_va   = ds_stack_alloc((u32) sizeof(Vec));
     ds_ptr tmp2_va  = ds_stack_alloc((u32) sizeof(Vec));
@@ -393,8 +393,7 @@ void func_0203764c(ds_ptr obj_va) {
     if (item != 0xfa && DS_PTR(ItemInfo, func_0208dad8((u32) item))->f28 != 0u) {
         res = func_02010c0c(DS_ADDR(data_020eb7b8) + (u32) a->type * 8u, 0x78);
         if (res != 0u) {
-            ds_ptr sub_fn = DS_FIELD_R(ds_ptr, sub_va, 8);
-            DS_ICALL(sub_fn, SubF8Fn, sub_va, res, 0, 1, 0);
+            DS_VCALL(sub_va, 0x08u, SubF8Fn, sub_va, (s32) res, 0, 1, 0u);
         }
     }
 
