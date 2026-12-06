@@ -1,5 +1,6 @@
 /* Converted from lsw2-cpp (func_0200f744) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_debug.h"
 #include "game_protos.h"
 
 /* ds_vec3 from ds_types.h is the exact 12-byte ARM9 Vec3 layout. */
@@ -60,8 +61,12 @@ void func_0200f744(ds_ptr list_va) {
     ds_ptr obj;
     ds_ptr p;
     s32 idx;
+    bool frozen = (DS_GLOBAL(s32, data_027e02a4) == 0 &&
+                   list_va == DS_ADDR(data_021019f4) &&
+                   ds_debug_is_world_frozen());
 
     /* Pass 1: ldr r4,[fp,#4] -> list->first at +0x04. */
+    if (!frozen) {
     node = DS_FIELD_R(ds_ptr, list_va, 4u);
     while (node != 0u) {
         obj = DS_FIELD_R(ds_ptr, node, 0u); /* ldr r5,[r4] */
@@ -128,6 +133,7 @@ void func_0200f744(ds_ptr list_va) {
         }
         node = DS_FIELD_R(ds_ptr, node, 4u); /* ldr sl,[sl,#4] */
     }
+    }
 
     /* Pass 3: for (node = list->first; node; node = node->next). */
     node = DS_FIELD_R(ds_ptr, list_va, 4u); /* ldr r5,[fp,#4] */
@@ -148,7 +154,7 @@ void func_0200f744(ds_ptr list_va) {
     func_02090d48((s32)DS_ADDR(data_0210930c));
     func_0200fb9c(list_va); /* mov r0,fp */
 
-    if ((DS_GLOBAL(s32, data_027e02a8) & 3) == 0) {
+    if (!frozen && (DS_GLOBAL(s32, data_027e02a8) & 3) == 0) {
         func_020184dc(DS_ADDR(data_02101ae4));
         func_020bbaf8(0u, FX32_ONE); /* mov r0,#0; mov r1,#0x1000 */
         /* bl func_020aaea8; cmp r0,#0; addne r0,r0,#4; mov r1,#0. */

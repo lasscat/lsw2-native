@@ -36,6 +36,7 @@ static bool fast_forward_intro;
 static int debug_game_speed = 1;       /* 1, 2, 4, or 0 (Max) */
 static bool debug_auto_ff_cutscenes;
 static bool turbo_held;
+static bool freecam_dragging;
 static int current_speed_mode = 1;
 static int applied_speed_mode = 1;
 static u32 ff_vblank_counter;
@@ -355,6 +356,14 @@ static void update_window_title(void) {
         if (debug_auto_ff_cutscenes) {
             pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sAutoFF", pos ? " | " : "");
         }
+        if (ds_debug_freeze_game()) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sFrozen", pos ? " | " : "");
+        }
+        if (ds_debug_freecam_mode() == DS_FREECAM_SOURCE) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sDS Freecam", pos ? " | " : "");
+        } else if (ds_debug_freecam_mode() == DS_FREECAM_REGULAR) {
+            pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sFreecam", pos ? " | " : "");
+        }
         int mspd = ds_debug_move_speed();
         if (mspd > 1) {
             pos += (size_t)snprintf(tags + pos, sizeof(tags) - pos, "%sMove %dx", pos ? " | " : "", mspd);
@@ -472,6 +481,55 @@ static void set_debug_noclip_logged(bool on) {
     update_window_title();
 }
 
+static void set_debug_freeze_logged(bool on) {
+    if (ds_debug_freeze_game() == on) return;
+    ds_debug_set_freeze_game(on);
+    if (ds_crash_log_active()) {
+        ds_crash_log_record_debug(poll_count, DS_DEBUG_EV_FREEZE_GAME, on ? 1 : 0);
+    }
+    update_window_title();
+}
+
+static void set_debug_freecam_logged(DsDebugFreecamMode mode) {
+    if (ds_debug_freecam_mode() == mode) return;
+    ds_debug_set_freecam_mode(mode);
+    if (mode != DS_FREECAM_REGULAR) freecam_dragging = false;
+    if (ds_crash_log_active()) {
+        ds_crash_log_record_debug(poll_count, DS_DEBUG_EV_FREECAM, (int)mode);
+    }
+    update_window_title();
+}
+
+static void step_freecam_mode(int dir) {
+    int cur = (int)ds_debug_freecam_mode();
+    int next = (cur + 3 + (dir < 0 ? -1 : 1)) % 3;
+    set_debug_freecam_logged((DsDebugFreecamMode)next);
+}
+
+static bool request_debug_char_swap_logged(u32 char_id, const char **out_notice) {
+    DsDebugStatus st;
+    ds_debug_read_status(&st);
+    if (!st.in_level || st.player_va == 0u) {
+        if (out_notice) *out_notice = "Load into Cantina or a level before swapping characters.";
+        return false;
+    }
+    if (!ds_debug_request_char_swap(char_id)) return false;
+    if (ds_crash_log_active()) {
+        ds_crash_log_record_debug(poll_count, DS_DEBUG_EV_CHAR_SWAP, (int)char_id);
+    }
+    if (out_notice) *out_notice = NULL;
+    return true;
+}
+
+static bool request_debug_unlock_100_logged(const char **out_notice) {
+    if (!ds_debug_request_unlock_100()) return false;
+    if (ds_crash_log_active()) {
+        ds_crash_log_record_debug(poll_count, DS_DEBUG_EV_UNLOCK_100, 1);
+    }
+    if (out_notice) *out_notice = "Unlocked 100% progress, all characters/extras & 9,999,999 studs.";
+    return true;
+}
+
 static bool request_debug_warp_logged(u32 slot, const char **out_notice) {
     DsDebugStatus st;
     ds_debug_read_status(&st);
@@ -490,11 +548,15 @@ static bool request_debug_warp_logged(u32 slot, const char **out_notice) {
 static void reset_all_debug_mods(void) {
     debug_game_speed = 1;
     debug_auto_ff_cutscenes = false;
+    set_debug_freeze_logged(false);
+    set_debug_freecam_logged(DS_FREECAM_OFF);
     set_debug_move_speed_logged(1);
     set_debug_god_logged(false);
     set_debug_moon_logged(false);
     set_debug_noclip_logged(false);
     ds_debug_cancel_warp();
+    ds_debug_cancel_char_swap();
+    ds_debug_cancel_unlock_100();
     update_window_title();
 }
 
@@ -649,12 +711,15 @@ static DebugPanelState build_debug_panel_state(void) {
         .game_speed = debug_game_speed,
         .turbo_held = turbo_held,
         .auto_ff_cutscenes = debug_auto_ff_cutscenes,
+        .freeze_game = ds_debug_freeze_game(),
+        .freecam_mode = ds_debug_freecam_mode(),
         .move_speed = ds_debug_move_speed(),
         .god_mode = ds_debug_god_mode(),
         .moon_jump = ds_debug_moon_jump(),
         .noclip = ds_debug_noclip(),
         .frame = ds_platform_frame(),
-        .pending_warp = ds_debug_pending_warp()
+        .pending_warp = ds_debug_pending_warp(),
+        .pending_char = ds_debug_pending_char_swap()
     };
     ds_debug_read_status(&s.status);
     return s;
@@ -693,11 +758,19 @@ static void handle_debug_event(const SDL_Event *event) {
         debug_auto_ff_cutscenes = !debug_auto_ff_cutscenes;
         update_window_title();
         break;
+    case DEBUG_ACTION_TOGGLE_FREEZE:
+        set_debug_freeze_logged(!ds_debug_freeze_game());
+        break;
+    case DEBUG_ACTION_FREECAM_PREV: step_freecam_mode(-1); break;
+    case DEBUG_ACTION_FREECAM_NEXT: step_freecam_mode(1); break;
     case DEBUG_ACTION_MOVE_SPEED_PREV: step_move_speed(-1); break;
     case DEBUG_ACTION_MOVE_SPEED_NEXT: step_move_speed(1); break;
     case DEBUG_ACTION_TOGGLE_GOD_MODE: set_debug_god_logged(!ds_debug_god_mode()); break;
     case DEBUG_ACTION_TOGGLE_MOON_JUMP: set_debug_moon_logged(!ds_debug_moon_jump()); break;
     case DEBUG_ACTION_TOGGLE_NOCLIP: set_debug_noclip_logged(!ds_debug_noclip()); break;
+    case DEBUG_ACTION_CHAR_SWAP_SELECTED:
+        request_debug_char_swap_logged(debug_window_selected_char(), &notice);
+        break;
     case DEBUG_ACTION_WARP_SELECTED:
         request_debug_warp_logged(debug_window_selected_slot(), &notice);
         break;
@@ -729,6 +802,9 @@ static void handle_debug_event(const SDL_Event *event) {
         request_debug_warp_logged(next, &notice);
         break;
     }
+    case DEBUG_ACTION_UNLOCK_100:
+        request_debug_unlock_100_logged(&notice);
+        break;
     case DEBUG_ACTION_RESET_ALL:
         reset_all_debug_mods();
         notice = "Reset all debug modifiers to defaults.";
@@ -914,6 +990,32 @@ static bool debug_hotkey(SDL_Scancode key, SDL_Keymod mod) {
     case SDL_SCANCODE_BACKSLASH:
         set_debug_god_logged(!ds_debug_god_mode());
         break;
+    case SDL_SCANCODE_P:
+        set_debug_freeze_logged(!ds_debug_freeze_game());
+        break;
+    case SDL_SCANCODE_F:
+        step_freecam_mode(1);
+        break;
+    case SDL_SCANCODE_R:
+        if (ds_debug_freecam_mode() == DS_FREECAM_REGULAR) {
+            ds_debug_freecam_reset_pose();
+            break;
+        }
+        return false;
+    case SDL_SCANCODE_COMMA:
+    case SDL_SCANCODE_PERIOD: {
+        DsDebugStatus st;
+        ds_debug_read_status(&st);
+        u32 cur = (st.player_va != 0u && st.char_id < DS_DEBUG_CHAR_COUNT) ? st.char_id : 0u;
+        u32 next = key == SDL_SCANCODE_PERIOD
+                       ? (cur + 1u) % DS_DEBUG_CHAR_COUNT
+                       : (cur + DS_DEBUG_CHAR_COUNT - 1u) % DS_DEBUG_CHAR_COUNT;
+#ifdef __APPLE__
+        debug_window_select_char(next);
+#endif
+        request_debug_char_swap_logged(next, &notice);
+        break;
+    }
     case SDL_SCANCODE_PAGEUP:
     case SDL_SCANCODE_PAGEDOWN: {
         DsDebugStatus st;
@@ -1004,6 +1106,36 @@ static void handle_event(const SDL_Event *event, bool active_game) {
         break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         finger_down = false;
+        freecam_dragging = false;
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        if (active_game && !dialog_pending && !game_suspended() &&
+            ds_debug_freecam_mode() == DS_FREECAM_REGULAR) {
+            if (event->button.button == SDL_BUTTON_RIGHT) {
+                freecam_dragging = true;
+            } else if (event->button.button == SDL_BUTTON_LEFT) {
+                float rx = event->button.x, ry = event->button.y;
+                if (SDL_RenderCoordinatesFromWindow(renderer, rx, ry, &rx, &ry)) {
+                    ScreenRects rects = get_rects();
+                    SDL_FPoint pt = {rx, ry};
+                    if (!SDL_PointInRectFloat(&pt, &rects.bottom)) {
+                        freecam_dragging = true;
+                    }
+                }
+            }
+        }
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        if (freecam_dragging &&
+            (event->button.button == SDL_BUTTON_LEFT || event->button.button == SDL_BUTTON_RIGHT)) {
+            freecam_dragging = false;
+        }
+        break;
+    case SDL_EVENT_MOUSE_MOTION:
+        if (freecam_dragging && ds_debug_freecam_mode() == DS_FREECAM_REGULAR) {
+            ds_debug_freecam_add_look(-event->motion.xrel * 0.0055f,
+                                      -event->motion.yrel * 0.0055f);
+        }
         break;
     case SDL_EVENT_FINGER_DOWN:
         if (!finger_down && !dialog_pending && !game_suspended()) {
@@ -1125,6 +1257,8 @@ static void count_update(void) {
 
 static void on_game_update(void) {
     ds_debug_tick_warp();
+    ds_debug_tick_char_swap();
+    ds_debug_tick_unlock_100();
     if (settings.video_stats) count_update();
     if (ds_crash_log_active()) ds_crash_log_record_update();
 }
@@ -1201,13 +1335,42 @@ bool platform_poll(u32 frame, PlatformInput *input) {
     bool has_focus = (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0;
     bool prev_turbo = turbo_held;
     turbo_held = false;
+    bool regular_freecam = ds_debug_freecam_mode() == DS_FREECAM_REGULAR;
+    ds_debug_freecam_set_input(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     if (has_focus) {
         int key_count;
         const bool *keys = SDL_GetKeyboardState(&key_count);
         if (!is_bound_game_key(SDL_SCANCODE_TAB) && SDL_SCANCODE_TAB < key_count) {
             turbo_held = keys[SDL_SCANCODE_TAB];
         }
-        desktop_controls(&settings, keys, key_count, gamepad, input);
+        if (regular_freecam) {
+            float speed = 6144.0f; /* 1.5 world units/frame in Q12 */
+            if ((SDL_SCANCODE_LSHIFT < key_count && keys[SDL_SCANCODE_LSHIFT]) ||
+                (SDL_SCANCODE_RSHIFT < key_count && keys[SDL_SCANCODE_RSHIFT])) {
+                speed *= 3.0f;
+            } else if ((SDL_SCANCODE_LALT < key_count && keys[SDL_SCANCODE_LALT]) ||
+                       (SDL_SCANCODE_RALT < key_count && keys[SDL_SCANCODE_RALT])) {
+                speed *= 0.3f;
+            }
+            float fwd = 0.0f, right = 0.0f, up = 0.0f, yaw = 0.0f, pitch = 0.0f;
+            if (SDL_SCANCODE_W < key_count && keys[SDL_SCANCODE_W]) fwd += speed;
+            if (SDL_SCANCODE_S < key_count && keys[SDL_SCANCODE_S]) fwd -= speed;
+            if (SDL_SCANCODE_D < key_count && keys[SDL_SCANCODE_D]) right += speed;
+            if (SDL_SCANCODE_A < key_count && keys[SDL_SCANCODE_A]) right -= speed;
+            if ((SDL_SCANCODE_E < key_count && keys[SDL_SCANCODE_E]) ||
+                (SDL_SCANCODE_SPACE < key_count && keys[SDL_SCANCODE_SPACE])) up += speed;
+            if ((SDL_SCANCODE_Q < key_count && keys[SDL_SCANCODE_Q]) ||
+                (SDL_SCANCODE_C < key_count && keys[SDL_SCANCODE_C])) up -= speed;
+            if (SDL_SCANCODE_LEFT < key_count && keys[SDL_SCANCODE_LEFT]) yaw += 0.035f;
+            if (SDL_SCANCODE_RIGHT < key_count && keys[SDL_SCANCODE_RIGHT]) yaw -= 0.035f;
+            if (SDL_SCANCODE_UP < key_count && keys[SDL_SCANCODE_UP]) pitch += 0.028f;
+            if (SDL_SCANCODE_DOWN < key_count && keys[SDL_SCANCODE_DOWN]) pitch -= 0.028f;
+            ds_debug_freecam_set_input(fwd, right, up, yaw, pitch);
+            /* Suppress DS keyboard controls while Regular Freecam owns the keyboard. */
+            desktop_controls(&settings, NULL, 0, gamepad, input);
+        } else {
+            desktop_controls(&settings, keys, key_count, gamepad, input);
+        }
         float x, y;
         bool down;
         if (finger_down) {
@@ -1216,7 +1379,8 @@ bool platform_poll(u32 frame, PlatformInput *input) {
             x = down ? touch_x * width : 0;
             y = down ? touch_y * height : 0;
         } else {
-            down = SDL_GetMouseFocus() == window && (SDL_GetMouseState(&x, &y) & SDL_BUTTON_LMASK);
+            down = !freecam_dragging && SDL_GetMouseFocus() == window &&
+                   (SDL_GetMouseState(&x, &y) & SDL_BUTTON_LMASK);
         }
         if (down && SDL_RenderCoordinatesFromWindow(renderer, x, y, &x, &y)) {
             ScreenRects rects = get_rects();

@@ -335,11 +335,25 @@ static bool test_warp_exec(u32 slot) {
     return true;
 }
 
+static u32 g_test_swapped_char = 0xFFFFFFFFu;
+static bool test_char_swap_exec(u32 char_id) {
+    g_test_swapped_char = char_id;
+    return true;
+}
+
+static bool g_test_unlocked_100 = false;
+static bool test_unlock_100_exec(void) {
+    g_test_unlocked_100 = true;
+    return true;
+}
+
 static bool test_debug_runtime_state(void) {
     ds_arena_init();
     ds_debug_reset();
     CHECK(ds_debug_move_speed() == 1);
     CHECK(!ds_debug_god_mode() && !ds_debug_moon_jump() && !ds_debug_noclip());
+    CHECK(!ds_debug_freeze_game() && !ds_debug_is_world_frozen());
+    CHECK(ds_debug_freecam_mode() == DS_FREECAM_OFF);
     CHECK(!ds_debug_any_gameplay_mod());
 
     ds_debug_set_move_speed(99);
@@ -355,6 +369,7 @@ static bool test_debug_runtime_state(void) {
     }
     CHECK(strcmp(ds_debug_slot_name(DS_DEBUG_CANTINA_SLOT), "Cantina Main") == 0);
     CHECK(!ds_debug_request_warp(DS_DEBUG_SLOT_COUNT));
+    CHECK(!ds_debug_request_char_swap(DS_DEBUG_CHAR_COUNT));
 
     /* Set up synthetic Main RAM state: base=4 (level), slot=6, overlay=0x30, active player. */
     ds_ptr base_obj = DS_MAIN_RAM_BASE + 0x200000u;
@@ -368,9 +383,16 @@ static bool test_debug_runtime_state(void) {
     *DS_PTR(u8, 0x02102822u) = 1u;
     *DS_PTR(u32, 0x02109358u + 4u) = player_obj;
     *DS_PTR(s32, player_obj + 0xB0u) = 0x2800; /* 2.5 */
+    *DS_PTR(u8, player_obj + 0x6BBu) = 35u;
+    *DS_PTR(u8, 0x02109C88u + 0x208u + 1u) = 1u; /* camera mode 1 */
 
     CHECK(ds_debug_is_active_player(player_obj));
     CHECK(!ds_debug_is_active_player(base_obj));
+
+    /* Freeze is suppressed while loading overlay 0x1e is active. */
+    ds_debug_set_freeze_game(true);
+    CHECK(ds_debug_freeze_game());
+    CHECK(!ds_debug_is_world_frozen());
 
     g_test_warped_slot = 0xFFFFFFFFu;
     ds_debug_set_warp_executor(test_warp_exec);
@@ -379,14 +401,62 @@ static bool test_debug_runtime_state(void) {
     CHECK(ds_debug_pending_warp() == 47);
 
     *DS_PTR(u32, over_obj + 4u) = 0x30u; /* normal HUD => ready */
+    CHECK(!ds_debug_is_world_frozen()); /* pending warp defers freeze */
     CHECK(ds_debug_tick_warp());
     CHECK(g_test_warped_slot == 47u);
     CHECK(!ds_debug_has_pending_warp());
+    CHECK(ds_debug_is_world_frozen());
+
+    /* Freeze step temporarily allows world update ticks. */
+    ds_debug_request_freeze_step();
+    CHECK(!ds_debug_is_world_frozen());
+    ds_debug_consume_freeze_step();
+    ds_debug_consume_freeze_step();
+    CHECK(ds_debug_is_world_frozen());
+    ds_debug_set_freeze_game(false);
+
+    /* Source freecam toggles DS camera mode byte to 2 and restores on exit. */
+    ds_debug_set_freecam_mode(DS_FREECAM_SOURCE);
+    CHECK(ds_debug_freecam_mode() == DS_FREECAM_SOURCE);
+    CHECK(*DS_PTR(u8, 0x02109C88u + 0x208u + 1u) == 2u);
+    ds_debug_set_freecam_mode(DS_FREECAM_OFF);
+    CHECK(*DS_PTR(u8, 0x02109C88u + 0x208u + 1u) == 1u);
+
+    /* Regular freecam updates camera pos/rot directly from live camera pose. */
+    *DS_PTR(s32, 0x02109C88u + 0x28u) = 0x10000;
+    *DS_PTR(s32, 0x02109C88u + 0x2Cu) = 0x20000;
+    *DS_PTR(s32, 0x02109C88u + 0x30u) = 0x30000;
+    *DS_PTR(u16, 0x02109C88u + 0x40u) = 0u;
+    *DS_PTR(u16, 0x02109C88u + 0x42u) = 0u;
+    ds_debug_set_freecam_mode(DS_FREECAM_REGULAR);
+    ds_debug_freecam_set_input(4096.0f, 8192.0f, 2048.0f, 0.0f, 0.0f);
+    ds_debug_freecam_apply(0x02109C88u, 1u);
+    /* rx=0, ry=0: forward=-Z, right=+X, up=+Y */
+    CHECK(*DS_PTR(s32, 0x02109C88u + 0x28u) == 0x10000 + 8192);
+    CHECK(*DS_PTR(s32, 0x02109C88u + 0x2Cu) == 0x20000 + 2048);
+    CHECK(*DS_PTR(s32, 0x02109C88u + 0x30u) == 0x30000 - 4096);
+    ds_debug_set_freecam_mode(DS_FREECAM_OFF);
+
+    /* Character swap & 100% unlock queues. */
+    g_test_swapped_char = 0xFFFFFFFFu;
+    ds_debug_set_char_swap_executor(test_char_swap_exec);
+    CHECK(ds_debug_request_char_swap(14u));
+    CHECK(ds_debug_tick_char_swap());
+    CHECK(g_test_swapped_char == 14u);
+
+    g_test_unlocked_100 = false;
+    ds_debug_set_unlock_100_executor(test_unlock_100_exec);
+    CHECK(ds_debug_request_unlock_100());
+    CHECK(ds_debug_tick_unlock_100());
+    CHECK(g_test_unlocked_100);
 
     DsDebugStatus st;
     ds_debug_read_status(&st);
-    CHECK(st.in_level && st.level_slot == 6u && st.pos_x == 0x2800 && st.player_va == player_obj);
+    CHECK(st.in_level && st.level_slot == 6u && st.pos_x == 0x2800 &&
+          st.player_va == player_obj && st.char_id == 35u);
 
+    ds_debug_set_unlock_100_executor(NULL);
+    ds_debug_set_char_swap_executor(NULL);
     ds_debug_set_warp_executor(NULL);
     ds_debug_reset();
     ds_arena_shutdown();

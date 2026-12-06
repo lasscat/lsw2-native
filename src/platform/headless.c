@@ -97,6 +97,8 @@ static void state_factory_hook(u32 type, s32 a2, s32 *a3, s32 a4) {
 
 static void status_only_update(void) {
     ds_debug_tick_warp();
+    ds_debug_tick_char_swap();
+    ds_debug_tick_unlock_100();
     emit_status_if_changed();
 }
 
@@ -279,6 +281,10 @@ bool platform_poll(u32 frame, PlatformInput *input) {
             case DS_DEBUG_EV_MOON_JUMP: ds_debug_set_moon_jump(ev->value != 0); break;
             case DS_DEBUG_EV_NOCLIP: ds_debug_set_noclip(ev->value != 0); break;
             case DS_DEBUG_EV_WARP: ds_debug_request_warp((u32)ev->value); break;
+            case DS_DEBUG_EV_FREEZE_GAME: ds_debug_set_freeze_game(ev->value != 0); break;
+            case DS_DEBUG_EV_FREECAM: ds_debug_set_freecam_mode((DsDebugFreecamMode)ev->value); break;
+            case DS_DEBUG_EV_CHAR_SWAP: ds_debug_request_char_swap((u32)ev->value); break;
+            case DS_DEBUG_EV_UNLOCK_100: if (ev->value) ds_debug_request_unlock_100(); break;
             }
         }
         while (replay_input_cursor < replay.input_count &&

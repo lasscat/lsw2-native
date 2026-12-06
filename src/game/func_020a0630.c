@@ -1,5 +1,6 @@
 /* Converted from lsw2-cpp (func_020a0630) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_debug.h"
 #include "game_protos.h"
 
 /* Reconstructed from USA ARM9 at 0x020a0630 (880 bytes). */
@@ -55,6 +56,12 @@ void func_020a0630(ds_ptr self_va, ds_ptr unused, u32 arg) {
     self->f300.f5a = self->f42;
     self->f300.f5c = self->f44;
     sel = DS_FIELD_R(u8, self_va + arg, 0x208u);
+    if (ds_debug_freecam_mode() == DS_FREECAM_REGULAR) {
+        ds_debug_freecam_apply(self_va, arg);
+    } else {
+        if (ds_debug_freecam_mode() == DS_FREECAM_SOURCE) {
+            sel = 2u;
+        }
     switch (sel) {
         case 1:
             func_020aaad4(self_va, (s32)(self_va + arg));
@@ -167,6 +174,7 @@ void func_020a0630(ds_ptr self_va, ds_ptr unused, u32 arg) {
             func_020a09a0(self_va);
             func_020a2c9c(self_va);
             break;
+    }
     }
     if (self->f23f != 0u) {
         self->f23f = 0u;

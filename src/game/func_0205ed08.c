@@ -1,5 +1,6 @@
 /* Converted from lsw2-cpp (func_0205ed08) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_debug.h"
 #include "ds_parity.h"
 #include "game_protos.h"
 
@@ -71,14 +72,17 @@ void func_0205ed08(ds_ptr ctx_va) {
     func_020016f0();
     func_0205ce64(DS_ADDR(data_021027f8));
     func_0206468c(DS_ADDR(data_021044a4));
-    func_020627d4(DS_ADDR(data_021042d4), 0);
+    if (!ds_debug_is_world_frozen()) {
+        func_020627d4(DS_ADDR(data_021042d4), 0);
+    }
     func_0206c670(DS_ADDR(data_021029e0));
     if ((DS_FIELD_R(ds_ptr, DS_ADDR(data_021028e8), 0x18) != 0u
              ? DS_PTR(Obj18, DS_FIELD_R(ds_ptr, DS_ADDR(data_021028e8), 0x18))->kind
              : 0) == 4) {
         /* ARM 0x006c..0x0080: ldrb r2,[data_021027f8,#0x2a];
          * ldr r1,[data_020ff9a0]; bl func_020a0440(data_02109c88, r1, r2). */
-        if ((DS_GLOBAL(s32, data_027e02a8) & 3) == 0) {
+        if ((DS_GLOBAL(s32, data_027e02a8) & 3) == 0 ||
+            ds_debug_freecam_mode() != DS_FREECAM_OFF) {
             func_020a0440(DS_ADDR(data_02109c88),
                           (s32)DS_GLOBAL(u32, data_020ff9a0),
                           DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a));
@@ -144,5 +148,6 @@ void func_0205ed08(ds_ptr ctx_va) {
      * lsl r1,r0,#1; orr r1,r1,#1; str r1,[0x04000540]. */
     swap_buffers(SORT_MANUAL,
                  DS_FIELD_R(u8, func_020aaea8(), 0x1b0) ? DEPTH_Z : DEPTH_W);
+    ds_debug_consume_freeze_step();
     ds_stack_restore(loc_mark);
 }

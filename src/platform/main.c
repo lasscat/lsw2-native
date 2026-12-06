@@ -47,6 +47,102 @@ static bool execute_debug_warp(u32 slot) {
     return true;
 }
 
+static bool execute_debug_char_swap(u32 char_id) {
+    if (char_id >= DS_DEBUG_CHAR_COUNT) return false;
+    DsDebugStatus st;
+    ds_debug_read_status(&st);
+    if (!st.in_level || st.transition_busy || st.player_va == 0u) return false;
+
+    u8 pidx = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2Au) & 3u;
+    s32 saved_slot = DS_GLOBAL(s32, data_027e02a4);
+    DS_GLOBAL(s32, data_027e02a4) = 0;
+
+    ds_debug_set_bypass_swap_fit(true);
+    func_020917c8(DS_ADDR(data_0210930c), (s32)pidx, (s32)char_id);
+    ds_debug_set_bypass_swap_fit(false);
+
+    ds_ptr obj = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32)pidx * 4u);
+    if (obj != 0u && DS_FIELD_R(u8, obj, 0x40u) == 0u) {
+        u8 cid = DS_FIELD_R(u8, obj, 0x6BBu);
+        if (cid < 0x54u || cid > 0x63u) {
+            func_02004b78(obj, 0xd);
+        }
+    }
+    DS_GLOBAL(s32, data_027e02a4) = saved_slot;
+    return true;
+}
+
+static bool resolve_debug_char_name(u32 char_id, char *out, size_t cap) {
+    if (char_id >= DS_DEBUG_CHAR_COUNT || !out || cap == 0u) return false;
+    if (DS_FIELD_R(ds_ptr, DS_ADDR(data_020fe5c8), 0u) == 0u ||
+        DS_FIELD_R(ds_ptr, DS_ADDR(data_020fe5c8), 4u) == 0u) {
+        return false;
+    }
+    ds_ptr mark = ds_stack_mark();
+    ds_ptr buf_va = ds_stack_alloc(128u);
+    s32 rc = func_0205cd20((s32)(char_id + 0x1CBu), buf_va, 128);
+    size_t dst = 0u;
+    if (rc == 0) {
+        const u8 *src = DS_PTR(const u8, buf_va);
+        for (size_t i = 0u; i < 128u && src[i] != 0u && dst + 1u < cap; i++) {
+            u8 b = src[i];
+            if (b >= 0xF0u) {
+                if (i + 1u < 128u && src[i + 1u] != 0u) i++;
+                continue;
+            }
+            if (b == '\n' || b == '\r' || b == '\t') {
+                if (dst > 0u && out[dst - 1u] != ' ') out[dst++] = ' ';
+            } else if (b >= 0x20u && b < 0x7Fu) {
+                out[dst++] = (char)b;
+            }
+        }
+        while (dst > 0u && out[dst - 1u] == ' ') dst--;
+    }
+    out[dst] = '\0';
+    ds_stack_restore(mark);
+    return dst > 0u;
+}
+
+static bool execute_debug_unlock_100(void) {
+    ds_ptr base = DS_ADDR(data_02104d90);
+    func_02086278((s32)base);
+    func_02086458(base, 73);
+    func_02086458(base, 74);
+    func_02086458(base, 75);
+    func_020862b8((s32)base);
+    func_020862e0((s32)base);
+    func_02086308((s32)base);
+
+    /* All 16 levels: 10 minikits + True Jedi = 176 bits (0x16 bytes). */
+    memset(DS_PTR(u8, base + 0x34u), 0xFF, 0x16u);
+
+    /* Unlock all 21 doors/rooms (0..20) and mark all 16 levels + all-True-Jedi complete. */
+    for (s32 i = 0; i < 0x15; i++) {
+        func_02086e1c(base, i);
+    }
+    for (s32 i = 0; i < 0x10; i++) {
+        func_02086ea0(base, i);
+    }
+    func_02086ea0(base, 0x13);
+
+    /* Max studs (9,999,999) on player 0 and active player record. */
+    func_020855ac(DS_ADDR(data_02104d94), 0x98967F);
+    u8 pidx = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2Au) & 3u;
+    if (pidx != 0u) {
+        func_020855ac(base + 4u + (u32)pidx * 12u, 0x98967F);
+    }
+
+    func_02087124(base);
+
+    if (CARD_IsAvailable() != 0 && DS_FIELD_R(ds_ptr, DS_ADDR(data_02104364), 0x20u) != 0u) {
+        u8 slot = DS_FIELD_R(u8, DS_ADDR(data_02104364), 0x4Eu);
+        if (slot < 3u) {
+            func_02085fb8((s32)base, slot);
+        }
+    }
+    return true;
+}
+
 static void usage(const char *name) {
     fprintf(stderr,
             "Usage: %s [rom.nds] [--frames N] [--boot-only] [--savedir DIR] %s\n"
@@ -199,6 +295,9 @@ int main(int argc, char **argv) {
     ds_card_reset();
     ds_debug_reset();
     ds_debug_set_warp_executor(execute_debug_warp);
+    ds_debug_set_char_swap_executor(execute_debug_char_swap);
+    ds_debug_set_char_name_resolver(resolve_debug_char_name);
+    ds_debug_set_unlock_100_executor(execute_debug_unlock_100);
     if (config.save_dir) ds_card_set_save_dir(config.save_dir);
     ds_fn_table_init();
 
@@ -208,6 +307,9 @@ int main(int argc, char **argv) {
         status = run_game(boot_only, frame_limit);
     }
     ds_crash_log_finish(status);
+    ds_debug_set_unlock_100_executor(NULL);
+    ds_debug_set_char_name_resolver(NULL);
+    ds_debug_set_char_swap_executor(NULL);
     ds_debug_set_warp_executor(NULL);
     ds_debug_reset();
     ds_os_set_clock_hook(NULL);

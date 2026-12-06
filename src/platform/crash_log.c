@@ -832,7 +832,15 @@ bool ds_crash_replay_load(const char *path, CrashReplay *out, char *err, size_t 
                     case DS_DEBUG_EV_GOD_MODE:
                     case DS_DEBUG_EV_MOON_JUMP:
                     case DS_DEBUG_EV_NOCLIP:
+                    case DS_DEBUG_EV_FREEZE_GAME:
+                    case DS_DEBUG_EV_UNLOCK_100:
                         valid = val == 0 || val == 1;
+                        break;
+                    case DS_DEBUG_EV_FREECAM:
+                        valid = val >= DS_FREECAM_OFF && val <= DS_FREECAM_REGULAR;
+                        break;
+                    case DS_DEBUG_EV_CHAR_SWAP:
+                        valid = val >= 0 && val < DS_DEBUG_CHAR_COUNT;
                         break;
                     case DS_DEBUG_EV_WARP:
                         valid = val >= 0 && val < DS_DEBUG_SLOT_COUNT;

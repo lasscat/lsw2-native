@@ -1,11 +1,15 @@
 /* Converted from lsw2-cpp (func_0208cdb0) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_debug.h"
 #include "game_protos.h"
 
 void func_0208cdb0(ds_ptr arg0) {
     s32 var_r0;
 
     if (DS_GLOBAL(s32, data_027e02a8) & 3) {
+        return;
+    }
+    if (ds_debug_is_world_frozen()) {
         return;
     }
     if ((func_020867ec(DS_ADDR(data_02104d90), 2) != 0) || (DS_GLOBAL(s32, data_02104d90) & 2)) {

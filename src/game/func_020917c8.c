@@ -1,5 +1,6 @@
 /* Converted from lsw2-cpp (func_020917c8) for lsw2-native (32-bit NDS Virtual Arena). */
 #include "ds_compat.h"
+#include "ds_debug.h"
 #include "game_protos.h"
 
 typedef struct {
@@ -48,7 +49,7 @@ ds_ptr func_020917c8(ds_ptr arg0_va, s32 arg1, s32 arg2) {
     s32 v804;
     u32 i;
 
-    if (func_02091904(arg0_va, arg1, arg2) == 0) {
+    if (!ds_debug_bypass_swap_fit() && func_02091904(arg0_va, arg1, arg2) == 0) {
         func_020b8f70(0xb7, 0);
         return arg0->slots[arg1];
     }
