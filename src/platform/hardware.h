@@ -23,6 +23,7 @@ static inline u16 read_le16(const u8 *p) {
 }
 
 void ds_ppu_remap_vram(void);
+void ds_ppu_capture(void);
 const u8 *ds_ppu_tex_slot(int slot);
 const u8 *ds_ppu_texpal_slot(int slot);
 void ds_ppu_render(u32 *top, u32 *bottom);
@@ -36,6 +37,7 @@ void ds_gx_begin_frame(void);
 const u32 *ds_gx_render(void);
 const u32 *ds_gx_render_view(bool wide);
 bool ds_gx_wide_scene(void);
+int ds_gx_scale(void);
 bool ds_platform_set_render_mode(int scale, bool wide);
 void ds_platform_release_render_buffers(void);
 

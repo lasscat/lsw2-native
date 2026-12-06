@@ -74,31 +74,58 @@ static u32 map_cpu(int b, u32 mst, u32 ofs) {
 
 static const u8 vram_reg[9] = {0, 1, 2, 3, 4, 5, 6, 8, 9};
 
+static bool ranges_overlap(u32 a, u32 sa, u32 b, u32 sb) {
+    return a && b && a < b + sb && b < a + sa;
+}
+
 /* la banque suit sa position CPU : son contenu est recopie quand elle change de place */
 void ds_ppu_remap_vram(void) {
+    u8 next_cnt[9];
+    u32 want_addr[9];
+    bool conflict[9] = {0};
+    u32 target_addr[9];
+
     for (int b = 0; b < 9; b++) {
         u8 v = DS_MMIO_R8(DS_REG_VRAMCNT_A + vram_reg[b]);
-        if (v == bank_cnt[b]) continue;
-        if (bank_cpu[b]) {
+        next_cnt[b] = v;
+        want_addr[b] = (v & 0x80u) ? map_cpu(b, v & 7u, (v >> 3) & 3u) : 0u;
+    }
+    for (int i = 0; i < 9; i++) {
+        for (int j = i + 1; j < 9; j++) {
+            if (ranges_overlap(want_addr[i], bank_size[i], want_addr[j], bank_size[j])) {
+                conflict[i] = true;
+                conflict[j] = true;
+            }
+        }
+    }
+    for (int b = 0; b < 9; b++) {
+        target_addr[b] = conflict[b] ? 0u : want_addr[b];
+    }
+
+    /* Pass 1: evict any bank moving away from its current CPU mapping. */
+    for (int b = 0; b < 9; b++) {
+        if (bank_cpu[b] && bank_cpu[b] != target_addr[b]) {
             memcpy(bank_store[b], DS_PTR(u8, bank_cpu[b]), bank_size[b]);
             memset(DS_PTR(u8, bank_cpu[b]), 0, bank_size[b]);
-            bank_cpu[b] = 0;
+            bank_cpu[b] = 0u;
         }
-        bank_cnt[b] = v;
     }
+    /* Pass 2: materialize banks into their non-overlapping CPU mappings. */
+    for (int b = 0; b < 9; b++) {
+        if (target_addr[b] && bank_cpu[b] != target_addr[b]) {
+            memcpy(DS_PTR(u8, target_addr[b]), bank_store[b], bank_size[b]);
+            bank_cpu[b] = target_addr[b];
+        }
+    }
+    /* Pass 3: update cnt shadows and special (non-CPU) slot pointers. */
     for (int i = 0; i < 4; i++) { tex_slot[i] = 0; bgext_a[i] = 0; bgext_b[i] = 0; }
     for (int i = 0; i < 6; i++) texpal_slot[i] = 0;
     objext_a = objext_b = 0;
     for (int b = 0; b < 9; b++) {
-        u8 v = bank_cnt[b];
-        if (!(v & 0x80)) continue;
-        u32 mst = v & 7, ofs = (v >> 3) & 3;
-        u32 addr = map_cpu(b, mst, ofs);
-        if (addr && !bank_cpu[b]) {
-            memcpy(DS_PTR(u8, addr), bank_store[b], bank_size[b]);
-            bank_cpu[b] = addr;
-        } else if (!addr) {
-            map_special(b, mst, ofs);
+        u8 v = next_cnt[b];
+        bank_cnt[b] = v;
+        if ((v & 0x80u) && !want_addr[b]) {
+            map_special(b, v & 7u, (v >> 3) & 3u);
         }
     }
 }
@@ -536,17 +563,140 @@ static void engine_output(const Eng *engine, u32 *out, int scale, bool wide) {
     }
 }
 
+static inline void write_le16(u8 *p, u16 v) {
+    p[0] = (u8)v;
+    p[1] = (u8)(v >> 8);
+}
+
+static inline u16 rgb888_to_rgb555(u32 rgb) {
+    u32 r = ((rgb & 0xFFu) * 31u + 127u) / 255u;
+    u32 g = (((rgb >> 8) & 0xFFu) * 31u + 127u) / 255u;
+    u32 b = (((rgb >> 16) & 0xFFu) * 31u + 127u) / 255u;
+    return (u16)(r | (g << 5) | (b << 10));
+}
+
+static Eng make_engine_a(const u8 **ext_a) {
+    const u8 *pal = DS_PTR(const u8, DS_PAL_BASE);
+    const u8 *oam = DS_PTR(const u8, DS_OAM_BASE);
+    for (int i = 0; i < 4; i++) ext_a[i] = bgext_a[i];
+    return (Eng){1, 0, DS_REG_DISPCNT, oam, pal, pal + 0x200,
+                 DS_PTR(const u8, 0x06000000u), DS_PTR(const u8, 0x06400000u),
+                 KB(512) - 1, KB(256) - 1, ext_a, objext_a};
+}
+
+void ds_ppu_capture(void) {
+    static const u16 cap_widths[4]  = {128, 256, 256, 256};
+    static const u16 cap_heights[4] = {128, 64, 128, 192};
+
+    u32 cap = DS_MMIO_R32(DS_REG_DISPCAPCNT);
+    if (!(cap & 0x80000000u)) return;
+    DS_MMIO_W32(DS_REG_DISPCAPCNT, cap & ~0x80000000u);
+
+    u32 dst_bank = (cap >> 16) & 3u;
+    if ((bank_cnt[dst_bank] & 0x87u) != 0x80u) return;
+
+    u32 eva = cap & 31u;
+    u32 evb = (cap >> 8) & 31u;
+    if (eva > 16u) eva = 16u;
+    if (evb > 16u) evb = 16u;
+
+    u32 dst_ofs = ((cap >> 18) & 3u) * KB(32);
+    u32 size_mode = (cap >> 20) & 3u;
+    u32 cap_w = cap_widths[size_mode];
+    u32 cap_h = cap_heights[size_mode];
+    bool src_a_3d = ((cap >> 24) & 1u) != 0u;
+    bool src_b_fifo = ((cap >> 25) & 1u) != 0u;
+    u32 src_b_ofs = ((cap >> 26) & 3u) * KB(32);
+    u32 cap_src = (cap >> 29) & 3u;
+
+    u8 *dst_vram = (bank_cpu[dst_bank] == lcdc_addr[dst_bank])
+                 ? DS_PTR(u8, lcdc_addr[dst_bank]) : bank_store[dst_bank];
+
+    static u32 native[DS_SCREEN_PIXELS];
+    const u32 *color3d = NULL;
+    int scale = 1;
+    if (cap_src != 1u) {
+        if (!src_a_3d) {
+            const u8 *ext_a[4];
+            Eng a = make_engine_a(ext_a);
+            if (render_engine(&a, native)) {
+                color3d = ds_gx_render_view(false);
+                scale = ds_gx_scale();
+            }
+        } else {
+            color3d = ds_gx_render_view(false);
+            scale = ds_gx_scale();
+        }
+    }
+
+    const u8 *src_b_vram = NULL;
+    u32 read_ofs = 0u;
+    if (cap_src != 0u && !src_b_fifo) {
+        u32 dispcnt_a = DS_MMIO_R32(DS_REG_DISPCNT);
+        u32 src_bank = (dispcnt_a >> 18) & 3u;
+        read_ofs = (((dispcnt_a >> 16) & 3u) == 2u) ? 0u : src_b_ofs;
+        if ((bank_cnt[src_bank] & 0x87u) == 0x80u) {
+            src_b_vram = (bank_cpu[src_bank] == lcdc_addr[src_bank])
+                       ? DS_PTR(const u8, lcdc_addr[src_bank]) : bank_store[src_bank];
+        }
+    }
+
+    u32 stride3d = (u32)(DS_SCREEN_WIDTH * scale);
+    for (u32 y = 0u; y < cap_h; y++) {
+        for (u32 x = 0u; x < cap_w; x++) {
+            u16 col_a = 0u, col_b = 0u;
+            u32 alpha_a = 0u, alpha_b = 0u;
+
+            if (cap_src != 1u) {
+                u32 s3d = 0u;
+                if (color3d) {
+                    u32 sx = x * (u32)scale + (u32)(scale / 2);
+                    u32 sy = y * (u32)scale + (u32)(scale / 2);
+                    s3d = color3d[sy * stride3d + sx];
+                }
+                if (!src_a_3d) {
+                    u32 rgba = composite_pixel(native[y * DS_SCREEN_WIDTH + x],
+                                               color3d ? &s3d : NULL, 0u, 0u);
+                    col_a = rgb888_to_rgb555(rgba);
+                    alpha_a = 1u;
+                } else {
+                    col_a = rgb888_to_rgb555(s3d);
+                    alpha_a = (s3d >> 24) != 0u ? 1u : 0u;
+                }
+            }
+
+            if (cap_src != 0u && src_b_vram) {
+                u32 off = (read_ofs + (y * cap_w + x) * 2u) & (KB(128) - 1u);
+                u16 vb = read_le16(src_b_vram + off);
+                col_b = vb & 0x7FFFu;
+                alpha_b = (vb >> 15) & 1u;
+            }
+
+            u16 out16;
+            if (cap_src == 0u) {
+                out16 = (u16)(col_a | (alpha_a ? 0x8000u : 0u));
+            } else if (cap_src == 1u) {
+                out16 = (u16)(col_b | (alpha_b ? 0x8000u : 0u));
+            } else {
+                u32 fa = alpha_a ? eva : 0u;
+                u32 fb = alpha_b ? evb : 0u;
+                u16 blended = blend15(col_a, col_b, fa, fb);
+                u16 aout = ((eva && alpha_a) || (evb && alpha_b)) ? 0x8000u : 0u;
+                out16 = (u16)(blended | aout);
+            }
+
+            u32 dst_off = (dst_ofs + (y * cap_w + x) * 2u) & (KB(128) - 1u);
+            write_le16(dst_vram + dst_off, out16);
+        }
+    }
+}
+
 void ds_ppu_render_scaled(u32 *top, u32 *bottom, int scale, bool wide) {
     const u8 *pal = DS_PTR(const u8, DS_PAL_BASE);
     const u8 *oam = DS_PTR(const u8, DS_OAM_BASE);
     const u8 *ext_a[4], *ext_b[4];
-    for (int i = 0; i < 4; i++) {
-        ext_a[i] = bgext_a[i];
-        ext_b[i] = bgext_b[i];
-    }
-    Eng a = {1, 0, DS_REG_DISPCNT, oam, pal, pal + 0x200,
-             DS_PTR(const u8, 0x06000000u), DS_PTR(const u8, 0x06400000u),
-             KB(512) - 1, KB(256) - 1, ext_a, objext_a};
+    Eng a = make_engine_a(ext_a);
+    for (int i = 0; i < 4; i++) ext_b[i] = bgext_b[i];
     Eng b = {0, 0, DS_REG_DISPCNT_SUB, oam + 0x400, pal + 0x400, pal + 0x600,
              DS_PTR(const u8, 0x06200000u), DS_PTR(const u8, 0x06600000u),
              KB(128) - 1, KB(128) - 1, ext_b, objext_b};

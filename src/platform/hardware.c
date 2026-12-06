@@ -32,7 +32,7 @@ static const u32 DMA_ENABLE = UINT32_C(0x80000000);
 static u32 frame, max_frames, last_swap_frame;
 static u16 line;
 static u32 cycles_to_event, tick_remainder;
-static bool in_hblank, dma_running, irq_running;
+static bool in_hblank, dma_running, irq_running, capture_armed;
 static u32 top[DS_SCREEN_PIXELS], bottom[DS_SCREEN_PIXELS];
 static u32 *scaled_screens;
 static int render_scale = 1;
@@ -208,8 +208,15 @@ static void start_line(void) {
     }
     DS_MMIO_W16(DS_REG_VCOUNT, line);
     DS_MMIO_W16(DS_REG_DISPSTAT, stat);
+    if (line == 0) {
+        capture_armed = (DS_MMIO_R32(DS_REG_DISPCAPCNT) & 0x80000000u) != 0u;
+    }
     if (line == DS_SCREEN_HEIGHT) {
         poll_input();
+        if (capture_armed) {
+            ds_ppu_capture();
+            capture_armed = false;
+        }
         ds_gx_begin_frame();
         if (platform_wants_frame()) {
             if (scaled_screens) {
@@ -275,6 +282,7 @@ static void advance_clock(u32 cycles) {
 
 void ds_platform_hardware_init(u32 frame_limit) {
     max_frames = frame_limit;
+    capture_armed = false;
     cycles_to_event = HBLANK_START;
     ds_os_set_fixed_tick(1, 0);
     ds_os_set_clock_hook(advance_clock);

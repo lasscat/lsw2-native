@@ -18,6 +18,7 @@ enum {
     DS_REG_DISPCNT       = 0x04000000u,
     DS_REG_DISPSTAT      = 0x04000004u,
     DS_REG_VCOUNT        = 0x04000006u,
+    DS_REG_DISPCAPCNT    = 0x04000064u,
     DS_REG_DISPCNT_SUB   = 0x04001000u,
     DS_REG_KEYINPUT      = 0x04000130u,
     DS_REG_IME           = 0x04000208u,

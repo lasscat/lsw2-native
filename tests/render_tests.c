@@ -7,6 +7,7 @@
 #include "ds_mem.h"
 #include "ds_mmio.h"
 #include "gx_raster.h"
+#include "hardware.h"
 #include "texture_pack.h"
 #ifdef LSW2_TEST_METAL
 #include <SDL3/SDL.h>
@@ -216,6 +217,153 @@ static bool metal_test(void) {
 }
 #endif
 
+static bool vram_overlap_remap_test(void) {
+    static const u32 vram_regs[9] = {0, 1, 2, 3, 4, 5, 6, 8, 9};
+    for (int i = 0; i < 9; i++) DS_MMIO_W8(DS_REG_VRAMCNT_A + vram_regs[i], 0);
+    ds_ppu_remap_vram();
+
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 5, 0x81); /* F -> 0x06000000 (16 KB) */
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 6, 0x89); /* G -> 0x06004000 (16 KB) */
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x84); /* C -> 0x06200000 (128 KB) */
+    ds_ppu_remap_vram();
+
+    u32 *bank_f = DS_PTR(u32, 0x06000000u);
+    u32 *bank_g = DS_PTR(u32, 0x06004000u);
+    u32 *bank_c = DS_PTR(u32, 0x06200000u);
+    for (u32 i = 0; i < 0x1000u; i++) {
+        bank_f[i] = 0xF0000000u | i;
+        bank_g[i] = 0x60000000u | i;
+    }
+    for (u32 i = 0; i < 0x8000u; i++) {
+        bank_c[i] = 0xC0000000u | i;
+    }
+
+    /* Simulate func_0206dd60: C -> LCDC, C -> Main BG (overlapping F/G), F/G -> LCDC. */
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x80);
+    ds_ppu_remap_vram();
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x81);
+    ds_ppu_remap_vram();
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 5, 0x80);
+    ds_ppu_remap_vram();
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 6, 0x80);
+    ds_ppu_remap_vram();
+
+    const u32 *c_main = DS_PTR(const u32, 0x06000000u);
+    const u32 *f_lcdc = DS_PTR(const u32, 0x06890000u);
+    const u32 *g_lcdc = DS_PTR(const u32, 0x06894000u);
+    for (u32 i = 0; i < 0x1000u; i++) {
+        CHECK(f_lcdc[i] == (0xF0000000u | i));
+        CHECK(g_lcdc[i] == (0x60000000u | i));
+    }
+    for (u32 i = 0; i < 0x8000u; i++) {
+        CHECK(c_main[i] == (0xC0000000u | i));
+    }
+
+    /* Simulate func_0206ded4: G -> Main BG, F -> Main BG, C -> LCDC, C -> Sub BG. */
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 6, 0x89);
+    ds_ppu_remap_vram();
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 5, 0x81);
+    ds_ppu_remap_vram();
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x80);
+    ds_ppu_remap_vram();
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x84);
+    ds_ppu_remap_vram();
+
+    for (u32 i = 0; i < 0x1000u; i++) {
+        CHECK(bank_f[i] == (0xF0000000u | i));
+        CHECK(bank_g[i] == (0x60000000u | i));
+    }
+    for (u32 i = 0; i < 0x8000u; i++) {
+        CHECK(bank_c[i] == (0xC0000000u | i));
+    }
+
+    for (int i = 0; i < 9; i++) DS_MMIO_W8(DS_REG_VRAMCNT_A + vram_regs[i], 0);
+    ds_ppu_remap_vram();
+    return true;
+}
+
+static bool capture_case(int scale, bool pre_wide) {
+    CHECK(ds_gx_set_render_mode(scale, pre_wide));
+    ds_gx_set_backend(NULL);
+    synthetic_scene(false);
+    DS_MMIO_W16(DS_REG_POWCNT1, 0x8000);
+    if (pre_wide) {
+        static u32 wide_top[DS_WIDE_WIDTH * DS_SCREEN_HEIGHT], wide_bot[DS_SCREEN_PIXELS];
+        command(0x10, 0);
+        for (int i = 0; i < 16; i++) {
+            command(0x16, i == 11 ? 2048 : i % 5 == 0 ? 4096 : 0);
+        }
+        quad(-2048, 2048, 0, 0x001f, 31, 0);
+        command(0x50, 1);
+        ds_gx_begin_frame();
+        ds_ppu_render_scaled(wide_top, wide_bot, 1, true);
+        command(0x10, 0);
+        command(0x15, 0);
+        synthetic_scene(false);
+    }
+
+    /* Darken Master Brightness to confirm capture runs pre-brightness. */
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x6Cu, 0x8010u);
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x80); /* Bank C -> LCDC */
+    ds_ppu_remap_vram();
+    DS_MMIO_W32(DS_REG_DISPCAPCNT, 0x80360808u); /* 256x192, Bank C, ofs 0x8000 */
+    ds_ppu_capture();
+    CHECK((DS_MMIO_R32(DS_REG_DISPCAPCNT) & 0x80000000u) == 0u);
+
+    const u16 *cap = DS_PTR(const u16, 0x06848000u);
+    u16 px_bg = cap[96 * 256 + 16];
+    u16 px_red = cap[96 * 256 + 48];
+    u16 px_mag = cap[96 * 256 + 96];
+    u16 px_blend = cap[96 * 256 + 160];
+    CHECK(px_bg == 0x8000u);
+    CHECK(px_red == 0x801Fu);
+    CHECK(px_mag == 0xFC1Fu);
+    CHECK((px_blend & 0x8000u) != 0u && (px_blend & 31u) > 0u && ((px_blend >> 10) & 31u) > 0u);
+
+    /* Remap Bank C -> Main BG and wipe BG2 (captured) against BG0 (3D) via WIN0. */
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0x81);
+    ds_ppu_remap_vram();
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x6Cu, 0u);
+    DS_MMIO_W32(DS_REG_DISPCNT, 0x1250Du);       /* Mode 5, BG0+BG2+WIN0, 3D on */
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x0Cu, 0x6286u); /* BG2 direct-color bitmap at 0x8000 */
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x20u, 0x0100u);
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x22u, 0u);
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x24u, 0u);
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x26u, 0x0100u);
+    DS_MMIO_W32(DS_REG_DISPCNT + 0x28u, 0u);
+    DS_MMIO_W32(DS_REG_DISPCNT + 0x2Cu, 0u);
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x40u, 128u);    /* WIN0H: x = 0..128 */
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x44u, 192u);    /* WIN0V: y = 0..192 */
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x48u, 0x0001u); /* WININ: BG0 */
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x4Au, 0x0004u); /* WINOUT: BG2 */
+
+    const size_t count = (size_t)DS_SCREEN_PIXELS * (size_t)scale * (size_t)scale;
+    const int width = DS_SCREEN_WIDTH * scale;
+    u32 *top = malloc(count * 2u * sizeof *top);
+    CHECK(top);
+    u32 *bottom = top + count;
+    ds_ppu_render_scaled(top, bottom, scale, false);
+    CHECK(top[96 * scale * width + 48 * scale] == 0xff0000fe);
+    CHECK(top[96 * scale * width + 160 * scale] == 0xff7b0083);
+    CHECK(top[96 * scale * width + 200 * scale] == 0xff0000ff);
+    free(top);
+
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x0Cu, 0u);
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x40u, 0u);
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x44u, 0u);
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x48u, 0u);
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x4Au, 0u);
+    DS_MMIO_W8(DS_REG_VRAMCNT_A + 2, 0u);
+    DS_MMIO_W8(DS_REG_VRAMCNT_A, 0u);
+    ds_ppu_remap_vram();
+    return true;
+}
+
+static bool display_capture_wipe_test(void) {
+    return capture_case(1, false) && capture_case(3, false) && capture_case(1, true) &&
+           ds_gx_set_scale(1);
+}
+
 int main(int argc, char **argv) {
     (void)argv;
     if (!pack_test()) return 1;
@@ -235,6 +383,7 @@ int main(int argc, char **argv) {
     (void)argc;
 #endif
     if (ok) ok = wide_scene_test(NULL);
+    if (ok) ok = vram_overlap_remap_test() && display_capture_wipe_test();
     ds_gx_set_backend(NULL);
     ds_gx_set_scale(1);
     ds_arena_shutdown();

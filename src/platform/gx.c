@@ -823,6 +823,10 @@ bool ds_gx_wide_scene(void) {
     return wide_polys && wide_ready[list_shown] && has_perspective[list_shown];
 }
 
+int ds_gx_scale(void) {
+    return raster_scale;
+}
+
 void ds_gx_set_backend(GxRasterBackend render) {
     raster_backend = render;
     list_fresh = 1;
