@@ -123,6 +123,9 @@ if(LSW2_BUILD_SDL)
     target_link_libraries(lsw2-native PRIVATE lsw2platform lsw2fntable lsw2desktop)
     target_compile_options(lsw2-native PRIVATE ${LSW2_C_WARNINGS})
     if(APPLE)
+        target_sources(lsw2-native PRIVATE src/platform/settings_window.c)
+        target_link_libraries(lsw2-native PRIVATE
+            "-framework CoreFoundation" "-framework CoreGraphics" "-framework CoreText")
         set(metal_source "${CMAKE_CURRENT_BINARY_DIR}/gx_metal_source.h")
         add_custom_command(OUTPUT "${metal_source}"
             COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/src/platform/gx_metal.metal"

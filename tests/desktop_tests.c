@@ -23,12 +23,12 @@ static bool config_test(void) {
         "deadzone=12000\r\nstick_x=rightx\r\nstick_y=none\r\nstick_mode=analog\r\n"
         "key_a = K\r\nkey_b=none\r\nkey_select=F5\r\n"
         "pad_x=leftstick\r\npad_y=none\r\n"
-        "present_60=1\r\nwidescreen=true\r\ngpu_3d=1\r\n"
+        "present_60=1\r\nwidescreen=true\r\ngpu_3d=1\r\nskip_intro=true\r\n"
         "resolution_scale=3\r\nresolution_scale=9\r\ntexture_pack=Packs/Original = RGBA\r\n";
     CHECK(ds_host_write_atomic(input_path, profile, sizeof profile - 1));
     DesktopConfig config, reloaded;
     desktop_config_defaults(&config);
-    CHECK(!config.present_60 && !config.widescreen && !config.gpu_3d);
+    CHECK(!config.present_60 && !config.widescreen && !config.gpu_3d && !config.skip_intro);
     CHECK(!config.texture_pack && config.resolution_scale == 1 && !config.analog_stick);
     desktop_config_load(&config, input_path);
     CHECK(config.rom_path && strcmp(config.rom_path, "/Games/USA = AL7E.nds") == 0);
@@ -63,6 +63,7 @@ static bool config_test(void) {
     CHECK(reloaded.present_60 && reloaded.widescreen && reloaded.gpu_3d && reloaded.resolution_scale == 3);
     CHECK(reloaded.texture_pack && strcmp(reloaded.texture_pack, "Packs/Original = RGBA") == 0);
     CHECK(config.analog_stick && reloaded.analog_stick);
+    CHECK(config.skip_intro && reloaded.skip_intro);
     SDL_free(config.texture_pack);
     SDL_free(reloaded.texture_pack);
     SDL_free(config.rom_path);

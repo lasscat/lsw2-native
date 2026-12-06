@@ -28,5 +28,6 @@ typedef bool (*GxRasterBackend)(const GxRasterState *state, const GxRasterPoly *
 bool ds_gx_set_scale(int scale);
 bool ds_gx_set_render_mode(int scale, bool wide);
 void ds_gx_set_backend(GxRasterBackend render);
+void ds_gx_invalidate_textures(void);
 
 #endif

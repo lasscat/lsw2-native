@@ -30,6 +30,7 @@ For frame-driven runs, `--frames N` stops after N VBlanks. Headless accepts `--k
 
 | Key | Desktop action |
 |---|---|
+| F1 / Command+, | Open Settings |
 | F2 / F3 | Cycle the screen layout / scaling mode |
 | F4 / F5 | Pause or resume / choose a ROM and restart |
 | F6 / F7 / F8 | Toggle mute / decrease volume / increase volume |
@@ -42,7 +43,7 @@ Set `stick_mode=analog` for 360° movement direction from the selected `stick_x`
 
 ### macOS graphics options
 
-The settings below can be enabled independently in `config.ini`. A new profile uses 59.826 Hz guest pacing, software GX, the original screen proportions, and 1× internal resolution.
+Open Settings with F1 or Command+, to change the display, renderer, stick mode, or texture pack. Choose Apply to use and save the changes. The same options are available in `config.ini`. A new profile uses 59.826 Hz guest pacing, software GX, the original screen proportions, and 1× internal resolution.
 
 | Setting | Effect when enabled |
 |---|---|
@@ -50,7 +51,8 @@ The settings below can be enabled independently in `config.ini`. A new profile u
 | `widescreen=1` | Widens perspective GX scenes on the top display to approximately 16:9. The original view and HUD stay centered at their original proportions. 2D screens use side bars, and the bottom display keeps its 4:3 touch area. The game still decides which objects to submit, so objects culled before GX may pop in at the sides. |
 | `resolution_scale=2` | Renders GX at 2× the internal width and height. Choose 1–4. HUD sprites and 2D backgrounds retain their DS resolution. Choose `scale=linear` or cycle F3 to soften their edges. |
 | `gpu_3d=1` | Uses SDL_GPU on Metal for GX rasterization, texture sampling, depth, and blending. The software PPU composes the two displays from the result. A GPU setup or dispatch failure switches to software. Frames with GX edge marking or that exceed the GPU staging budget use software for that frame. |
-| `video_stats=1` | Prints SDL present, VBlank and game-update counts and rates, present intervals, and audio rebuffering when the app exits. Metal mode also reports GX lists rendered and software fallbacks. |
+| `skip_intro=1` | On the next launch, fast-forwards the startup logos and intro and starts presenting at the title screen. The title waits for input as usual. |
+| `video_stats=1` | Prints SDL present, rendered VBlank and paced game-update counts and rates, present intervals, and audio rebuffering when the app exits. Metal mode also reports GX lists rendered and software fallbacks. |
 
 Metal uses the same GX geometry and decoded textures as software. Small differences can appear at polygon edges and texel boundaries. Shadow polygons, fog, hardware antialiasing, and clear-image rendering are outside the software reference's coverage. Run the Metal CTest from a logged-in macOS desktop with `LSW2_TEST_METAL_GUI=1`.
 

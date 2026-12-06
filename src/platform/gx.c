@@ -688,6 +688,12 @@ static u32 tex_arena[TEX_ARENA];
 static u32 tex_used;
 static u8 seen_tex[4][KB(128)], seen_pal[6][KB(16)], seen_has_tex[4], seen_has_pal[6];
 
+void ds_gx_invalidate_textures(void) {
+    memset(tex_table, 0, sizeof tex_table);
+    tex_used = 0;
+    list_fresh = 1;
+}
+
 static void tex_cache_check(void) {
     const ListState *st = cur_state;
     int same = 1;

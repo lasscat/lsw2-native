@@ -25,6 +25,7 @@ typedef struct DesktopConfig {
     ScreenLayout layout;
     ScreenScale scale;
     bool fullscreen, mute, present_60, widescreen, gpu_3d, video_stats, texture_keys, analog_stick;
+    bool skip_intro;
 } DesktopConfig;
 
 void desktop_config_defaults(DesktopConfig *config);

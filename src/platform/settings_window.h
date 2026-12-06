@@ -1,0 +1,18 @@
+#ifndef LSW2_NATIVE_SETTINGS_WINDOW_H
+#define LSW2_NATIVE_SETTINGS_WINDOW_H
+
+#include "desktop.h"
+
+typedef enum DesktopSettingsAction {
+    SETTINGS_NONE, SETTINGS_APPLY, SETTINGS_CANCEL, SETTINGS_CHOOSE_FOLDER
+} DesktopSettingsAction;
+
+bool settings_window_open(SDL_Window *parent, const DesktopConfig *current);
+SDL_Window *settings_window_get(void);
+const DesktopConfig *settings_window_draft(void);
+DesktopSettingsAction settings_window_event(const SDL_Event *event, bool dialog_pending);
+void settings_window_folder(const char *path);
+void settings_window_error(const char *message);
+void settings_window_close(void);
+
+#endif

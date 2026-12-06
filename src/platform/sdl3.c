@@ -1,8 +1,13 @@
 #include "desktop.h"
 #include "ds_host_file.h"
+#include "ds_mem.h"
 #include "ds_parity.h"
 #include "ds_rom.h"
+#include "ds_symbols.h"
 #include "texture_pack.h"
+#ifdef __APPLE__
+#include "settings_window.h"
+#endif
 #ifdef LSW2_METAL_GX
 #include "gx_metal.h"
 #endif
@@ -21,6 +26,7 @@ static SDL_Texture *screens[2];
 static int frame_scale = 1, pending_scale;
 static bool frame_wide, toggle_wide;
 static bool have_frame, redraw;
+static bool fast_forward_intro;
 static SDL_Gamepad *gamepad;
 static bool finger_down;
 static SDL_FingerID finger;
@@ -96,12 +102,14 @@ static void invalid_rom(const char *path) {
     SDL_free(detail);
 }
 
-static void save_config(void) {
-    if (config_path && config_dirty && desktop_config_save(&settings, config_path)) {
+static bool save_config(void) {
+    if (!config_dirty) return true;
+    if (config_path && desktop_config_save(&settings, config_path)) {
         config_dirty = false;
-    } else if (config_dirty) {
-        fprintf(stderr, "lsw2-native: could not write desktop preferences\n");
+        return true;
     }
+    fprintf(stderr, "lsw2-native: could not write desktop preferences\n");
+    return false;
 }
 
 static void remember_rom(const char *path) {
@@ -205,6 +213,127 @@ static void set_audio_paused(bool suspend) {
         }
     }
     next_frame_ns = 0;
+}
+
+static void set_texture_pack(void) {
+    char *relative_pack = NULL;
+    if (settings.texture_pack && settings.texture_pack[0] != '/' && pref_dir) {
+        relative_pack = ds_host_join_path(pref_dir, settings.texture_pack);
+    }
+    const char *pack = settings.texture_pack && settings.texture_pack[0] == '/' ?
+                       settings.texture_pack : relative_pack;
+    ds_texture_pack_open(pack, settings.texture_keys);
+    free(relative_pack);
+}
+
+#ifdef LSW2_METAL_GX
+static bool set_metal(bool enabled) {
+    if (!enabled) {
+        ds_gx_set_backend(NULL);
+        gx_metal_shutdown(settings.video_stats);
+        return true;
+    }
+    if (!gx_metal_init("metal")) {
+        fprintf(stderr, "lsw2-native: Metal GX unavailable, using software: %s\n", SDL_GetError());
+        return false;
+    }
+    ds_gx_set_backend(gx_metal_render);
+    return true;
+}
+#endif
+
+#ifdef __APPLE__
+static void open_settings(void) {
+    if (settings_window_open(window, &settings)) {
+        finger_down = false;
+        if (!paused) set_audio_paused(true);
+    } else {
+        show_error("Could not open settings", SDL_GetError());
+    }
+}
+
+static void finish_settings(void) {
+    settings_window_close();
+    SDL_RaiseWindow(window);
+    if (!paused) set_audio_paused(false);
+}
+
+static void apply_settings(void) {
+    const DesktopConfig *draft = settings_window_draft();
+    const char *old_pack = settings.texture_pack ? settings.texture_pack : "";
+    const char *new_pack = draft->texture_pack ? draft->texture_pack : "";
+    bool pack_changed = SDL_strcmp(old_pack, new_pack) != 0;
+    char *pack = pack_changed && *new_pack ? SDL_strdup(new_pack) : NULL;
+    if (pack_changed && *new_pack && !pack) {
+        settings_window_error("Could not store the selected folder.");
+        return;
+    }
+    if ((draft->resolution_scale != frame_scale || draft->widescreen != frame_wide) &&
+        !resize_framebuffers(draft->resolution_scale, draft->widescreen)) {
+        SDL_free(pack);
+        settings_window_error("Could not allocate the requested screen resolution.");
+        return;
+    }
+    settings.resolution_scale = frame_scale;
+    settings.widescreen = frame_wide;
+    pending_scale = 0;
+    toggle_wide = false;
+    settings.scale = draft->scale;
+    settings.present_60 = draft->present_60;
+    settings.analog_stick = draft->analog_stick;
+    settings.skip_intro = draft->skip_intro;
+    if (pack_changed) {
+        SDL_free(settings.texture_pack);
+        settings.texture_pack = pack;
+        ds_gx_invalidate_textures();
+        set_texture_pack();
+    }
+    bool metal_ok = true;
+#ifdef LSW2_METAL_GX
+    if (settings.gpu_3d != draft->gpu_3d) metal_ok = set_metal(draft->gpu_3d);
+#endif
+    settings.gpu_3d = draft->gpu_3d;
+    set_texture_scale();
+    set_vsync();
+    redraw = true;
+    config_dirty = true;
+    bool saved = save_config();
+    finish_settings();
+    if (!metal_ok) show_error("Metal renderer unavailable", "The game is using the software renderer.");
+    if (!saved) show_error("Could not save preferences", "The settings were applied for this session.");
+}
+
+static void handle_settings_event(const SDL_Event *event) {
+    switch (settings_window_event(event, dialog_pending)) {
+    case SETTINGS_APPLY: apply_settings(); break;
+    case SETTINGS_CANCEL: finish_settings(); break;
+    case SETTINGS_CHOOSE_FOLDER: {
+        const char *folder = settings_window_draft()->texture_pack;
+        dialog_pending = true;
+        SDL_ShowOpenFolderDialog(dialog_callback, NULL, settings_window_get(),
+                                 folder && folder[0] == '/' ? folder : pref_dir, false);
+        break;
+    }
+    case SETTINGS_NONE: break;
+    }
+}
+
+static void settings_folder_result(void) {
+    if (!dialog_pending) return;
+    char *path;
+    bool error;
+    if (!take_dialog_result(&path, &error)) return;
+    if (error) settings_window_error("The folder picker could not open.");
+    else if (path) settings_window_folder(path);
+    SDL_free(path);
+}
+#endif
+
+static bool game_suspended(void) {
+#ifdef __APPLE__
+    if (settings_window_get()) return true;
+#endif
+    return paused || switching;
 }
 
 static bool restart_with_rom(const char *path) {
@@ -313,6 +442,15 @@ static void desktop_key(SDL_Scancode key) {
 }
 
 static void handle_event(const SDL_Event *event, bool active_game) {
+#ifdef __APPLE__
+    SDL_Window *panel = settings_window_get();
+    if (panel && SDL_GetWindowFromEvent(event) == panel) {
+        handle_settings_event(event);
+        return;
+    }
+    if (event->type >= SDL_EVENT_WINDOW_FIRST && event->type <= SDL_EVENT_WINDOW_LAST &&
+        event->window.windowID != SDL_GetWindowID(window)) return;
+#endif
     switch (event->type) {
     case SDL_EVENT_QUIT:
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
@@ -320,6 +458,14 @@ static void handle_event(const SDL_Event *event, bool active_game) {
         break;
     case SDL_EVENT_KEY_DOWN:
         if (!dialog_pending && !event->key.repeat) {
+#ifdef __APPLE__
+            if (panel) break;
+            if (active_game && (event->key.scancode == SDL_SCANCODE_F1 ||
+                (event->key.scancode == SDL_SCANCODE_COMMA && (event->key.mod & SDL_KMOD_GUI)))) {
+                open_settings();
+                break;
+            }
+#endif
             if (event->key.scancode == SDL_SCANCODE_ESCAPE) quitting = true;
             else if (active_game) desktop_key(event->key.scancode);
         }
@@ -350,7 +496,7 @@ static void handle_event(const SDL_Event *event, bool active_game) {
         finger_down = false;
         break;
     case SDL_EVENT_FINGER_DOWN:
-        if (!finger_down && !dialog_pending && !paused) {
+        if (!finger_down && !dialog_pending && !game_suspended()) {
             touch = event->tfinger.touchID;
             finger = event->tfinger.fingerID;
             touch_x = event->tfinger.x;
@@ -460,39 +606,48 @@ int desktop_load_rom(const char *requested, const PlatformConfig *options, const
 }
 
 static void count_update(void) {
+    if (fast_forward_intro) return;
     last_update_ns = SDL_GetTicksNS();
     if (!guest_updates) first_update_ns = last_update_ns;
     guest_updates++;
 }
 
+static void update_intro(u32 frame) {
+    if (!fast_forward_intro) return;
+    /* State 6 at +0x84 of the USA startup-screen object is the title's
+     * input-wait phase. Let the original fades and asset setup run, while
+     * omitting host video and audio until that phase becomes visible. */
+    enum { STARTUP_SCREEN = 6, STARTUP_PHASE = 0x84, TITLE_READY = 6, STARTUP_FRAME_LIMIT = 3600 };
+    ds_ptr screen = DS_GLOBAL(ds_ptr, data_02102900);
+    bool valid = screen >= DS_MAIN_RAM_BASE &&
+                 screen <= DS_MAIN_RAM_BASE + DS_MAIN_RAM_SIZE - STARTUP_PHASE - sizeof(u16);
+    if (!settings.skip_intro || frame >= STARTUP_FRAME_LIMIT || (valid &&
+        (DS_FIELD_R(u32, screen, 4) != STARTUP_SCREEN ||
+         DS_FIELD_R(u16, screen, STARTUP_PHASE) >= TITLE_READY))) {
+        fast_forward_intro = false;
+        next_frame_ns = 0;
+    }
+}
+
 bool platform_init(const PlatformConfig *config) {
     if (!config->save_dir && pref_dir) ds_card_set_save_dir(pref_dir);
     if (settings.video_stats) ds_parity_set_hooks(count_update, NULL);
-    char *relative_pack = NULL;
-    if (settings.texture_pack && settings.texture_pack[0] != '/' && pref_dir) {
-        relative_pack = ds_host_join_path(pref_dir, settings.texture_pack);
-    }
-    const char *pack = settings.texture_pack && settings.texture_pack[0] == '/' ?
-                       settings.texture_pack : relative_pack;
-    if (pack || settings.texture_keys) {
-        ds_texture_pack_open(pack, settings.texture_keys);
-    }
-    free(relative_pack);
+    fast_forward_intro = settings.skip_intro;
+    if (settings.texture_pack || settings.texture_keys) set_texture_pack();
 #ifdef LSW2_METAL_GX
-    if (settings.gpu_3d) {
-        if (gx_metal_init("metal")) ds_gx_set_backend(gx_metal_render);
-        else fprintf(stderr, "lsw2-native: Metal GX unavailable, using software: %s\n", SDL_GetError());
-    }
+    if (settings.gpu_3d) set_metal(true);
 #endif
     open_audio();
     return true;
 }
 
 bool platform_poll(u32 frame, PlatformInput *input) {
-    (void)frame;
     pump_events(false, true);
-    while (!quitting && (paused || switching)) {
+    while (!quitting && game_suspended()) {
         if (switching) change_rom_result();
+#ifdef __APPLE__
+        if (settings_window_get()) settings_folder_result();
+#endif
         if (!quitting && redraw) {
             if (!draw()) {
                 fprintf(stderr, "lsw2-native: SDL present failed: %s\n", SDL_GetError());
@@ -500,9 +655,10 @@ bool platform_poll(u32 frame, PlatformInput *input) {
             }
             redraw = false;
         }
-        if (!quitting && (paused || switching)) pump_events(true, true);
+        if (!quitting && game_suspended()) pump_events(true, true);
     }
     if (quitting) return false;
+    update_intro(frame);
     if (pending_scale || toggle_wide) {
         int scale = pending_scale ? pending_scale : frame_scale;
         bool wide = toggle_wide ? !frame_wide : frame_wide;
@@ -541,7 +697,7 @@ bool platform_poll(u32 frame, PlatformInput *input) {
 }
 
 bool platform_wants_frame(void) {
-    return true;
+    return !fast_forward_intro;
 }
 
 static void upload_frame(const u32 *top, const u32 *bottom) {
@@ -633,7 +789,7 @@ static double measured_rate(u64 count, u64 first, u64 last) {
 }
 
 void platform_audio_queue(const s16 *samples, u32 frames) {
-    if (!audio) return;
+    if (!audio || fast_forward_intro) return;
     const int bytes_per_frame = 2 * (int)sizeof(s16);
     const int target_frames = DS_AUDIO_RATE / 18;
     int queued_bytes = SDL_GetAudioStreamQueued(audio);
@@ -683,6 +839,9 @@ void platform_shutdown(void) {
     dialog_path = NULL;
     SDL_UnlockSpinlock(&dialog_lock);
     SDL_free(unused);
+#ifdef __APPLE__
+    settings_window_close();
+#endif
     if (!restarted) save_config();
     if (gamepad) SDL_CloseGamepad(gamepad);
     if (audio) SDL_DestroyAudioStream(audio);
@@ -692,7 +851,7 @@ void platform_shutdown(void) {
     if (settings.video_stats && presents > 1) {
         double elapsed = (double)(last_present_ns - first_present_ns) / second_ns;
         fprintf(stderr, "lsw2-native: %.3f s, %llu presents (%.3f Hz), %llu repeated VBlanks, "
-                "%llu VBlanks (%.3f Hz), %llu guest updates (%.3f Hz), "
+                "%llu rendered VBlanks (%.3f Hz), %llu paced guest updates (%.3f Hz), "
                 "present intervals %.3f..%.3f ms (%llu within 15..18 ms), "
                 "audio %llu frames and %u rebuffer(s)\n",
                 elapsed, (unsigned long long)presents, measured_rate(presents, first_present_ns, last_present_ns),
@@ -705,10 +864,7 @@ void platform_shutdown(void) {
     }
     if (settings.video_stats) ds_parity_set_hooks(NULL, NULL);
 #ifdef LSW2_METAL_GX
-    if (settings.gpu_3d) {
-        ds_gx_set_backend(NULL);
-        gx_metal_shutdown(settings.video_stats);
-    }
+    if (settings.gpu_3d) set_metal(false);
 #endif
     if (ds_texture_pack_active()) ds_texture_pack_close();
     if (frame_scale > 1 || frame_wide) ds_platform_release_render_buffers();
