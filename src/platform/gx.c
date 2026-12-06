@@ -197,17 +197,23 @@ static void emit_poly(const Vtx *in, int n) {
         if (strip_flip) { Vtx t = a[1]; a[1] = a[2]; a[2] = t; }
         strip_flip = !strip_flip;
     }
-    /* face cachee */
+    /* Projective orientation in clip space: det([v0, v1, v2] in (x, y, w)).
+     * The homogeneous 3x3 determinant is invariant under frustum clipping across
+     * w <= 0 and matches the DS geometry engine's backface test. */
     {
-        float ax = a[1].x * a[0].w - a[0].x * a[1].w, ay = a[1].y * a[0].w - a[0].y * a[1].w;
-        float bx = a[2].x * a[0].w - a[0].x * a[2].w, by = a[2].y * a[0].w - a[0].y * a[2].w;
-        float area = ax * by - ay * bx;
-        /* signe : w peut etre negatif avant decoupage, on le compense */
-        float sign = a[0].w * a[1].w * a[2].w;
-        if (sign < 0) area = -area;
-        int front = area > 0;
-        if (front && !(cur_attr & 0x80)) return;
-        if (!front && !(cur_attr & 0x40)) return;
+        double x0 = a[0].x, y0 = a[0].y, w0 = a[0].w;
+        double x1 = a[1].x, y1 = a[1].y, w1 = a[1].w;
+        double x2 = a[2].x, y2 = a[2].y, w2 = a[2].w;
+        double det = (x1 * y2 - y1 * x2) * w0
+                   - (x0 * y2 - y0 * x2) * w1
+                   + (x0 * y1 - y0 * x1) * w2;
+        if (det > 0.0) {
+            if (!(cur_attr & 0x80)) return;
+        } else if (det < 0.0) {
+            if (!(cur_attr & 0x40)) return;
+        } else {
+            if (!(cur_attr & 0xC0)) return;
+        }
     }
     bool perspective = proj.m[3] || proj.m[7] || proj.m[11];
     bool expand = perspective && vp_x1 == 0 && vp_x2 == DS_SCREEN_WIDTH - 1;

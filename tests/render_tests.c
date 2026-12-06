@@ -364,6 +364,77 @@ static bool display_capture_wipe_test(void) {
            ds_gx_set_scale(1);
 }
 
+static void load_test_perspective(void) {
+    /* Clip space: xc = x, yc = y, zc = -z - 1, wc = -z (near plane at z = -0.5). */
+    static const s32 proj[16] = {
+        4096, 0, 0, 0,
+        0, 4096, 0, 0,
+        0, 0, -4096, -4096,
+        0, 0, -4096, 0,
+    };
+    command(0x10, 0);
+    for (int i = 0; i < 16; i++) command(0x16, (u32)proj[i]);
+    command(0x10, 1);
+    command(0x15, 0);
+}
+
+static bool submit_cull_tri(u32 attr, const s16 v[3][3], int *out_polys, u32 *out_px) {
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x60, 0);
+    DS_MMIO_W32(DS_REG_DISPCNT + 0x350, 31u << 16);
+    DS_MMIO_W16(DS_REG_DISPCNT + 0x354, 0x7fff);
+    load_test_perspective();
+    command(0x20, 0x001f);
+    command(0x29, attr);
+    command(0x2a, 0);
+    command(0x40, 0);
+    for (int i = 0; i < 3; i++) vertex(v[i][0], v[i][1], v[i][2], 0, 0);
+    command(0x41, 0);
+    command(0x50, 1);
+    ds_gx_begin_frame();
+    *out_polys = DS_MMIO_R16(DS_REG_DISPCNT + 0x604);
+    const u32 *fb = ds_gx_render();
+    *out_px = fb[170 * DS_SCREEN_WIDTH + 128];
+    return true;
+}
+
+static bool near_plane_cull_test(void) {
+    CHECK(ds_gx_set_scale(1));
+    ds_gx_set_backend(NULL);
+
+    /* Case 1: front-facing floor triangle with 1 vertex behind camera (w1 < 0). */
+    const s16 one_behind[3][3] = {
+        {0, -4096, -8192},
+        {-8192, -4096, 4096},
+        {8192, -4096, -8192},
+    };
+    /* Case 2: front-facing floor triangle with 2 vertices behind camera (w0, w1 < 0). */
+    const s16 two_behind[3][3] = {
+        {-8192, -4096, 4096},
+        {8192, -4096, 4096},
+        {0, -4096, -8192},
+    };
+    /* Case 3: front-facing floor triangle with v0 on the camera plane (w0 == 0). */
+    const s16 zero_w0[3][3] = {
+        {-8192, -4096, 0},
+        {8192, -4096, -8192},
+        {0, -4096, -8192},
+    };
+    const s16 (*cases[3])[3] = {one_behind, two_behind, zero_w0};
+
+    for (int i = 0; i < 3; i++) {
+        int polys = 0;
+        u32 px = 0;
+        CHECK(submit_cull_tri(0x1f0080u, cases[i], &polys, &px)); /* front-only: keep */
+        CHECK(polys == 1 && px == 0xff0000fe);
+        CHECK(submit_cull_tri(0x1f0040u, cases[i], &polys, &px)); /* back-only: cull */
+        CHECK(polys == 0 && px == 0xff000000);
+    }
+
+    command(0x10, 0);
+    command(0x15, 0);
+    return true;
+}
+
 int main(int argc, char **argv) {
     (void)argv;
     if (!pack_test()) return 1;
@@ -383,6 +454,7 @@ int main(int argc, char **argv) {
     (void)argc;
 #endif
     if (ok) ok = wide_scene_test(NULL);
+    if (ok) ok = near_plane_cull_test();
     if (ok) ok = vram_overlap_remap_test() && display_capture_wipe_test();
     ds_gx_set_backend(NULL);
     ds_gx_set_scale(1);
