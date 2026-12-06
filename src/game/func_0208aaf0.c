@@ -23,6 +23,7 @@ typedef struct {
     s16 f02;} ShortPair;
 
 void func_0208aaf0(ds_ptr p) {
+    enum { BG0CNT = 0x04000008u };
     ds_ptr out;  /* Byte8, ARM sp+0x20 */
     ds_ptr pair; /* ShortPair, ARM sp+0x1c */
     ds_ptr mark;
@@ -72,9 +73,8 @@ void func_0208aaf0(ds_ptr p) {
     }
     DS_FIELD_R(u32, p, 0x78) &= ~0x14u;
     func_0208b0b8(p);
-    /* ARM 0x0270 ldrh [ip=0x04000008]; 0x027c bic #3; 0x0280 orr #3;
-     * 0x0284 strh [ip]. The frozen ARM MMIO sequence is empty, so no
-     * DS_MMIO access is emitted here; caller-visible state is unchanged. */
+    /* Put the 3D background behind the HUD tiles, including the stud count. */
+    DS_MMIO_W16(BG0CNT, (DS_MMIO_R16(BG0CNT) & ~3u) | 3u);
     func_020601d8((s32)DS_ADDR(data_02102900), (s32)p8, 0x12a, 5, 0);
     ds_stack_restore(mark);
 }
