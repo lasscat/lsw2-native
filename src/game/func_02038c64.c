@@ -75,8 +75,11 @@ void func_02038c64(ds_ptr arg0) {
             ds_ptr sp_dc  = sp_va + 0xdcu;
             ds_ptr sp_124 = sp_va + 0x124u;
 
-            if (DS_FIELD_R(ds_ptr, gate, 0x10u) != 0u) {
-                func_0209d068((s32) DS_FIELD_R(ds_ptr, r5, 4u), DS_FIELD_R(ds_ptr, r5, 0x18u));
+            {
+                ds_ptr gate_target = DS_FIELD_R(ds_ptr, gate, 0x10u);
+                if (gate_target != 0u) {
+                    func_0209d068((s32) gate_target, DS_FIELD_R(ds_ptr, r5, 4u));
+                }
             }
             if (DS_FIELD_R(ds_ptr, r5, 0x18u) != 0u) {
                 func_0201812c(DS_FIELD_R(ds_ptr, r5, 4u),
@@ -104,8 +107,8 @@ void func_02038c64(ds_ptr arg0) {
             v = func_0205e80c(0x1d4u, 1u, 4);
             if (v != 0u) {
                 v = func_02001a78(v,
-                                  (DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, r5, 4u), 8u) & 0x80000000u) ? 0 : 1,
-                                  0x2d);
+                                  0x2d,
+                                  (DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, r5, 4u), 8u) & 0x80000000u) ? 0 : 1);
             }
             DS_FIELD_W(ds_ptr, r5, 0x1cu, v);
             vec_copy(v + 0x1bcu, sp_124);
@@ -190,7 +193,6 @@ void func_02038c64(ds_ptr arg0) {
                 vec_copy(obj + 0x60u, r5 + 0x20u);
                 func_020111c4(sp_va + 0x70u, DS_FIELD_R(ds_ptr, r5, 4u) + 0x60u);
                 if (DS_FIELD_R(s32, sp_va, 0x70u) > 0x4000) {
-                    ds_ptr a;
                     obj = DS_FIELD_R(ds_ptr, r5, 4u);
                     if (DS_FIELD_R(s32, obj, 0x60u) == 0 &&
                         DS_FIELD_R(s32, obj, 0x64u) == 0 &&
@@ -203,8 +205,10 @@ void func_02038c64(ds_ptr arg0) {
                     DS_FIELD_W(s32, obj, 0x60u, fx_mul(DS_FIELD_R(s32, obj, 0x60u), 0x2000));
                     DS_FIELD_W(s32, obj, 0x64u, fx_mul(DS_FIELD_R(s32, obj, 0x64u), 0x2000));
                     DS_FIELD_W(s32, obj, 0x68u, fx_mul(DS_FIELD_R(s32, obj, 0x68u), 0x2000));
-                    a   = DS_FIELD_R(ds_ptr, r5, 0x14u);
-                    obj = DS_FIELD_R(ds_ptr, r5, 4u);
+                }
+                {
+                    ds_ptr a = DS_FIELD_R(ds_ptr, r5, 0x14u);
+                    obj      = DS_FIELD_R(ds_ptr, r5, 4u);
                     if (DS_FIELD_R(s32, obj, 0xb0u) != DS_FIELD_R(s32, a, 0xb0u) ||
                         DS_FIELD_R(s32, obj, 0xb4u) != DS_FIELD_R(s32, a, 0xb4u) ||
                         DS_FIELD_R(s32, obj, 0xb8u) != DS_FIELD_R(s32, a, 0xb8u)) {
