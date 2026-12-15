@@ -1,6 +1,6 @@
 # Status — `lsw2-native`
 
-Updated: 2026-12-05
+Updated: 2026-12-15 (M8 function naming pilot)
 
 ## Milestones
 
@@ -143,3 +143,19 @@ Updated: 2026-12-05
   - Clean Release macOS and SDL-free builds had **0 warnings and 0 errors**. CTest passed **14/14** with Metal and **12/12** headless. The strict unit gate passed **3,689/3,689**. `nm -u` found **0** runtime references to game or constructor symbols. Default melonDS 1.1 parity passed **19/19** boot-menu, **36/36** first-level, and **74/74** levels in a fresh output directory.
   - [The macOS build procedure](tools/build-macos.sh) installs the app in `/Applications` and verifies its signature after each build.
 - **M8 ⬜ Optional Phase 2 Struct/Symbol Cleanup**
+  - The [naming contract](NAMING.md) and
+    [reviewed registry](config/function_names.json) preserve the original DS
+    symbols and addresses. Both generators support non-writing `--check` and
+    isolated output paths. The dispatch generator reads the annotated function
+    records used by the reference symbol table and rejects address conflicts.
+  - Pilot: independently reviewed 27 touch-input and save-slot proposals.
+    Applied 24 descriptive names (6 touch, 18 save); left 3 anonymous after
+    review. Source origins: **24 C, 0 C++, 0 assembly, 0 data**. The isolated
+    output audit found exactly 24 native declarator changes and 24 pointer
+    binding changes, with identical DS symbols and dispatch cardinality.
+    No logic, ABI, timing, or struct-layout changes were made.
+  - Verification: **23/23** naming tests, both generator checks,
+    **3,689/3,689** unit checks, a clean build with **0 warnings**, and CTest
+    **15 passed, 1 Metal GUI test skipped, 0 failed**. `git diff --check` passed.
+    Boot-menu, first-level, and 74-level parity were **not run** because
+    `LSW2_ROM` was unset. This pilot does not complete M8.
