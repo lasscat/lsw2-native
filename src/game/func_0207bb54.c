@@ -148,7 +148,7 @@ void func_0207bb54(ds_ptr self_va) {
     if (DS_GLOBAL(Touch, data_021044a4).b2) {
         pt.x = DS_GLOBAL(Touch, data_021044a4).x;
         pt.y = DS_GLOBAL(Touch, data_021044a4).y;
-        if (func_02064998((s32)DS_ADDR(data_021044a4),
+        if (game_touch_hit_test_rects((s32)DS_ADDR(data_021044a4),
                           (s32)((u32)pt.x | ((u32)(u16)pt.y << 16)),
                           DS_ADDR(data_020efee8), ENTRY_COUNT, idx_slot) == 0) {
             ds_stack_restore(mark);

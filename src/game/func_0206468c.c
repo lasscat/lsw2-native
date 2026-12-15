@@ -12,7 +12,7 @@ typedef struct {
     u8 b6 : 1;
     u8 b7 : 1;} TouchFlags;
 
-void func_0206468c(ds_ptr obj) {
+void game_touch_update(ds_ptr obj) {
     TouchFlags *f = DS_PTR(TouchFlags, obj);
     u8 c;
     s32 i;
@@ -59,5 +59,5 @@ void func_0206468c(ds_ptr obj) {
         c = 0;
     }
     f->b5 = c;
-    func_020647ec(obj);
+    game_touch_record_history(obj);
 }

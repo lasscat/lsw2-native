@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_02063418(s32 arg0) {
-    func_02063054();
+s32 game_save_read_slot(s32 arg0) {
+    game_save_clear_buffer();
     return func_02063610((arg0 * 0xA) + 2, 0xA, DS_FIELD_R(s32, DS_ADDR(data_02104364), 0x20));
 }

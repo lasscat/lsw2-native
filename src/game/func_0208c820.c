@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 void func_0208c820(s32 arg0) {
-    func_020632b4(arg0, 0x16);
+    game_save_stream_write(arg0, 0x16);
 }

@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_02052f9c(void) {
+s32 game_save_acquire_backup_lock(void) {
     s32 temp_r0;
 
     func_020b8df0();

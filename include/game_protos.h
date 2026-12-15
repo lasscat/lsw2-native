@@ -2096,11 +2096,11 @@ s32 func_02052b6c(ds_ptr); /* 0x02052b6c */
 ds_ptr func_02052c2c(ds_ptr); /* 0x02052c2c */
 void func_02052cc8(ds_ptr); /* 0x02052cc8 */
 s32 func_02052d14(ds_ptr, s32, s32); /* 0x02052d14 */
-s32 func_02052df8(void); /* 0x02052df8 */
-s32 func_02052e7c(s32, s32, s32); /* 0x02052e7c */
-s32 func_02052f0c(s32, s32, s32); /* 0x02052f0c */
-s32 func_02052f9c(void); /* 0x02052f9c */
-void func_02052fd8(void); /* 0x02052fd8 */
+s32 game_save_probe_backup(void); /* 0x02052df8 */
+s32 game_save_read_backup(s32, s32, s32); /* 0x02052e7c */
+s32 game_save_write_backup(s32, s32, s32); /* 0x02052f0c */
+s32 game_save_acquire_backup_lock(void); /* 0x02052f9c */
+void game_save_release_backup_lock(void); /* 0x02052fd8 */
 void func_02053010(s32, u8, s32, s32, s32); /* 0x02053010 */
 void func_020530b0(s32, s32, s32, s32, u8); /* 0x020530b0 */
 ds_ptr func_020531d8(ds_ptr); /* 0x020531d8 */
@@ -2729,20 +2729,20 @@ void func_02062e80(s32, s32); /* 0x02062e80 */
 void func_02062e98(void); /* 0x02062e98 */
 void func_02062fbc(s32 reason); /* 0x02062fbc */
 s32 func_02062fe0(s32); /* 0x02062fe0 */
-void func_02063054(void); /* 0x02063054 */
+void game_save_clear_buffer(void); /* 0x02063054 */
 void func_02063074(s32); /* 0x02063074 */
 void func_020630b8(s32); /* 0x020630b8 */
-void func_02063118(s32, s32); /* 0x02063118 */
-s32 func_0206316c(s32); /* 0x0206316c */
-s32 func_020631b8(s32); /* 0x020631b8 */
-void func_020631fc(s32); /* 0x020631fc */
-void func_0206325c(ds_ptr self); /* 0x0206325c */
-void func_020632b4(s32, s32); /* 0x020632b4 */
+void game_save_stream_read(s32, s32); /* 0x02063118 */
+s32 game_save_read_slot_checked(s32); /* 0x0206316c */
+s32 game_save_commit_slot(s32); /* 0x020631b8 */
+void game_save_begin_stream(s32); /* 0x020631fc */
+void game_save_finalize_stream(ds_ptr self); /* 0x0206325c */
+void game_save_stream_write(s32, s32); /* 0x020632b4 */
 u32 func_02063324(void); /* 0x02063324 */
 s8 func_020633dc(s32); /* 0x020633dc */
-s32 func_02063418(s32 arg0); /* 0x02063418 */
+s32 game_save_read_slot(s32 arg0); /* 0x02063418 */
 s32 func_02063444(s32 arg0); /* 0x02063444 */
-s32 func_02063468(void); /* 0x02063468 */
+s32 game_save_sync_header(void); /* 0x02063468 */
 u16 func_02063510(ds_ptr, u32); /* 0x02063510 */
 s32 func_0206353c(void); /* 0x0206353c */
 s32 func_02063588(void); /* 0x02063588 */
@@ -2768,12 +2768,12 @@ ds_ptr func_02063da0(ds_ptr); /* 0x02063da0 */
 void func_02063df8(ds_ptr, ds_ptr); /* 0x02063df8 */
 s32 func_02064564(s32); /* 0x02064564 */
 ds_ptr func_02064578(ds_ptr); /* 0x02064578 */
-u32 func_020645bc(ds_ptr); /* 0x020645bc */
-u32 func_0206463c(ds_ptr); /* 0x0206463c */
-void func_0206468c(ds_ptr); /* 0x0206468c */
-void func_020647ec(ds_ptr); /* 0x020647ec */
-s32 func_020648e4(ds_ptr, ds_ptr, ds_ptr); /* 0x020648e4 */
-s32 func_02064998(s32, s32, ds_ptr, s32, ds_ptr); /* 0x02064998 */
+u32 game_touch_init(ds_ptr); /* 0x020645bc */
+u32 game_touch_start_auto_sampling(ds_ptr); /* 0x0206463c */
+void game_touch_update(ds_ptr); /* 0x0206468c */
+void game_touch_record_history(ds_ptr); /* 0x020647ec */
+s32 game_touch_read_motion_samples(ds_ptr, ds_ptr, ds_ptr); /* 0x020648e4 */
+s32 game_touch_hit_test_rects(s32, s32, ds_ptr, s32, ds_ptr); /* 0x02064998 */
 void func_02064a30(void); /* 0x02064a30 */
 void func_02064a34(ds_ptr); /* 0x02064a34 */
 s32 func_02064a58(ds_ptr, ds_ptr); /* 0x02064a58 */
@@ -3409,11 +3409,11 @@ void func_0208580c(s32); /* 0x0208580c */
 void func_02085948(ds_ptr); /* 0x02085948 */
 s32 func_02085cb0(ds_ptr, s32); /* 0x02085cb0 */
 s32 func_02085d20(ds_ptr, s32); /* 0x02085d20 */
-void func_02085d94(s32, ds_ptr); /* 0x02085d94 */
-void func_02085dd0(ds_ptr, ds_ptr); /* 0x02085dd0 */
-void func_02085e00(ds_ptr, ds_ptr); /* 0x02085e00 */
+void game_save_init_slot_record(s32, ds_ptr); /* 0x02085d94 */
+void game_save_read_slot_record(ds_ptr, ds_ptr); /* 0x02085dd0 */
+void game_save_write_slot_record(ds_ptr, ds_ptr); /* 0x02085e00 */
 void func_02085e74(ds_ptr self, s8 arg1, s8 arg2, s32 arg3); /* 0x02085e74 */
-s32 func_02085e88(s32, s8); /* 0x02085e88 */
+s32 game_save_load_slot(s32, s8); /* 0x02085e88 */
 s32 func_02085fb8(s32, u8); /* 0x02085fb8 */
 void func_02086184(ds_ptr, s8); /* 0x02086184 */
 s32 func_020861a0(s32, s32); /* 0x020861a0 */

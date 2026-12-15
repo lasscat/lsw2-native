@@ -14,7 +14,7 @@ u32 func_02063324(void) {
     var_r8  = 0;
     var_r10 = var_r9;
     for (; var_r8 < 3U; var_r8++) {
-        if (func_02063418(var_r8) != 0) {
+        if (game_save_read_slot(var_r8) != 0) {
             if (func_020633dc(var_r8) != 0) {
                 func_020630b8(var_r8);
                 temp_r1 = DS_FIELD_R(s32, var_r9, 0x24);

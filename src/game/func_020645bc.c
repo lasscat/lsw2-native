@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-u32 func_020645bc(ds_ptr arg0_va) {
+u32 game_touch_init(ds_ptr arg0_va) {
     u8 *arg0 = (arg0_va != 0u) ? DS_PTR(u8, arg0_va) : NULL;
     ds_ptr sp_mark;
     ds_ptr sp;
@@ -23,5 +23,5 @@ u32 func_020645bc(ds_ptr arg0_va) {
     func_020d33bc(sp);
     *arg0 = (*arg0 & ~1) | 1;
     ds_stack_restore(sp_mark);
-    return func_0206463c(arg0_va);
+    return game_touch_start_auto_sampling(arg0_va);
 }

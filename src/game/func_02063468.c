@@ -21,7 +21,7 @@ enum {
  * halfword sum so the whole header sums to zero. If the sealed header differs from the
  * fetched copy in any word, passes it to func_02063648 and returns that result;
  * else returns the fetch result. */
-s32 func_02063468(void) {
+s32 game_save_sync_header(void) {
     ds_ptr mark = ds_stack_mark();
     ds_ptr fetched_va = ds_stack_alloc(sizeof(u32) * HEADER_WORDS);
     u32 *fetched = DS_PTR(u32, fetched_va);

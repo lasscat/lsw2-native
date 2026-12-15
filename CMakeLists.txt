@@ -183,6 +183,13 @@ endif()
 # M1 Canary & Core Runtime Unit/Differential Tests
 # --------------------------------------------------------------------------
 enable_testing()
+find_package(Python3 3.9 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME function_naming_tools
+        COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_function_names.py")
+endif()
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/canary_tests.c" AND TARGET lsw2game)
     add_executable(lsw2_canary_tests tests/canary_tests.c)
     target_link_libraries(lsw2_canary_tests PRIVATE lsw2game lsw2runtime)

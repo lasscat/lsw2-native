@@ -12,9 +12,12 @@ Writes:
 """
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
+
+from function_names import DEFAULT_REGISTRY, load_registry, write_or_check_outputs
 
 NATIVE_ROOT = Path(__file__).resolve().parent.parent
 WS_ROOT = NATIVE_ROOT.parent
@@ -46,20 +49,27 @@ def parse_ds_symbols_h(path: Path) -> dict[str, int]:
 
 
 def parse_lsw2cpp_symbols(paths: list[Path]) -> dict[str, int]:
+    function_row = re.compile(
+        r"(\S+)\s+kind:function(?:\((?:arm|thumb),size=0x[0-9a-fA-F]+\))?"
+        r"\s+addr:(0x[0-9a-fA-F]{8})(?=\s|$)"
+    )
     out: dict[str, int] = {}
     for p in paths:
         if not p.exists():
             continue
         for line in p.read_text().splitlines():
-            m = re.match(r"(\S+)\s+kind:(\S+)\s+addr:(0x[0-9a-fA-F]+)", line.strip())
-            if m:
-                out[m.group(1)] = int(m.group(3), 16)
+            match = function_row.match(line.strip())
+            if match:
+                name, addr = match[1], int(match[2], 16)
+                if out.setdefault(name, addr) != addr:
+                    raise ValueError(f"conflicting reference addresses for {name} in {p}")
     return out
 
 
 def scan_game_functions(game_dir: Path) -> list[str]:
-    names: set[str] = set()
-    for p in sorted(game_dir.glob("*.c")):
+    owners: dict[str, Path] = {}
+    sources = sorted([*game_dir.glob("*.c"), *game_dir.glob("*.cpp")])
+    for p in sources:
         txt = strip_comments(p.read_text())
         for m in re.finditer(
             r"^([A-Za-z_][^\n;{}=]*?\b([A-Za-z_]\w*)\s*\([^;{}]*\))\s*\{",
@@ -68,21 +78,31 @@ def scan_game_functions(game_dir: Path) -> list[str]:
         ):
             sig, fn_name = m.group(1), m.group(2)
             if not re.match(r"^\s*(static|typedef|extern)\b", sig):
-                names.add(fn_name)
-    return sorted(names)
+                if fn_name in owners:
+                    raise ValueError(
+                        f"duplicate definition of {fn_name}: {owners[fn_name]} and {p}"
+                    )
+                owners[fn_name] = p
+    return sorted(owners)
 
 
-def main() -> int:
+def render_table(registry_path=DEFAULT_REGISTRY):
     ds_syms = parse_ds_symbols_h(DS_SYMBOLS_H)
     ref_syms = parse_lsw2cpp_symbols(SYM_FILES)
     game_fns = scan_game_functions(GAME_DIR)
+    registry = load_registry(registry_path, ref_syms, reserved_names=ds_syms)
 
     entries: list[tuple[int, str, str]] = []
     seen_va: dict[int, str] = {}
     errors: list[str] = []
 
     for c_name in game_fns:
-        sym_name = "main" if c_name == "ds_main" else c_name
+        sym_name = (
+            "main" if c_name == "ds_main" else registry.original_symbol(c_name)
+        )
+        if registry.native_name(sym_name) != c_name and c_name != "ds_main":
+            errors.append(f"approved rename not applied to definition: {c_name}")
+            continue
         if sym_name not in ds_syms:
             errors.append(f"missing ds_sym_addr_{sym_name} in include/ds_symbols.h (for {c_name})")
             continue
@@ -103,10 +123,11 @@ def main() -> int:
         seen_va[va] = c_name
         entries.append((va, sym_name, c_name))
 
+    for entry in registry.approved.values():
+        if entry.native_name not in game_fns:
+            errors.append(f"approved native definition missing: {entry.native_name}")
     if errors:
-        for e in errors:
-            print(f"[gen_fn_table] ERROR: {e}", file=sys.stderr)
-        return 1
+        raise ValueError("\n".join(errors))
 
     entries.sort(key=lambda item: item[0])
 
@@ -150,10 +171,29 @@ def main() -> int:
         "",
     ])
 
-    OUT_PATH.write_text("\n".join(lines))
+    return "\n".join(lines), entries
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    parser.add_argument("--output", type=Path, default=OUT_PATH)
+    parser.add_argument("--check", action="store_true", help="compare only; never write")
+    args = parser.parse_args(argv)
+    try:
+        text, entries = render_table(args.registry)
+        if not write_or_check_outputs({args.output: text}, args.check):
+            return 1
+    except (OSError, ValueError) as error:
+        print(f"[gen_fn_table] ERROR: {error}", file=sys.stderr)
+        return 1
     itcm_n = sum(1 for va, _, _ in entries if 0x01FF8000 <= va < 0x02000000)
     arm9_n = sum(1 for va, _, _ in entries if 0x02000000 <= va < 0x020C0000)
-    print(f"[gen_fn_table] wrote {OUT_PATH.relative_to(NATIVE_ROOT)}: {len(entries)} entries ({itcm_n} ITCM + {arm9_n} ARM9)")
+    action = "checked" if args.check else "wrote"
+    print(
+        f"[gen_fn_table] {action} {args.output}: {len(entries)} entries "
+        f"({itcm_n} ITCM + {arm9_n} ARM9)"
+    )
     return 0
 
 

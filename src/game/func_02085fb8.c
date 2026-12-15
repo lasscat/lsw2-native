@@ -38,18 +38,18 @@ s32 func_02085fb8(s32 arg0, u8 arg1) {
     func_02087124((u32) arg0);
     /* ldrb r1,[arg0,#0x455f]; strb r1,[data_0210436f, arg1] (byte width). */
     DS_FIELD_W(u8, DS_ADDR(data_0210436f), (u32) arg1, DS_FIELD_R(u8, (u32) arg0, 0x455F));
-    if (func_02063468() == 0) {
+    if (game_save_sync_header() == 0) {
         ds_stack_restore(mark);
         return 0;
     }
-    func_020631fc(arg1);
+    game_save_begin_stream(arg1);
     /* mla r1,r4,#0xc,data_02104388 */
-    func_02085e00((u32) arg0, (u32) arg1 * 12u + DS_ADDR(data_02104388));
+    game_save_write_slot_record((u32) arg0, (u32) arg1 * 12u + DS_ADDR(data_02104388));
     /* ARM reloads the byte at +0x2a here rather than reusing the earlier
      * computed address, so recompute it in the same order. */
     func_0208f0c8((s32) ((u32) DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 12u + (u32) arg0 + 4u));
     func_0208c820(arg0 + 0x34);
-    func_020632b4(arg0 + 0x52, 0x12);
+    game_save_stream_write(arg0 + 0x52, 0x12);
     for (k = 0; k < 2; k++) {
         DS_FIELD_W(u32, buf_va, (u32) k << 2, 0);
     }
@@ -58,20 +58,20 @@ s32 func_02085fb8(s32 arg0, u8 arg1) {
     /* ldr r1,[sp,#0x4]; bic r1,#0x800; bic r2,r1,#0x400; str r2,[sp,#0x4]. */
     b0 = DS_FIELD_R(u32, buf_va, 0);
     DS_FIELD_W(u32, buf_va, 0, (b0 & ~(u32) 0x800) & ~(u32) 0x400);
-    func_020632b4((s32) buf_va, 8);
-    func_020632b4(arg0 + 0x44CC, 0xD);
-    func_020632b4(arg0 + 0x44DC, 0xD);
-    func_020632b4(arg0 + 0x44EC, 0x20);
-    func_020632b4(arg0 + 0x450C, 5);
-    func_020632b4(arg0 + 0x4514, 4);
-    func_020632b4(arg0 + 0x4518, 4);
-    func_020632b4(arg0 + 0x451C, 3);
-    func_020632b4(arg0 + 0x4520, 3);
+    game_save_stream_write((s32) buf_va, 8);
+    game_save_stream_write(arg0 + 0x44CC, 0xD);
+    game_save_stream_write(arg0 + 0x44DC, 0xD);
+    game_save_stream_write(arg0 + 0x44EC, 0x20);
+    game_save_stream_write(arg0 + 0x450C, 5);
+    game_save_stream_write(arg0 + 0x4514, 4);
+    game_save_stream_write(arg0 + 0x4518, 4);
+    game_save_stream_write(arg0 + 0x451C, 3);
+    game_save_stream_write(arg0 + 0x4520, 3);
     /* ldr r1,0x075bcd15; str r1,[sp,#0x0]; mov r1,#4; bl func_020632b4 */
     DS_FIELD_W(u32, magic_va, 0, 0x075BCD15u);
-    func_020632b4((s32) magic_va, 4);
-    func_0206325c((u32) arg1);
-    k = func_020631b8(arg1) ? 1 : 0;
+    game_save_stream_write((s32) magic_va, 4);
+    game_save_finalize_stream((u32) arg1);
+    k = game_save_commit_slot(arg1) ? 1 : 0;
     ds_stack_restore(mark);
     return k;
 }

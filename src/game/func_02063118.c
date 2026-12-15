@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02063118(s32 arg0, s32 arg1) {
+void game_save_stream_read(s32 arg0, s32 arg1) {
     if ((s32) DS_FIELD_R(s32, DS_ADDR(data_02104364), 0x54) > 0) {
         DS_FIELD_W(s32, DS_ADDR(data_02104364), 0x50, (s32) (DS_FIELD_R(s32, DS_ADDR(data_02104364), 0x50) + 1));
         DS_FIELD_W(s32, DS_ADDR(data_02104364), 0x54, 0);

@@ -204,7 +204,7 @@ s32 func_020765e4(ds_ptr self_va) {
             a->y = 0;
             b->x = 0;
             b->y = 0;
-            if (func_020648e4(DS_ADDR(data_021044a4), a_va, b_va)) {
+            if (game_touch_read_motion_samples(DS_ADDR(data_021044a4), a_va, b_va)) {
                 s32 dy      = b->y - a->y;
                 s32 dx      = b->x - a->x;
                 self->speed = FX_Sqrt(fx_sumsq_r(dx, dy).v);

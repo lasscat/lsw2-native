@@ -497,12 +497,12 @@ static void test_real_rom(void) {
     func_020d38bc(touch + 8, touch + 8);
     CHECK(DS_FIELD_R(u16, touch + 8, 0) == 101 && DS_FIELD_R(u16, touch + 8, 2) == 77);
     const ds_ptr touch_game = TEST_BASE + 0x400;
-    CHECK(func_020645bc(touch_game) == 3);
+    CHECK(game_touch_init(touch_game) == 3);
     ds_tp_scanline(32);
     ds_tp_scanline(97);
     ds_tp_scanline(163);
     ds_tp_scanline(229);
-    func_0206468c(touch_game);
+    game_touch_update(touch_game);
     CHECK(DS_FIELD_R(u16, touch_game, 0x2a) == 101);
     CHECK(DS_FIELD_R(u16, touch_game, 0x2c) == 77);
     CHECK(DS_FIELD_R(u16, touch_game, 0x2e) == 1);

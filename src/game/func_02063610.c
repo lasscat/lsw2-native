@@ -8,7 +8,7 @@
 s32 func_02063610(s32 arg0, s32 arg1, s32 arg2) {
     s32 r;
     DS_GLOBAL(s32, data_027e02a8) |= 0x100;
-    r = func_02052e7c(arg0 * 0x10, arg1 * 0x10, arg2);
+    r = game_save_read_backup(arg0 * 0x10, arg1 * 0x10, arg2);
     DS_GLOBAL(s32, data_027e02a8) &= ~0x100;
     return r;
 }

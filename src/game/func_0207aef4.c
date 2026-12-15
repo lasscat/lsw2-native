@@ -108,7 +108,7 @@ void func_0207aef4(ds_ptr menu_va) {
         pt_y = DS_GLOBAL(Touch, data_021044a4).y;
         /* Point passed by value: x in low halfword, y in high halfword. */
         pt = (s32)(((u32)pt_y << 16) | (u32)pt_x);
-        if (func_02064998(DS_ADDR(data_021044a4), pt, DS_ADDR(data_020ee684), NUM_VISIBLE_ROWS, idx_va)) {
+        if (game_touch_hit_test_rects(DS_ADDR(data_021044a4), pt, DS_ADDR(data_020ee684), NUM_VISIBLE_ROWS, idx_va)) {
             s32 pos = menu->top + *idxp;
             if (pos >= menu->count) {
                 goto tail;
@@ -157,7 +157,7 @@ void func_0207aef4(ds_ptr menu_va) {
                     DS_PTR(Actor, actor)->flags |= 0x800;
                     break;
             }
-        } else if (func_02064998(DS_ADDR(data_021044a4), pt, DS_ADDR(data_020ee674), NUM_ARROWS, idx_va)) {
+        } else if (game_touch_hit_test_rects(DS_ADDR(data_021044a4), pt, DS_ADDR(data_020ee674), NUM_ARROWS, idx_va)) {
             menu->timers[*idxp] = ARROW_HIGHLIGHT_FRAMES;
             func_0207b5dc(menu_va, *idxp, 1);
             if (*idxp == 0) {

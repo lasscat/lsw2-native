@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_020631b8(s32 arg0) {
+s32 game_save_commit_slot(s32 arg0) {
     s32 temp_r0;
     s32 temp_r0_2;
     s32 temp_r0_3;
@@ -11,7 +11,7 @@ s32 func_020631b8(s32 arg0) {
     if (temp_r0_3 == 0) {
         return temp_r0_3;
     }
-    temp_r0_2 = func_02063418(arg0);
+    temp_r0_2 = game_save_read_slot(arg0);
     if (temp_r0_2 == 0) {
         return temp_r0_2;
     }

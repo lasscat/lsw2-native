@@ -2,13 +2,13 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020631fc(s32 arg0) {
+void game_save_begin_stream(s32 arg0) {
     u32 *state = DS_PTR(u32, DS_ADDR(data_02104364));
     u32 cur;
     u32 delta;
     u16 *obj;
 
-    func_02063054();
+    game_save_clear_buffer();
     cur       = state[8];
     delta     = *(u32 *) ((u8 *) state + 0x20) - state[8];
     state[20] = cur;

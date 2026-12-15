@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020647ec(ds_ptr arg0) {
+void game_touch_record_history(ds_ptr arg0) {
     if (DS_FIELD_R(u16, arg0, 0x2E) != 0 && DS_FIELD_R(u16, arg0, 0x30) == 0) {
         DS_FIELD_W(u8, arg0, 0x54, 1);
         DS_FIELD_R(u8, arg0, 0x55) += 1;

@@ -8,7 +8,7 @@
  * and rewrites the last halfword of the object at [0x20] with the negated
  * sum of its 80 halfwords (the value is zeroed before the sum is taken).
  */
-void func_0206325c(ds_ptr self) {
+void game_save_finalize_stream(ds_ptr self) {
     ds_ptr state = DS_ADDR(data_02104364);
     ds_ptr obj   = DS_FIELD_R(ds_ptr, state, 0x20);
     u32 delta    = DS_FIELD_R(u32, state, 0x50) - obj;

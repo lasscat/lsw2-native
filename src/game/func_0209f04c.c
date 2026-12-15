@@ -41,7 +41,7 @@ void func_0209f04c(ds_ptr obj_va) {
     a[1] = 0;
     b[0] = 0;
     b[1] = 0;
-    if (func_020648e4(DS_ADDR(data_021044a4), a_va, b_va) == 0) {
+    if (game_touch_read_motion_samples(DS_ADDR(data_021044a4), a_va, b_va) == 0) {
         return;
     }
     obj->f30 = 1;

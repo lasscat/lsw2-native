@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_020648e4(ds_ptr arg0, ds_ptr arg1, ds_ptr arg2) {
+s32 game_touch_read_motion_samples(ds_ptr arg0, ds_ptr arg1, ds_ptr arg2) {
     s32 temp_lr;
     s32 temp_r5_2;
     s32 var_r3;

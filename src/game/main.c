@@ -106,7 +106,7 @@ void ds_main(void) {
     func_02060c7c();
     func_020608b8();
     func_020ad320();
-    func_020645bc(DS_ADDR(data_021044a4));
+    game_touch_init(DS_ADDR(data_021044a4));
     func_020b8d80();
     func_0205d158();
     func_020629c4();

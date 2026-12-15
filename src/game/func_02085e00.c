@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02085e00(ds_ptr arg0, ds_ptr arg1) {
+void game_save_write_slot_record(ds_ptr arg0, ds_ptr arg1) {
     u32 var_r4;
     ds_ptr temp_r2;
     var_r4                    = 0;
@@ -18,5 +18,5 @@ void func_02085e00(ds_ptr arg0, ds_ptr arg1) {
     } while (var_r4 < 2U);
     DS_FIELD_W(u8, arg1, 8, (u8) DS_FIELD_R(u8, arg0, 0x455D));
     DS_FIELD_W(u8, arg1, 9, (u8) DS_FIELD_R(u8, arg0, 0x455E));
-    func_020632b4(arg1, 0xC);
+    game_save_stream_write(arg1, 0xC);
 }

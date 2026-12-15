@@ -307,10 +307,10 @@ void func_02080b28(ds_ptr self_va) {
         *DS_PTR(s32, hit_va) = 6;
         pt.x = DS_GLOBAL(Touch, data_021044a4).f2a;
         pt.y = DS_GLOBAL(Touch, data_021044a4).f2c;
-        if (func_02064998((s32)DS_ADDR(data_021044a4), pack_point(pt), DS_ADDR(data_020f01cc), 6, hit_va)) {
+        if (game_touch_hit_test_rects((s32)DS_ADDR(data_021044a4), pack_point(pt), DS_ADDR(data_020f01cc), 6, hit_va)) {
             func_02081d00(self_va, *DS_PTR(const s32, hit_va));
             func_020b8f70(0xb4, 0);
-        } else if (func_02064998((s32)DS_ADDR(data_021044a4), pack_point(pt), DS_ADDR(data_020f019c), 6, hit_va)) {
+        } else if (game_touch_hit_test_rects((s32)DS_ADDR(data_021044a4), pack_point(pt), DS_ADDR(data_020f019c), 6, hit_va)) {
             s32 idx = *DS_PTR(const s32, hit_va) + self->tab[self->sel] * 2;
             if (self->back[idx % 8] != 0u && self->front[idx % 8] == 0u) {
                 func_020b8f70(0x12, 0);
@@ -318,7 +318,7 @@ void func_02080b28(ds_ptr self_va) {
             } else {
                 func_020b8f70(0xb7, 0);
             }
-        } else if (func_02064998((s32)DS_ADDR(data_021044a4), pack_point(pt), DS_ADDR(data_020f018c), 2, hit_va)) {
+        } else if (game_touch_hit_test_rects((s32)DS_ADDR(data_021044a4), pack_point(pt), DS_ADDR(data_020f018c), 2, hit_va)) {
             s32 h = *DS_PTR(const s32, hit_va);
             if ((h == 0 && self->fec[4] != -1) || (h == 1 && self->fec[5] != -1)) {
                 func_020b8f70(0x12, 0);

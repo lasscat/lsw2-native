@@ -37,12 +37,12 @@ void func_02062e98(void) {
     DS_GLOBAL(Block, data_02104364).buf = (s32) func_0205e4f8(BUF_SIZE, 3, BUF_ALIGN);
     DS_GLOBAL(Block, data_02104364).c   = 3;
     for (i = 0; i < SLOT_COUNT; i++) {
-        func_02085d94((s32) DS_ADDR(data_02104d90), DS_ADDR(data_02104388) + i * 0xCu);
+        game_save_init_slot_record((s32) DS_ADDR(data_02104d90), DS_ADDR(data_02104388) + i * 0xCu);
         DS_GLOBAL(Block, data_02104364).ent[i].sig = 0xFDDB597Du;
         DS_GLOBAL(Block, data_02104364).a[i]       = 0;
         DS_GLOBAL(Block, data_02104364).b[i]       = 0;
     }
-    if (func_02052df8() == 0) {
+    if (game_save_probe_backup() == 0) {
         func_02062fbc(1);
     }
     flags = (u32) func_02063588();

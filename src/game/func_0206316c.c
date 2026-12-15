@@ -2,11 +2,11 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_0206316c(s32 arg0) {
+s32 game_save_read_slot_checked(s32 arg0) {
     s32 var_r0;
 
     func_02063074(arg0);
-    if (func_02063418(arg0) != 0) {
+    if (game_save_read_slot(arg0) != 0) {
         var_r0 = 1;
     } else {
         var_r0 = 0;

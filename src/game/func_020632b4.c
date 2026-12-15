@@ -7,7 +7,7 @@
  * +0 byte is masked, then advanced past the written byte(s).
  */
 
-void func_020632b4(s32 arg0, s32 arg1) {
+void game_save_stream_write(s32 arg0, s32 arg1) {
     s32 count;
     ds_ptr p_va;
 

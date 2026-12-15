@@ -8,7 +8,7 @@ typedef struct {
     u16 w;
     u16 h;} Rect;
 
-s32 func_02064998(s32 unused, s32 pt, ds_ptr rects_va, s32 count, ds_ptr out_va) {
+s32 game_touch_hit_test_rects(s32 unused, s32 pt, ds_ptr rects_va, s32 count, ds_ptr out_va) {
     Rect *rects = (rects_va != 0u) ? DS_PTR(Rect, rects_va) : NULL;
     s32 *out = (out_va != 0u) ? DS_PTR(s32, out_va) : NULL;
     s32 i;

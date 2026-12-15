@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-u32 func_0206463c(ds_ptr arg0_va) {
+u32 game_touch_start_auto_sampling(ds_ptr arg0_va) {
     u8 *arg0 = (arg0_va != 0u) ? DS_PTR(u8, arg0_va) : NULL;
     u32 temp_r0;
     u32 var_r0;

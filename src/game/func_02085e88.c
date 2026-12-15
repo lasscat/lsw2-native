@@ -2,32 +2,32 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_02085e88(s32 arg0, s8 arg1) {
+s32 game_save_load_slot(s32 arg0, s8 arg1) {
     ds_ptr sp_mark;
     ds_ptr sp0_va;
 
     func_02085948((ds_ptr)arg0);
     DS_GLOBAL(u32, data_027e02a8) |= 0x100u;
     DS_FIELD_W(s8, DS_ADDR(data_02104364), 0x4E, arg1);
-    if (func_0206316c((s32)arg1) == 0) {
+    if (game_save_read_slot_checked((s32)arg1) == 0) {
         return 0;
     }
-    func_02085dd0((ds_ptr)arg0, DS_ADDR(data_02104388) + (u32)((s32)arg1 * 0xC));
+    game_save_read_slot_record((ds_ptr)arg0, DS_ADDR(data_02104388) + (u32)((s32)arg1 * 0xC));
     func_0208f108((s32)((u32)arg0 + 4u + (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 0xCu));
     func_0208c830((s32)((u32)arg0 + 0x34u));
-    func_02063118((s32)((u32)arg0 + 0x52u), 0x12);
-    func_02063118((s32)((u32)arg0 + 0x4488u), 8);
-    func_02063118((s32)((u32)arg0 + 0x44CCu), 0xD);
-    func_02063118((s32)((u32)arg0 + 0x44DCu), 0xD);
-    func_02063118((s32)((u32)arg0 + 0x44ECu), 0x20);
-    func_02063118((s32)((u32)arg0 + 0x450Cu), 5);
-    func_02063118((s32)((u32)arg0 + 0x4514u), 4);
-    func_02063118((s32)((u32)arg0 + 0x4518u), 4);
-    func_02063118((s32)((u32)arg0 + 0x451Cu), 3);
-    func_02063118((s32)((u32)arg0 + 0x4520u), 3);
+    game_save_stream_read((s32)((u32)arg0 + 0x52u), 0x12);
+    game_save_stream_read((s32)((u32)arg0 + 0x4488u), 8);
+    game_save_stream_read((s32)((u32)arg0 + 0x44CCu), 0xD);
+    game_save_stream_read((s32)((u32)arg0 + 0x44DCu), 0xD);
+    game_save_stream_read((s32)((u32)arg0 + 0x44ECu), 0x20);
+    game_save_stream_read((s32)((u32)arg0 + 0x450Cu), 5);
+    game_save_stream_read((s32)((u32)arg0 + 0x4514u), 4);
+    game_save_stream_read((s32)((u32)arg0 + 0x4518u), 4);
+    game_save_stream_read((s32)((u32)arg0 + 0x451Cu), 3);
+    game_save_stream_read((s32)((u32)arg0 + 0x4520u), 3);
     sp_mark = ds_stack_mark();
     sp0_va  = ds_stack_alloc(4u);
-    func_02063118((s32)sp0_va, 4);
+    game_save_stream_read((s32)sp0_va, 4);
     ds_stack_restore(sp_mark);
     return 1;
 }

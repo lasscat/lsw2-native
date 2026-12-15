@@ -71,7 +71,7 @@ void func_0205ed08(ds_ptr ctx_va) {
     DS_PTR(Loc, loc_va)->flags[1] = 0;
     func_020016f0();
     func_0205ce64(DS_ADDR(data_021027f8));
-    func_0206468c(DS_ADDR(data_021044a4));
+    game_touch_update(DS_ADDR(data_021044a4));
     if (!ds_debug_is_world_frozen()) {
         func_020627d4(DS_ADDR(data_021042d4), 0);
     }

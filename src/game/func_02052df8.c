@@ -2,11 +2,11 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_02052df8(void) {
+s32 game_save_probe_backup(void) {
     s32 var_r4;
 
     var_r4 = 1;
-    if (func_02052f9c() != 0) {
+    if (game_save_acquire_backup_lock() != 0) {
         if (CARD_IdentifyBackup(0x901) != 0 && CARD_IsAvailable() != 0) {
             ds_ptr mark = ds_stack_mark();
             ds_ptr buffer = ds_stack_alloc(sizeof(s32));
@@ -15,7 +15,7 @@ s32 func_02052df8(void) {
             }
             ds_stack_restore(mark);
         }
-        func_02052fd8();
+        game_save_release_backup_lock();
     }
     if (var_r4 == 0) {
         return 1;

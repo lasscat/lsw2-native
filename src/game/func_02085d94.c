@@ -5,7 +5,7 @@
 /* Reconstructed from USA ARM9 at 0x02085d94 (60 bytes).
  * Names and types are inferred from the binary.
  */
-void func_02085d94(s32 arg0, ds_ptr arg1) {
+void game_save_init_slot_record(s32 arg0, ds_ptr arg1) {
     u32 i;
 
     DS_FIELD_W(u32, arg1, 0, 0x88CC44FFu);

@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "functions": [
+    {
+      "symbol": "func_02052df8",
+      "address": "0x02052df8",
+      "native_name": "game_save_probe_backup",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02052df8.c:5-24; identity include/ds_symbols.h:3985, src/hle/ds_fn_table.c:1312.",
+        "src/game/func_02052df8.c:8-23 requires the lock, identification as 0x901, availability and a one-byte command 6 read at offset 0 returning exactly 1. It discards the byte, releases any acquired lock and returns 1 on success, otherwise 0.",
+        "src/hle/ds_card.c:229-266 initializes the backup store during identification; src/hle/ds_card.c:286-298 implements the read. src/game/main.c:95-98 and src/game/func_02062e98.c:37-50 place this probe before the boot header read; failure reaches src/game/func_02062fbc.c:5-12."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02052e7c",
+      "address": "0x02052e7c",
+      "native_name": "game_save_read_backup",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02052e7c.c:5-18; identity include/ds_symbols.h:3986, src/hle/ds_fn_table.c:1313.",
+        "src/game/func_02052e7c.c:9-17 returns 0 on lock failure, otherwise attempts command 6 at most three times, releases the lock and returns the boolean result. src/hle/ds_card.c:280-298 and src/hle/ds_card.c:327-330 show the copy from backup offset arg0 into DS memory arg2 for arg1 bytes.",
+        "src/game/func_02063610.c:8-14 converts block index/count to bytes and forwards the result. src/game/func_02063418.c:5-8 reads slots; src/game/func_02063588.c:12-16 and src/game/func_02063468.c:34-38 read the header."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02052f0c",
+      "address": "0x02052f0c",
+      "native_name": "game_save_write_backup",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02052f0c.c:5-18; identity include/ds_symbols.h:3987, src/hle/ds_fn_table.c:1314.",
+        "src/game/func_02052f0c.c:9-17 returns 0 on lock failure, otherwise attempts command 8 at most three times, releases the lock and returns boolean command success. src/hle/ds_card.c:280-288, src/hle/ds_card.c:299-308 and src/hle/ds_card.c:327-330 copy arg1 bytes from DS memory arg2 to backup offset arg0 and request a flush without a readback check.",
+        "src/game/func_02063648.c:8-14 scales block index/count by 16. src/game/func_0206353c.c:17-20 and src/game/func_02063468.c:51-55 write headers; src/game/func_02063444.c:5-7 writes slot data."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02052f9c",
+      "address": "0x02052f9c",
+      "native_name": "game_save_acquire_backup_lock",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02052f9c.c:5-16; identity include/ds_symbols.h:3988, src/hle/ds_fn_table.c:1315.",
+        "src/game/func_02052f9c.c:8-15 calls func_020b8df0, allocates and stores an ID at data_02101b74, returns 0 for -3 and otherwise calls CARD_LockBackup with the ID and returns 1. src/hle/ds_card.c:16, src/hle/ds_card.c:45-59 and src/hle/ds_card.c:268-271 confirm allocation failure and lock-depth tracking.",
+        "src/game/func_02052df8.c:9-18, src/game/func_02052e7c.c:9-17 and src/game/func_02052f0c.c:9-17 gate the probe, read and write on acquisition and pair successful acquisition with release."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02052fd8",
+      "address": "0x02052fd8",
+      "native_name": "game_save_release_backup_lock",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02052fd8.c:5-9; identity include/ds_symbols.h:3989, src/hle/ds_fn_table.c:1316.",
+        "src/game/func_02052fd8.c:5-9 passes the stored ID to CARD_UnlockBackup and then the ID release helper, discards its status, calls func_020b8e18 and returns void. src/hle/ds_card.c:273-278 decrements positive lock depth; src/hle/ds_card.c:61-73 returns the ID bit to the pool.",
+        "src/game/func_02052df8.c:9-18, src/game/func_02052e7c.c:9-17 and src/game/func_02052f0c.c:9-17 release after acquired access even if the operation failed. src/game/func_02052f9c.c:8-15 supplies the stored ID."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02063054",
+      "address": "0x02063054",
+      "native_name": "game_save_clear_buffer",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02063054.c:5-7; identity include/ds_symbols.h:4618, src/hle/ds_fn_table.c:1945.",
+        "src/game/func_02063054.c:5-7 zero-fills 0xa0 bytes at the pointer stored at data_02104364+0x20 and returns void. See the allocation at src/game/func_02062e98.c:22-25 and src/game/func_02062e98.c:37-40, and fill implementation at src/game/func_0205e624.c:14-46.",
+        "src/game/func_020631fc.c:11-20 clears before setting up the output cursor; src/game/func_02063418.c:5-8 clears before reading card blocks into the same buffer."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02063118",
+      "address": "0x02063118",
+      "native_name": "game_save_stream_read",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02063118.c:5-12; identity include/ds_symbols.h:4621, src/hle/ds_fn_table.c:1948.",
+        "src/game/func_02063118.c:5-12 skips a byte and clears +0x54 if positive, then copies arg1 bytes from cursor +0x50 to arg0 and advances the cursor. It returns void. Copy order follows src/game/func_0205e6e0.c:10-17 and src/hle/ds_mi.c:71-82.",
+        "src/game/func_020630b8.c:7-16 rewinds and reads a 12-byte record. src/game/func_02085dd0.c:5-9, src/game/func_02085e88.c:15-30, src/game/func_0208c830.c:5-7 and src/game/func_0208f108.c:9-12 read successive record and object fields."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_0206316c",
+      "address": "0x0206316c",
+      "native_name": "game_save_read_slot_checked",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_0206316c.c:5-21; identity include/ds_symbols.h:4622, src/hle/ds_fn_table.c:1949.",
+        "src/game/func_0206316c.c:8-20 resets the cursor (src/game/func_02063074.c:14-22), reads the slot (src/game/func_02063418.c:5-8) and returns 1 only if the read succeeds and the 16-bit sum of all 0xa0 bytes is zero; otherwise 0. See src/game/func_02063510.c:11-22.",
+        "src/game/func_02085e88.c:11-16 aborts before decoding on a zero result. The check covers the checksum, not a signature or a slot-index bounds test."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_020631b8",
+      "address": "0x020631b8",
+      "native_name": "game_save_commit_slot",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_020631b8.c:5-24; identity include/ds_symbols.h:4623, src/hle/ds_fn_table.c:1950.",
+        "src/game/func_020631b8.c:10-23 writes and rereads the same slot, returning 0 on either failure. src/game/func_02063444.c:5-7 and src/game/func_02063418.c:5-8 select identical ten-block ranges.",
+        "src/game/func_020633dc.c:8-13 records and returns the readback checksum predicate. Failure returns 0; success refreshes the cached 12-byte record via src/game/func_020630b8.c:7-14 and returns 1. There is no byte-for-byte comparison.",
+        "src/game/func_02085fb8.c:71-76 calls this after finalizing the stream and returns its success as a boolean."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_020631fc",
+      "address": "0x020631fc",
+      "native_name": "game_save_begin_stream",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_020631fc.c:5-21; identity include/ds_symbols.h:4624, src/hle/ds_fn_table.c:1951.",
+        "src/game/func_020631fc.c:11-20 clears the shared buffer, points +0x50 at its start, resets +0x54 and initializes the byte delta and scaled delta from the base. It sets the trailing halfword to the negated sum over 0xa0 bytes. Void; arg0 is unused.",
+        "src/game/func_02062fe0.c:9-15 and src/game/func_02085fb8.c:45-52 start the output stream with this call before any record write. src/game/func_02085fb8.c:71-74 ends the same sequence with finalization and card commit."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_0206325c",
+      "address": "0x0206325c",
+      "native_name": "game_save_finalize_stream",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_0206325c.c:11-21; identity include/ds_symbols.h:4625, src/hle/ds_fn_table.c:1952.",
+        "src/game/func_0206325c.c:11-21 stores cursor minus base and its percentage of 160 at +0x58/+0x5c. It clears the final halfword at +0x9e and replaces it with the negated 16-bit sum over 0xa0 bytes (src/game/func_02063510.c:11-22). Void; self is unused.",
+        "src/game/func_02062fe0.c:12-18 and src/game/func_02085fb8.c:69-76 place this after the final stream write and before the separate card operation."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_020632b4",
+      "address": "0x020632b4",
+      "native_name": "game_save_stream_write",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_020632b4.c:10-24; identity include/ds_symbols.h:4626, src/hle/ds_fn_table.c:1953.",
+        "src/game/func_020632b4.c:14-23 masks the pending byte, advances one byte and clears the count if +0x54 is positive. It copies arg1 bytes from arg0 into cursor +0x50 and advances by arg1. Void; src/game/func_0205e6e0.c:10-17 and src/hle/ds_mi.c:71-82 establish direction.",
+        "src/game/func_02062fe0.c:12-15 and src/game/func_02085e00.c:19-21 write 12-byte records. src/game/func_0208f0c8.c:9-12, src/game/func_0208c820.c:5-7 and src/game/func_02085fb8.c:50-73 write fields and the trailing constant before finalization."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02063418",
+      "address": "0x02063418",
+      "native_name": "game_save_read_slot",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02063418.c:5-8; identity include/ds_symbols.h:4629, src/hle/ds_fn_table.c:1956.",
+        "src/game/func_02063418.c:5-8 clears the buffer and returns the result of reading ten blocks at 2+10*slot into the pointer at data_02104364+0x20. src/game/func_02063610.c:8-14 scales by 16; src/game/func_02052e7c.c:9-17 returns 0 or 1 from backup access.",
+        "src/game/func_0206316c.c:8-20, src/game/func_020631b8.c:10-23 and src/game/func_02063324.c:16-35 each test the read before performing a separate checksum check."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02063468",
+      "address": "0x02063468",
+      "native_name": "game_save_sync_header",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02063468.c:24-56; identity include/ds_symbols.h:4631, src/hle/ds_fn_table.c:1958.",
+        "src/game/func_02063468.c:9-17 and src/game/func_02063468.c:24-55 fetch the two-block header at block 0, returning 0 on failure. It recomputes the local checksum at +0x1e and compares up to eight words. Equal data returns read success; a mismatch writes the local header to backup and returns the write result.",
+        "src/game/func_02063610.c:8-14 and src/game/func_02063648.c:8-14 use 16-byte blocks. src/game/func_02063588.c:12-18 checks the same 32 bytes at boot. src/game/func_02085fb8.c:35-45 updates header fields and aborts on sync failure before slot serialization."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_020645bc",
+      "address": "0x020645bc",
+      "native_name": "game_touch_init",
+      "subsystem": "touch",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_020645bc.c:5-27; identity include/ds_symbols.h:4657, src/hle/ds_fn_table.c:1984.",
+        "src/game/func_020645bc.c:11-26 returns 1 if bit 0 is set. Otherwise it obtains calibration parameters, substitutes constants on a zero result, applies calibration, sets bit 0 and returns the auto-start helper's value. src/hle/ds_tp.c:158-187 returns 1 even for zeroed calibration parameters.",
+        "src/game/main.c:67-69 and src/game/main.c:108-110 separate SDK TP_Init from this game-state initialization on data_021044a4. tests/m4_3c_tests.c:499-508 expects 3 on fresh initialization before sampling."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_0206463c",
+      "address": "0x0206463c",
+      "native_name": "game_touch_start_auto_sampling",
+      "subsystem": "touch",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_0206463c.c:5-22; identity include/ds_symbols.h:4658, src/hle/ds_fn_table.c:1985.",
+        "src/game/func_0206463c.c:10-21 returns 1 if already enabled; otherwise requests automatic sampling at line 32, frequency 4, with five entries at +2, then waits. It returns the masked error if nonzero, else sets bit 1 and returns the updated flags. See src/hle/ds_tp.c:195-224 and src/hle/ds_tp.c:274-276.",
+        "src/game/func_020645bc.c:23-26 forwards the result after calibration; src/game/func_0206468c.c:24-32 uses bit 1 to select the automatic sample buffer."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_0206468c",
+      "address": "0x0206468c",
+      "native_name": "game_touch_update",
+      "subsystem": "touch",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_0206468c.c:15-63; identity include/ds_symbols.h:4659, src/hle/ds_fn_table.c:1986.",
+        "src/game/main.c:121-125, src/game/func_020013a4.c:5-8 and src/game/func_0205ed08.c:72-75 establish the per-frame entry point for the shared touch state. tests/m4_3c_tests.c:499-508 checks the resulting coordinates and contact.",
+        "src/game/func_0206468c.c:20-41 skips work on bit 6. Otherwise it converts four samples from the five-entry automatic buffer or polls for one raw sample and converts it. See src/hle/ds_tp.c:18-20, src/hle/ds_tp.c:250-252 and src/hle/ds_tp.c:263-271.",
+        "src/game/func_0206468c.c:43-63 derives current, previous, press and release flags from the first converted sample and prior state, then records history. This void function performs the full game-side update."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_020647ec",
+      "address": "0x020647ec",
+      "native_name": "game_touch_record_history",
+      "subsystem": "touch",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_020647ec.c:5-39; identity include/ds_symbols.h:4660, src/hle/ds_fn_table.c:1987.",
+        "src/game/func_020647ec.c:6-38 advances the index at +0x55 modulo five on both paths (remainder register in include/ds_mmio.h:28-32). Valid contact sets +0x54 and records byte coordinates from +0x2a/+0x2c; otherwise it clears +0x54 and records ff/ff. No return value.",
+        "src/game/func_0206468c.c:43-62 calls it after updating contact flags; src/game/func_020648e4.c:15-38 reads the current and preceding pairs at +0x4a/+0x4b."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_020648e4",
+      "address": "0x020648e4",
+      "native_name": "game_touch_read_motion_samples",
+      "subsystem": "touch",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_020648e4.c:5-47; identity include/ds_symbols.h:4661, src/hle/ds_fn_table.c:1988.",
+        "src/game/func_020648e4.c:13-46 initializes both outputs to the current pair shifted left 12, looks back at (index+4)%5 without changing the ring and replaces the first output if previous x is not 0xff. Returns 1 only for such a previous sample and unequal outputs, else 0.",
+        "src/game/func_020765e4.c:197-217 uses second minus first for speed and direction; src/game/func_0209f04c.c:33-51 uses first minus second. The helper supplies samples; each caller computes its own displacement."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02064998",
+      "address": "0x02064998",
+      "native_name": "game_touch_hit_test_rects",
+      "subsystem": "touch",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02064998.c:11-32; identity include/ds_symbols.h:4662, src/hle/ds_fn_table.c:1989.",
+        "src/game/func_02064998.c:5-32 ignores the first argument, splits the packed point into unsigned x/y halves and tests half-open rectangles in order. It writes the first matching index and returns 1, or writes -1 and returns 0.",
+        "src/game/func_0207aef4.c:106-116 and src/game/func_0207aef4.c:160-167 use touch coordinates for row and arrow tables. src/game/func_0207bb54.c:148-159 and src/game/func_02080b28.c:306-327 likewise consume indices from touch hits."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02085d94",
+      "address": "0x02085d94",
+      "native_name": "game_save_init_slot_record",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02085d94.c:8-17; identity include/ds_symbols.h:5298, src/hle/ds_fn_table.c:2625.",
+        "src/game/func_02085d94.c:8-17 initializes the record fields with 0x88cc44ff, two halfwords of 100 and bytes 0x4a and 0. It leaves bytes 10-11 untouched, ignores arg0 and returns void.",
+        "src/game/func_02062e98.c:37-44 applies it to three records spaced 12 bytes apart. src/game/func_02062fe0.c:9-17 also initializes one record, replaces the signature with 0xfddb597d and streams 12 bytes before writing the slot."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02085dd0",
+      "address": "0x02085dd0",
+      "native_name": "game_save_read_slot_record",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02085dd0.c:5-9; identity include/ds_symbols.h:5299, src/hle/ds_fn_table.c:2626.",
+        "src/game/func_02085dd0.c:5-9 reads 12 bytes into arg1, then copies bytes 8 and 9 to object offsets 0x455d and 0x455e. The void stream helper at src/game/func_02063118.c:5-12 copies from the cursor and advances it.",
+        "src/game/func_02085e88.c:11-18 passes data_02104388 + slot*12 after a checked slot read and before the remaining fields; src/game/func_02069cac.c:6-12 branches on the enclosing load result."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02085e00",
+      "address": "0x02085e00",
+      "native_name": "game_save_write_slot_record",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02085e00.c:5-22; identity include/ds_symbols.h:5300, src/hle/ds_fn_table.c:2627.",
+        "src/game/func_02085e00.c:8-21 sets the signature, two halfwords from table entries 0x13/0x14 (byte +0x6bb or default 100), and record bytes 8-9 from object +0x455d/+0x455e. It streams all 12 bytes, including the untouched last two, and returns void.",
+        "src/game/func_02085fb8.c:45-52 passes the indexed record as the first write after buffer setup. src/game/func_020632b4.c:14-23 copies into the stream; src/game/func_02085dd0.c:5-9 performs the inverse read."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    },
+    {
+      "symbol": "func_02085e88",
+      "address": "0x02085e88",
+      "native_name": "game_save_load_slot",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision 2e0a0fa3e9a426aea697b505f4f04cbdc0101229; definition src/game/func_02085e88.c:5-33; identity include/ds_symbols.h:5302, src/hle/ds_fn_table.c:2629.",
+        "src/game/func_02085e88.c:9-15 resets object fields and sets the selected slot before returning 0 on checked-read failure. src/game/func_0206316c.c:8-20 requires a successful read and zero halfword sum.",
+        "src/game/func_02085e88.c:15-32 loads the indexed record and serialized fields into the object, consumes a final word without testing it and returns 1. Compare the field order at src/game/func_02085fb8.c:45-72.",
+        "src/game/func_02069cac.c:5-16 marks the slot and dispatches two requests only on load success; src/game/func_02086184.c:5-8 sets the selected index and object flag."
+      ],
+      "status": "approved",
+      "reviewer": "openai/gpt-6.3-astra#high"
+    }
+  ]
+}
