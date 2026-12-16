@@ -1,6 +1,6 @@
 # Status — `lsw2-native`
 
-Updated: 2026-12-16 (M8 function naming Wave 1)
+Updated: 2026-12-16 (M8 function naming Wave 2)
 
 ## Milestones
 
@@ -177,3 +177,22 @@ Updated: 2026-12-16 (M8 function naming Wave 1)
     and 0 errors**, and CTest **15 passed, 1 Metal GUI test skipped, 0 failed**.
     `git diff --check` passed. Boot-menu, first-level, and 74-level ROM parity
     were **not run** because `LSW2_ROM` was unset. Wave 1 does not complete M8.
+  - Wave 2 (`B001` `ai_player_party_physics`, `B002` `ai_state_input_text_cam`,
+    `B003` `ai_progress_rewards_save`): independently reviewed 75 targets (71
+    proposed, 4 abstained). Applied **71** descriptive names across 11
+    subsystems (`save`, `party`, `state`, `input`, `actor`, `frame`, `world`,
+    `physics`, `text`, `dialog`, `camera` — 141 total approved in
+    `config/function_names.json`, 3,517 remaining); rejected 0 and upheld 4
+    abstentions (`func_02004b78`, `func_02088b78`, `func_02091dc4`,
+    `func_020627d4`). Source origins for Wave 2: **60 C, 11 C++, 0 assembly, 0
+    data** (cumulative M8: **125 C, 16 C++, 0 assembly, 0 data**). Isolated
+    output audit confirmed byte-identical `ds_symbols.h`, exactly 71 native
+    declarator changes in `game_protos.h`, and exactly 71 pointer binding
+    changes in `ds_fn_table.c` (unchanged 3,689 dispatch entries; all
+    `DS_ADDR(...)` symbols preserved). No logic, ABI, timing, or struct-layout
+    changes were made.
+  - Wave 2 verification: **23/23** naming tests, both generator `--check` gates,
+    **3,689/3,689** unit checks, clean build (`--clean-first`) with **0 warnings
+    and 0 errors**, and CTest **15 passed, 1 Metal GUI test skipped, 0 failed**.
+    `git diff --check` passed. Boot-menu, first-level, and 74-level ROM parity
+    were **not run** because `LSW2_ROM` was unset. Wave 2 does not complete M8.
