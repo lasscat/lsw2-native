@@ -6,7 +6,7 @@
 /* Reconstructed from USA ARM9 at 0x0205f574 (2276 bytes).
  * Names and types are inferred from the binary.
  */
-ds_ptr func_0205f574(ds_ptr arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+ds_ptr game_state_create_object(ds_ptr arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     s32 temp_r4;
     ds_ptr temp_r0;
     ds_ptr temp_r0_10;

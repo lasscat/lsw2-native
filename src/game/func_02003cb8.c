@@ -96,13 +96,13 @@ void func_02003cb8(ds_ptr obj_va) {
         if (DS_FIELD_PTR(KindInfo, DS_ADDR(data_020fec74), (u32)obj->kind * 12u)->flag == 0) {
             obj->unk42 = 1;
         }
-        if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != MODE_A && func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != MODE_B) {
+        if (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) != MODE_A && func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) != MODE_B) {
             func_02007f24(s_va, 6.25);
             obj_set_uniform(obj, *s);
             changed = 1;
         }
-    } else if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) == MODE_A ||
-               func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) == MODE_B) {
+    } else if (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) == MODE_A ||
+               func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) == MODE_B) {
         func_02007f24(s_va, 0.16);
         obj_set_uniform(obj, *s);
         changed = 1;
@@ -115,7 +115,7 @@ void func_02003cb8(ds_ptr obj_va) {
         changed = 1;
     }
 
-    if (func_020867ec(DS_ADDR(data_02104d90), FLAG_QUARTER) != 0 && obj->unkC != 1) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), FLAG_QUARTER) != 0 && obj->unkC != 1) {
         Vec3 v;
         func_02007f24(s_va, 0.25);
         vec_scale(&v, &obj->scale, *s);

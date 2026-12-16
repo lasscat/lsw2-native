@@ -60,7 +60,7 @@ s32 func_0207e590(ds_ptr menu_va) {
     DS_FIELD_W(u32, part, 0x08u, DS_FIELD_R(u32, part, 0x08u) | 8u);
 
     func_0206574c(DS_FIELD_R(ds_ptr, menu_va, 0x0cu), 9, -2);
-    text = func_02066708(0x158);
+    text = game_text_decode_string(0x158);
     func_02065be8(DS_FIELD_R(ds_ptr, menu_va, 0x0cu), 0x8c, 0x80, 0x22, text, 1);
     func_0206574c(DS_FIELD_R(ds_ptr, menu_va, 0x08u), 0xc, -2);
     func_0207f068(menu_va, 0, ok);

@@ -116,13 +116,13 @@ void func_0207641c(ds_ptr c_va) {
     func_020909e8(DS_GLOBAL(Global, data_0210930c).f68, 0, 1);
     func_02053f44(DS_ADDR(data_02101b78), BUFFER_SIZE);
     G3X_SetClearColor(0, CLEAR_ALPHA, CLEAR_DEPTH, CLEAR_POLY_ID, 0);
-    func_02001688(0);
+    game_state_push_slot(0);
     func_0200faf8();
     func_02076c50(c_va, 1);
-    func_020016c0();
+    game_state_pop_slot();
     func_020a99bc(game_camera_get(), 1);
     func_020a3458(game_camera_get(), 1);
-    func_02060158(DS_ADDR(data_02102900), 0, ARG_13, 0);
+    game_state_queue_slot_message(DS_ADDR(data_02102900), 0, ARG_13, 0);
     func_02063a90(0, 0);
     {
         u16 powcnt = DS_MMIO_R16(POWCNT1_ADDR);

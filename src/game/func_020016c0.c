@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020016c0(void) {
+void game_state_pop_slot(void) {
     s32 temp_r3;
 
     temp_r3 = DS_GLOBAL(s32, data_027e02a0) - 1;

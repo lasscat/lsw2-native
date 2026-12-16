@@ -15,7 +15,7 @@ void game_state_step_slot(ds_ptr arg0, s32 index) {
     ds_ptr helper;
     ds_ptr obj;
 
-    func_0205ffb8(arg0);
+    game_state_flush_slot_messages(arg0);
     if (DS_FIELD_R(u32, arg0, index * 32 + 0x48) != 0) {
         return;
     }
@@ -26,7 +26,7 @@ void game_state_step_slot(ds_ptr arg0, s32 index) {
     helper = (ds_ptr) DS_FIELD_R(ds_ptr, obj, 0x24);
     if (helper != 0) {
         if (DS_FIELD_R(u16, helper, 0x8) & 1) {
-            func_0205eb98(obj);
+            game_state_clear_substate(obj);
             helper = 0;
         }
     }

@@ -18,18 +18,18 @@ enum {
  * Distance is computed inline from the two actors' 20.12 fixed-point positions:
  * each delta is truncated toward zero (asr #12 after masking) before squaring.
  */
-void func_02004034(ds_ptr o, s32 arg1, ...) {
+void game_actor_update_character(ds_ptr o, s32 arg1, ...) {
     if ((DS_FIELD_R(u32, o, 8) & 0x20000u) == 0x20000u) {
         func_0202c218((ds_ptr) ((u32) o + 0x5e0u));
     }
-    if (func_020867ec(DS_ADDR(data_02104d90), 0xb) != 0 ||
-        func_020867ec(DS_ADDR(data_02104d90), 7) != 0 ||
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 0xb) != 0 ||
+        game_save_is_extra_enabled(DS_ADDR(data_02104d90), 7) != 0 ||
         (DS_FIELD_R(u16, o, 0x1a8u) & 0x400u) != 0) {
         func_0200c848(o, 0xa);
     } else {
         game_actor_clear_slot_flag(o, 0xa);
     }
-    if (func_020867ec(DS_ADDR(data_02104d90), 0xa) != 0 ||
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 0xa) != 0 ||
         (DS_FIELD_R(u16, o, 0x1a8u) & 0x800u) != 0) {
         func_0200c848(o, 0xb);
     } else {

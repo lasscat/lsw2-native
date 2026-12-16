@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-u32 func_0205d060(s32 arg0, s32 arg1, s32 arg2) {
+u32 game_input_is_held(s32 arg0, s32 arg1, s32 arg2) {
     u32 flags;
 
     if (arg2 == 4) {

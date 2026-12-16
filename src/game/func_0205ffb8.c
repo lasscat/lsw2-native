@@ -4,7 +4,7 @@
 
 /* Lowered decl-only C++ vtable class Obj5FFB8 to DS_VCALL (vtable slot 0x14/4). */
 
-void func_0205ffb8(ds_ptr self)
+void game_state_flush_slot_messages(ds_ptr self)
 {
     /* ldr r1, .L_02060080; ldr r0, [r1,#0x0] -> G = DS_GLOBAL at data_027e02a4 */
     u32 g0 = DS_GLOBAL(u32, data_027e02a4);

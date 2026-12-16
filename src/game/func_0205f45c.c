@@ -22,7 +22,7 @@ void game_state_create_slot(ds_ptr mgr, s32 idx) {
     DS_FIELD_W(u8, state_base, (u32)idx, 3u);
 
     ds_ptr entry = (ds_ptr)((u32)mgr + (u32)idx * 0x20u);
-    ds_ptr obj = func_0205f574(mgr,
+    ds_ptr obj = game_state_create_object(mgr,
                                (u32)DS_FIELD_R(s32, entry, 0x48),
                                DS_FIELD_R(s32, entry, 0x4c),
                                DS_FIELD_R(s32, entry, 0x50),
@@ -34,7 +34,7 @@ void game_state_create_slot(ds_ptr mgr, s32 idx) {
 
     DS_VCALL(obj, 0x8u, void (*)(ds_ptr), obj);
 
-    func_0205ffb8(mgr);
+    game_state_flush_slot_messages(mgr);
 
     DS_GLOBAL(s32, data_027e02a8) =
         (s32)((u32)DS_GLOBAL(s32, data_027e02a8) & ~(4u << (u32)idx));

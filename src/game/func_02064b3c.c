@@ -8,7 +8,7 @@ void func_02064b3c(ds_ptr arg0, ds_ptr arg1_va, ds_ptr arg2, s32 arg3, s32 arg4)
     s16 h;
     ds_ptr p;
 
-    p = func_02066708(arg3);
+    p = game_text_decode_string(arg3);
     h = (s16) func_020658c8(arg2, p);
     DS_FIELD_W(s16, buf, 0x0, (s16) func_02065840(arg2, p));
     DS_FIELD_W(s16, buf, 0x2, h);

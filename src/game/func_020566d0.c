@@ -22,6 +22,6 @@ loop_1:
         }
     }
     if (((s8) (var_ip - 1) != var_r1) && (var_r1 != -1)) {
-        func_020922f4(DS_ADDR(data_0210930c), var_r1, arg1[1]);
+        game_party_swap_slots(DS_ADDR(data_0210930c), var_r1, arg1[1]);
     }
 }

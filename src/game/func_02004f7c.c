@@ -53,7 +53,7 @@ enum {
  * Finally looks up the table byte for self's type at +0x6bb (stride 5) and, if
  * it differs from the u16 at +0x6ee, spawns an effect object and passes the
  * byte to func_020063d4 (or func_02006a50(self, 3) for NO_ENTRY). */
-void func_02004f7c(ds_ptr self, ds_ptr other, s32 player, s32 kind) {
+void game_actor_apply_hit(ds_ptr self, ds_ptr other, s32 player, s32 kind) {
     ds_ptr info = DS_ADDR(data_020f0214) + (u32)kind * 2u;
     s32 amount  = (s32)DS_FIELD_R(u8, info, 0);
     u8 next;
@@ -66,7 +66,7 @@ void func_02004f7c(ds_ptr self, ds_ptr other, s32 player, s32 kind) {
         return;
     }
     if (DS_FIELD_R(u16, self, 0xc) == 1 && (DS_FIELD_R(u8, info, 1) & 4u) != 0) {
-        if (func_02093fd0((s32)func_020917b4(DS_ADDR(data_0210930c))) != 0x11) {
+        if (func_02093fd0((s32)game_world_get_level_id(DS_ADDR(data_0210930c))) != 0x11) {
             amount = 1;
         }
     }
@@ -88,7 +88,7 @@ void func_02004f7c(ds_ptr self, ds_ptr other, s32 player, s32 kind) {
     if ((DS_FIELD_R(u32, DS_ADDR(data_02104d90), 0) & 4u) != 0) {
         return;
     }
-    if ((func_020867ec((s32)DS_ADDR(data_02104d90), 1) != 0 || ds_debug_god_mode()) &&
+    if ((game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 1) != 0 || ds_debug_god_mode()) &&
         DS_FIELD_R(u16, self, 0xc) == 1) {
         return;
     }

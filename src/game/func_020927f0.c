@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020927f0(ds_ptr self) {
+void game_party_replace_with_target(ds_ptr self) {
     ds_ptr target = DS_FIELD_R(ds_ptr, self, 0x928);
     ds_ptr slot;
     u32 flags;
@@ -25,7 +25,7 @@ void func_020927f0(ds_ptr self) {
     if (ready == 0) {
         return;
     }
-    func_02091e30(self, (s32)idx, target);
+    game_party_replace_slot_entity(self, (s32)idx, target);
     slot = DS_FIELD_R(ds_ptr, self + DS_FIELD_R(u8, self, 0x92d) * 4, 0x4c);
     if (slot == 0) {
         return;

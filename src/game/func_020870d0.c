@@ -13,7 +13,7 @@ loop_1:
     } else {
         var_r6 = func_02062a7c(0, 0x47);
         var_r7 = (u32) (u8) (var_r7 + 1);
-        if (func_02086534(arg0, var_r6) == 0) {
+        if (game_save_is_character_unlocked(arg0, var_r6) == 0) {
             goto loop_1;
         }
     }

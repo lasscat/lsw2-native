@@ -11,7 +11,7 @@ void func_0207de1c(ds_ptr arg0, s32 arg1) {
     var_r7                       = 0;
     var_r8                       = 0x45;
     do {
-        if (((func_02086204(DS_ADDR(data_02104d90), 0xA) == 0) || (var_r7 != 0)) &&
+        if (((game_save_has_flag(DS_ADDR(data_02104d90), 0xA) == 0) || (var_r7 != 0)) &&
             (((u32) DS_FIELD_R(u32, arg0, 0) < 0xFU) || (var_r7 != 0))) {
             temp_r0 = DS_FIELD_R(s32, arg0, 8);
             if (var_r7 == arg1) {
@@ -20,7 +20,7 @@ void func_0207de1c(ds_ptr arg0, s32 arg1) {
                 func_0206574c(temp_r0, 0, -2);
             }
             DS_FIELD_W(s32, arg0, 0x2C, func_02065be8(DS_FIELD_R(s32, arg0, 8), DS_FIELD_R(s32, arg0, 0x2C), 0x80, var_r8,
-                                                         func_02066708(var_r7 + 0x14C), 1));
+                                                         game_text_decode_string(var_r7 + 0x14C), 1));
         }
         var_r7 += 1;
         var_r8 += 0x21;

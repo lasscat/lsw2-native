@@ -90,7 +90,7 @@ void func_02069f00(ds_ptr self) {
     func_0206653c(1, 0, 6, 1, 7, 7, 0);
     func_0206653c(0, 0, 7, 7, 7, 7, 0);
     func_0206574c(self + (u32) 0x50u, 3, -1);
-    func_02065be8(self + (u32) 0x50u, 1, 0x80, 0x50, func_02066708(2), 1);
+    func_02065be8(self + (u32) 0x50u, 1, 0x80, 0x50, game_text_decode_string(2), 1);
     mgr = game_camera_get();
     func_020a99bc(mgr, 0);
 

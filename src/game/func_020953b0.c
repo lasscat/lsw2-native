@@ -91,7 +91,7 @@ void func_020953b0(ds_ptr self_va) {
             id = (u32) DS_FIELD_R(u16, p, 0x1c);
             if (id != 0xffffu) {
                 n = (s32) DS_FIELD_R(u16, DS_ADDR(data_02104d90) + 0x2900u +
-                        (u32) func_020917b4(DS_ADDR(data_0210930c)) * 2u + 0x72u, 0x00);
+                        (u32) game_world_get_level_id(DS_ADDR(data_0210930c)) * 2u + 0x72u, 0x00);
                 n += (s32) id;
                 if ((u32) n < 0x400u) {
                     word_va = DS_ADDR(data_02104d90) + 0x2a08u + (((u32) n >> 5) << 2);

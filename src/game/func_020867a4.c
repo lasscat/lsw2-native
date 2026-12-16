@@ -7,7 +7,7 @@ void func_020867a4(s32 arg0) {
 
     var_r5 = 0;
     do {
-        if (func_020867ec(arg0, var_r5) != 0) {
+        if (game_save_is_extra_enabled(arg0, var_r5) != 0) {
             func_02086810(arg0, var_r5, 0);
         }
         var_r5 += 1;

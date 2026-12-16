@@ -26,8 +26,8 @@ typedef struct {
  * matching node is stored at +0x928 of the manager.  Otherwise the four slots
  * are compared with each other and the partner index is stored at +0x92c.
  */
-s32 func_020929a0(ds_ptr arg0, u32 arg1) {
-    if (func_02093fd0(func_020917b4(arg0)) == 0x10) {
+s32 game_party_find_switch_target(ds_ptr arg0, u32 arg1) {
+    if (func_02093fd0(game_world_get_level_id(arg0)) == 0x10) {
         ds_ptr entry;
         ds_ptr node;
         u32 flags;

@@ -158,8 +158,8 @@ void func_0206b934(ds_ptr self, s32 index, s32 a2, s32 a3, s32 a4, s32 a5) {
      * original short-circuit control-flow shape of the source. */
     flags = DS_FIELD_R(u16, self, OBJ_FLAGS);
     flags = (u16) ((flags & (u16) ~FLAG_F1) |
-                   (u16) ((!(func_0205d088((s32) DS_ADDR(data_021027f8), 1u) ||
-                             func_0205d088((s32) DS_ADDR(data_021027f8), 2u))) ? 1u : 0u) << 1);
+                   (u16) ((!(game_input_is_any_held((s32) DS_ADDR(data_021027f8), 1u) ||
+                             game_input_is_any_held((s32) DS_ADDR(data_021027f8), 2u))) ? 1u : 0u) << 1);
     DS_FIELD_W(u16, self, OBJ_FLAGS, flags);
 
     if (DS_FIELD_R(u16, self, OBJ_F84) < 3) {

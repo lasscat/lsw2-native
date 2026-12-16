@@ -6,7 +6,7 @@ void func_0203a438(ds_ptr arg0) {
     ds_ptr temp_r2;
     ds_ptr var_r0;
 
-    if (func_0205d060((s32) DS_ADDR(data_021027f8), 1, DS_FIELD_R(s32, arg0, 0x18)) != 0) {
+    if (game_input_is_held((s32) DS_ADDR(data_021027f8), 1, DS_FIELD_R(s32, arg0, 0x18)) != 0) {
         var_r0 = DS_FIELD_R(ds_ptr, arg0, 0x10);
         if (var_r0 != 0) {
             var_r0 = (ds_ptr)((u32) var_r0 - 4u);

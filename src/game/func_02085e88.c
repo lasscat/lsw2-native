@@ -6,7 +6,7 @@ s32 game_save_load_slot(s32 arg0, s8 arg1) {
     ds_ptr sp_mark;
     ds_ptr sp0_va;
 
-    func_02085948((ds_ptr)arg0);
+    game_save_reset_state((ds_ptr)arg0);
     DS_GLOBAL(u32, data_027e02a8) |= 0x100u;
     DS_FIELD_W(s8, DS_ADDR(data_02104364), 0x4E, arg1);
     if (game_save_read_slot_checked((s32)arg1) == 0) {

@@ -7,5 +7,5 @@ void func_0208b3f0(ds_ptr arg0, s32 arg1) {
         return;
     }
     func_020601d8(DS_ADDR(data_02102900), arg0 + 8, 0x12A, 5, 1);
-    func_020601ac(DS_ADDR(data_02102900), 0, arg1, -1, 0, 1);
+    game_dialog_open(DS_ADDR(data_02102900), 0, arg1, -1, 0, 1);
 }

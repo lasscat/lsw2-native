@@ -5,7 +5,7 @@
 void func_02004404(ds_ptr arg0, u32 arg1) {
     u32 item;
 
-    if (func_020867ec(DS_ADDR(data_02104d90), 0xF) != 0) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 0xF) != 0) {
         switch (arg1) {
         case 0x11:
         case 0x12:

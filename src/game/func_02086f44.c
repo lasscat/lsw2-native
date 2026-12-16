@@ -11,6 +11,6 @@ u32 func_02086f44(s32 arg0, u32 arg1) {
         if (var_r5 >= 0x47U) {
             var_r5 = 0;
         }
-    } while (func_02086534(arg0, var_r5) == 0);
+    } while (game_save_is_character_unlocked(arg0, var_r5) == 0);
     return var_r5;
 }

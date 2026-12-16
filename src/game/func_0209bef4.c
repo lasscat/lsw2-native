@@ -52,7 +52,7 @@ void func_0209bef4(ds_ptr self, ds_ptr textState_va) {
     func_0206574c(self + 0x34, 0, -1);
     func_0206653c(0, 6, 5, 3, 4, 7, 0);
     func_0206574c(self + 0x34, 6, -1);
-    *textState = func_02065be8(self + 0x34, *textState, 0x80, 8, func_02066708(HEADER_STRING_ID), 1);
+    *textState = func_02065be8(self + 0x34, *textState, 0x80, 8, game_text_decode_string(HEADER_STRING_ID), 1);
     func_02065600(self + 0x34, 2);
     func_02065658(self + 0x34, self + 0x2c);
     func_0206574c(self + 0x34, 0, -1);
@@ -109,9 +109,9 @@ void func_0209bef4(ds_ptr self, ds_ptr textState_va) {
         if (slotValue != EMPTY_LABEL) {
             slotValue       = func_0209bc04(mgr, slot);
             objectIdOrTextY = (order + 1) * ROW_SPACING;
-            *textState = func_02065be8(self + 0x34, *textState, 0x34, objectIdOrTextY, func_02066708(VALUE_LABEL_1_ID), 0);
-            *textState = func_02065be8(self + 0x34, *textState, 0x7f, objectIdOrTextY, func_02066708(VALUE_LABEL_2_ID), 0);
-            *textState = func_02065be8(self + 0x34, *textState, 0xbb, objectIdOrTextY, func_02066708(VALUE_LABEL_3_ID), 0);
+            *textState = func_02065be8(self + 0x34, *textState, 0x34, objectIdOrTextY, game_text_decode_string(VALUE_LABEL_1_ID), 0);
+            *textState = func_02065be8(self + 0x34, *textState, 0x7f, objectIdOrTextY, game_text_decode_string(VALUE_LABEL_2_ID), 0);
+            *textState = func_02065be8(self + 0x34, *textState, 0xbb, objectIdOrTextY, game_text_decode_string(VALUE_LABEL_3_ID), 0);
             func_02065600(self + 0x34, 4);
             /* Reuse the row index as the numeric text Y coordinate. */
             order = (s32) order * ROW_SPACING + VALUE_ROW_START;

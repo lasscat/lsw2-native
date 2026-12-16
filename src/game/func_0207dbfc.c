@@ -88,12 +88,12 @@ void func_0207dbfc(ds_ptr self_va) {
                 self->sel = hit_choice;
                 chosen    = 1;
             }
-        } else if (func_02086204(DS_ADDR(data_02104d90), QUERY_ARG) == 0 && self->count < COUNT_LIMIT) {
+        } else if (game_save_has_flag(DS_ADDR(data_02104d90), QUERY_ARG) == 0 && self->count < COUNT_LIMIT) {
             self->sel = hit_choice;
             chosen    = 1;
         }
         if (chosen != 0) {
-            if (func_02086204(DS_ADDR(data_02104d90), QUERY_ARG) != 0) {
+            if (game_save_has_flag(DS_ADDR(data_02104d90), QUERY_ARG) != 0) {
                 self->sel = 1;
             }
             func_0207de1c(self_va, (u8) self->sel);
@@ -102,20 +102,20 @@ void func_0207dbfc(ds_ptr self_va) {
             return;
         }
     }
-    if (func_02086204(DS_ADDR(data_02104d90), QUERY_ARG) == 0 && self->count < COUNT_LIMIT) {
-        if (func_0205d0f8(DS_ADDR(data_021027f8), MASK_TO_CHOICE_0) != 0 && self->sel == 1) {
+    if (game_save_has_flag(DS_ADDR(data_02104d90), QUERY_ARG) == 0 && self->count < COUNT_LIMIT) {
+        if (game_input_is_any_just_pressed(DS_ADDR(data_021027f8), MASK_TO_CHOICE_0) != 0 && self->sel == 1) {
             self->sel = 0;
             func_0207de1c(self_va, 0);
         }
-        if (func_0205d0f8(DS_ADDR(data_021027f8), MASK_TO_CHOICE_1) != 0 && self->sel == 0) {
+        if (game_input_is_any_just_pressed(DS_ADDR(data_021027f8), MASK_TO_CHOICE_1) != 0 && self->sel == 0) {
             self->sel = 1;
             func_0207de1c(self_va, 1);
         }
     }
-    if (func_0205d0f8(DS_ADDR(data_021027f8), MASK_CONFIRM) == 0) {
+    if (game_input_is_any_just_pressed(DS_ADDR(data_021027f8), MASK_CONFIRM) == 0) {
         return;
     }
-    if (func_02086204(DS_ADDR(data_02104d90), QUERY_ARG) != 0) {
+    if (game_save_has_flag(DS_ADDR(data_02104d90), QUERY_ARG) != 0) {
         self->sel = 1;
     }
     self->state = STATE_CONFIRMED;

@@ -9,7 +9,7 @@
 void func_0202958c(ds_ptr self, ds_ptr arg1) {
     ds_ptr e;
     func_0204a620(arg1 + 0x5ceu);
-    func_02059e64(arg1 + 0x5ceu, 0);
+    game_input_update_record(arg1 + 0x5ceu, 0);
     e = DS_FIELD_R(ds_ptr, self, 0x88);
     if (e != 0u && !(DS_FIELD_R(u8, e, 0xc) & 2u)) {
         DS_VCALL(e, 0x0cu, void (*)(ds_ptr), e);

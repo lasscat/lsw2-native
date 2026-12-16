@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02086458(ds_ptr base, s32 bit) {
+void game_save_unlock_character(ds_ptr base, s32 bit) {
     u32 mask;
     u32 *table;
     s32 index;

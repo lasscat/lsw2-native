@@ -21,16 +21,16 @@ void func_02097bfc(u32 a, u32 b, u32 c, u32 d) {
         ds_ptr s_va = ds_stack_alloc((u32) sizeof(Struct));
         Struct *s   = DS_PTR(Struct, s_va);
 
-        s->h0 = func_020917b4(DS_ADDR(data_0210930c));
+        s->h0 = game_world_get_level_id(DS_ADDR(data_0210930c));
         s->h1 = a;
         s->w0 = b;
         s->w1 = c;
         s->b0 = d;
         s->b2 = func_0208c7b0(DS_ADDR(data_02104dc4));
-        s->b1 = func_0208c72c(DS_ADDR(data_02104dc4), func_02093fd0(func_020917b4(DS_ADDR(data_0210930c))));
+        s->b1 = func_0208c72c(DS_ADDR(data_02104dc4), func_02093fd0(game_world_get_level_id(DS_ADDR(data_0210930c))));
         func_020b04f0(DS_ADDR(data_0210794c), 0x37, s_va, 0xff);
         ds_stack_restore(mark);
     } else {
-        func_02097cb8(func_020917b4(DS_ADDR(data_0210930c)), a, b, c, d);
+        func_02097cb8(game_world_get_level_id(DS_ADDR(data_0210930c)), a, b, c, d);
     }
 }

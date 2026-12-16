@@ -75,7 +75,7 @@ void game_frame_step(ds_ptr ctx_va) {
     if (!ds_debug_is_world_frozen()) {
         func_020627d4(DS_ADDR(data_021042d4), 0);
     }
-    func_0206c670(DS_ADDR(data_021029e0));
+    game_dialog_update(DS_ADDR(data_021029e0));
     if ((DS_FIELD_R(ds_ptr, DS_ADDR(data_021028e8), 0x18) != 0u
              ? DS_PTR(Obj18, DS_FIELD_R(ds_ptr, DS_ADDR(data_021028e8), 0x18))->kind
              : 0) == 4) {
@@ -130,7 +130,7 @@ void game_frame_step(ds_ptr ctx_va) {
             }
         }
     } else {
-        func_0205f1f0(ctx_va, loc_va + 2u);
+        game_frame_step_dual_3d(ctx_va, loc_va + 2u);
     }
     func_020b8e40();
     if (skip) {
@@ -140,7 +140,7 @@ void game_frame_step(ds_ptr ctx_va) {
     for (i = 0; i < 2; i++) {
         if (ctx->busy[i] == 0) {
             DS_GLOBAL(s32, data_027e02a4) = (s32)i;
-            func_0205f520((s32)ctx_va, (s32)i);
+            game_state_render_slot((s32)ctx_va, (s32)i);
         }
     }
     func_020ac7bc(DS_ADDR(data_027e0874));

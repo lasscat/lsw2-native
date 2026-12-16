@@ -130,7 +130,7 @@ ds_ptr func_02005854(ds_ptr obj, u8 arg1, s32 arg2, s32 mode, s32 arg4) {
         } else {
             vec_set(pos, DS_PTR(Vec3, obj + 0xb0u));
         }
-    } else if (func_02093fd0(func_020917b4(DS_ADDR(data_0210930c))) == 0x11) {
+    } else if (func_02093fd0(game_world_get_level_id(DS_ADDR(data_0210930c))) == 0x11) {
         switch (mode) {
             case 4:
                 place_offset(obj, pos_va, 1.25);

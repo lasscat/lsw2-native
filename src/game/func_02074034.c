@@ -7,7 +7,7 @@
 void func_02074034(ds_ptr self_va) {
     /* mov r6,r0 ; bl func_0205eb98 (r0 still self)
      * bl func_020aaeb4 (ds_ptr return in r0) ; bl func_020aa048 (r0 = that return) */
-    func_0205eb98(self_va);
+    game_state_clear_substate(self_va);
     /* Frozen bl order: func_0205eb98, func_020aaeb4, func_020aa048. Hoist the
      * nested call so source order matches the ARM relocation order. */
     {

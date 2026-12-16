@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0205cf50(s32 arg0) {
+void game_input_clear_all_records(s32 arg0) {
     s32 var_r4;
     s32 var_r5;
 

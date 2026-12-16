@@ -24,14 +24,14 @@ void func_0206f748(ds_ptr obj) {
 
     /* ARM: func_02066708 runs first, its result is spilled to [sp], then
      * func_02065be8 is called. Keep them as separate ordered statements. */
-    text = func_02066708(102);   /* 0x66 */
+    text = game_text_decode_string(102);   /* 0x66 */
     first = func_02065be8(ctx, 1, 127, 12, text, 1);
     func_0206574c(ctx, 0, -2);   /* r1=0, r2=0-2=-2 */
     DS_FIELD_W(u32, obj, 0xa0u, (u32) first);
 
-    text = func_02066708(105);   /* 0x69 */
+    text = game_text_decode_string(105);   /* 0x69 */
     second = func_02065be8(ctx, first, 86, 152, text, 1);
-    text = func_02066708(138);   /* 0x8a */
+    text = game_text_decode_string(138);   /* 0x8a */
     third = func_02065be8(ctx, second, 170, 152, text, 1);
     DS_FIELD_W(u32, obj, 0x98u, (u32) third);
 

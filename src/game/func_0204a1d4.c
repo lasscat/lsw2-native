@@ -78,7 +78,7 @@ s32 func_0204a1d4(ds_ptr arg0, ds_ptr arg1, s32 arg2) {
             }
             break;
         case 5:
-            func_020929a0(DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 0xC));
+            game_party_find_switch_target(DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 0xC));
             return 1;
         case 7:
             if (DS_PTR(u8, DS_ADDR(data_020f6bab))[DS_FIELD_R(u8, arg1, 0x6C3) * 0x24] != 0 || (DS_FIELD_R(u8, arg1, 0x6C4) & 2)) {

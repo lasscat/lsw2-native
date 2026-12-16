@@ -89,7 +89,7 @@ void func_0206a1f4(ds_ptr o_va) {
             break;
         case 2:
             if (o->f80 == 0) {
-                func_02065a78(o_va + 0x50u, 1, 0x80, 0x10, 0xf8, func_02066708(0), 1);
+                func_02065a78(o_va + 0x50u, 1, 0x80, 0x10, 0xf8, game_text_decode_string(0), 1);
                 o->f80 = 1;
             } else if (DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, o->actor, 0x160u), 0u) == 0x1d000) {
                 func_0206a96c(o_va);
@@ -111,7 +111,7 @@ void func_0206a1f4(ds_ptr o_va) {
                     func_02063ae0(1, 0);
                 } else if (o->mode == 2 && modelAnim(o->model) == 0x8c000) {
                     MI_DmaFill16(3u, (ds_ptr)func_02053b14(o_va + 0x38u), 0u, 0x800u);
-                    func_02065a78(o_va + 0x50u, 1, 0x80, 0x59, 0xf8, func_02066708(1), 1);
+                    func_02065a78(o_va + 0x50u, 1, 0x80, 0x59, 0xf8, game_text_decode_string(1), 1);
                     func_02063a90(1, 0);
                 }
                 if ((DS_FIELD_R(u16, o->model, 0x14eu) & 0x2u) != 0u) {
@@ -133,7 +133,7 @@ void func_0206a1f4(ds_ptr o_va) {
                 func_02065658(o_va + 0x50u, o_va + 0x40u);
                 func_02065600(o_va + 0x50u, 4);
                 func_0206574c(o_va + 0x50u, 0, -1);
-                func_02065a78(o_va + 0x50u, 0x2d0, 0x80, 0x5a, 0xf0, func_02066708(0x2aa), 1);
+                func_02065a78(o_va + 0x50u, 0x2d0, 0x80, 0x5a, 0xf0, game_text_decode_string(0x2aa), 1);
                 func_02065658(o_va + 0x50u, o_va + 0x38u);
                 func_020536a8(o_va + 0x48u, 1);
                 func_020b90e4(0u, 0xffu);
@@ -154,7 +154,7 @@ void func_0206a1f4(ds_ptr o_va) {
                 func_02053888(o_va + 0x48u, (u32)o->f30);
                 func_02065600(o_va + 0x50u, 4);
                 func_0206574c(o_va + 0x50u, 6, -2);
-                func_02065a78(o_va + 0x50u, 0x2bc, 0x80, 0x8c, 0xf0, func_02066708(8), 1);
+                func_02065a78(o_va + 0x50u, 0x2bc, 0x80, 0x8c, 0xf0, game_text_decode_string(8), 1);
                 o->state = 6;
             }
             break;

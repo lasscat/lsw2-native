@@ -12,7 +12,7 @@ typedef struct Vec3 {
  * plain names; Node has no virtuals, so no vtable/RTTI/.ctor/.init/.data is emitted (.text only).
  * Plain-name ROM functions; the C++ new/constructor sequence is spelled out as the calls it compiles to.
  */
-void func_02091a78(ds_ptr arg0, ds_ptr p_va) {
+void game_party_spawn_slot_effect(ds_ptr arg0, ds_ptr p_va) {
     ds_ptr n;
     Vec3 v;
     s32 nx;

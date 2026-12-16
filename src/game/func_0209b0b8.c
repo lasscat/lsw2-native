@@ -30,7 +30,7 @@ void func_0209b0b8(ds_ptr arg0) {
     v_va = ds_stack_alloc(0xc);
     v = DS_PTR(Tri, v_va);
 
-    func_02001688(0);
+    game_state_push_slot(0);
 
     v->x = 0;
     v->y = 0;
@@ -81,6 +81,6 @@ void func_0209b0b8(ds_ptr arg0) {
         }
     }
 
-    func_020016c0();
+    game_state_pop_slot();
     ds_stack_restore(mark);
 }

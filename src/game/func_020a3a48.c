@@ -111,12 +111,12 @@ void func_020a3a48(ds_ptr self_va, ds_ptr p_va) {
     DS_MMIO_W64(REG_SQRT_PARAM, (u64) t);
     while (DS_MMIO_R16(REG_SQRTCNT) & SQRTCNT_BUSY) {
     }
-    if (func_0205d060(DS_ADDR(data_021027f8), 0x200, 4)) {
+    if (game_input_is_held(DS_ADDR(data_021027f8), 0x200, 4)) {
         l.s1.v      = self->step;
         l.n1.v      = self->ang.v - l.s1.v;
         l.n1c       = l.n1;
         self->ang.v = l.n1c.v;
-    } else if (func_0205d060(DS_ADDR(data_021027f8), 0x100, 4)) {
+    } else if (game_input_is_held(DS_ADDR(data_021027f8), 0x100, 4)) {
         l.s2.v      = self->step;
         l.n2.v      = self->ang.v + l.s2.v;
         l.n2c       = l.n2;

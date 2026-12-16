@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020855ac(ds_ptr arg0, s32 arg1) {
+void game_save_add_studs(ds_ptr arg0, s32 arg1) {
     s32 temp_r1;
     s32 temp_r3;
     s32 temp_r3_2;

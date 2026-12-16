@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 void func_02057064(s32 arg0, ds_ptr arg1) {
-    func_020861bc(DS_ADDR(data_02104d90), DS_FIELD_R(u16, arg1, 0), DS_FIELD_R(u8, arg1, 2));
+    game_save_set_flag(DS_ADDR(data_02104d90), DS_FIELD_R(u16, arg1, 0), DS_FIELD_R(u8, arg1, 2));
 }

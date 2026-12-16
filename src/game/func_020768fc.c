@@ -94,7 +94,7 @@ void func_020768fc(ds_ptr self, s32 entry_index) {
     func_0206574c(text_ctx, 0, 0);
     func_0206653c(1, 6, SKIP_VALUE, SKIP_VALUE, SKIP_VALUE, SKIP_VALUE, 0);
     func_02065be8(text_ctx, 1, TEXT_X, TEXT_Y,
-                  func_02066708((s32)DS_PTR(HalfWord, DS_ADDR(data_020ee260))[entry_index * ENTRY_HALFWORDS].v),
+                  game_text_decode_string((s32)DS_PTR(HalfWord, DS_ADDR(data_020ee260))[entry_index * ENTRY_HALFWORDS].v),
                   TEXT_ALIGN_CENTRE_X);
     func_020654a8((s32)text_ctx);
     ds_stack_restore(mark);

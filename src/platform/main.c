@@ -58,7 +58,7 @@ static bool execute_debug_char_swap(u32 char_id) {
     DS_GLOBAL(s32, data_027e02a4) = 0;
 
     ds_debug_set_bypass_swap_fit(true);
-    func_020917c8(DS_ADDR(data_0210930c), (s32)pidx, (s32)char_id);
+    game_party_swap_slot_character(DS_ADDR(data_0210930c), (s32)pidx, (s32)char_id);
     ds_debug_set_bypass_swap_fit(false);
 
     ds_ptr obj = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32)pidx * 4u);
@@ -80,7 +80,7 @@ static bool resolve_debug_char_name(u32 char_id, char *out, size_t cap) {
     }
     ds_ptr mark = ds_stack_mark();
     ds_ptr buf_va = ds_stack_alloc(128u);
-    s32 rc = func_0205cd20((s32)(char_id + 0x1CBu), buf_va, 128);
+    s32 rc = game_text_decompress_huffman((s32)(char_id + 0x1CBu), buf_va, 128);
     size_t dst = 0u;
     if (rc == 0) {
         const u8 *src = DS_PTR(const u8, buf_va);
@@ -105,34 +105,34 @@ static bool resolve_debug_char_name(u32 char_id, char *out, size_t cap) {
 
 static bool execute_debug_unlock_100(void) {
     ds_ptr base = DS_ADDR(data_02104d90);
-    func_02086278((s32)base);
-    func_02086458(base, 73);
-    func_02086458(base, 74);
-    func_02086458(base, 75);
-    func_020862b8((s32)base);
-    func_020862e0((s32)base);
-    func_02086308((s32)base);
+    game_save_unlock_all_characters((s32)base);
+    game_save_unlock_character(base, 73);
+    game_save_unlock_character(base, 74);
+    game_save_unlock_character(base, 75);
+    game_save_unlock_all_parts((s32)base);
+    game_save_unlock_all_weapons((s32)base);
+    game_save_unlock_all_extras((s32)base);
 
     /* All 16 levels: 10 minikits + True Jedi = 176 bits (0x16 bytes). */
     memset(DS_PTR(u8, base + 0x34u), 0xFF, 0x16u);
 
     /* Unlock all 21 doors/rooms (0..20) and mark all 16 levels + all-True-Jedi complete. */
     for (s32 i = 0; i < 0x15; i++) {
-        func_02086e1c(base, i);
+        game_save_unlock_level(base, i);
     }
     for (s32 i = 0; i < 0x10; i++) {
-        func_02086ea0(base, i);
+        game_save_complete_level(base, i);
     }
-    func_02086ea0(base, 0x13);
+    game_save_complete_level(base, 0x13);
 
     /* Max studs (9,999,999) on player 0 and active player record. */
-    func_020855ac(DS_ADDR(data_02104d94), 0x98967F);
+    game_save_add_studs(DS_ADDR(data_02104d94), 0x98967F);
     u8 pidx = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2Au) & 3u;
     if (pidx != 0u) {
-        func_020855ac(base + 4u + (u32)pidx * 12u, 0x98967F);
+        game_save_add_studs(base + 4u + (u32)pidx * 12u, 0x98967F);
     }
 
-    func_02087124(base);
+    game_save_update_completion_percent(base);
 
     if (CARD_IsAvailable() != 0 && DS_FIELD_R(ds_ptr, DS_ADDR(data_02104364), 0x20u) != 0u) {
         u8 slot = DS_FIELD_R(u8, DS_ADDR(data_02104364), 0x4Eu);

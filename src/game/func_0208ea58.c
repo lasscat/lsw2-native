@@ -70,11 +70,11 @@ void func_0208ea58(ds_ptr file_va) {
                 } else {
                     func_020b10a8(slot_va);
                     func_02093c6c(DS_ADDR(data_0210930c), 0);
-                    DS_FIELD_W(u8, DS_ADDR(data_02106d90), 0xbb2, func_020917b4(DS_ADDR(data_0210930c)));
-                    if (func_02085cb0(DS_ADDR(data_02104d90), 0)) {
+                    DS_FIELD_W(u8, DS_ADDR(data_02106d90), 0xbb2, game_world_get_level_id(DS_ADDR(data_0210930c)));
+                    if (game_save_try_store_active_slot(DS_ADDR(data_02104d90), 0)) {
                         game_state_request_transition(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
                     } else {
-                        value = func_020917b4(DS_ADDR(data_0210930c));
+                        value = game_world_get_level_id(DS_ADDR(data_0210930c));
                         func_02088b84(DS_ADDR(data_02104df4), value);
                         game_state_request_transition(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
                     }
@@ -108,7 +108,7 @@ void func_0208ea58(ds_ptr file_va) {
             if (file->flag_e1 == 0) {
                 if (file->flag_e3 == 0) {
                     DS_FIELD_W(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8, DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8) & ~1u);
-                    func_020601ac(DS_ADDR(data_02102900), 1, 0x45, 0x45 - 0x46, 2, 0);
+                    game_dialog_open(DS_ADDR(data_02102900), 1, 0x45, 0x45 - 0x46, 2, 0);
                     return;
                 }
                 file->flag_e3 = 0;
@@ -118,7 +118,7 @@ void func_0208ea58(ds_ptr file_va) {
                     for (i = 0; i < 2; i++) {
                         ds_ptr sva = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c) + (u32) i * 4u, 0x4c);
                         if (sva != 0u &&
-                            func_02086534((s32) DS_ADDR(data_02104d90), (s32) DS_FIELD_R(u8, sva, 0x6bb)) != 0) {
+                            game_save_is_character_unlocked((s32) DS_ADDR(data_02104d90), (s32) DS_FIELD_R(u8, sva, 0x6bb)) != 0) {
                             u8 v = DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c) + (u32) i * 4u, 0x4c), 0x6bb);
                             if (v < 0x54) {
                                 DS_FIELD_W(u16, DS_ADDR(data_02104d90) + (u32) i * 0x40u + 0x2200u, 0x48, v);
@@ -136,7 +136,7 @@ void func_0208ea58(ds_ptr file_va) {
                 return;
             }
             if (DS_GLOBAL(u32, data_027e02a8) & 0x40) {
-                if (func_02085cb0(DS_ADDR(data_02104d90), 0) == 0) {
+                if (game_save_try_store_active_slot(DS_ADDR(data_02104d90), 0) == 0) {
                     return;
                 }
                 func_020b04f0(DS_ADDR(data_0210794c), 0x2c, 0, 0xff);
@@ -154,7 +154,7 @@ void func_0208ea58(ds_ptr file_va) {
         case 5:
             if (file->flag_e3 == 0) {
                 DS_FIELD_W(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8, DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, file_va, 0x30), 8) & ~1u);
-                func_020601ac(DS_ADDR(data_02102900), 1, 0x45, 0x45 - 0x46, 2, 0);
+                game_dialog_open(DS_ADDR(data_02102900), 1, 0x45, 0x45 - 0x46, 2, 0);
                 return;
             }
             if ((DS_GLOBAL(u32, data_027e02a8) & 0x40) && file->flag_e1) {

@@ -41,10 +41,10 @@ void func_02048748(ds_ptr self) {
     DS_FIELD_R(u32, parent, 0x8) &= ~0x200u;
     DS_VCALL(parent, 0x24u, FnSlot24, parent, 7, 1, 1, 0);
 
-    if (func_020917b4(DS_ADDR(data_0210930c)) == 46 ||
-        func_020917b4(DS_ADDR(data_0210930c)) == 47 ||
-        func_020917b4(DS_ADDR(data_0210930c)) == 48 ||
-        func_020917b4(DS_ADDR(data_0210930c)) == 49) {
+    if (game_world_get_level_id(DS_ADDR(data_0210930c)) == 46 ||
+        game_world_get_level_id(DS_ADDR(data_0210930c)) == 47 ||
+        game_world_get_level_id(DS_ADDR(data_0210930c)) == 48 ||
+        game_world_get_level_id(DS_ADDR(data_0210930c)) == 49) {
         DS_FIELD_W(ds_ptr, self, 0x24, func_020b95bc(155, parent));
         return;
     }

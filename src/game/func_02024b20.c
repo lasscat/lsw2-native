@@ -114,9 +114,9 @@ s32 func_02024b20(ds_ptr actor_va) {
 
     variant   = (u32)DS_FIELD_R(u8, actor, A_VARIANT);
     tableHalf = DS_FIELD_R(u16, DS_ADDR(data_020ef58a), variant * VARIANT_STRIDE);
-    if (func_020867ec(DS_ADDR(data_02104d90), QUERY_A) != 0 && variant < VARIANT_LIMIT) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), QUERY_A) != 0 && variant < VARIANT_LIMIT) {
         variant = func_0207b68c((s32)variant) ? ID_A_SET : ID_A_CLEAR;
-    } else if (func_020867ec(DS_ADDR(data_02104d90), QUERY_B) != 0 && variant < VARIANT_LIMIT) {
+    } else if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), QUERY_B) != 0 && variant < VARIANT_LIMIT) {
         variant = func_0207b68c((s32)variant) ? ID_B_SET : ID_B_CLEAR;
     }
 
@@ -134,8 +134,8 @@ s32 func_02024b20(ds_ptr actor_va) {
         obj = func_020029c4(obj, 2, variant, flag, tpl);
     }
 
-    if (func_020867ec(DS_ADDR(data_02104d90), QUERY_A) != 0 ||
-        func_020867ec(DS_ADDR(data_02104d90), QUERY_B) != 0) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), QUERY_A) != 0 ||
+        game_save_is_extra_enabled(DS_ADDR(data_02104d90), QUERY_B) != 0) {
         func_02003998(obj, (s8)tableHalf);
     }
 

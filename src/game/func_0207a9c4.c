@@ -96,7 +96,7 @@ ds_ptr func_0207a9c4(ds_ptr self_va, ds_ptr owner, ds_ptr arg2, ds_ptr arg3) {
     self->entry_count   = 0;
     self->entries       = 0;
 
-    if (func_02086204(DS_ADDR(data_02104d90), 10) != 0) {
+    if (game_save_has_flag(DS_ADDR(data_02104d90), 10) != 0) {
         n      = ENTRY_COUNT_FULL;
         tab_va = DS_ADDR(data_020ee704);
     } else {
@@ -146,7 +146,7 @@ ds_ptr func_0207a9c4(ds_ptr self_va, ds_ptr owner, ds_ptr arg2, ds_ptr arg3) {
 
     func_020536a8(self->f14, 1);
     func_0206574c(self->f18, 9, -2);
-    func_02065be8(self->f18, 0x31, 0x80, 0x22, func_02066708(0x3b), 1);
+    func_02065be8(self->f18, 0x31, 0x80, 0x22, game_text_decode_string(0x3b), 1);
     func_02067be4(f0c_va, 1, 0, 0xd8, 0x3a, 0x28, 0x75);
     func_020540b4(DS_ADDR(data_02101b98), 0x2f, 0x3f);
 

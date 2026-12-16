@@ -10,5 +10,5 @@ void func_020b11b0(s32 arg0) {
     DS_FIELD_W(u8, arg0, 7, 0U);
     DS_FIELD_W(u8, arg0, 8, 0U);
     DS_FIELD_W(s8, arg0, 0xD, 0);
-    func_020861bc(DS_ADDR(data_02104d90), 0xB, 0);
+    game_save_set_flag(DS_ADDR(data_02104d90), 0xB, 0);
 }

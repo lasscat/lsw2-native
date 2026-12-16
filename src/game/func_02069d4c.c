@@ -6,7 +6,7 @@ s32 func_02069d4c(ds_ptr arg0, s32 arg1) {
     ds_ptr temp_r2;
     ds_ptr temp_r2_2;
 
-    func_02086184(DS_ADDR(data_02104d90), (s8)arg1);
+    game_save_set_active_slot(DS_ADDR(data_02104d90), (s8)arg1);
     if (game_save_store_slot((s32)DS_ADDR(data_02104d90), (u8)arg1) == 0) {
         return 0;
     }

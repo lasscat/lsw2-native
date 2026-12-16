@@ -4,5 +4,5 @@
 
 void func_020586c0(s32 arg0, ds_ptr arg1_va) {
     u8 *arg1 = (arg1_va != 0u) ? DS_PTR(u8, arg1_va) : NULL;
-    func_02086234(DS_ADDR(data_02104d90), *arg1, func_02086244(DS_ADDR(data_02104d90), *arg1) + 1);
+    func_02086234(DS_ADDR(data_02104d90), *arg1, game_save_get_byte_flag(DS_ADDR(data_02104d90), *arg1) + 1);
 }

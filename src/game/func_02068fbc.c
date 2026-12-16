@@ -86,14 +86,14 @@ void func_02068fbc(ds_ptr self_va) {
         } else {
             nib = NIB_DEFAULT;
             if (v < ENTRY_NONE) {
-                if (func_02086534(DS_ADDR(data_02104d90), v) != 0) {
+                if (game_save_is_character_unlocked(DS_ADDR(data_02104d90), v) != 0) {
                     nib = NIB_SPECIAL;
                 }
             }
             it->f14.nib = nib;
         }
         if (v < ENTRY_NONE) {
-            if (func_02086534(DS_ADDR(data_02104d90), v) != 0 || func_02086204(DS_ADDR(data_02104d90), 10) == 0) {
+            if (game_save_is_character_unlocked(DS_ADDR(data_02104d90), v) != 0 || game_save_has_flag(DS_ADDR(data_02104d90), 10) == 0) {
                 acc += func_02068e34(acc, it->f4c >> 12, it->f50 >> 12,
                                      (u16) j++, self->f18,
                                      DS_ADDR(data_020ef57c) + v * ENTRY_SIZE + ENTRY_DATA_OFS, 2);

@@ -41,7 +41,7 @@ void func_02030d88(ds_ptr arg0) {
     prod = ((s64)((s32)coef << 12) * (s64)r4v) + 0x800;
     r6   = (s32)(prod >> 12);
 
-    key = func_020917b4(DS_ADDR(data_0210930c));
+    key = game_world_get_level_id(DS_ADDR(data_0210930c));
     if (key == 0x47u || key == 0x48u) {
         if (r6 < 0xa000) {
             r6 = 0xa000;

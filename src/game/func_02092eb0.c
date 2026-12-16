@@ -52,7 +52,7 @@ static inline s32 fx_mul(s32 a, s32 b) {
 /* Moves the position arg1 by the displacement arg2. All objects whose address
  * is passed to a DS function live in DS scratch so their ds_ptr is exact.
  * Control flow (the if/else and the do-while box clear) is exactly the ARM's. */
-void func_02092eb0(ds_ptr arg0_va, ds_ptr arg1_va, ds_ptr arg2_va) {
+void game_physics_move_with_collision(ds_ptr arg0_va, ds_ptr arg1_va, ds_ptr arg2_va) {
     Vec3 *arg1 = (arg1_va != 0u) ? DS_PTR(Vec3, arg1_va) : NULL;
     Vec3 *arg2 = (arg2_va != 0u) ? DS_PTR(Vec3, arg2_va) : NULL;
     ds_ptr mark = ds_stack_mark();

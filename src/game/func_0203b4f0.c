@@ -7,7 +7,7 @@
 void func_0203b4f0(ds_ptr self) {
     /* ldr r2,[r4,#0x18]; ldr r0,.L_0203b570; mov r1,#1; bl func_0205d060;
        cmp r0,#0; ldrbeq r0,[r4,#0xd]; cmpeq r0,#1; popne */
-    if (func_0205d060((s32)DS_ADDR(data_021027f8), 1, DS_FIELD_R(s32, self, 0x18)) == 0 &&
+    if (game_input_is_held((s32)DS_ADDR(data_021027f8), 1, DS_FIELD_R(s32, self, 0x18)) == 0 &&
         DS_FIELD_R(u8, self, 0xd) == 1) {
         /* mov r0,r4; mov r1,#0; bl func_0203b574 */
         func_0203b574(self, 0);

@@ -7,7 +7,7 @@ void func_0202c01c(ds_ptr arg0, ds_ptr arg1) {
 
     DS_FIELD_W(ds_ptr, arg0, 0x20, arg1);
     temp_r4                        = DS_FIELD_R(u8, arg1, 0x6BB);
-    if (func_020867ec(DS_ADDR(data_02104d90), 2) != 0) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 2) != 0) {
         func_0202c498(arg0, 9U);
     } else {
         func_0202c498(arg0, DS_FIELD_R(u8, DS_ADDR(data_020ee898), (u32)temp_r4 * 4));

@@ -14,5 +14,5 @@ void func_0207e97c(ds_ptr arg0, s32 arg1, s32 arg2) {
     }
     DS_FIELD_W(s32, arg0, 0x34, var_r4);
     func_020661b4(DS_FIELD_R(s32, arg0, 8), DS_FIELD_R(s32, arg0, 0x30));
-    DS_FIELD_W(s32, arg0, 0x2C, func_02065be8(DS_FIELD_R(s32, arg0, 8), 0xF0, 0x80, 0x30, func_02066708(0x155), 1));
+    DS_FIELD_W(s32, arg0, 0x2C, func_02065be8(DS_FIELD_R(s32, arg0, 8), 0xF0, 0x80, 0x30, game_text_decode_string(0x155), 1));
 }

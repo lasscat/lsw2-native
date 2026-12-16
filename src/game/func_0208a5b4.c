@@ -9,7 +9,7 @@ s8 func_0208a5b4(s32 arg0) {
     var_r5 = -1;
     var_r6 = 0;
 loop_1:
-    if (DS_FIELD_R(s8, ((var_r6 * 0xA) + arg0), 0x28CC) == func_020917b4(DS_ADDR(data_0210930c))) {
+    if (DS_FIELD_R(s8, ((var_r6 * 0xA) + arg0), 0x28CC) == game_world_get_level_id(DS_ADDR(data_0210930c))) {
         var_r5 = var_r6;
     } else {
         var_r6 = (u8) (var_r6 + 1);

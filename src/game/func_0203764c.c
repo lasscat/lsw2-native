@@ -362,7 +362,7 @@ void func_0203764c(ds_ptr obj_va) {
             break;
         case 0x21au:
         case 0x21bu:
-            switch (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c)))) {
+            switch (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c)))) {
                 case 0:
                 case 1:
                     anim = 0x21au;
@@ -416,8 +416,8 @@ void func_0203764c(ds_ptr obj_va) {
         return;
     }
 
-    if (func_02093fd0(func_020917b4(DS_ADDR(data_0210930c))) != 0x10u) {
-        n = (s32) ((u32) func_0208559c(DS_ADDR(data_02104d94) + (u32) a->f5da * 0x0cu) << 12);
+    if (func_02093fd0(game_world_get_level_id(DS_ADDR(data_0210930c))) != 0x10u) {
+        n = (s32) ((u32) game_save_get_level_studs(DS_ADDR(data_02104d94) + (u32) a->f5da * 0x0cu) << 12);
         if (n > 0) {
             if (n <= 0x1f4000) {
                 n = 0x64000;
@@ -450,7 +450,7 @@ void func_0203764c(ds_ptr obj_va) {
                     func_02094bf0(DS_ADDR(data_021093b0), base_va, dir_va, k);
                 }
             }
-            func_020855ac(DS_ADDR(data_02104d94) + (u32) a->f5da * 0x0cu, -amount);
+            game_save_add_studs(DS_ADDR(data_02104d94) + (u32) a->f5da * 0x0cu, -amount);
         }
     }
     func_020380e4(obj_va);

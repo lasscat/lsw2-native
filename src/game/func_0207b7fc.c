@@ -86,12 +86,12 @@ void func_0207b7fc(ds_ptr self_va) {
     func_02055a18(0x8F9, 4, 3, 3, 6, 0xF);
     func_0206574c(f38_va, 9, 0);
     func_02065be8(f38_va, 0x101, 0x80, 0x10,
-                  func_02066708((s32)DS_PTR(Defaults, DS_ADDR(data_020efedc))->tab[self->mode]), 1);
+                  game_text_decode_string((s32)DS_PTR(Defaults, DS_ADDR(data_020efedc))->tab[self->mode]), 1);
     func_0207c37c((s32)self_va, 0);
     func_02055b84(0xF52, 0x10, 0x20, 1);
 
     for (i = 0, x = 0x30; i < 3; i++) {
-        if (self->mode == 1 || func_02086534(DS_ADDR(data_02104d90), i + 0x49)) {
+        if (self->mode == 1 || game_save_is_character_unlocked(DS_ADDR(data_02104d90), i + 0x49)) {
             s = func_0205e80c(0x80, 3, 4);
             if (s) {
                 s = func_0201abbc(s, 1);
@@ -127,7 +127,7 @@ void func_0207b7fc(ds_ptr self_va) {
     if (self->mode == 0) {
         sel = 3;
         for (i = 0; i < 3; i++) {
-            if (func_02086534(DS_ADDR(data_02104d90), i + 0x49)) {
+            if (game_save_is_character_unlocked(DS_ADDR(data_02104d90), i + 0x49)) {
                 sel = i;
                 break;
             }

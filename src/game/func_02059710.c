@@ -3,6 +3,6 @@
 #include "game_protos.h"
 
 void func_02059710(s32 arg0, ds_ptr arg1) {
-    func_020601ac(DS_ADDR(data_02102900), 0, DS_FIELD_R(u8, arg1, 0) + 0x2AE, -1, 2, 0);
+    game_dialog_open(DS_ADDR(data_02102900), 0, DS_FIELD_R(u8, arg1, 0) + 0x2AE, -1, 2, 0);
     func_02060204(DS_ADDR(data_02102900), 0, DS_FIELD_R(u8, arg1, 1), DS_FIELD_R(u8, arg1, 2));
 }

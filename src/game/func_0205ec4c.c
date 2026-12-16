@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0205ec4c(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+void game_state_set_pending_transition(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     DS_FIELD_W(s32, (arg0 + (DS_GLOBAL(s32, data_027e02a4) << 5)), 0x48, arg1);
     DS_FIELD_W(s32, (arg0 + (DS_GLOBAL(s32, data_027e02a4) << 5)), 0x4C, arg2);
     DS_FIELD_W(s32, (arg0 + (DS_GLOBAL(s32, data_027e02a4) << 5)), 0x50, arg3);

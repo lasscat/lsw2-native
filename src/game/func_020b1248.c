@@ -450,7 +450,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             node_cmd(DS_GLOBAL(Pres, data_02102900).f4, type, rec_va + 4u);
             break;
         case 7:
-            func_020917c8(DS_ADDR(data_0210930c), rec->u.b[2], (s32)rec->u.h[0]);
+            game_party_swap_slot_character(DS_ADDR(data_0210930c), rec->u.b[2], (s32)rec->u.h[0]);
             e_va = ents[rec->u.b[2]];
             if (DS_PTR(const Ent, e_va)->f40 == 0) {
                 func_02004b78(e_va, 0xd);
@@ -468,13 +468,13 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             func_02072bc8();
             game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 0xe, 0);
             game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
-            func_0205ce5c(DS_ADDR(data_021027f8), 1);
+            game_input_set_player_count(DS_ADDR(data_021027f8), 1);
             break;
         case 12:
             func_02072bc8();
             game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 9, 0);
             game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
-            func_0205ce5c(DS_ADDR(data_021027f8), 1);
+            game_input_set_player_count(DS_ADDR(data_021027f8), 1);
             break;
         case 13: {
             ds_ptr s_va = DS_GLOBAL(Data, data_02104d90).f2ad0;
@@ -566,7 +566,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             }
             func_020730d0(rec->u.b[1]);
             func_02073054(rec->u.b[0]);
-            func_0205ce5c(DS_ADDR(data_021027f8), (s8)rec->u.b[0]);
+            game_input_set_player_count(DS_ADDR(data_021027f8), (s8)rec->u.b[0]);
             OS_GetOwnerInfo(info_va);
             info = DS_PTR(const OSOwnerInfo, info_va);
             msg  = DS_PTR(NameMsg, msg_va);
@@ -595,7 +595,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
         case 67:
             for (k = 0; k < 12; k++) {
                 if (rec->u.b[k] != 100) {
-                    func_02086458(DS_ADDR(data_02104d90), rec->u.b[k]);
+                    game_save_unlock_character(DS_ADDR(data_02104d90), rec->u.b[k]);
                 }
             }
             break;
@@ -609,8 +609,8 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             ds_ptr vobj_va = DS_GLOBAL(ds_ptr, data_021092f4);
             func_02093c6c((s32)DS_ADDR(data_0210930c), 0);
             if (DS_VCALL(vobj_va, 0x1cu, s32 (*)(ds_ptr), vobj_va) == 0) {
-                func_02088b84(DS_ADDR(data_02104df4), func_020917b4(DS_ADDR(data_0210930c)));
-                game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0xe, func_020917b4(DS_ADDR(data_0210930c)), 0);
+                func_02088b84(DS_ADDR(data_02104df4), game_world_get_level_id(DS_ADDR(data_0210930c)));
+                game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0xe, game_world_get_level_id(DS_ADDR(data_0210930c)), 0);
                 game_state_request_transition((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
             } else {
                 game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 0xe, 0);
@@ -692,7 +692,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             break;
         }
         case 29: {
-            func_02001688(0);
+            game_state_push_slot(0);
             m    = DS_PTR(Sess, DS_GLOBAL(Data, data_02104d90).f2ad0);
             slot = m->f41;
             if (slot != -1) {
@@ -720,7 +720,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
                 func_0209bd50((s32)DS_GLOBAL(Data, data_02104d90).f2ad0, -1);
                 m->f42 = 0;
             }
-            func_020016c0();
+            game_state_pop_slot();
             break;
         }
         case 30: {
@@ -762,13 +762,13 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             DS_GLOBAL(s32, data_02101ad4) = rec->u.w[0];
             break;
         case 33:
-            i = func_02093fd0(func_020917b4(DS_ADDR(data_0210930c)));
+            i = func_02093fd0(game_world_get_level_id(DS_ADDR(data_0210930c)));
             if (i != func_02093fd0(rec->u.b[0])) {
                 func_02088b78(DS_ADDR(data_02104df4));
                 DS_GLOBAL(Data, data_02104d90).f50 = 0;
                 DS_GLOBAL(Data, data_02104d90).f51 = -1;
             } else {
-                func_02088b84(DS_ADDR(data_02104df4), func_020917b4(DS_ADDR(data_0210930c)));
+                func_02088b84(DS_ADDR(data_02104df4), game_world_get_level_id(DS_ADDR(data_0210930c)));
             }
             func_0206dd60();
             game_state_request_transition((s32)DS_ADDR(data_02102900), 0x1e, 1, 0, 0, 0);
@@ -826,7 +826,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             break;
         }
         case 42:
-            func_020922f4(DS_ADDR(data_0210930c), rec->u.b[0], rec->u.b[1]);
+            game_party_swap_slots(DS_ADDR(data_0210930c), rec->u.b[0], rec->u.b[1]);
             break;
         case 43:
             func_0208ce8c(DS_GLOBAL(Pres, data_02102900).f0);
@@ -862,12 +862,12 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             }
             break;
         case 48:
-            func_020861bc((s32)DS_ADDR(data_02104d90), 10, 0);
+            game_save_set_flag((s32)DS_ADDR(data_02104d90), 10, 0);
             game_state_request_transition((s32)DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
             game_state_request_transition((s32)DS_ADDR(data_02102900), 0x1c, 1, rec->u.b[2], rec->u.b[3], rec->u.h[0]);
             break;
         case 49:
-            func_020861bc((s32)DS_ADDR(data_02104d90), 10, 1);
+            game_save_set_flag((s32)DS_ADDR(data_02104d90), 10, 1);
             func_02088b78(DS_ADDR(data_02104df4));
             DS_GLOBAL(Data, data_02104d90).f50          = 0;
             DS_GLOBAL(Data, data_02104d90).f51          = -1;
@@ -882,7 +882,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             if (node_kind(DS_GLOBAL(Pres, data_02102900).f0) != 4) {
                 break;
             }
-            func_02060158((s32)DS_ADDR(data_02102900), 0, 0x19, 1, rec->u.b[0]);
+            game_state_queue_slot_message((s32)DS_ADDR(data_02102900), 0, 0x19, 1, rec->u.b[0]);
             break;
         case 51:
             if (DS_PTR(const Node, DS_GLOBAL(Pres, data_02102900).f4)->kind == 0x1c) {
@@ -894,7 +894,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
                 DS_VCALL(hero_va, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), hero_va, 0, 0, 1, 0);
                 vec_set(&DS_PTR(Hero, hero_va)->f60, DS_PTR(const Vec3, DS_ADDR(data_020ff9b4)));
             }
-            func_02060158((s32)DS_ADDR(data_02102900), 1, 0x17, 5, rec->u.b[4], rec->u.b[5], rec->u.b[6],
+            game_state_queue_slot_message((s32)DS_ADDR(data_02102900), 1, 0x17, 5, rec->u.b[4], rec->u.b[5], rec->u.b[6],
                           rec->u.h[0], rec->u.h[1]);
             break;
         case 52: {
@@ -915,7 +915,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             if (func_02060198(DS_ADDR(data_02102900)) != 0) {
                 break;
             }
-            func_020601ac((s32)DS_ADDR(data_02102900), 0, (s32)snds[rec->u.w[0]], -1, 4, 1);
+            game_dialog_open((s32)DS_ADDR(data_02102900), 0, (s32)snds[rec->u.w[0]], -1, 4, 1);
             break;
         case 54:
             func_02086810(DS_ADDR(data_02104d90), rec->u.w[0], 1);
@@ -963,7 +963,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             for (i = 0; i < 2; i++) {
                 ds_ptr hero_va = DS_GLOBAL(Globals, data_0210930c).hero[i];
                 if (hero_va != 0u &&
-                    func_02086534((s32)DS_ADDR(data_02104d90), DS_PTR(const Hero, hero_va)->f6bb) != 0 &&
+                    game_save_is_character_unlocked((s32)DS_ADDR(data_02104d90), DS_PTR(const Hero, hero_va)->f6bb) != 0 &&
                     DS_PTR(const Hero, hero_va)->f6bb < 0x54) {
                     DS_GLOBAL(Data, data_02104d90).hud[i].level = DS_PTR(const Hero, hero_va)->f6bb;
                     DS_GLOBAL(Data, data_02104d90).hud[i].f1a   = 4;

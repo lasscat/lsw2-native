@@ -5,7 +5,7 @@
 /* Update the manager's entity pointer and cached three-word region, process its
  * prior node, then create a node from entity+0xB0 and copy the manager's 0x2BC
  * vector into it. */
-void func_020a0370(ds_ptr manager, ds_ptr entity) {
+void game_camera_set_target(ds_ptr manager, ds_ptr entity) {
     ds_ptr newNode;
     ds_ptr temp_r1;
     ds_ptr newNodeVector;

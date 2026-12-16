@@ -238,7 +238,7 @@ void func_0207fdec(ds_ptr arg0_va) {
     flag = e->f40;
     id   = func_0207fcc0();
     func_02081994(DS_GLOBAL(Mgr, data_02102900).f4, id);
-    func_020917c8(DS_ADDR(data_0210930c), DS_GLOBAL(Cfg, data_021027f8).f2a, id + 0x49);
+    game_party_swap_slot_character(DS_ADDR(data_0210930c), DS_GLOBAL(Cfg, data_021027f8).f2a, id + 0x49);
     ent_set_pos(DS_PTR(Ent, DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32) DS_GLOBAL(Cfg, data_021027f8).f2a * 4)), &saved_pos);
     ent_restore_h(&saved_h);
     if (flag) {

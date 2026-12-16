@@ -102,7 +102,7 @@ void func_02087390(ds_ptr self_va) {
     ids.a = DS_GLOBAL(HalfPair, data_020f0248).a;
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
-    kind = func_020917b4(DS_ADDR(data_0210930c));
+    kind = game_world_get_level_id(DS_ADDR(data_0210930c));
     if (func_02093fa8(kind) == 1 || func_02093fa8(kind) == 2) {
         self->fc8 = 1;
     }
@@ -132,7 +132,7 @@ void func_02087390(ds_ptr self_va) {
     func_02088198(self_va);
     func_02055a18(0x8f9, 4, 3, 3, 6, 0xf);
     self->fe0 = func_02094038(DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x47a));
-    self->fdc = func_0208559c(DS_ADDR(data_02104d94));
+    self->fdc = game_save_get_level_studs(DS_ADDR(data_02104d94));
 
     y1.v = 0;
     x1.v = 0x8000;

@@ -71,8 +71,8 @@ void func_02068598(ds_ptr arg0) {
         func_02068d74(arg0);
     }
     if ((func_02068780(arg0) == 0) && (DS_FIELD_R(u8, arg0, 0x35) == 0)) {
-        if ((func_0205d0f8(DS_ADDR(data_021027f8), 2) != 0) && (DS_FIELD_R(s32, DS_ADDR(data_02104d90), 0) & 1)) {
-            func_02060158(DS_ADDR(data_02102900), 1, 0xB, 0);
+        if ((game_input_is_any_just_pressed(DS_ADDR(data_021027f8), 2) != 0) && (DS_FIELD_R(s32, DS_ADDR(data_02104d90), 0) & 1)) {
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 1, 0xB, 0);
             func_02087044(DS_ADDR(data_02104d90));
             return;
         }

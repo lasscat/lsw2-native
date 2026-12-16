@@ -52,7 +52,7 @@ void func_0207376c(ds_ptr arg0, s32 arg1, ds_ptr arg2) {
     pkt    = DS_PTR(Packet, pkt_va);
     buf    = DS_PTR(Buf, buf_va);
 
-    func_02001688(1);
+    game_state_push_slot(1);
     switch (arg1) {
         case 6:
             if (DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0x1C, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
@@ -105,6 +105,6 @@ void func_0207376c(ds_ptr arg0, s32 arg1, ds_ptr arg2) {
             }
             break;
     }
-    func_020016c0();
+    game_state_pop_slot();
     ds_stack_restore(mark);
 }

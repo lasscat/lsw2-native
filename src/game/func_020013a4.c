@@ -2,11 +2,11 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020013a4(void) {
+void game_frame_tick(void) {
     u32 saved = DS_GLOBAL(u32, data_027e02a4);
     game_frame_step(DS_ADDR(data_02102900));
     if (DS_PTR(u32, DS_ADDR(data_02102988))[DS_GLOBAL(u32, data_027e02a4)] % 20 == 0) {
-        func_02086f7c(DS_ADDR(data_02104d90));
+        game_save_request_rtc_datetime(DS_ADDR(data_02104d90));
     }
     if ((DS_GLOBAL(u32, data_027e02a8) & 0x200) == 0) {
         do {

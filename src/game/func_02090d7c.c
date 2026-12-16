@@ -17,7 +17,7 @@ void func_02090d7c(ds_ptr self) {
                (s32)DS_FIELD_R(u16, DS_ADDR(data_027e0874), 0x44),
                (s32)DS_FIELD_R(u16, DS_ADDR(data_027e0874), 0x46));
     func_02083a5c(self + 0x1C4u + 0x400u);
-    value = (u16)func_020917b4(self);
+    value = (u16)game_world_get_level_id(self);
     obj = DS_FIELD_R(ds_ptr, self, 0x68);
     if (obj != 0) {
         func_0208f890(obj);

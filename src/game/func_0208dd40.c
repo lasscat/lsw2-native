@@ -154,7 +154,7 @@ void func_0208dd40(ds_ptr codes_va, ds_ptr dst_va, u32 size) {
         do {
             Node *n = DS_PTR(Node, node_va);
             it = DS_PTR(Item, n->item);
-            name = func_02066708(it->id);
+            name = game_text_decode_string(it->id);
 
             if (DS_PTR(const u8, it->info)[2] == 2) {
                 s32 end = func_020e0db0(dst_va);

@@ -729,7 +729,7 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
                           (s32)DS_FIELD_R(u8, self, 0x1de));
             DS_FIELD_R(u16, self, 0x210) &= ~2u;
             DS_FIELD_R(u32, self, 8) |= 2u;
-            func_02060158((s32)DS_ADDR(data_02102900), 1, 0x16, 0);
+            game_state_queue_slot_message((s32)DS_ADDR(data_02102900), 1, 0x16, 0);
         }
     }
     if (DS_FIELD_R(u8, self, 0x1b2) == 1 && !(DS_FIELD_R(u16, self, 0x1a8) & 0x20)) {

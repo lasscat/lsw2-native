@@ -62,7 +62,7 @@ static inline u16 char_id(u8 c) {
  * Constructor shape: base call, vtable store at offset 0, member setup calls
  * (0x5ce, 0x5e0), field defaults, then self is returned.
  */
-ds_ptr func_02001d20(ds_ptr self, s32 a1, u32 kind, s32 a3, ds_ptr a4) {
+ds_ptr game_actor_init_character_base(ds_ptr self, s32 a1, u32 kind, s32 a3, ds_ptr a4) {
     Bytes4 picks;
     ds_ptr mark;
     ds_ptr values_va;
@@ -107,7 +107,7 @@ ds_ptr func_02001d20(ds_ptr self, s32 a1, u32 kind, s32 a3, ds_ptr a4) {
     DS_FIELD_W(u8, self, 0x6F3, 0);
     DS_FIELD_W(u8, self, 0x6F4, 10);
     if (DS_FIELD_R(u8, self, 0x6BB) == 0x55) {
-        if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) == 2) {
+        if (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) == 2) {
             DS_FIELD_W(u8, self, 0x6BB, 0x56);
         }
     }
@@ -276,7 +276,7 @@ ds_ptr func_02001d20(ds_ptr self, s32 a1, u32 kind, s32 a3, ds_ptr a4) {
     st = DS_FIELD_R(u16, self, 0x180);
     if (st == 0 || st == 8 || st == 0x10 || st == 0x14 || st == 0x15 || st == 1 || st == 2 || st == 3 || st == 5 ||
         st == 0xB || st == 0xC || st == 0xE || st == 0xF || st == 0x11) {
-        if (func_020867ec((s32)DS_ADDR(data_02104d90), 0x11)) {
+        if (game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 0x11)) {
             c = DS_FIELD_R(u8, self, 0x6C3);
             if (c != 0x28 & DS_FIELD_R(u8, DS_ADDR(data_020f6bab), (u32)c * 0x24) == 1) {
                 func_02004404(self, 0x21);
@@ -284,7 +284,7 @@ ds_ptr func_02001d20(ds_ptr self, s32 a1, u32 kind, s32 a3, ds_ptr a4) {
                 func_02004404(self, 7);
             }
         }
-        if (func_020867ec((s32)DS_ADDR(data_02104d90), 9)) {
+        if (game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 9)) {
             if (func_0207b68c(DS_FIELD_R(u8, self, 0x6BB))) {
                 func_020063d4(self, 0xBC, 0);
             } else {
@@ -296,7 +296,7 @@ ds_ptr func_02001d20(ds_ptr self, s32 a1, u32 kind, s32 a3, ds_ptr a4) {
                 func_02004404(self, 6);
             }
         }
-        if (func_020867ec((s32)DS_ADDR(data_02104d90), 8)) {
+        if (game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 8)) {
             func_020063d4(self, 0xBB, 0);
             if (DS_FIELD_R(u8, self, 0x6C3) != 0x28 &&
                 (DS_FIELD_R(u16, self, 0x180) == 0xB || func_02007e40(self) != 0 ||
@@ -311,7 +311,7 @@ ds_ptr func_02001d20(ds_ptr self, s32 a1, u32 kind, s32 a3, ds_ptr a4) {
                 func_02004404(self, picks.b[func_02062ae4(3)]);
             }
         }
-        if (func_020867ec((s32)DS_ADDR(data_02104d90), 7)) {
+        if (game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 7)) {
             func_020063d4(self, 0xE4, 0);
         }
     }

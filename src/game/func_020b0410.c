@@ -24,7 +24,7 @@ void func_020b0410(ds_ptr mgr_va) {
     s32 j;
     Record *rec;
 
-    func_02001688(0);
+    game_state_push_slot(0);
     for (i = 0; (s32) i < func_02073034(); i++) {
         pos = 0;
         j   = -1;
@@ -36,11 +36,11 @@ void func_020b0410(ds_ptr mgr_va) {
                 mgr->last[i * 10 + j] = rec->value;
                 func_020b1248(mgr_va, ds_host_to_va(rec), i);
                 if (DS_GLOBAL(ds_ptr, data_021092f4) == 0) {
-                    func_020016c0();
+                    game_state_pop_slot();
                     return;
                 }
             }
         }
     }
-    func_020016c0();
+    game_state_pop_slot();
 }

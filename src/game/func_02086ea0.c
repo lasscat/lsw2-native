@@ -7,7 +7,7 @@ typedef struct {
     u8 f1;
     s16 f2;} Entry;
 
-void func_02086ea0(ds_ptr base, s32 bit) {
+void game_save_complete_level(ds_ptr base, s32 bit) {
     u32 mask;
     ds_ptr table;
     s32 index;

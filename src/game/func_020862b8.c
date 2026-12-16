@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020862b8(s32 arg0) {
+void game_save_unlock_all_parts(s32 arg0) {
     s32 var_r4;
 
     var_r4 = 0;

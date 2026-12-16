@@ -40,7 +40,7 @@ void func_020371ac(ds_ptr self) {
                 cond_obj = DS_FIELD_R(ds_ptr, self, 0x18);
                 cond_flag = (s32) DS_FIELD_R(u8, self, 0x15);
                 if (cond_obj != 0 &&
-                    func_0205d060((s32) DS_ADDR(data_021027f8), (s32) cond_obj, cond_flag) == 0) {
+                    game_input_is_held((s32) DS_ADDR(data_021027f8), (s32) cond_obj, cond_flag) == 0) {
                     goto tail;
                 }
                 break;
@@ -50,7 +50,7 @@ void func_020371ac(ds_ptr self) {
                 cond_obj = DS_FIELD_R(ds_ptr, self, 0x18);
                 cond_flag = (s32) DS_FIELD_R(u8, self, 0x15);
                 if (cond_obj != 0 &&
-                    func_0205d060((s32) DS_ADDR(data_021027f8), (s32) cond_obj, cond_flag) == 0) {
+                    game_input_is_held((s32) DS_ADDR(data_021027f8), (s32) cond_obj, cond_flag) == 0) {
                     DS_FIELD_W(u8, self, 0x14, 0);
                     DS_VCALL(obj, 0x24, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0, 0, 1, 0);
                 }

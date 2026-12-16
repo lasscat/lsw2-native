@@ -58,7 +58,7 @@ typedef struct Row {
 // release call (vtable slot 1) on the result at every exit. Spelled with plain names; Entity has
 // declaration-only virtuals, so no vtable/RTTI/.ctor/.init/.data is emitted (.text only).
 
-s32 func_02091904(ds_ptr self_va, s32 idx, s32 kind) {
+s32 game_party_check_swap_fit(ds_ptr self_va, s32 idx, s32 kind) {
     Game *self = (self_va != 0u) ? DS_PTR(Game, self_va) : NULL;
     ds_ptr a_va = self->actors[idx];
     Actor *a = DS_PTR(Actor, a_va);

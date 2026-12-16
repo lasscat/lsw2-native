@@ -12,5 +12,5 @@ void func_0209c2f0(s32 arg0, ds_ptr arg1_va, s32 arg2, s32 arg3, s32 arg4) {
     } else {
         func_0206574c(arg0 + 0x34, 9, -1);
     }
-    *arg1 = func_02065be8(arg0 + 0x34, *arg1, arg3, arg4, func_02066708(0x292), 1);
+    *arg1 = func_02065be8(arg0 + 0x34, *arg1, arg3, arg4, game_text_decode_string(0x292), 1);
 }

@@ -16,7 +16,7 @@ void func_02072cf4(s32 mode) {
     u8 *flag = DS_PTR(u8, DS_ADDR(data_021079b8));
     *flag                                  = 0;
     DS_GLOBAL(s32, data_027e02a8) |= FLAG_BIT_0x40;
-    func_020861bc((s32) DS_ADDR(data_02104d90), 0xB, 1);
+    game_save_set_flag((s32) DS_ADDR(data_02104d90), 0xB, 1);
     func_0208d218(DS_ADDR(data_02107950));
     if (mode == MODE_0) {
         game_state_request_transition(DS_ADDR(data_02102900), 0x28, 1, 0, 0, 0);

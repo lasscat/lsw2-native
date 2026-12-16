@@ -61,7 +61,7 @@ static inline void Refresh(ds_ptr self, s32 notify) {
         if (DS_GLOBAL(s32, data_027e02a8) & 3) {
             func_02093c9c(DS_ADDR(data_0210930c), 0);
         }
-        func_02088b84((ds_ptr)(self + 0x64), func_020917b4(DS_ADDR(data_0210930c)));
+        func_02088b84((ds_ptr)(self + 0x64), game_world_get_level_id(DS_ADDR(data_0210930c)));
         game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 0x12,
                       DS_FIELD_R(u8, self, 0x28D0), 0);
         game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
@@ -74,7 +74,7 @@ static inline void RefreshAll(ds_ptr self, s32 notify) {
         if (DS_GLOBAL(s32, data_027e02a8) & 3) {
             func_02093c9c(DS_ADDR(data_0210930c), 0);
         }
-        func_02088b84((ds_ptr)(self + 0x64), func_020917b4(DS_ADDR(data_0210930c)));
+        func_02088b84((ds_ptr)(self + 0x64), game_world_get_level_id(DS_ADDR(data_0210930c)));
         for (i = 0; i < 4; i++) {
             DS_FIELD_W(u16, self, 0x2250u + (u32)i * 0x40u, 0xFAu);
         }
@@ -181,7 +181,7 @@ s32 func_02086810(ds_ptr self, s32 id, s32 notify) {
                 Refresh(self, notify);
                 break;
             case 6:
-                if (func_020867ec((s32)self, 2) != 0) {
+                if (game_save_is_extra_enabled((s32)self, 2) != 0) {
                     SetFlag(self, 2, 0);
                     RefreshAll(self, notify);
                 }

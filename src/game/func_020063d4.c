@@ -61,7 +61,7 @@ void func_020063d4(ds_ptr self_va, u16 id, ds_ptr arg2) {
     ds_ptr mark = ds_stack_mark();
     ds_ptr values_va = ds_stack_alloc(sizeof(u16) * 5);
 
-    if (func_020867ec(DS_ADDR(data_02104d90), 0xf) != 0) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 0xf) != 0) {
         if (id == 0x64) {
             id = 0x65;
         } else if (id == 0xa9) {

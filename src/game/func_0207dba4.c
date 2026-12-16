@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 s32 func_0207dba4(void) {
-    if ((func_0205d0f8(DS_ADDR(data_021027f8), 1) != 0) ||
+    if ((game_input_is_any_just_pressed(DS_ADDR(data_021027f8), 1) != 0) ||
         (!(DS_GLOBAL(s32, data_027e02a8) & 0x40) && (((u32) (DS_GLOBAL(u8, data_021044a4) << 0x1B) >> 0x1F) != 0))) {
         return 1;
     }

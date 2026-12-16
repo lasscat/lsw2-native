@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02001688(s32 arg0) {
+void game_state_push_slot(s32 arg0) {
     s32 temp_r4;
 
     temp_r4 = DS_GLOBAL(s32, data_027e02a0);

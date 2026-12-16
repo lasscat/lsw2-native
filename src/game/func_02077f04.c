@@ -15,5 +15,5 @@ void func_02077f04(s32 arg0, s32 arg1) {
         return;
     }
     func_0206574c(arg0 + 0x40, 9, -1);
-    func_02065a78(arg0 + 0x40, 0x89, 0x72, 0x8D, 0xC8, func_02066708(arg1), 1);
+    func_02065a78(arg0 + 0x40, 0x89, 0x72, 0x8D, 0xC8, game_text_decode_string(arg1), 1);
 }

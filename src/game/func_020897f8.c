@@ -120,7 +120,7 @@ void func_020897f8(ds_ptr arg0_va) {
     ds_ptr e_va;
     ds_ptr src_va;
 
-    func_02001688(0);
+    game_state_push_slot(0);
     for (i = 0; i < SLOT_COUNT; i++) {
         slot_va = DS_GLOBAL(Globals, data_0210930c).slots[i];
         if (slot_va == 0u) {
@@ -132,17 +132,17 @@ void func_020897f8(ds_ptr arg0_va) {
         pos.z = cur->pos.z;
         if (arg0->src[i].mode != MODE_SENTINEL && arg0->src[i].flag != 0) {
             src_va = (ds_ptr)((u32)arg0_va + (u32)i * 64u + 0x21c0u);
-            e_va = func_02091b88(DS_ADDR(data_0210930c), i, arg0->src[i].mode, (s32)src_va, 1);
+            e_va = game_party_spawn_slot_actor(DS_ADDR(data_0210930c), i, arg0->src[i].mode, (s32)src_va, 1);
             if (i == DS_GLOBAL(Other, data_021027f8).cur) {
-                func_020a0370(game_camera_get(), e_va);
+                game_camera_set_target(game_camera_get(), e_va);
             }
             set_pos(DS_PTR(Ent, e_va), &pos);
             sync_ang(DS_PTR(Ent, e_va), arg0, i);
         } else if (arg0->src[i].mode != MODE_SENTINEL && arg0->src[i].flag == 0) {
             set_pos(cur, &pos);
         } else if (arg0->src[i].mode == MODE_SENTINEL || arg0->src[i].flag == 0) {
-            func_02091b68(DS_ADDR(data_0210930c), i);
+            game_party_clear_slot(DS_ADDR(data_0210930c), i);
         }
     }
-    func_020016c0();
+    game_state_pop_slot();
 }

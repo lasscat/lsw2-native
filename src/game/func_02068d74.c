@@ -35,7 +35,7 @@ void func_02068d74(ds_ptr self_va) {
     if (self->f35 != 0) {
         id = 0x23F;
     }
-    func_02065be8(self->f14, 0x8C, 0x80, 0x1E, func_02066708(id), 1);
+    func_02065be8(self->f14, 0x8C, 0x80, 0x1E, game_text_decode_string(id), 1);
     self->f36 = 0xFF;
     for (i = 0; i < 8; i++) {
         DS_PTR(Item, DS_PTR(Group, self->group)->items[i])->flags &= ~1;

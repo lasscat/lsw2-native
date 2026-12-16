@@ -67,7 +67,7 @@ u32 func_0202cca0(ds_ptr object) {
     state = DS_FIELD_R(u8, DS_ADDR(data_020ecea0),
                        (u32) func_0202cb7c((u32) p_va + 0x5e0u));
     kind = DS_FIELD_R(u8, object, 8);
-    if (func_020867ec(DS_ADDR(data_02104d90), 9) != 0) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 9) != 0) {
         u8 t = DS_FIELD_R(u8, DS_ADDR(data_020f6bab),
                           (u32) DS_FIELD_R(u8, p_va, 0x6c3) * 0x24u);
         if (t == 2u || t == 0u || t == 3u) {

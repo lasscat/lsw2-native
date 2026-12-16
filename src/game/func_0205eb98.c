@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0205eb98(ds_ptr arg0) {
+void game_state_clear_substate(ds_ptr arg0) {
     ds_ptr temp_r0;
     ds_ptr vtbl;
     ds_ptr slot;

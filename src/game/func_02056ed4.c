@@ -36,7 +36,7 @@ block_9:
             var_r0_2 = 0;
         }
         if (var_r0_2 == 4) {
-            func_02088b84(DS_ADDR(data_02104df4), (u8) func_020917b4(DS_ADDR(data_0210930c)));
+            func_02088b84(DS_ADDR(data_02104df4), (u8) game_world_get_level_id(DS_ADDR(data_0210930c)));
         }
     }
     game_state_request_transition(DS_ADDR(data_02102900), DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1), DS_FIELD_R(u8, arg1, 2),

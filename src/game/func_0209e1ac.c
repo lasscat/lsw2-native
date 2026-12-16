@@ -24,9 +24,9 @@ void func_0209e1ac(ds_ptr arg0) {
 
     func_0205365c(arg0 + 0x28, 0);
     func_0206574c(arg0 + 0x38, 6, -2);
-    var_r7 = func_02065be8(arg0 + 0x38, 1, 0x80, 8, func_02066708(0x29D), 1);
+    var_r7 = func_02065be8(arg0 + 0x38, 1, 0x80, 8, game_text_decode_string(0x29D), 1);
     sp     = DS_ADDR(data_02107860);
-    func_02066168(arg0 + 0x38, func_02066708(DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, sp, 0), 0x34) + 0x29F));
+    func_02066168(arg0 + 0x38, game_text_decode_string(DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, sp, 0), 0x34) + 0x29F));
     var_v  = DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, sp, 0), 0x3C);
     var_r8 = 1;
     if (var_v < 0x3C) {
@@ -35,7 +35,7 @@ void func_0209e1ac(ds_ptr arg0) {
     } else {
         func_020661c4(arg0 + 0x38, var_v / 60);
     }
-    func_02066188(arg0 + 0x38, func_02066708(DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, sp, 0), 0x40) + 0xC9));
+    func_02066188(arg0 + 0x38, game_text_decode_string(DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, sp, 0), 0x40) + 0xC9));
     var_sb = 0;
     do {
         if (var_sb == DS_FIELD_R(u8, arg0, 0xAC) &&
@@ -49,7 +49,7 @@ void func_0209e1ac(ds_ptr arg0) {
         if (var_sb == 2 && var_r8 == 0) {
             var_id = 0x299;
         }
-        var_r7 = func_02065be8(arg0 + 0x38, var_r7, 0x80, (var_sb + 1) * 0x28, func_02066708(var_id), 1);
+        var_r7 = func_02065be8(arg0 + 0x38, var_r7, 0x80, (var_sb + 1) * 0x28, game_text_decode_string(var_id), 1);
         var_sb += 1;
     } while (var_sb < 4);
 }

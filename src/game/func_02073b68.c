@@ -171,9 +171,9 @@ void func_02073b68(ds_ptr self_va) {
     func_02065658(f40_va, f30_va);
     func_0206574c(f40_va, 3, -1);
     func_0206653c(1, 0, 1, 3, 7, 7, 0);
-    func_02001688(1);
+    game_state_push_slot(1);
     func_02055a18(0x8f9, 4, 3, 3, 6, 15);
-    func_020016c0();
+    game_state_pop_slot();
 
     if (self->f08 == 0) {
         func_020ac278(DS_ADDR(data_027e0874), 5, 0);

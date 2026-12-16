@@ -3,7 +3,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02060158(s32 a0, s32 a1, s32 a2, s32 a3, ...) {
+void game_state_queue_slot_message(s32 a0, s32 a1, s32 a2, s32 a3, ...) {
     ds_ptr sp_mark = ds_stack_mark();
     ds_ptr args_va = 0u;
 

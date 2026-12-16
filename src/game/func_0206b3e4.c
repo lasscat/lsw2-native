@@ -38,7 +38,7 @@ void func_0206b3e4(ds_ptr self_va, s32 first) {
     ids[2] = DS_FIELD_R(u16, DS_ADDR(data_020edea4), 12u);
     if (first != 0) {
         func_0206574c(self->gfx, 6, -2);
-        self->base = func_02065be8(self->gfx, 1, 0x80, 8, func_02066708(0x4D), 1);
+        self->base = func_02065be8(self->gfx, 1, 0x80, 8, game_text_decode_string(0x4D), 1);
     }
     MIi_CpuClearFast(0, func_02053b14(self->unk10) + 0x100, 0x3C0);
     h = self->base;
@@ -66,7 +66,7 @@ void func_0206b3e4(ds_ptr self_va, s32 first) {
                 func_020660e4(self->gfx, 0, row + 2, 0x20, 0);
             }
             id = ids[i];
-            h  = func_02065be8(self->gfx, h, 0x80, y, func_02066708(id), 1);
+            h  = func_02065be8(self->gfx, h, 0x80, y, game_text_decode_string(id), 1);
             if (self->done == 0) {
                 DS_FIELD_W(s16, rect_va, 0u, 0x80);
                 DS_FIELD_W(s16, rect_va, 2u, (s16) y);

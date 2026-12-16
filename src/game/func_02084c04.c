@@ -110,7 +110,7 @@ ds_ptr func_02084c04(ds_ptr self_va, ds_ptr arg1, ds_ptr arg2, ds_ptr arg3) {
 
     func_02065600(self->f0c, 4);
     func_0206574c(self->f0c, 6, 0);
-    self->f14 = func_02065be8(self->f0c, 1, 0x80, 8, func_02066708(7), 1);
+    self->f14 = func_02065be8(self->f0c, 1, 0x80, 8, game_text_decode_string(7), 1);
     func_02065600(self->f0c, 3);
     func_0206574c(self->f0c, 0, 0);
     func_020852c8(self_va);

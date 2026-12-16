@@ -107,7 +107,7 @@ void func_02097cb8(u32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4)
             if (func_02086588((s32)state, (s32)i) != 0) {
                 continue;
             }
-            if (func_02086534((s32)state, (s32)i) != 0) {
+            if (game_save_is_character_unlocked((s32)state, (s32)i) != 0) {
                 continue;
             }
             type = DS_FIELD_R(u8, entry, ENTRY_TYPE);
@@ -116,35 +116,35 @@ void func_02097cb8(u32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4)
                                      GAME_B47A)) != 0) || type == 4u) &&
                 DS_FIELD_R(s16, entry, ENTRY_VALUE) ==
                     (s16)DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, world, WORLD_GAME), GAME_B47A)) {
-                if (func_02086534((s32)state, (s32)i) != 0) {
+                if (game_save_is_character_unlocked((s32)state, (s32)i) != 0) {
                     continue;
                 }
                 if (DS_FIELD_R(u8, entry, ENTRY_MODE) == 1u) {
-                    func_02086458(state, (s32)i);
+                    game_save_unlock_character(state, (s32)i);
                 } else if (DS_FIELD_R(u8, entry, ENTRY_MODE) == 0u) {
-                    func_02086558(state, (s32)i);
+                    game_save_set_character_purchasable(state, (s32)i);
                 }
             } else if (DS_FIELD_R(u8, state, STATE_PAIRS_A + (u32)i * 2u) != 0 &&
                        type == 2u) {
-                if (func_02086534((s32)state, (s32)i) != 0) {
+                if (game_save_is_character_unlocked((s32)state, (s32)i) != 0) {
                     continue;
                 }
                 if (DS_FIELD_R(u8, entry, ENTRY_MODE) == 1u) {
-                    func_02086458(state, (s32)i);
+                    game_save_unlock_character(state, (s32)i);
                     func_0207c478(DS_ADDR(data_02104d5c), (s32)i);
                 } else if (DS_FIELD_R(u8, entry, ENTRY_MODE) == 0u) {
-                    func_02086558(state, (s32)i);
+                    game_save_set_character_purchasable(state, (s32)i);
                 }
             } else if (DS_FIELD_R(u8, state, STATE_PAIRS_B + (u32)i * 2u) != 0 &&
                        type == 1u) {
-                if (func_02086534((s32)state, (s32)i) != 0) {
+                if (game_save_is_character_unlocked((s32)state, (s32)i) != 0) {
                     continue;
                 }
                 if (DS_FIELD_R(u8, entry, ENTRY_MODE) == 1u) {
-                    func_02086458(state, (s32)i);
+                    game_save_unlock_character(state, (s32)i);
                     func_0207c478(DS_ADDR(data_02104d5c), (s32)i);
                 } else if (DS_FIELD_R(u8, entry, ENTRY_MODE) == 0u) {
-                    func_02086558(state, (s32)i);
+                    game_save_set_character_purchasable(state, (s32)i);
                 }
             }
         }

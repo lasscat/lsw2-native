@@ -97,7 +97,7 @@ void func_02070248(ds_ptr self_va) {
     if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x80, 4) != 0) {
         if (++self->sel == (s32)count) {
             func_0206574c(self_va + 0x5cu, 3, -2);
-            func_02065be8(self_va + 0x5cu, self->title, 0x80, 0x98, func_02066708(0x69), 1);
+            func_02065be8(self_va + 0x5cu, self->title, 0x80, 0x98, game_text_decode_string(0x69), 1);
         }
     } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x40, 4) != 0) {
         if (--self->sel < 0) {
@@ -105,7 +105,7 @@ void func_02070248(ds_ptr self_va) {
         }
         if ((s32)self->prev == (s32)count) {
             func_0206574c(self_va + 0x5cu, 0, -2);
-            func_02065be8(self_va + 0x5cu, self->title, 0x80, 0x98, func_02066708(0x69), 1);
+            func_02065be8(self_va + 0x5cu, self->title, 0x80, 0x98, game_text_decode_string(0x69), 1);
         }
     }
     if (DS_GLOBAL(Touch, data_021044a4).b4) {

@@ -139,13 +139,13 @@ void func_0206b06c(ds_ptr self_va) {
                 func_0206b3e4(self_va, 0);
                 ds_stack_restore(loc_mark);
                 return;
-            } else if (func_0205d060(DS_ADDR(data_021027f8), 0x30, 4)) {
+            } else if (game_input_is_held(DS_ADDR(data_021027f8), 0x30, 4)) {
                 if (self->f20 < 10) {
                     self->f20 = self->f20 + 1;
                     ds_stack_restore(loc_mark);
                     return;
                 }
-                if (func_0206b628(self_va, func_0205d060(DS_ADDR(data_021027f8), 0x20, 4), 0) == 0) {
+                if (func_0206b628(self_va, game_input_is_held(DS_ADDR(data_021027f8), 0x20, 4), 0) == 0) {
                     ds_stack_restore(loc_mark);
                     return;
                 }

@@ -17,6 +17,6 @@ void func_02059760(s32 arg0, ds_ptr arg1_va) {
         return;
     }
     /* ARM: ldrb r2,[arg1+0]; add r2,r2,#0xae; add ip,r2,#0x200 -> +0x2ae. */
-    func_02060158(base, 0, 0x1A, 1,
+    game_state_queue_slot_message(base, 0, 0x1A, 1,
                   (s32)DS_FIELD_R(u8, arg1_va, 0x0) + 0x2AE);
 }

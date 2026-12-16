@@ -52,7 +52,7 @@ body:
     game_audio_play_sfx(0xB7, 0);
     return 0;
 cont:
-    func_02001688(0);
+    game_state_push_slot(0);
     var_b = OBJ_B;
     if (arg1 == OBJ_IDX) {
         goto err2;
@@ -65,7 +65,7 @@ err2:
     goto fin;
 cont2:
     if (!(DS_GLOBAL(s32, data_027e02a8) & 0x40)) {
-        func_020922f4(DS_ADDR(data_0210930c), OBJ_IDX, arg1);
+        game_party_swap_slots(DS_ADDR(data_0210930c), OBJ_IDX, arg1);
         game_audio_play_sfx(0xB4, 0);
         goto fin;
     } else {
@@ -78,6 +78,6 @@ cont2:
         game_audio_play_sfx(0xB4, 0);
     }
 fin:
-    func_020016c0();
+    game_state_pop_slot();
     return 1;
 }

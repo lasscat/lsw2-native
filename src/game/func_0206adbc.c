@@ -3,14 +3,14 @@
 #include "game_protos.h"
 
 void func_0206adbc(ds_ptr arg0) {
-    if ((func_020867ec(DS_ADDR(data_02104d90), 4) != 0) && (DS_FIELD_R(u8, arg0, 7) != 0)) {
+    if ((game_save_is_extra_enabled(DS_ADDR(data_02104d90), 4) != 0) && (DS_FIELD_R(u8, arg0, 7) != 0)) {
         if (DS_FIELD_R(u8, arg0, 8) == 0) {
             return;
         }
     }
     DS_FIELD_W(s8, arg0, 6, 1);
     DS_FIELD_W(u8, arg0, 8, 1U);
-    func_02060158(DS_ADDR(data_02102900), 0, 0x12, 0);
+    game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x12, 0);
     DS_FIELD_W(s16, arg0, 0xA, 0);
     DS_FIELD_W(s16, arg0, 0xC, 0);
     DS_FIELD_W(s16, arg0, 0xE, 0xFF);

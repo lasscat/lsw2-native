@@ -8,7 +8,7 @@ typedef struct {
     s32 v;} UnkVal;
 
 void game_camera_update(ds_ptr arg0, s32 arg1, u8 arg2) {
-    func_020a0630(arg0, arg1, arg2);
+    game_camera_step_mode(arg0, arg1, arg2);
     func_020a9158(arg0);
     DS_FIELD_R(s32, arg0, 0x200) += 1;
 }

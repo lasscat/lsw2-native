@@ -7,6 +7,6 @@ void game_state_drain_slot_stack(void) {
         return;
     }
     do {
-        func_020016c0();
+        game_state_pop_slot();
     } while (DS_GLOBAL(s32, data_027e02a0) != 0);
 }

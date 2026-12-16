@@ -33,7 +33,7 @@ ds_ptr func_020528d8(ds_ptr arg0) {
             ok = 1;
         }
     } else {
-        if (func_02086534(DS_ADDR(data_02104d90), kind) != 0) {
+        if (game_save_is_character_unlocked(DS_ADDR(data_02104d90), kind) != 0) {
             ok = 1;
         }
     }

@@ -34,7 +34,7 @@ void func_020380e4(ds_ptr this) {
     DS_FIELD_W(s32, v_va, 0, DS_FIELD_R(s32, o, 0x6a0));
     DS_FIELD_W(s32, v_va, 4, DS_FIELD_R(s32, o, 0x6a4));
     DS_FIELD_W(s32, v_va, 8, DS_FIELD_R(s32, o, 0x6a8));
-    if (func_02093fd0(func_020917b4(DS_ADDR(data_0210930c))) == 0x11) {
+    if (func_02093fd0(game_world_get_level_id(DS_ADDR(data_0210930c))) == 0x11) {
         p = (ds_ptr)func_0206704c(DS_FIELD_R(ds_ptr, DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68), 0x38c));
         q = DS_FIELD_R(ds_ptr, p, 0);
         t2 = (s32)DS_FIELD_R(s16, q, 4) << 12;
@@ -52,7 +52,7 @@ void func_020380e4(ds_ptr this) {
     }
 
     DS_FIELD_W(s32, frame, 0, 0);
-    r5 = func_02091b88(DS_ADDR(data_0210930c),
+    r5 = game_party_spawn_slot_actor(DS_ADDR(data_0210930c),
                        DS_FIELD_R(u8, o, 0x5da),
                        DS_FIELD_R(u8, o, 0x6bb),
                        (s32)v_va, 0);

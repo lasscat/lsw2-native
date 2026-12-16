@@ -52,9 +52,9 @@ void func_0209da24(ds_ptr self_va) {
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
     func_02053ee8(DS_ADDR(data_02101b78), 0, 0);
     func_02053f44(DS_ADDR(data_02101b78), 0x1000);
-    func_02001688(0);
+    game_state_push_slot(0);
     func_020ac278(DS_ADDR(data_027e0874), 4, 0);
-    func_020016c0();
+    game_state_pop_slot();
     func_020534f4(f28_va, 1, 0, DS_FIELD_R(u16, DS_ADDR(data_020f7794), 2));
     func_0205365c(f28_va, 0);
     func_02065600(f38_va, 4);

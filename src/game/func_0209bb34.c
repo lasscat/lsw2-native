@@ -11,7 +11,7 @@ void func_0209bb34(ds_ptr obj_va) {
 
     DS_FIELD_W(u8, obj_va, 0x50, 1);
     DS_FIELD_W(u32, obj_va, 0x38, DS_FIELD_R(u32, DS_ADDR(data_02108d90), 0x4C8));
-    func_02001688(0);
+    game_state_push_slot(0);
     for (i = 0; i < 4; i++) {
         entry = DS_FIELD_R(ds_ptr,
                            (ds_ptr)((u32)DS_ADDR(data_0210930c) + (u32)i * 4),
@@ -23,7 +23,7 @@ void func_0209bb34(ds_ptr obj_va) {
             DS_FIELD_W(u8, (ds_ptr)((u32)obj_va + (u32)i), 0x2C, 0x64);
         }
     }
-    func_020016c0();
+    game_state_pop_slot();
     p = DS_FIELD_R(ds_ptr, obj_va, 0x10);
     if (p != 0) {
         if (p != 0) {

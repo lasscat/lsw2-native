@@ -81,11 +81,11 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_02001070), (void *)func_02001070 }, /* 0x02001070 */
     { DS_ADDR(func_02001084), (void *)func_02001084 }, /* 0x02001084 */
     { DS_ADDR(func_0200138c), (void *)func_0200138c }, /* 0x0200138c */
-    { DS_ADDR(func_020013a4), (void *)func_020013a4 }, /* 0x020013a4 */
+    { DS_ADDR(func_020013a4), (void *)game_frame_tick }, /* 0x020013a4 */
     { DS_ADDR(VBlankIntr), (void *)VBlankIntr }, /* 0x02001464 */
     { DS_ADDR(func_02001480), (void *)game_system_check_sleep }, /* 0x02001480 */
-    { DS_ADDR(func_02001688), (void *)func_02001688 }, /* 0x02001688 */
-    { DS_ADDR(func_020016c0), (void *)func_020016c0 }, /* 0x020016c0 */
+    { DS_ADDR(func_02001688), (void *)game_state_push_slot }, /* 0x02001688 */
+    { DS_ADDR(func_020016c0), (void *)game_state_pop_slot }, /* 0x020016c0 */
     { DS_ADDR(func_020016f0), (void *)game_state_drain_slot_stack }, /* 0x020016f0 */
     { DS_ADDR(func_0200171c), (void *)func_0200171c }, /* 0x0200171c */
     { DS_ADDR(func_02001778), (void *)func_02001778 }, /* 0x02001778 */
@@ -101,7 +101,7 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_02001ce8), (void *)func_02001ce8 }, /* 0x02001ce8 */
     { DS_ADDR(func_02001cf0), (void *)func_02001cf0 }, /* 0x02001cf0 */
     { DS_ADDR(func_02001d04), (void *)func_02001d04 }, /* 0x02001d04 */
-    { DS_ADDR(func_02001d20), (void *)func_02001d20 }, /* 0x02001d20 */
+    { DS_ADDR(func_02001d20), (void *)game_actor_init_character_base }, /* 0x02001d20 */
     { DS_ADDR(func_020029c4), (void *)func_020029c4 }, /* 0x020029c4 */
     { DS_ADDR(func_02003668), (void *)func_02003668 }, /* 0x02003668 */
     { DS_ADDR(func_020036c4), (void *)func_020036c4 }, /* 0x020036c4 */
@@ -114,7 +114,7 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_02003ac4), (void *)func_02003ac4 }, /* 0x02003ac4 */
     { DS_ADDR(func_02003b5c), (void *)func_02003b5c }, /* 0x02003b5c */
     { DS_ADDR(func_02003cb8), (void *)func_02003cb8 }, /* 0x02003cb8 */
-    { DS_ADDR(func_02004034), (void *)func_02004034 }, /* 0x02004034 */
+    { DS_ADDR(func_02004034), (void *)game_actor_update_character }, /* 0x02004034 */
     { DS_ADDR(func_02004388), (void *)func_02004388 }, /* 0x02004388 */
     { DS_ADDR(func_020043f4), (void *)func_020043f4 }, /* 0x020043f4 */
     { DS_ADDR(func_02004404), (void *)func_02004404 }, /* 0x02004404 */
@@ -132,7 +132,7 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_02004b88), (void *)func_02004b88 }, /* 0x02004b88 */
     { DS_ADDR(func_02004c80), (void *)func_02004c80 }, /* 0x02004c80 */
     { DS_ADDR(func_02004dec), (void *)func_02004dec }, /* 0x02004dec */
-    { DS_ADDR(func_02004f7c), (void *)func_02004f7c }, /* 0x02004f7c */
+    { DS_ADDR(func_02004f7c), (void *)game_actor_apply_hit }, /* 0x02004f7c */
     { DS_ADDR(func_02005428), (void *)func_02005428 }, /* 0x02005428 */
     { DS_ADDR(func_02005458), (void *)func_02005458 }, /* 0x02005458 */
     { DS_ADDR(func_02005514), (void *)func_02005514 }, /* 0x02005514 */
@@ -257,7 +257,7 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_0200d6f4), (void *)game_actor_init_playable }, /* 0x0200d6f4 */
     { DS_ADDR(func_0200d954), (void *)func_0200d954 }, /* 0x0200d954 */
     { DS_ADDR(func_0200da24), (void *)func_0200da24 }, /* 0x0200da24 */
-    { DS_ADDR(func_0200dafc), (void *)func_0200dafc }, /* 0x0200dafc */
+    { DS_ADDR(func_0200dafc), (void *)game_actor_update_playable }, /* 0x0200dafc */
     { DS_ADDR(func_0200e1c4), (void *)func_0200e1c4 }, /* 0x0200e1c4 */
     { DS_ADDR(func_0200e4ec), (void *)func_0200e4ec }, /* 0x0200e4ec */
     { DS_ADDR(func_0200e738), (void *)func_0200e738 }, /* 0x0200e738 */
@@ -274,7 +274,7 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_0200f508), (void *)func_0200f508 }, /* 0x0200f508 */
     { DS_ADDR(func_0200f5d0), (void *)func_0200f5d0 }, /* 0x0200f5d0 */
     { DS_ADDR(func_0200f650), (void *)func_0200f650 }, /* 0x0200f650 */
-    { DS_ADDR(func_0200f744), (void *)func_0200f744 }, /* 0x0200f744 */
+    { DS_ADDR(func_0200f744), (void *)game_world_step_object_list }, /* 0x0200f744 */
     { DS_ADDR(func_0200fa74), (void *)func_0200fa74 }, /* 0x0200fa74 */
     { DS_ADDR(func_0200fae8), (void *)func_0200fae8 }, /* 0x0200fae8 */
     { DS_ADDR(func_0200faf8), (void *)func_0200faf8 }, /* 0x0200faf8 */
@@ -1625,7 +1625,7 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_02059e14), (void *)func_02059e14 }, /* 0x02059e14 */
     { DS_ADDR(func_02059e30), (void *)func_02059e30 }, /* 0x02059e30 */
     { DS_ADDR(func_02059e4c), (void *)func_02059e4c }, /* 0x02059e4c */
-    { DS_ADDR(func_02059e64), (void *)func_02059e64 }, /* 0x02059e64 */
+    { DS_ADDR(func_02059e64), (void *)game_input_update_record }, /* 0x02059e64 */
     { DS_ADDR(func_02059ec0), (void *)func_02059ec0 }, /* 0x02059ec0 */
     { DS_ADDR(func_02059efc), (void *)func_02059efc }, /* 0x02059efc */
     { DS_ADDR(func_02059fa8), (void *)func_02059fa8 }, /* 0x02059fa8 */
@@ -1720,19 +1720,19 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_0205ca98), (void *)func_0205ca98 }, /* 0x0205ca98 */
     { DS_ADDR(func_0205ccd4), (void *)func_0205ccd4 }, /* 0x0205ccd4 */
     { DS_ADDR(func_0205ccf8), (void *)func_0205ccf8 }, /* 0x0205ccf8 */
-    { DS_ADDR(func_0205cd20), (void *)func_0205cd20 }, /* 0x0205cd20 */
+    { DS_ADDR(func_0205cd20), (void *)game_text_decompress_huffman }, /* 0x0205cd20 */
     { DS_ADDR(func_0205ce1c), (void *)func_0205ce1c }, /* 0x0205ce1c */
-    { DS_ADDR(func_0205ce5c), (void *)func_0205ce5c }, /* 0x0205ce5c */
+    { DS_ADDR(func_0205ce5c), (void *)game_input_set_player_count }, /* 0x0205ce5c */
     { DS_ADDR(func_0205ce64), (void *)game_input_update }, /* 0x0205ce64 */
-    { DS_ADDR(func_0205cf50), (void *)func_0205cf50 }, /* 0x0205cf50 */
+    { DS_ADDR(func_0205cf50), (void *)game_input_clear_all_records }, /* 0x0205cf50 */
     { DS_ADDR(func_0205cf78), (void *)func_0205cf78 }, /* 0x0205cf78 */
     { DS_ADDR(func_0205cfe8), (void *)func_0205cfe8 }, /* 0x0205cfe8 */
-    { DS_ADDR(func_0205d058), (void *)func_0205d058 }, /* 0x0205d058 */
-    { DS_ADDR(func_0205d060), (void *)func_0205d060 }, /* 0x0205d060 */
-    { DS_ADDR(func_0205d088), (void *)func_0205d088 }, /* 0x0205d088 */
+    { DS_ADDR(func_0205d058), (void *)game_input_is_disabled }, /* 0x0205d058 */
+    { DS_ADDR(func_0205d060), (void *)game_input_is_held }, /* 0x0205d060 */
+    { DS_ADDR(func_0205d088), (void *)game_input_is_any_held }, /* 0x0205d088 */
     { DS_ADDR(func_0205d0d0), (void *)game_input_is_just_pressed }, /* 0x0205d0d0 */
-    { DS_ADDR(func_0205d0f8), (void *)func_0205d0f8 }, /* 0x0205d0f8 */
-    { DS_ADDR(func_0205d140), (void *)func_0205d140 }, /* 0x0205d140 */
+    { DS_ADDR(func_0205d0f8), (void *)game_input_is_any_just_pressed }, /* 0x0205d0f8 */
+    { DS_ADDR(func_0205d140), (void *)game_input_get_held }, /* 0x0205d140 */
     { DS_ADDR(func_0205d158), (void *)func_0205d158 }, /* 0x0205d158 */
     { DS_ADDR(func_0205d1a0), (void *)func_0205d1a0 }, /* 0x0205d1a0 */
     { DS_ADDR(func_0205d378), (void *)func_0205d378 }, /* 0x0205d378 */
@@ -1828,29 +1828,29 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_0205ea84), (void *)func_0205ea84 }, /* 0x0205ea84 */
     { DS_ADDR(func_0205eacc), (void *)func_0205eacc }, /* 0x0205eacc */
     { DS_ADDR(func_0205eb6c), (void *)func_0205eb6c }, /* 0x0205eb6c */
-    { DS_ADDR(func_0205eb98), (void *)func_0205eb98 }, /* 0x0205eb98 */
+    { DS_ADDR(func_0205eb98), (void *)game_state_clear_substate }, /* 0x0205eb98 */
     { DS_ADDR(func_0205ebd4), (void *)func_0205ebd4 }, /* 0x0205ebd4 */
     { DS_ADDR(func_0205ebe8), (void *)func_0205ebe8 }, /* 0x0205ebe8 */
     { DS_ADDR(func_0205ec48), (void *)func_0205ec48 }, /* 0x0205ec48 */
-    { DS_ADDR(func_0205ec4c), (void *)func_0205ec4c }, /* 0x0205ec4c */
+    { DS_ADDR(func_0205ec4c), (void *)game_state_set_pending_transition }, /* 0x0205ec4c */
     { DS_ADDR(func_0205ecc4), (void *)game_state_request_transition }, /* 0x0205ecc4 */
     { DS_ADDR(func_0205ed08), (void *)game_frame_step }, /* 0x0205ed08 */
     { DS_ADDR(func_0205ef84), (void *)game_state_update_slot_transition }, /* 0x0205ef84 */
     { DS_ADDR(func_0205f14c), (void *)func_0205f14c }, /* 0x0205f14c */
     { DS_ADDR(func_0205f160), (void *)func_0205f160 }, /* 0x0205f160 */
     { DS_ADDR(func_0205f168), (void *)game_state_step_slot }, /* 0x0205f168 */
-    { DS_ADDR(func_0205f1f0), (void *)func_0205f1f0 }, /* 0x0205f1f0 */
+    { DS_ADDR(func_0205f1f0), (void *)game_frame_step_dual_3d }, /* 0x0205f1f0 */
     { DS_ADDR(func_0205f45c), (void *)game_state_create_slot }, /* 0x0205f45c */
-    { DS_ADDR(func_0205f520), (void *)func_0205f520 }, /* 0x0205f520 */
-    { DS_ADDR(func_0205f574), (void *)func_0205f574 }, /* 0x0205f574 */
+    { DS_ADDR(func_0205f520), (void *)game_state_render_slot }, /* 0x0205f520 */
+    { DS_ADDR(func_0205f574), (void *)game_state_create_object }, /* 0x0205f574 */
     { DS_ADDR(func_0205fe58), (void *)func_0205fe58 }, /* 0x0205fe58 */
-    { DS_ADDR(func_0205ffb8), (void *)func_0205ffb8 }, /* 0x0205ffb8 */
+    { DS_ADDR(func_0205ffb8), (void *)game_state_flush_slot_messages }, /* 0x0205ffb8 */
     { DS_ADDR(func_02060084), (void *)func_02060084 }, /* 0x02060084 */
     { DS_ADDR(func_020600f0), (void *)func_020600f0 }, /* 0x020600f0 */
-    { DS_ADDR(func_02060158), (void *)func_02060158 }, /* 0x02060158 */
+    { DS_ADDR(func_02060158), (void *)game_state_queue_slot_message }, /* 0x02060158 */
     { DS_ADDR(func_02060184), (void *)func_02060184 }, /* 0x02060184 */
     { DS_ADDR(func_02060198), (void *)func_02060198 }, /* 0x02060198 */
-    { DS_ADDR(func_020601ac), (void *)func_020601ac }, /* 0x020601ac */
+    { DS_ADDR(func_020601ac), (void *)game_dialog_open }, /* 0x020601ac */
     { DS_ADDR(func_020601d8), (void *)func_020601d8 }, /* 0x020601d8 */
     { DS_ADDR(func_020601f4), (void *)func_020601f4 }, /* 0x020601f4 */
     { DS_ADDR(func_02060204), (void *)func_02060204 }, /* 0x02060204 */
@@ -2058,7 +2058,7 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_02066614), (void *)func_02066614 }, /* 0x02066614 */
     { DS_ADDR(func_02066634), (void *)func_02066634 }, /* 0x02066634 */
     { DS_ADDR(func_020666f8), (void *)func_020666f8 }, /* 0x020666f8 */
-    { DS_ADDR(func_02066708), (void *)func_02066708 }, /* 0x02066708 */
+    { DS_ADDR(func_02066708), (void *)game_text_decode_string }, /* 0x02066708 */
     { DS_ADDR(func_0206672c), (void *)func_0206672c }, /* 0x0206672c */
     { DS_ADDR(func_02066b4c), (void *)func_02066b4c }, /* 0x02066b4c */
     { DS_ADDR(func_02066b84), (void *)func_02066b84 }, /* 0x02066b84 */
@@ -2197,7 +2197,7 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_0206bc7c), (void *)func_0206bc7c }, /* 0x0206bc7c */
     { DS_ADDR(func_0206c49c), (void *)func_0206c49c }, /* 0x0206c49c */
     { DS_ADDR(func_0206c5c0), (void *)func_0206c5c0 }, /* 0x0206c5c0 */
-    { DS_ADDR(func_0206c670), (void *)func_0206c670 }, /* 0x0206c670 */
+    { DS_ADDR(func_0206c670), (void *)game_dialog_update }, /* 0x0206c670 */
     { DS_ADDR(func_0206c8e8), (void *)func_0206c8e8 }, /* 0x0206c8e8 */
     { DS_ADDR(func_0206cdbc), (void *)func_0206cdbc }, /* 0x0206cdbc */
     { DS_ADDR(func_0206cdf4), (void *)func_0206cdf4 }, /* 0x0206cdf4 */
@@ -2608,19 +2608,19 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_02085480), (void *)func_02085480 }, /* 0x02085480 */
     { DS_ADDR(func_02085504), (void *)func_02085504 }, /* 0x02085504 */
     { DS_ADDR(func_02085580), (void *)func_02085580 }, /* 0x02085580 */
-    { DS_ADDR(func_02085594), (void *)func_02085594 }, /* 0x02085594 */
-    { DS_ADDR(func_0208559c), (void *)func_0208559c }, /* 0x0208559c */
+    { DS_ADDR(func_02085594), (void *)game_save_get_studs }, /* 0x02085594 */
+    { DS_ADDR(func_0208559c), (void *)game_save_get_level_studs }, /* 0x0208559c */
     { DS_ADDR(func_020855a4), (void *)func_020855a4 }, /* 0x020855a4 */
-    { DS_ADDR(func_020855ac), (void *)func_020855ac }, /* 0x020855ac */
+    { DS_ADDR(func_020855ac), (void *)game_save_add_studs }, /* 0x020855ac */
     { DS_ADDR(func_02085624), (void *)func_02085624 }, /* 0x02085624 */
     { DS_ADDR(func_0208562c), (void *)func_0208562c }, /* 0x0208562c */
     { DS_ADDR(func_02085638), (void *)func_02085638 }, /* 0x02085638 */
     { DS_ADDR(func_02085640), (void *)func_02085640 }, /* 0x02085640 */
     { DS_ADDR(func_02085654), (void *)func_02085654 }, /* 0x02085654 */
     { DS_ADDR(func_02085658), (void *)func_02085658 }, /* 0x02085658 */
-    { DS_ADDR(func_0208580c), (void *)func_0208580c }, /* 0x0208580c */
-    { DS_ADDR(func_02085948), (void *)func_02085948 }, /* 0x02085948 */
-    { DS_ADDR(func_02085cb0), (void *)func_02085cb0 }, /* 0x02085cb0 */
+    { DS_ADDR(func_0208580c), (void *)game_save_init_state }, /* 0x0208580c */
+    { DS_ADDR(func_02085948), (void *)game_save_reset_state }, /* 0x02085948 */
+    { DS_ADDR(func_02085cb0), (void *)game_save_try_store_active_slot }, /* 0x02085cb0 */
     { DS_ADDR(func_02085d20), (void *)func_02085d20 }, /* 0x02085d20 */
     { DS_ADDR(func_02085d94), (void *)game_save_init_slot_record }, /* 0x02085d94 */
     { DS_ADDR(func_02085dd0), (void *)game_save_read_slot_record }, /* 0x02085dd0 */
@@ -2628,46 +2628,46 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_02085e74), (void *)func_02085e74 }, /* 0x02085e74 */
     { DS_ADDR(func_02085e88), (void *)game_save_load_slot }, /* 0x02085e88 */
     { DS_ADDR(func_02085fb8), (void *)game_save_store_slot }, /* 0x02085fb8 */
-    { DS_ADDR(func_02086184), (void *)func_02086184 }, /* 0x02086184 */
-    { DS_ADDR(func_020861a0), (void *)func_020861a0 }, /* 0x020861a0 */
-    { DS_ADDR(func_020861bc), (void *)func_020861bc }, /* 0x020861bc */
-    { DS_ADDR(func_02086204), (void *)func_02086204 }, /* 0x02086204 */
+    { DS_ADDR(func_02086184), (void *)game_save_set_active_slot }, /* 0x02086184 */
+    { DS_ADDR(func_020861a0), (void *)game_save_is_slot_empty }, /* 0x020861a0 */
+    { DS_ADDR(func_020861bc), (void *)game_save_set_flag }, /* 0x020861bc */
+    { DS_ADDR(func_02086204), (void *)game_save_has_flag }, /* 0x02086204 */
     { DS_ADDR(func_02086234), (void *)func_02086234 }, /* 0x02086234 */
-    { DS_ADDR(func_02086244), (void *)func_02086244 }, /* 0x02086244 */
+    { DS_ADDR(func_02086244), (void *)game_save_get_byte_flag }, /* 0x02086244 */
     { DS_ADDR(func_02086254), (void *)func_02086254 }, /* 0x02086254 */
-    { DS_ADDR(func_02086278), (void *)func_02086278 }, /* 0x02086278 */
-    { DS_ADDR(func_020862b8), (void *)func_020862b8 }, /* 0x020862b8 */
-    { DS_ADDR(func_020862e0), (void *)func_020862e0 }, /* 0x020862e0 */
-    { DS_ADDR(func_02086308), (void *)func_02086308 }, /* 0x02086308 */
+    { DS_ADDR(func_02086278), (void *)game_save_unlock_all_characters }, /* 0x02086278 */
+    { DS_ADDR(func_020862b8), (void *)game_save_unlock_all_parts }, /* 0x020862b8 */
+    { DS_ADDR(func_020862e0), (void *)game_save_unlock_all_weapons }, /* 0x020862e0 */
+    { DS_ADDR(func_02086308), (void *)game_save_unlock_all_extras }, /* 0x02086308 */
     { DS_ADDR(func_02086330), (void *)func_02086330 }, /* 0x02086330 */
     { DS_ADDR(func_020863a4), (void *)func_020863a4 }, /* 0x020863a4 */
     { DS_ADDR(func_020863e4), (void *)func_020863e4 }, /* 0x020863e4 */
     { DS_ADDR(func_0208642c), (void *)func_0208642c }, /* 0x0208642c */
-    { DS_ADDR(func_02086458), (void *)func_02086458 }, /* 0x02086458 */
-    { DS_ADDR(func_02086534), (void *)func_02086534 }, /* 0x02086534 */
-    { DS_ADDR(func_02086558), (void *)func_02086558 }, /* 0x02086558 */
+    { DS_ADDR(func_02086458), (void *)game_save_unlock_character }, /* 0x02086458 */
+    { DS_ADDR(func_02086534), (void *)game_save_is_character_unlocked }, /* 0x02086534 */
+    { DS_ADDR(func_02086558), (void *)game_save_set_character_purchasable }, /* 0x02086558 */
     { DS_ADDR(func_02086588), (void *)func_02086588 }, /* 0x02086588 */
     { DS_ADDR(func_020865ac), (void *)func_020865ac }, /* 0x020865ac */
     { DS_ADDR(func_020865dc), (void *)func_020865dc }, /* 0x020865dc */
     { DS_ADDR(func_02086600), (void *)func_02086600 }, /* 0x02086600 */
     { DS_ADDR(func_02086630), (void *)func_02086630 }, /* 0x02086630 */
-    { DS_ADDR(func_02086654), (void *)func_02086654 }, /* 0x02086654 */
+    { DS_ADDR(func_02086654), (void *)game_save_unlock_extra }, /* 0x02086654 */
     { DS_ADDR(func_0208671c), (void *)func_0208671c }, /* 0x0208671c */
     { DS_ADDR(func_02086740), (void *)func_02086740 }, /* 0x02086740 */
     { DS_ADDR(func_020867a4), (void *)func_020867a4 }, /* 0x020867a4 */
-    { DS_ADDR(func_020867ec), (void *)func_020867ec }, /* 0x020867ec */
+    { DS_ADDR(func_020867ec), (void *)game_save_is_extra_enabled }, /* 0x020867ec */
     { DS_ADDR(func_02086810), (void *)func_02086810 }, /* 0x02086810 */
-    { DS_ADDR(func_02086e1c), (void *)func_02086e1c }, /* 0x02086e1c */
+    { DS_ADDR(func_02086e1c), (void *)game_save_unlock_level }, /* 0x02086e1c */
     { DS_ADDR(func_02086e4c), (void *)func_02086e4c }, /* 0x02086e4c */
-    { DS_ADDR(func_02086ea0), (void *)func_02086ea0 }, /* 0x02086ea0 */
+    { DS_ADDR(func_02086ea0), (void *)game_save_complete_level }, /* 0x02086ea0 */
     { DS_ADDR(func_02086f20), (void *)func_02086f20 }, /* 0x02086f20 */
     { DS_ADDR(func_02086f44), (void *)func_02086f44 }, /* 0x02086f44 */
-    { DS_ADDR(func_02086f7c), (void *)func_02086f7c }, /* 0x02086f7c */
-    { DS_ADDR(func_02086f98), (void *)func_02086f98 }, /* 0x02086f98 */
+    { DS_ADDR(func_02086f7c), (void *)game_save_request_rtc_datetime }, /* 0x02086f7c */
+    { DS_ADDR(func_02086f98), (void *)game_save_update_rtc_timestamp }, /* 0x02086f98 */
     { DS_ADDR(func_02087044), (void *)func_02087044 }, /* 0x02087044 */
     { DS_ADDR(func_02087088), (void *)func_02087088 }, /* 0x02087088 */
     { DS_ADDR(func_020870d0), (void *)func_020870d0 }, /* 0x020870d0 */
-    { DS_ADDR(func_02087124), (void *)func_02087124 }, /* 0x02087124 */
+    { DS_ADDR(func_02087124), (void *)game_save_update_completion_percent }, /* 0x02087124 */
     { DS_ADDR(func_020871cc), (void *)func_020871cc }, /* 0x020871cc */
     { DS_ADDR(func_020871d8), (void *)func_020871d8 }, /* 0x020871d8 */
     { DS_ADDR(func_020871f0), (void *)func_020871f0 }, /* 0x020871f0 */
@@ -2776,7 +2776,7 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_0208c830), (void *)func_0208c830 }, /* 0x0208c830 */
     { DS_ADDR(func_0208c840), (void *)func_0208c840 }, /* 0x0208c840 */
     { DS_ADDR(func_0208c888), (void *)func_0208c888 }, /* 0x0208c888 */
-    { DS_ADDR(func_0208cdb0), (void *)func_0208cdb0 }, /* 0x0208cdb0 */
+    { DS_ADDR(func_0208cdb0), (void *)game_state_step_level }, /* 0x0208cdb0 */
     { DS_ADDR(func_0208ce8c), (void *)func_0208ce8c }, /* 0x0208ce8c */
     { DS_ADDR(func_0208cecc), (void *)func_0208cecc }, /* 0x0208cecc */
     { DS_ADDR(func_0208cf08), (void *)func_0208cf08 }, /* 0x0208cf08 */
@@ -2877,23 +2877,23 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_020910bc), (void *)func_020910bc }, /* 0x020910bc */
     { DS_ADDR(func_02091310), (void *)func_02091310 }, /* 0x02091310 */
     { DS_ADDR(func_020914d0), (void *)func_020914d0 }, /* 0x020914d0 */
-    { DS_ADDR(func_02091604), (void *)func_02091604 }, /* 0x02091604 */
-    { DS_ADDR(func_02091688), (void *)func_02091688 }, /* 0x02091688 */
-    { DS_ADDR(func_020917b4), (void *)func_020917b4 }, /* 0x020917b4 */
-    { DS_ADDR(func_020917c8), (void *)func_020917c8 }, /* 0x020917c8 */
-    { DS_ADDR(func_02091904), (void *)func_02091904 }, /* 0x02091904 */
-    { DS_ADDR(func_02091a78), (void *)func_02091a78 }, /* 0x02091a78 */
-    { DS_ADDR(func_02091b68), (void *)func_02091b68 }, /* 0x02091b68 */
-    { DS_ADDR(func_02091b88), (void *)func_02091b88 }, /* 0x02091b88 */
+    { DS_ADDR(func_02091604), (void *)game_party_tick_pending_swaps }, /* 0x02091604 */
+    { DS_ADDR(func_02091688), (void *)game_party_poll_triggers }, /* 0x02091688 */
+    { DS_ADDR(func_020917b4), (void *)game_world_get_level_id }, /* 0x020917b4 */
+    { DS_ADDR(func_020917c8), (void *)game_party_swap_slot_character }, /* 0x020917c8 */
+    { DS_ADDR(func_02091904), (void *)game_party_check_swap_fit }, /* 0x02091904 */
+    { DS_ADDR(func_02091a78), (void *)game_party_spawn_slot_effect }, /* 0x02091a78 */
+    { DS_ADDR(func_02091b68), (void *)game_party_clear_slot }, /* 0x02091b68 */
+    { DS_ADDR(func_02091b88), (void *)game_party_spawn_slot_actor }, /* 0x02091b88 */
     { DS_ADDR(func_02091dc4), (void *)func_02091dc4 }, /* 0x02091dc4 */
-    { DS_ADDR(func_02091e30), (void *)func_02091e30 }, /* 0x02091e30 */
-    { DS_ADDR(func_020922f4), (void *)func_020922f4 }, /* 0x020922f4 */
-    { DS_ADDR(func_020927f0), (void *)func_020927f0 }, /* 0x020927f0 */
-    { DS_ADDR(func_0209289c), (void *)func_0209289c }, /* 0x0209289c */
-    { DS_ADDR(func_020929a0), (void *)func_020929a0 }, /* 0x020929a0 */
-    { DS_ADDR(func_02092b68), (void *)func_02092b68 }, /* 0x02092b68 */
-    { DS_ADDR(func_02092b74), (void *)func_02092b74 }, /* 0x02092b74 */
-    { DS_ADDR(func_02092eb0), (void *)func_02092eb0 }, /* 0x02092eb0 */
+    { DS_ADDR(func_02091e30), (void *)game_party_replace_slot_entity }, /* 0x02091e30 */
+    { DS_ADDR(func_020922f4), (void *)game_party_swap_slots }, /* 0x020922f4 */
+    { DS_ADDR(func_020927f0), (void *)game_party_replace_with_target }, /* 0x020927f0 */
+    { DS_ADDR(func_0209289c), (void *)game_party_swap_nearby_slots }, /* 0x0209289c */
+    { DS_ADDR(func_020929a0), (void *)game_party_find_switch_target }, /* 0x020929a0 */
+    { DS_ADDR(func_02092b68), (void *)game_party_queue_slot_selector }, /* 0x02092b68 */
+    { DS_ADDR(func_02092b74), (void *)game_physics_step_actor }, /* 0x02092b74 */
+    { DS_ADDR(func_02092eb0), (void *)game_physics_move_with_collision }, /* 0x02092eb0 */
     { DS_ADDR(func_02093154), (void *)func_02093154 }, /* 0x02093154 */
     { DS_ADDR(func_020931b0), (void *)func_020931b0 }, /* 0x020931b0 */
     { DS_ADDR(func_0209320c), (void *)func_0209320c }, /* 0x0209320c */
@@ -3172,12 +3172,12 @@ static const DsFnRegEntry k_game_fn_entries[] = {
     { DS_ADDR(func_0209fa28), (void *)func_0209fa28 }, /* 0x0209fa28 */
     { DS_ADDR(func_0209fd70), (void *)func_0209fd70 }, /* 0x0209fd70 */
     { DS_ADDR(func_020a019c), (void *)func_020a019c }, /* 0x020a019c */
-    { DS_ADDR(func_020a0370), (void *)func_020a0370 }, /* 0x020a0370 */
+    { DS_ADDR(func_020a0370), (void *)game_camera_set_target }, /* 0x020a0370 */
     { DS_ADDR(func_020a0418), (void *)func_020a0418 }, /* 0x020a0418 */
     { DS_ADDR(func_020a042c), (void *)func_020a042c }, /* 0x020a042c */
     { DS_ADDR(func_020a0440), (void *)game_camera_update }, /* 0x020a0440 */
     { DS_ADDR(func_020a0478), (void *)func_020a0478 }, /* 0x020a0478 */
-    { DS_ADDR(func_020a0630), (void *)func_020a0630 }, /* 0x020a0630 */
+    { DS_ADDR(func_020a0630), (void *)game_camera_step_mode }, /* 0x020a0630 */
     { DS_ADDR(func_020a09a0), (void *)func_020a09a0 }, /* 0x020a09a0 */
     { DS_ADDR(func_020a0c9c), (void *)func_020a0c9c }, /* 0x020a0c9c */
     { DS_ADDR(func_020a0eb0), (void *)func_020a0eb0 }, /* 0x020a0eb0 */

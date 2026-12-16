@@ -24,7 +24,7 @@ static void notify(ds_ptr obj_va) {
 }
 
 /* void func_02092b74(ds_ptr arg0_va, ds_ptr arg1_va); r5=arg0, r4=arg1. */
-void func_02092b74(ds_ptr arg0_va, ds_ptr arg1_va) {
+void game_physics_step_actor(ds_ptr arg0_va, ds_ptr arg1_va) {
     ds_ptr mark = ds_stack_mark();
     ds_ptr owner_va;
     ds_ptr owner_val;

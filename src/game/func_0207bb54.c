@@ -123,13 +123,13 @@ void game_customizer_update_slot_menu(ds_ptr self_va) {
                 dst->v[4]  = DS_GLOBAL(Stats, data_02104d48).v[4];
                 dst->v[5]  = DS_GLOBAL(Stats, data_02104d48).v[5];
             }
-            func_02086458(DS_ADDR(data_02104d90), self->sel + SLOT_BIT_BASE);
+            game_save_unlock_character(DS_ADDR(data_02104d90), self->sel + SLOT_BIT_BASE);
             DS_GLOBAL(Data6f90, data_02106f90).f48  = (u16)(self->sel + SLOT_BIT_BASE);
             DS_GLOBAL(Game, data_02106d90).f262 = 4;
             DS_GLOBAL(Game, data_02106d90).f263 = 1;
             DS_GLOBAL(Game, data_02106d90).fbb2 = 0xe;
             DS_GLOBAL(Game, data_02106d90).fbb3 = 0;
-            if (func_02085cb0(DS_ADDR(data_02104d90), 1) == 0) {
+            if (game_save_try_store_active_slot(DS_ADDR(data_02104d90), 1) == 0) {
                 return;
             }
             send_requests();
@@ -184,7 +184,7 @@ void game_customizer_update_slot_menu(ds_ptr self_va) {
         } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_UP, CUR_RECORD)) {
             s32 slot;
             game_audio_play_sfx(VOICE_MOVE, 0);
-            for (slot = 0; self->mode == 0 && !func_02086534(DS_ADDR(data_02104d90), slot + SLOT_BIT_BASE); slot++) {
+            for (slot = 0; self->mode == 0 && !game_save_is_character_unlocked(DS_ADDR(data_02104d90), slot + SLOT_BIT_BASE); slot++) {
             }
             func_0207c1b0(self_va, slot);
         }
@@ -200,7 +200,7 @@ void game_customizer_update_slot_menu(ds_ptr self_va) {
             if (--slot < 0) {
                 slot = LAST_SLOT;
             }
-        } while (self->mode == 0 && !func_02086534(DS_ADDR(data_02104d90), slot + SLOT_BIT_BASE));
+        } while (self->mode == 0 && !game_save_is_character_unlocked(DS_ADDR(data_02104d90), slot + SLOT_BIT_BASE));
         func_0207c1b0(self_va, slot);
     } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_RIGHT, CUR_RECORD)) {
         s32 slot;
@@ -210,7 +210,7 @@ void game_customizer_update_slot_menu(ds_ptr self_va) {
             if (++slot >= ENTRY_BACK) {
                 slot = 0;
             }
-        } while (self->mode == 0 && !func_02086534(DS_ADDR(data_02104d90), slot + SLOT_BIT_BASE));
+        } while (self->mode == 0 && !game_save_is_character_unlocked(DS_ADDR(data_02104d90), slot + SLOT_BIT_BASE));
         func_0207c1b0(self_va, slot);
     } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_DOWN, CUR_RECORD)) {
         game_audio_play_sfx(VOICE_MOVE, 0);

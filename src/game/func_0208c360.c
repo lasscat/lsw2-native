@@ -16,7 +16,7 @@ s32 func_0208c360(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5,
     func_0208c588((s32)arg0, arg1, arg2);
     func_0206574c((ds_ptr)arg3, 3, 3 - 5);
     if (arg6 < 0x535) {
-        var_r4 = func_02066708(arg6);
+        var_r4 = game_text_decode_string(arg6);
         var_r0 = func_02065980(arg3, (s32)var_r4, 0xF0);
         var_r6 = 0;
         if (var_r0 > 2) {
@@ -27,7 +27,7 @@ s32 func_0208c360(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5,
                                  DS_FIELD_R(u8, entry_va, 0xF) + var_r6, 0xF0, var_r4, arg5);
     }
     if (arg7 < 0x535) {
-        var_r4 = func_02066708(arg7);
+        var_r4 = game_text_decode_string(arg7);
         var_r0 = func_02065980(arg3, (s32)var_r4, 0xF0);
         var_r6 = 0;
         if (var_r0 > 1) {

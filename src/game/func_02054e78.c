@@ -64,7 +64,7 @@ void game_error_show_message(s32 arg0) {
     col->v[2].a = DS_GLOBAL(Cfg, data_020ed918).col.v[2].a;
     col->v[2].b = DS_GLOBAL(Cfg, data_020ed918).col.v[2].b;
     DS_GLOBAL(u32, data_027e02a8) |= 0x80;
-    func_02001688(0);
+    game_state_push_slot(0);
     func_020ac278(DS_ADDR(data_027e0874), 4, 0);
     first = DS_GLOBAL(Cfg, data_020ed918).a;
     for (i = 0; i < 2; i++) {
@@ -83,9 +83,9 @@ void game_error_show_message(s32 arg0) {
         func_0205e6e0(0x5000000 + (s32)i * 0x400, (s32)col_va, 6);
         func_02065658(DS_ADDR(data_02101d8c), objs_va + i * (u32)sizeof(Obj));
         func_0206574c(DS_ADDR(data_02101d8c), 0, -1);
-        func_02065a78(DS_ADDR(data_02101d8c), 1, 0x80, 0x46, 0xE8, func_02066708(id), 1);
+        func_02065a78(DS_ADDR(data_02101d8c), 1, 0x80, 0x46, 0xE8, game_text_decode_string(id), 1);
     }
-    func_020016c0();
+    game_state_pop_slot();
     ime_restore(ime);
     ds_stack_restore(mark);
 }

@@ -9,7 +9,7 @@ void func_0206ae4c(ds_ptr arg0) {
     DS_FIELD_W(u8, arg0, 6, 0U);
     DS_FIELD_W(u8, arg0, 7, 0U);
     DS_FIELD_W(u8, arg0, 8, 0U);
-    func_02060158(DS_ADDR(data_02102900), 0, 0x13, 0);
+    game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x13, 0);
     DS_FIELD_W(s16, arg0, 0xA, 0);
     DS_FIELD_W(s16, arg0, 0xC, 0);
     DS_FIELD_W(s16, arg0, 0xE, 0xFF);

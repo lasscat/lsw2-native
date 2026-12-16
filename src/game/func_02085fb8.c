@@ -34,8 +34,8 @@ s32 game_save_store_slot(s32 arg0, u8 arg1) {
     /* ldrb r2,[data_021027f8,#0x2a]; add r3,r5,#4; mla r0,r2,#0xc,r3 */
     rec_va = (u32) DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 12u + (u32) arg0 + 4u;
     /* str r0,[r1, r4, lsl #0x2] : explicit stride-4 slot indexing. */
-    DS_FIELD_W(u32, DS_ADDR(data_02104374), (u32) arg1 << 2, (u32) func_02085594(rec_va));
-    func_02087124((u32) arg0);
+    DS_FIELD_W(u32, DS_ADDR(data_02104374), (u32) arg1 << 2, (u32) game_save_get_studs(rec_va));
+    game_save_update_completion_percent((u32) arg0);
     /* ldrb r1,[arg0,#0x455f]; strb r1,[data_0210436f, arg1] (byte width). */
     DS_FIELD_W(u8, DS_ADDR(data_0210436f), (u32) arg1, DS_FIELD_R(u8, (u32) arg0, 0x455F));
     if (game_save_sync_header() == 0) {

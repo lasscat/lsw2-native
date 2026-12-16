@@ -46,7 +46,7 @@ void func_02093700(ds_ptr arg0) {
         DS_FIELD_R(s32, arg0, 0x70) -= 1;
         return;
     }
-    switch (func_020917b4(arg0) - 0xA) {
+    switch (game_world_get_level_id(arg0) - 0xA) {
         case 0:
         case 1:
         case 2:
@@ -60,7 +60,7 @@ void func_02093700(ds_ptr arg0) {
                 if (idx >= 5) {
                     return;
                 }
-                if (func_02086534(DS_ADDR(data_02104d90), cur) != 0) {
+                if (game_save_is_character_unlocked(DS_ADDR(data_02104d90), cur) != 0) {
                     if (func_020931b0(arg0, cur) == 0) {
                         break;
                     }

@@ -39,7 +39,7 @@ void func_02077b7c(ds_ptr arg0_va) {
             DS_FIELD_W(u32, obj, 0x14,
                        (DS_FIELD_R(u32, obj, 0x14) & ~0xF000u) |
                        (((u32) pal << 28) >> 16));
-            if (func_02086534((s32) DS_ADDR(data_02104d90), id) != 0) {
+            if (game_save_is_character_unlocked((s32) DS_ADDR(data_02104d90), id) != 0) {
                 clearDataAndInstructionCache(obj,
                     DS_ADDR(data_020ef57c) + (u32) id * (u32) STRIDE_SIZE + (u32) STRIDE_OFFSET);
                 DS_FIELD_W(u32, obj2, 0x14, DS_FIELD_R(u32, obj2, 0x14) & ~0xF000u);

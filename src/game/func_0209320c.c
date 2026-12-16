@@ -42,7 +42,7 @@ void func_0209320c(ds_ptr arg0) {
     DS_FIELD_W(s32, arg0, 0x958, 0x1000);
     DS_FIELD_W(s32, arg0, 0x95C, 0x1000);
     DS_FIELD_W(s32, arg0, 0x960, 0);
-    idx = func_020917b4(arg0);
+    idx = game_world_get_level_id(arg0);
     if (idx >= 0x4A) {
         if (GetManagerState() == 0x11 || GetManagerState() == 0x33 || GetManagerState() == 9) {
             idx = 0x47;

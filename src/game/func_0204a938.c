@@ -232,7 +232,7 @@ static inline void apply_speed(s32 *dx, s32 *dy, s32 speed) {
 }
 
 static inline u32 pressed(const Entity *e, s32 mask) {
-    return func_0205d060((s32)DS_ADDR(data_021027f8), mask, e->player);
+    return game_input_is_held((s32)DS_ADDR(data_021027f8), mask, e->player);
 }
 
 static inline s32 player_id(void) {

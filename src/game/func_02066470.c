@@ -10,7 +10,7 @@
 
 ds_ptr func_02066470(s32 arg0, s32 arg1) {
     s32 i = 0;
-    ds_ptr s = func_02066708(arg1);
+    ds_ptr s = game_text_decode_string(arg1);
     ds_ptr f;
 
     f = ds_strchr(s, '@');

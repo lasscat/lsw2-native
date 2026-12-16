@@ -161,7 +161,7 @@ void func_020a210c(ds_ptr self_va) {
     if (owner->kind < KIND_FIRST || owner->kind > KIND_LAST) {
         return;
     }
-    if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != MODE_A && func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != MODE_B) {
+    if (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) != MODE_A && func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) != MODE_B) {
         return;
     }
     tab = DS_PTR(KindInfo, DS_ADDR(data_020fec71));

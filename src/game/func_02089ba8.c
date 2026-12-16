@@ -11,7 +11,7 @@ void func_02089ba8(ds_ptr self) {
         ds_ptr slot = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4Cu + (u32)i * 4u);
         if (slot != 0) {
             u16 yaw = DS_FIELD_R(u16, slot, 0xCA);
-            func_020917c8(DS_ADDR(data_0210930c), (s32)i, 0);
+            game_party_swap_slot_character(DS_ADDR(data_0210930c), (s32)i, 0);
             slot = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4Cu + (u32)i * 4u);
             if (DS_FIELD_R(u16, slot, 0xCA) != yaw) {
                 DS_FIELD_W(u16, slot, 0xCA, yaw);
@@ -23,7 +23,7 @@ void func_02089ba8(ds_ptr self) {
             DS_FIELD_W(s16, slot, 0x6B6, 4);
         } else {
             ds_ptr slot0 = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4C);
-            func_02091b88(DS_ADDR(data_0210930c), (s32)i, 0, (s32)(slot0 + 0xB0u), 0u);
+            game_party_spawn_slot_actor(DS_ADDR(data_0210930c), (s32)i, 0, (s32)(slot0 + 0xB0u), 0u);
         }
     }
     DS_GLOBAL(u32, data_02104d90) = (DS_GLOBAL(u32, data_02104d90) & ~1u) | 1u;

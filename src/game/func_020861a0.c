@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_020861a0(s32 arg0, s32 arg1) {
+s32 game_save_is_slot_empty(s32 arg0, s32 arg1) {
     if (DS_PTR(u8, DS_ADDR(data_021043ac))[arg1] == 0) {
         return 1;
     }

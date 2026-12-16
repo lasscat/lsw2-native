@@ -226,7 +226,7 @@ static inline u16 angle_to(const Vec3 *from, const Vec3 *to) {
     return a.v;
 }
 
-void func_0200dafc(ds_ptr self_va, s32 arg, ...) {
+void game_actor_update_playable(ds_ptr self_va, s32 arg, ...) {
     Entity *self = (self_va != 0u) ? DS_PTR(Entity, self_va) : NULL;
     Vec3 pos;
     ds_ptr dir_mark;
@@ -293,7 +293,7 @@ void func_0200dafc(ds_ptr self_va, s32 arg, ...) {
 
     /* func_0204a620 clears pad+0xd; func_0204a5f8 sets it and stores *dir at pad+0xe */
     func_0204a620(ds_host_to_va(&self->pad));
-    func_02059e64(ds_host_to_va(&self->pad), func_0205d140(DS_ADDR(data_021027f8), self->player));
+    game_input_update_record(ds_host_to_va(&self->pad), game_input_get_held(DS_ADDR(data_021027f8), self->player));
 
     dir_mark = ds_stack_mark();
     dir_va   = ds_stack_alloc(sizeof(Angle));
@@ -330,13 +330,13 @@ void func_0200dafc(ds_ptr self_va, s32 arg, ...) {
     if (changed) {
         u16 analog_dir;
         if (ds_input_analog(&analog_dir) && self->player == DS_GLOBAL(Cfg, data_021027f8).f2a &&
-            !func_0205d058(DS_ADDR(data_021027f8))) {
+            !game_input_is_disabled(DS_ADDR(data_021027f8))) {
             dir->v = analog_dir;
         }
         func_0204a5f8(ds_host_to_va(&self->pad), dir_va);
     }
 
-    func_02004034(self_va, arg);
+    game_actor_update_character(self_va, arg);
 
     if (self->f814 != 0u) {
         Entity *t     = DS_PTR(Entity, self->f814);

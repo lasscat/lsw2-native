@@ -11,5 +11,5 @@ void func_0207c37c(s32 arg0, s32 arg1) {
         var_r1 = 0;
     }
     func_0206574c(arg0 + 0x38, var_r1, 0);
-    func_02065be8(arg0 + 0x38, 0x181, 0x80, 0x90, func_02066708(0x58), 1);
+    func_02065be8(arg0 + 0x38, 0x181, 0x80, 0x90, game_text_decode_string(0x58), 1);
 }

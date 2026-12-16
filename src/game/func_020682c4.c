@@ -35,7 +35,7 @@ ds_ptr func_020682c4(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 ar
     } else {
         DS_FIELD_W(u32, arg0, 0x20, temp_r2);
     }
-    if (func_02086204(DS_ADDR(data_02104d90), 0xA) == 0) {
+    if (game_save_has_flag(DS_ADDR(data_02104d90), 0xA) == 0) {
         DS_FIELD_W(u8, arg0, 0x35, 1U);
     }
     func_0206846c(arg0);

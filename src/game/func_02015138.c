@@ -323,7 +323,7 @@ ds_ptr func_02015138(u32 kind, u32 flags, ds_ptr transform) {
             if (obj != 0) {
                 obj = func_02011974(obj, kind, flags, transform);
             }
-            if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != 0) {
+            if (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) != 0) {
                 ds_ptr position = DS_FIELD_R(ds_ptr, obj, 0x24);
                 s32 py = DS_FIELD_R(s32, position, 0x2c);
                 s32 pz = DS_FIELD_R(s32, position, 0x30);

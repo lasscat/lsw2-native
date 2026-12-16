@@ -106,7 +106,7 @@ enum {
  * DS_GLOBAL(Config, data_021027f8).count slots.
  */
 
-void func_02091e30(ds_ptr self_va, s32 idx, ds_ptr target_va) {
+void game_party_replace_slot_entity(ds_ptr self_va, s32 idx, ds_ptr target_va) {
     Holder *self = (self_va != 0u) ? DS_PTR(Holder, self_va) : NULL;
     Entity *target = (target_va != 0u) ? DS_PTR(Entity, target_va) : NULL;
     u8 (*ids)[5] = (u8 (*)[5]) ds_va_to_host(DS_ADDR(data_020eebb8));
@@ -141,7 +141,7 @@ void func_02091e30(ds_ptr self_va, s32 idx, ds_ptr target_va) {
     u16 cur;
 
     if (target->mode == 1) {
-        func_020922f4(self_va, idx, (s32) target->f5da);
+        game_party_swap_slots(self_va, idx, (s32) target->f5da);
         return;
     }
     mark = ds_stack_mark();
@@ -202,7 +202,7 @@ void func_02091e30(ds_ptr self_va, s32 idx, ds_ptr target_va) {
         }
     }
 
-    func_02091b88(self_va, idx, selT, (s32) posT_va, 1);
+    game_party_spawn_slot_actor(self_va, idx, selT, (s32) posT_va, 1);
     target->flags |= 2;
     obj = func_0205e80c(OBJ_SIZE, 0, 4);
     if (obj != 0u) {
@@ -233,7 +233,7 @@ void func_02091e30(ds_ptr self_va, s32 idx, ds_ptr target_va) {
     func_02004800(slot_va);
     func_02004800(obj);
     e->f804 = a804;
-    func_02060158(DS_ADDR(data_02102900), 0, 0x11, 0);
+    game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x11, 0);
     func_0200ee88(slot_va);
     for (k = 0; k < DS_GLOBAL(Config, data_021027f8).count; k++) {
         DS_PTR(Entity, self->slots[k])->f7fc = 0;

@@ -6,7 +6,7 @@
  * Names and types are inferred from the binary.
  */
 
-void func_0208580c(s32 arg0) {
+void game_save_init_state(s32 arg0) {
     s32 var_r0;
     s32 var_r0_2;
     s32 var_r0_3;
@@ -45,7 +45,7 @@ void func_0208580c(s32 arg0) {
     DS_FIELD_W(s32, arg0, 0x2AD8, var_r0_4);
     DS_FIELD_W(s8, arg0, 0x2BB4, 0);
     func_0208642c(arg0);
-    func_02085948(arg0);
+    game_save_reset_state(arg0);
     game_rtc_read_datetime_masked(arg0 + 0x44AC, 3);
     func_0208d218(arg0 + 0x2BC0);
 }

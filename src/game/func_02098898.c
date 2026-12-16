@@ -76,7 +76,7 @@ void func_02098898(ds_ptr self_va) {
     func_020a99bc(game_camera_get(), 6);
     self->b1c = func_02093154((s32) DS_ADDR(data_0210930c), self->b07 + 0x32);
     if (self->b1c != 0) {
-        func_020a0370(game_camera_get(), self->b1c);
+        game_camera_set_target(game_camera_get(), self->b1c);
     }
     if (DS_GLOBAL(s32, data_027e02a4) == 0) {
         DS_GLOBAL(s32, data_027e02a4) = 1;

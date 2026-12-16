@@ -109,11 +109,11 @@ void func_0207617c(ds_ptr arg0_va) {
 
     G3X_SetClearColor(0, 0, CLEAR_DEPTH_MAX, CLEAR_POLYGON_ID, 0);
     game_display_clear_control_bits(DS_ADDR(data_02101b78), 0x1000);
-    func_02001688(0);
+    game_state_push_slot(0);
     func_02055c48(0);
     func_0200fae8();
     func_02076c50((s32) arg0_va, 0);
-    func_020016c0();
+    game_state_pop_slot();
     /* ARM: ldr r3,[r5,#0x28]; bic [r3,#8],#0x40000; ldr r4,[r5,#0x28];
      * orr [r4,#8],#1. arg0->sub is a ds_ptr slot, so access f8 (+8) with
      * the DS_FIELD_* helpers at the point of access. */

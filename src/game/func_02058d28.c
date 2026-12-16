@@ -73,7 +73,7 @@ void func_02058d28(ds_ptr unused, ds_ptr p_va)
         }
     }
 
-    func_02060158((s32)DS_ADDR(data_02102900), 1, 0x17, 5,
+    game_state_queue_slot_message((s32)DS_ADDR(data_02102900), 1, 0x17, 5,
                   DS_FIELD_R(u8, p_va, 0x0), DS_FIELD_R(u8, p_va, 0x1),
                   DS_FIELD_R(u8, p_va, 0x2), DS_FIELD_R(u8, p_va, 0x3),
                   DS_FIELD_R(u8, p_va, 0x4));

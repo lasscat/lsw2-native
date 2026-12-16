@@ -2,12 +2,12 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02086308(s32 arg0) {
+void game_save_unlock_all_extras(s32 arg0) {
     s32 var_r4;
 
     var_r4 = 0;
     do {
-        func_02086654(arg0, var_r4);
+        game_save_unlock_extra(arg0, var_r4);
         var_r4 += 1;
     } while (var_r4 < 0x1D);
 }

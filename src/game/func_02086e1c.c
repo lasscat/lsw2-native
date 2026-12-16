@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02086e1c(ds_ptr base, s32 bit) {
+void game_save_unlock_level(ds_ptr base, s32 bit) {
     u32 mask;
     ds_ptr entry;
     s32 index;

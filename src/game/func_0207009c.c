@@ -14,7 +14,7 @@ void func_0207009c(ds_ptr obj) {
         if (func_0207300c() != 0) {                    /* cmp r0,#0; popne */
             return;
         }
-        func_0205ce5c(DS_ADDR(data_021027f8), 2);      /* r0=.L_02070198, r1=2 */
+        game_input_set_player_count(DS_ADDR(data_021027f8), 2);      /* r0=.L_02070198, r1=2 */
         func_020730d0(2);
         func_02073054(2);
 
@@ -22,7 +22,7 @@ void func_0207009c(ds_ptr obj) {
         func_0206574c(obj + 0x5cu, 6, -2);             /* r1=6, r2=6-8=-2 */
         /* ARM: the text lookup (0x7a) is called BEFORE the panel setup;
            keep it in its own statement so source order matches exactly. */
-        text = func_02066708(122);
+        text = game_text_decode_string(122);
         func_02065be8(obj + 0x5cu, 1, 127, 12, text, 1);
         func_0206574c(obj + 0x5cu, 0, -2);             /* r1=0, r2=0-2=-2 */
         return;

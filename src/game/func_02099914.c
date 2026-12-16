@@ -58,14 +58,14 @@ void func_02099914(ds_ptr self_va) {
 
     func_0205365c(a98_va, 0);
     func_0206574c(acc_va, 9, -2);
-    y = func_02065be8(acc_va, 0x28, 0x80, 8, func_02066708(0x2a6), 1);
+    y = func_02065be8(acc_va, 0x28, 0x80, 8, game_text_decode_string(0x2a6), 1);
     func_0206574c(acc_va, 3, -2);
     if (self->b14[DS_GLOBAL(Globals, data_021027f8).f2a]) {
         func_0206574c(acc_va, 0xC, -2);
     }
     /* ldr r0,[r0, r1, lsl #2] with r1 = sign-extended b07: stride-4 table index. */
     x = func_02065be8(acc_va, y, 0x80, 0x30,
-                      func_02066708((s32)(DS_FIELD_R(u32, DS_ADDR(data_020ffa00),
+                      game_text_decode_string((s32)(DS_FIELD_R(u32, DS_ADDR(data_020ffa00),
                                                       (u32)(s32)self->b07 * 4u) + TABLE_TEXT_OFF)), 1);
     func_0206574c(acc_va, 0, -2);
     func_02065600(acc_va, 3);
@@ -73,21 +73,21 @@ void func_02099914(ds_ptr self_va) {
         if (i != DS_GLOBAL(Globals, data_021027f8).f2a) {
             func_0206574c(acc_va, 0, -2);
             name = (ds_ptr)(DS_GLOBAL(ds_ptr, data_02107860) + NAME_BASE_OFF + (u32)i * NAME_STRIDE);
-            func_02066178((s32)acc_va, func_02066708(0x294));
+            func_02066178((s32)acc_va, game_text_decode_string(0x294));
             /* ARM r7 = sl + i (byte offset into the object). */
             slot = (ds_ptr)((u32)self_va + (u32)i);
             if (DS_FIELD_R(u8, slot, B14_OFF) != 0) {
                 func_0206574c(acc_va, 0xC, -2);
                 func_02066178((s32)acc_va,
-                              func_02066708((s32)(DS_FIELD_R(u32, DS_ADDR(data_020ffa00),
+                              game_text_decode_string((s32)(DS_FIELD_R(u32, DS_ADDR(data_020ffa00),
                                                               (u32)(s32)DS_FIELD_R(s8, slot, B10_OFF) * 4u)
                                                   + TABLE_TEXT_OFF)));
             }
             func_02066168((s32)acc_va, (s32)name);
             if (i < DS_GLOBAL(Globals, data_021027f8).f2a) {
-                x = func_02065be8(acc_va, x, 0x18, (s32)((s32)i * NAME_STRIDE + 0x6b), func_02066708(0x293), 0);
+                x = func_02065be8(acc_va, x, 0x18, (s32)((s32)i * NAME_STRIDE + 0x6b), game_text_decode_string(0x293), 0);
             } else {
-                x = func_02065be8(acc_va, x, 0x18, (s32)(((s32)i - 1) * NAME_STRIDE + 0x6b), func_02066708(0x293), 0);
+                x = func_02065be8(acc_va, x, 0x18, (s32)(((s32)i - 1) * NAME_STRIDE + 0x6b), game_text_decode_string(0x293), 0);
             }
             func_0206574c(acc_va, 0, -2);
         }

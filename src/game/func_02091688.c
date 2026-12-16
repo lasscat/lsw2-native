@@ -30,7 +30,7 @@ typedef struct Owner91688 {
     ds_ptr slots[4];            /* 0x4C */
 } Owner91688;
 
-void func_02091688(ds_ptr arg0) {
+void game_party_poll_triggers(ds_ptr arg0) {
     ds_ptr mark;
     ds_ptr msg_va;
     ds_ptr node;

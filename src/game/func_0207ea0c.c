@@ -57,7 +57,7 @@ s32 func_0207ea0c(ds_ptr self) {
             func_020661b4(f8, f30);
             DS_FIELD_W(ds_ptr, self, 0x2c,
                        (ds_ptr) func_02065be8((ds_ptr) f8, 240, 128, 48,
-                                              func_02066708(0x155), 1));
+                                              game_text_decode_string(0x155), 1));
             if (f30 < 100) {
                 game_sprite_set_frame(DS_FIELD_R(ds_ptr, f14, 0x28), (u8) (f30 / 10));
             }
@@ -90,7 +90,7 @@ s32 func_0207ea0c(ds_ptr self) {
             func_020661b4(f8, f30);
             DS_FIELD_W(ds_ptr, self, 0x2c,
                        (ds_ptr) func_02065be8((ds_ptr) f8, 240, 128, 48,
-                                              func_02066708(0x155), 1));
+                                              game_text_decode_string(0x155), 1));
             if (f30 < 100) {
                 game_sprite_set_frame(DS_FIELD_R(ds_ptr, f14, 0x28), (u8) (f30 / 10));
             }

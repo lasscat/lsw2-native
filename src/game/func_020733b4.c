@@ -22,7 +22,7 @@ void func_020733b4(ds_ptr screen) {
     vtable = DS_FIELD_R(ds_ptr, chain, 0x0);
     fn = DS_FIELD_R(ds_ptr, vtable, 0x1C);
     if (DS_ICALL(fn, s32 (*)(ds_ptr), chain) == 0) {
-        func_02088b84(DS_ADDR(data_02104df4), func_020917b4(DS_ADDR(data_0210930c)));
+        func_02088b84(DS_ADDR(data_02104df4), game_world_get_level_id(DS_ADDR(data_0210930c)));
         DS_FIELD_W(s32, screen, 0xA4, 0x2A6C);
         DS_FIELD_W(ds_ptr, screen, 0xA0, func_0205e818(0x2A6C, 3, 4));
         setup_result                   = func_020cf708(DS_FIELD_R(ds_ptr, screen, 0x9C), DS_FIELD_R(s32, screen, 0xA4),

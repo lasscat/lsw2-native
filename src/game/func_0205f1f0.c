@@ -30,7 +30,7 @@ typedef enum {
     BUF_W = 1
 } BufMode;
 
-void func_0205f1f0(ds_ptr arg0, ds_ptr flags) {
+void game_frame_step_dual_3d(ds_ptr arg0, ds_ptr flags) {
     u8 ime;
     u16 powcnt;
     s32 i;
@@ -44,7 +44,7 @@ void func_0205f1f0(ds_ptr arg0, ds_ptr flags) {
     if (DS_FIELD_R(u8, flags, 0u) != 0u) {
         game_state_step_slot(arg0, 0);
     }
-    func_0205f520((s32)arg0, 0);
+    game_state_render_slot((s32)arg0, 0);
     func_020ac7bc(DS_ADDR(data_027e0874));
     DS_MMIO_W32(REG_SWAP_BUFFERS,
                 1u | ((DS_FIELD_R(u8, func_020aaea8(), 0x1b0u) != 0u ? (u32)BUF_Z : (u32)BUF_W) << 1));
@@ -80,7 +80,7 @@ void func_0205f1f0(ds_ptr arg0, ds_ptr flags) {
     if (DS_FIELD_R(u8, flags, 1u) != 0u) {
         game_state_step_slot(arg0, 1);
     }
-    func_0205f520((s32)arg0, 1);
+    game_state_render_slot((s32)arg0, 1);
     func_020ac7bc(DS_ADDR(data_027e0874));
     DS_MMIO_W32(REG_SWAP_BUFFERS,
                 1u | ((DS_FIELD_R(u8, func_020aaea8(), 0x1b0u) != 0u ? (u32)BUF_Z : (u32)BUF_W) << 1));

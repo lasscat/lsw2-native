@@ -27,10 +27,10 @@ void func_0208c888(ds_ptr self_va) {
             func_0208562c(DS_ADDR(data_02104d94) + (u32)i * 12u);
         }
         func_0208c628(DS_ADDR(data_02104dc4));
-        func_020861bc(DS_ADDR(data_02104d90), 10, 0);
+        game_save_set_flag(DS_ADDR(data_02104d90), 10, 0);
     }
     if (DS_FIELD_R(s32, self_va, 0x08) == 5) {
-        func_02085948(DS_ADDR(data_02104d90));
+        game_save_reset_state(DS_ADDR(data_02104d90));
     }
     func_0208cfdc();
 
@@ -63,7 +63,7 @@ void func_0208c888(ds_ptr self_va) {
         func_02091310(DS_ADDR(data_0210930c), DS_FIELD_R(s32, self_va, 0x10));
         DS_GLOBAL(u32, data_02104d90) &= ~1u;
     }
-    if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) == 1) {
+    if (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) == 1) {
         func_020b9c4c(DS_ADDR(data_0210db30), 1);
     } else {
         func_020b9c4c(DS_ADDR(data_0210db30), 0);
@@ -90,7 +90,7 @@ void func_0208c888(ds_ptr self_va) {
                  * so read the row slot as a word and keep the low 16 bits. */
                 u32 v = DS_FIELD_R(u32, row, 4u + (u32)i * 2u) & 0xffffu;
                 if (v != 100u && v != (u32)DS_FIELD_R(u8, e, 0x6bb)) {
-                    func_020917c8(DS_ADDR(data_0210930c), (s32)i, (s32)v);
+                    game_party_swap_slot_character(DS_ADDR(data_0210930c), (s32)i, (s32)v);
                 }
             }
         }
@@ -123,36 +123,36 @@ void func_0208c888(ds_ptr self_va) {
     }
 
     if (DS_FIELD_R(s32, self_va, 0x08) != 0x10 && DS_FIELD_R(s32, DS_ADDR(data_02102900), 0x68) != 0x1e &&
-        game_inner_id() != 0x1e && func_020867ec(DS_ADDR(data_02104d90), 4) == 0) {
+        game_inner_id() != 0x1e && game_save_is_extra_enabled(DS_ADDR(data_02104d90), 4) == 0) {
         func_0208aaf0(self_va + 0x2cu);
     } else {
         func_0208bf74(self_va + 0x2cu);
     }
 
-    DS_FIELD_W(u8, DS_ADDR(data_02106d90), 0xba4, func_02093f94(func_020917b4(DS_ADDR(data_0210930c))));
+    DS_FIELD_W(u8, DS_ADDR(data_02106d90), 0xba4, func_02093f94(game_world_get_level_id(DS_ADDR(data_0210930c))));
 
-    if (func_020867ec(DS_ADDR(data_02104d90), 4) != 0) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 4) != 0) {
         func_0206adbc(DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad4));
     }
 
-    if (func_020867ec(DS_ADDR(data_02104d90), 6) != 0) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 6) != 0) {
         func_020aca00(DS_ADDR(data_027e0874), 0xb);
-    } else if (func_020867ec(DS_ADDR(data_02104d90), 2) != 0 ||
+    } else if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 2) != 0 ||
                (DS_GLOBAL(u32, data_02104d90) & 2u) != 0) {
         func_020aca00(DS_ADDR(data_027e0874), 0xc);
-    } else if (func_020867ec(DS_ADDR(data_02104d90), 5) != 0) {
+    } else if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 5) != 0) {
         func_020aca00(DS_ADDR(data_027e0874), 9);
     }
 
     if (game_inner_id() != 0x1e && DS_FIELD_R(s32, DS_ADDR(data_02102900), 0x68) != 0x1e) {
-        if (func_020867ec(DS_ADDR(data_02104d90), 7) != 0) {
+        if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 7) != 0) {
             func_0208d478(DS_ADDR(data_021093a0), 1);
-        } else if (func_020867ec(DS_ADDR(data_02104d90), 8) != 0) {
+        } else if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 8) != 0) {
             func_0208d478(DS_ADDR(data_021093a0), 2);
-        } else if (func_020867ec(DS_ADDR(data_02104d90), 5) != 0) {
+        } else if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 5) != 0) {
             func_0208d478(DS_ADDR(data_021093a0), 0);
         }
     }
 
-    func_02060158(DS_ADDR(data_02102900), 1, 0x13, 1, DS_FIELD_R(s32, self_va, 0x0c));
+    game_state_queue_slot_message(DS_ADDR(data_02102900), 1, 0x13, 1, DS_FIELD_R(s32, self_va, 0x0c));
 }

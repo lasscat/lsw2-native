@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-u8 func_0205d058(ds_ptr arg0) {
+u8 game_input_is_disabled(ds_ptr arg0) {
     return DS_FIELD_R(u8, arg0, 0x28);
 }

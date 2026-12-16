@@ -71,15 +71,15 @@ void func_0207cab8(ds_ptr owner) {
     ds_ptr cfg_va = ds_stack_alloc(sizeof(Cfg));
     Cfg *cfg = DS_PTR(Cfg, cfg_va);
 
-    s32 raw   = func_0208559c(DS_ADDR(data_02104d94));
+    s32 raw   = game_save_get_level_studs(DS_ADDR(data_02104d94));
     s32 den   = func_02094038(DS_FIELD_R(s32, owner, 0x2c));
     s32 numer = raw * PERCENT_MAX;
     percent   = _s32_div_f(numer, den);
     set_count = (s32) func_0208c7b0(DS_ADDR(data_02104dc4));
     all_set   = get_flag(DS_ADDR(data_02104dc4));
     if (all_set) {
-        func_02086ea0(DS_ADDR(data_02104d90), ALL_SET_BIT);
-        func_02086e1c(DS_ADDR(data_02104d90), ALL_SET_BIT);
+        game_save_complete_level(DS_ADDR(data_02104d90), ALL_SET_BIT);
+        game_save_unlock_level(DS_ADDR(data_02104d90), ALL_SET_BIT);
     }
     if (DS_GLOBAL(u32, data_027e02a8) & OVERRIDE_MASK) {
         // ARM reads byte 0x8d3 first (all-set) then 0x8d2 (count).
@@ -93,7 +93,7 @@ void func_0207cab8(ds_ptr owner) {
     func_0206574c(owner + 0x40, 0xc, -1);
     func_020661b4((s32)(owner + 0x40), percent);
     {
-        s32 str_id = func_02066708(STRING_ID);
+        s32 str_id = game_text_decode_string(STRING_ID);
         s32 text_x = func_02065be8(owner + 0x40, DS_FIELD_R(s32, owner, 0xa0), TEXT_X, TEXT_Y,
                                    str_id, TEXT_CENTRED);
         DS_FIELD_W(s32, owner, 0xa0, text_x);

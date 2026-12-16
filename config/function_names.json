@@ -2,6 +2,20 @@
   "schema_version": 1,
   "functions": [
     {
+      "symbol": "func_020013a4",
+      "address": "0x020013a4",
+      "native_name": "game_frame_tick",
+      "subsystem": "frame",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020013a4.c:5-19; identity include/ds_symbols.h:2760, src/hle/ds_fn_table.c:84.",
+        "src/game/func_020013a4.c:5-19 saves and restores data_027e02a4, calls game_frame_step(DS_ADDR(data_02102900)) (src/game/func_0205ed08.c:58-153), triggers an async RTC datetime read via func_02086f7c(DS_ADDR(data_02104d90)) (src/game/func_02086f7c.c:5-7) whenever the active slot counter data_02102988[data_027e02a4] % 20 == 0, and returns void.",
+        "src/game/func_020013a4.c:11-18 skips the VBlank pacing loop when bit 0x200 of data_027e02a8 is set (dual-screen 3D mode); otherwise it polls func_020ce878() (src/hle/ds_os.c:387-400) until data_02102838 - data_02102840 >= 2, latches data_02102840 = data_02102838, and calls func_020b07e8(DS_ADDR(data_0210794c)) (src/game/func_020b07e8.c:54-196). Sole caller is the main loop at src/game/main.c:121-125."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
       "symbol": "func_02001480",
       "address": "0x02001480",
       "native_name": "game_system_check_sleep",
@@ -16,6 +30,34 @@
       "reviewer": "google/gemini-4-neon#high"
     },
     {
+      "symbol": "func_02001688",
+      "address": "0x02001688",
+      "native_name": "game_state_push_slot",
+      "subsystem": "state",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02001688.c:5-12; identity include/ds_symbols.h:2762, src/hle/ds_fn_table.c:87.",
+        "src/game/func_02001688.c:5-12 reads the slot stack depth data_027e02a0, increments data_027e02a0 by 1, stores the current active slot index data_027e02a4 into data_027e02ac[depth * 4], and sets data_027e02a4 = arg0; returns void.",
+        "Paired with matching pop src/game/func_020016c0.c:5-11 and stack drain src/game/func_020016f0.c:5-12; 32 callers bracket slot-scoped operations across the codebase, including src/game/func_0205ecc4.c:5-9 (game_state_request_transition) and src/game/func_02054e78.c:67-88 (game_error_show_message)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020016c0",
+      "address": "0x020016c0",
+      "native_name": "game_state_pop_slot",
+      "subsystem": "state",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020016c0.c:5-11; identity include/ds_symbols.h:2763, src/hle/ds_fn_table.c:88.",
+        "src/game/func_020016c0.c:5-11 decrements the slot stack depth data_027e02a0 by 1 and restores the saved slot index from data_027e02ac[depth * 4] into data_027e02a4; returns void.",
+        "Paired with matching push src/game/func_02001688.c:5-12; 35 callers include src/game/func_020016f0.c:5-12 (game_state_drain_slot_stack), src/game/func_0205ecc4.c:5-9 (game_state_request_transition), and src/game/func_02054e78.c:67-88 (game_error_show_message)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
       "symbol": "func_020016f0",
       "address": "0x020016f0",
       "native_name": "game_state_drain_slot_stack",
@@ -25,6 +67,49 @@
         "Revision f4aaa1b96fd0975276124bbb4afacbb4848a5417; definition src/game/func_020016f0.c:5-12; identity include/ds_symbols.h:2764, src/hle/ds_fn_table.c:89.",
         "src/game/func_020016f0.c:5-12 returns immediately if DS_GLOBAL(s32, data_027e02a0) is 0, otherwise loops calling func_020016c0() until data_027e02a0 reaches 0 (returns void). src/game/func_020016c0.c:5-11 decrements data_027e02a0 and pops the saved slot index into data_027e02a4 from data_027e02ac; src/game/func_02001688.c:5-12 is the matching push.",
         "src/game/func_0205ed08.c:72 calls this at the start of each frame step before iterating over slots 0 and 1 (data_027e02a4) in src/game/func_0205ed08.c:102-145."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02001d20",
+      "address": "0x02001d20",
+      "native_name": "game_actor_init_character_base",
+      "subsystem": "actor",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02001d20.c:65-347; identity include/ds_symbols.h:2779, src/hle/ds_fn_table.c:104.",
+        "src/game/func_02001d20.c:60-84 notes this is the base-subobject constructor duplicate of func_020029c4: it looks up the model id from data_020ef57c, invokes base actor constructor func_0200c04c (src/game/func_0200c04c.c:36-87), sets vtable +0x0 to DS_ADDR(data_020fccc8), and constructs sub-objects at +0x5CE and +0x5E0.",
+        "src/game/func_02001d20.c:85-346 initializes character kind (+0x6BB), HP (+0x6B6/+0x6B8), flags (+0x8 |= 0x3A0 | 0x20000), part slots (+0x6E8..+0x6F0) via func_020063d4/func_02004404, clears slots 10/11 via game_actor_clear_slot_flag, registers with data_027e0308 via DS_VCALL slot 0x8, and returns self. Called solely as the base constructor by game_actor_init_playable at src/game/func_0200d6f4.c:63."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02004034",
+      "address": "0x02004034",
+      "native_name": "game_actor_update_character",
+      "subsystem": "actor",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02004034.c:21-102; identity include/ds_symbols.h:2792, src/hle/ds_fn_table.c:117.",
+        "src/game/func_02004034.c:22-70 updates +0x5E0 via func_0202c218, refreshes slots 0xa/0xb via func_0200c848 and game_actor_clear_slot_flag, invokes DS_VCALL slot 0x44, plays periodic SFX from func_0208dad8(+0x6EE) via game_audio_play_sfx, ticks byte timers +0x6F2/+0x6BE/+0x6BF (calling func_0200b998 at src/game/func_0200b998.c:5-7), and calls DS_VCALL slot 0x40 when func_0204fa30(+0x40) == 5.",
+        "src/game/func_02004034.c:71-101 checks squared distance against active players in data_0210930c+0x4C when h1a8 & 0x2000 is set (setting flag bit 2 if > FAR_DIST), steps blink timer +0x69C via func_0200b9a8 (src/game/func_0200b9a8.c:10-36), and calls base slot update func_0200c28c (src/game/func_0200c28c.c:5-27). Called by func_0200dafc at src/game/func_0200dafc.c:339.",
+        "Indirect-call role: virtual slot +0x0C of character base vtable data_020fccc8 (dispatched per frame via DS_VCALL(obj, 0x0Cu) in src/game/func_0200f744.c:88)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02004f7c",
+      "address": "0x02004f7c",
+      "native_name": "game_actor_apply_hit",
+      "subsystem": "actor",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02004f7c.c:56-188; identity include/ds_symbols.h:2810, src/hle/ds_fn_table.c:135.",
+        "src/game/func_02004f7c.c:56-111 looks up hit amount and flags in data_020f0214 + kind * 2, applies immunity/god-mode guards (including ds_debug_god_mode), reports the hit via func_02095ee8, and triggers flash timer +0x69C via func_0200b938. Virtual dispatch with matching 4-arg signature (o, self, ret, OVERLAP_CODE) occurs at DS_VCALL slot 0x2c in src/game/func_0200f274.c:118-124.",
+        "src/game/func_02004f7c.c:112-187 invokes DS_VCALL slot 0x40 when HP s16[self+0x6B6] <= amount; otherwise subtracts amount, updates tracker +0x604, degrades armor/parts from data_020eebbb + type * 5, and spawns detached-part FX with material/palette override (func_0201c858/func_020ab574) when +0x6EE changes. Indirect-call role: virtual slot +0x2C of vtables data_020fccc8 and data_020fcf28 (dispatched via DS_VCALL slot 0x2C in src/game/func_0200f274.c:118-124)."
       ],
       "status": "approved",
       "reviewer": "google/gemini-4-neon#high"
@@ -54,6 +139,36 @@
         "src/game/func_0200d6f4.c:63-86 calls base actor constructor func_02001d20, sets vtable +0x0 to DS_ADDR(data_020fcf28), initializes +0x6f8 via func_02075be0(0x78000), zeroes +0x800..0x81c and +0x830, initializes Link pairs at +0x820/+0x828, sets flags +0x8 |= 0x4180, and constructs a 0x1cc-byte sub-object via func_0201cf70 at +0x810.",
         "src/game/func_0200d6f4.c:89-117 marks data_02109104 + 1 + a2*2, sets slot index a3 via func_0204a5f0, calls func_0202bd60 when func_0204a880 returns 0, conditionally constructs 0x1bc-byte func_0200ff50 sub-objects 0x274/0x275 at +0x814/+0x818, and returns self.",
         "src/game/func_02091b88.c:72-82 and src/game/func_02080b28.c:527-542 allocate 0x834 bytes and invoke func_0200d6f4 for party/holder entities and the customizer 3D preview character."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0200dafc",
+      "address": "0x0200dafc",
+      "native_name": "game_actor_update_playable",
+      "subsystem": "actor",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0200dafc.c:229-411; identity include/ds_symbols.h:2935, src/hle/ds_fn_table.c:260.",
+        "src/game/func_0200dafc.c:238-339 updates trigger/hint overlaps via func_0200e4ec (src/game/func_0200e4ec.c:12-88), updates world zone masks w->masks[player], ticks +0x830 linked positions (or calls func_0200ee24 at src/game/func_0200ee24.c:5-34), converts D-pad/analog input into 16-bit movement direction via func_0204a5f8, and calls base character update func_02004034 (src/game/func_02004034.c:21-102).",
+        "src/game/func_0200dafc.c:341-410 updates target/reticle sub-actors at +0x814 and +0x818 (nearest Thing of kind 0xb), calls push physics func_01ff8abc(self_va, 1) (src/game/func_01ff8abc.c:132-135), and runs sweep overlap func_0200f274 (src/game/func_0200f274.c:58-137) when f6bb == 0x55. Matches playable actor layout initialized by game_actor_init_playable (src/game/func_0200d6f4.c:55-118).",
+        "Indirect-call role: virtual slot +0x0C of playable actor vtable data_020fcf28 (installed by game_actor_init_playable at src/game/func_0200d6f4.c:64, dispatched per frame via DS_VCALL(obj, 0x0Cu) in src/game/func_0200f744.c:88)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0200f744",
+      "address": "0x0200f744",
+      "native_name": "game_world_step_object_list",
+      "subsystem": "world",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0200f744.c:59-189; identity include/ds_symbols.h:2952, src/hle/ds_fn_table.c:277.",
+        "src/game/func_0200f744.c:64-102 checks ds_debug_is_world_frozen() when data_027e02a4 == 0 and list_va == DS_ADDR(data_021019f4); when unfrozen, Pass 1 walks list->first (+0x04), calling vtable +0x14 and +0x04 on objects with flag 0x2 once fF == 1 (else setting fF = 1), or vtable +0x0C with *data_020ff9a0 when (flags & 0x240002) == 0, then runs func_01ff8874() and func_0208fbd8(data_0210930c.f68) (src/game/func_0208fbd8.c:53-91) when idx == 0.",
+        "src/game/func_0200f744.c:105-147 runs Pass 2 over data_021019f4[idx] for objects with (flags & 0x100000) != 0 and (flags & 0x240002) == 0, dispatching flag 0x4 to func_02092b74(DS_ADDR(data_0210930c), obj) (src/game/func_02092b74.c:27-154) and otherwise integrating f60 into f78 and fB0 (setting fD1 = 1 on change), then runs Pass 3 calling vtable +0x10 on objects with (flags & 0x101000) != 0 and (flags & 3) == 1.",
+        "src/game/func_0200f744.c:151-189 returns early if data_027e02a4 != 0, otherwise calls func_02090d48 (src/game/func_02090d48.c:5-7), func_0200fb9c (src/game/func_0200fb9c.c:5-40), func_020184dc (src/game/func_020184dc.c:5-18), and resets NNS_G3dGlb matrix/scale state. Called per slot from src/game/func_0205f520.c:5-12."
       ],
       "status": "approved",
       "reviewer": "google/gemini-4-neon#high"
@@ -186,6 +301,20 @@
       "reviewer": "google/gemini-4-neon#high"
     },
     {
+      "symbol": "func_02059e64",
+      "address": "0x02059e64",
+      "native_name": "game_input_update_record",
+      "subsystem": "input",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02059e64.c:5-17; identity include/ds_symbols.h:4301, src/hle/ds_fn_table.c:1628.",
+        "src/game/func_02059e64.c:6-9 checks the lock byte at arg0+0x8; if nonzero it clears the 10-byte pad/input record via src/game/func_02059e4c.c:5-10 (zeroing u16 fields at +0, +2, +4, +6) and returns void. Otherwise src/game/func_02059e64.c:11-16 copies current buttons (+0) into previous (+2), stores (u16)arg1 into +0, writes rising-edge newly pressed bits cur&(cur^prev) to +4, and writes falling-edge newly released bits prev&(cur^prev) to +6.",
+        "Called per player record (obj + 10*i or obj + 10*obj[0x2a]) by game_input_update at src/game/func_0205ce64.c:25,37, for actor pad state (&self->pad) at src/game/func_0200dafc.c:296, and with mask 0 at src/game/func_0202958c.c:12."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
       "symbol": "func_0205ab98",
       "address": "0x0205ab98",
       "native_name": "game_resource_sweep_cache",
@@ -228,6 +357,34 @@
       "reviewer": "google/gemini-4-neon#high"
     },
     {
+      "symbol": "func_0205cd20",
+      "address": "0x0205cd20",
+      "native_name": "game_text_decompress_huffman",
+      "subsystem": "text",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205cd20.c:13-68; identity include/ds_symbols.h:4396, src/hle/ds_fn_table.c:1723.",
+        "src/game/func_0205cd20.c:27-52 reads HuffState data_020fe5c8 (offsets, data, tree of HuffNode {u16 child[2]}); returns 1 if data_020fe5c8.data is null, otherwise seeks to buf + offsets[(u32)idx] and walks the binary Huffman tree from root node 0x100 (consuming bits LSB-first, reloading *src++ every 8 bits) until node < 0x100 to emit each byte into out[n++].",
+        "src/game/func_0205cd20.c:53-67 tracks two-byte sequences starting with b >= 0xf0 (pending=1, val=(b<<8)|next) so embedded zero low bytes do not terminate early, returns 2 if out[n-1] != 0 && n == size (buffer full), and returns 0 on NUL terminator. Called by src/game/func_02066708.c:5-10 with 0x400-byte global buffer data_02104918 for text lookups (e.g. src/game/func_02066470.c:13, src/game/func_02064b3c.c:11, src/game/func_0207009c.c:25)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205ce5c",
+      "address": "0x0205ce5c",
+      "native_name": "game_input_set_player_count",
+      "subsystem": "input",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205ce5c.c:5-7; identity include/ds_symbols.h:4398, src/hle/ds_fn_table.c:1725.",
+        "src/game/func_0205ce5c.c:5-7 writes (s8)arg1 into DS_FIELD_W(s8, arg0, 0x29, arg1) and returns void. In game_input_update at src/game/func_0205ce64.c:20-38, field +0x29 on global input manager data_021027f8 selects single-player local hardware polling (< 2) vs 4-slot multiplayer polling via data_021092f4 (>= 2).",
+        "All 12 call sites pass DS_ADDR(data_021027f8) with the active player count: 1 for single-player reset at src/game/func_02072bc8.c:25, 2 at src/game/func_0207009c.c:17 and src/game/func_02072700.c:48, and data_02104d2c.count at src/game/func_0206f848.c:88, src/game/func_0206fbb4.c:11, and src/game/func_02071b9c.c:192."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
       "symbol": "func_0205ce64",
       "address": "0x0205ce64",
       "native_name": "game_input_update",
@@ -237,6 +394,62 @@
         "Revision f4aaa1b96fd0975276124bbb4afacbb4848a5417; definition src/game/func_0205ce64.c:15-39; identity include/ds_symbols.h:4399, src/hle/ds_fn_table.c:1726.",
         "src/game/func_0205ce64.c:16-19 clears all four 10-byte player records via src/game/func_0205cf50.c:5-16 when src/game/func_0205d058.c:5-7 (obj+0x28) is nonzero. Returns void.",
         "src/game/func_0205ce64.c:20-38 branches on player count obj+0x29: if >=2, pulls 4 records via DS_VCALL slot 0 on data_021092f4 into obj+10*i and writes local buttons via DS_VCALL slot 4; otherwise updates obj+10*obj[0x2a] directly via src/game/func_02059e64.c:5-17 using DS_REG_KEYINPUT 0x04000130 (include/ds_mmio.h:23), 0x027fffa8, mask 0x2fff, and src/hle/ds_parity.c:20-22. Called per frame at src/game/func_0205ed08.c:73."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205cf50",
+      "address": "0x0205cf50",
+      "native_name": "game_input_clear_all_records",
+      "subsystem": "input",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205cf50.c:5-16; identity include/ds_symbols.h:4400, src/hle/ds_fn_table.c:1727.",
+        "src/game/func_0205cf50.c:5-16 loops var_r4 from 0 to 3 with stride 0xA (10 bytes), calling src/game/func_02059e4c.c:5-10 on each record to zero the current (+0), previous (+2), just-pressed (+4), and just-released (+6) u16 button masks across all 4 player slots. Returns void.",
+        "Called by game_input_update at src/game/func_0205ce64.c:16-18 when input is disabled (func_0205d058(obj) != 0), and on DS_ADDR(data_021027f8) during state/session reset at src/game/func_02072bc8.c:28."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205d058",
+      "address": "0x0205d058",
+      "native_name": "game_input_is_disabled",
+      "subsystem": "input",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205d058.c:5-7; identity include/ds_symbols.h:4403, src/hle/ds_fn_table.c:1730.",
+        "src/game/func_0205d058.c:5-7 reads and returns DS_FIELD_R(u8, arg0, 0x28), the disable/lock flag on the input manager struct data_021027f8.",
+        "Called by game_input_update at src/game/func_0205ce64.c:16-19 to clear all 4 player input records via func_0205cf50 and skip hardware/network polling when nonzero, and by src/game/func_0200dafc.c:332-335 (!func_0205d058(DS_ADDR(data_021027f8))) to gate analog touch-movement override."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205d060",
+      "address": "0x0205d060",
+      "native_name": "game_input_is_held",
+      "subsystem": "input",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205d060.c:5-13; identity include/ds_symbols.h:4404, src/hle/ds_fn_table.c:1731.",
+        "src/game/func_0205d060.c:8-12 resolves arg2 == 4 to the active player record index at arg0 + 0x2A, reads the u16 at offset +0x00 of the 10-byte record (u32)arg2 * 10u, and returns (flags & (u16)arg1) != 0 (1 or 0).",
+        "src/game/func_02059e64.c:11-16 populates record +0x00 with the current held button mask (distinct from previous held at +0x02, just-pressed at +0x04, and just-released at +0x06). 22 callers including src/game/func_0203a438.c:9 and src/game/func_0203a6e8.c:9 pass DS_ADDR(data_021027f8), a button mask, and a record index or 4."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205d088",
+      "address": "0x0205d088",
+      "native_name": "game_input_is_any_held",
+      "subsystem": "input",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205d088.c:5-20; identity include/ds_symbols.h:4405, src/hle/ds_fn_table.c:1732.",
+        "src/game/func_0205d088.c:7-19 loops i = 0..3 across all four 10-byte input records at arg0 + idx * 10u, reads the u16 current held button mask at offset +0x00 (with an unreachable dead branch at lines 11-13 for i == 4), and returns 1 if (v & (u16)arg1) != 0 for any record, else 0.",
+        "src/game/func_02059e64.c:11-13 writes the current held button mask to record +0x00; 9 call sites at src/game/func_0206b934.c:161-162 and src/game/func_0206c8e8.c:158-184 pass DS_ADDR(data_021027f8) and button masks 1 or 2 to test whether any player is holding a button."
       ],
       "status": "approved",
       "reviewer": "google/gemini-4-neon#high"
@@ -256,6 +469,34 @@
       "reviewer": "google/gemini-4-neon#high"
     },
     {
+      "symbol": "func_0205d0f8",
+      "address": "0x0205d0f8",
+      "native_name": "game_input_is_any_just_pressed",
+      "subsystem": "input",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205d0f8.c:5-23; identity include/ds_symbols.h:4407, src/hle/ds_fn_table.c:1734.",
+        "src/game/func_0205d0f8.c:9-22 loops var_ip = 0..3 across all four 10-byte input records at (var_lr * 0xA) + arg0, reads the u16 at offset +0x04 (with an unreachable dead branch at lines 12-14 for var_ip == 4), and returns 1 if any record matches (u16)arg1, else 0.",
+        "src/game/func_02059e64.c:15 populates record +0x04 specifically with rising-edge newly pressed buttons cur & (cur ^ prev), matching game_input_is_just_pressed; 6 callers including src/game/func_02068598.c:74 and src/game/func_0207dba4.c:6 pass DS_ADDR(data_021027f8) and button masks such as 1 or 2."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205d140",
+      "address": "0x0205d140",
+      "native_name": "game_input_get_held",
+      "subsystem": "input",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205d140.c:5-10; identity include/ds_symbols.h:4408, src/hle/ds_fn_table.c:1735.",
+        "src/game/func_0205d140.c:6-9 resolves arg1 == 4 to the active player record index at arg0 + 0x2A and returns the u16 at offset +0x00 of the 10-byte record arg0 + (u32)arg1 * 10u.",
+        "src/game/func_02059e64.c:11-13 stores the current held button mask at record +0x00; callers src/game/func_0203a6a4.c:11 and src/game/func_0203a6e8.c:10 pass DS_ADDR(data_021027f8) and a player index to read and compare the raw held button mask."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
       "symbol": "func_0205e540",
       "address": "0x0205e540",
       "native_name": "game_heap_alloc",
@@ -265,6 +506,34 @@
         "Revision f4aaa1b96fd0975276124bbb4afacbb4848a5417; definition src/game/func_0205e540.c:8-14; identity include/ds_symbols.h:4480, src/hle/ds_fn_table.c:1807.",
         "src/game/func_0205e540.c:8-14 reorders (size, heap_index, alignment) to call src/game/func_0205e560.c:5-12 and returns the resulting ds_ptr (0 on failure). src/game/func_0205e560.c:6-11 selects the heap from data_02102848, sets the group ID via func_020c292c (src/hle/ds_heap.c:561-565), optionally negates alignment when data_027e02a4 != 0, and calls NNS_FndAllocFromExpHeapEx (src/hle/ds_heap.c:357-420).",
         "src/game/func_0205e4f8.c:5-13 wraps it with MIi_CpuClear32 for zero-initialized allocations; src/game/func_0205e824.c:5 and src/game/func_020b3d08.c:91 call it to allocate aligned blocks from heap 3."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205eb98",
+      "address": "0x0205eb98",
+      "native_name": "game_state_clear_substate",
+      "subsystem": "state",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205eb98.c:5-20; identity include/ds_symbols.h:4504, src/hle/ds_fn_table.c:1831.",
+        "src/game/func_0205eb98.c:10-19 reads the substate object pointer temp_r0 at arg0 + 0x24; if non-null, it invokes its teardown virtual method at vtable slot +0x04 via DS_ICALL(slot, void (*)(ds_ptr), temp_r0) and clears arg0 + 0x24 to 0, then unconditionally clears bit 1 (& ~2) of arg0 + 0x20. Returns void.",
+        "Called by src/game/func_0205f168.c:26-35 (game_state_step_slot) when helper + 0x8 has bit 0 set so the parent state resumes DS_VCALL(obj, 0x0cu), by src/game/func_0205eb6c.c:6 before installing a new substate at +0x24, and during state teardown at src/game/func_02074034.c:10 and src/game/func_0208e7e0.c:6."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205ec4c",
+      "address": "0x0205ec4c",
+      "native_name": "game_state_set_pending_transition",
+      "subsystem": "state",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205ec4c.c:5-14; identity include/ds_symbols.h:4508, src/hle/ds_fn_table.c:1835.",
+        "src/game/func_0205ec4c.c:5-14 indexes the 32-byte slot entry at arg0 + (data_027e02a4 << 5), writes pending state ID arg1 to +0x48 and parameters arg2..arg4 to +0x4C..+0x54, and zeroes +0x58..+0x64; returns void.",
+        "Sole caller src/game/func_0205ecc4.c:5-9 (game_state_request_transition) pushes slot arg2, invokes func_0205ec4c, and pops the slot. The pending fields at +0x48..+0x54 and +0x64 are consumed by src/game/func_0205f45c.c:24-47 (game_state_create_slot) via src/game/func_0205f574.c:9-339 (and by game_state_update_slot_transition, config/function_names.json:301-313)."
       ],
       "status": "approved",
       "reviewer": "google/gemini-4-neon#high"
@@ -326,6 +595,20 @@
       "reviewer": "google/gemini-4-neon#high"
     },
     {
+      "symbol": "func_0205f1f0",
+      "address": "0x0205f1f0",
+      "native_name": "game_frame_step_dual_3d",
+      "subsystem": "frame",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205f1f0.c:33-108; identity include/ds_symbols.h:4515, src/hle/ds_fn_table.c:1842.",
+        "src/game/func_0205f1f0.c:41-108 executes two sequential 3D rendering and display-capture passes for slot 0 and slot 1 (setting data_027e02a4 to 0 then 1, bracketing game_state_step_slot and func_0205f520 with func_020ac6a8/func_020ac7bc, writing REG_SWAP_BUFFERS 0x04000540 in manual-sort mode with Z/W depth from func_020aaea8()+0x1b0, and polling func_020ce878() after each pass); returns void.",
+        "Between passes (src/game/func_0205f1f0.c:53-75) it toggles POWCNT1_DISPLAY_SWAP (0x8000), maps bank D to sub OBJ (GX_SetBankForSubOBJ), captures to bank C (REG_DISPCAPCNT=0x80320010), and populates a 3x4 grid of 64x64 bitmap OAM entries in OAM_SUB (0x07000400); after pass 1 (src/game/func_0205f1f0.c:89-107) it clears POWCNT1_DISPLAY_SWAP, maps bank C to sub BG (GX_SetBankForSubBG), captures to bank D (REG_DISPCAPCNT=0x80330010), and configures REG_DB_BG3CNT/PA..PD/X/Y. Sole caller is src/game/func_0205ed08.c:123-139 (game_frame_step) when data_027e02a8 & 0x200 is set."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
       "symbol": "func_0205f45c",
       "address": "0x0205f45c",
       "native_name": "game_state_create_slot",
@@ -335,6 +618,76 @@
         "Revision f4aaa1b96fd0975276124bbb4afacbb4848a5417; definition src/game/func_0205f45c.c:17-48; identity include/ds_symbols.h:4516, src/hle/ds_fn_table.c:1843.",
         "src/game/func_0205f45c.c:17-47 returns void immediately unless mgr+0x90[idx] == 1, then sets mgr+0x90[idx] = 3, constructs the state object via func_0205f574(mgr, entry+0x48..+0x54) (src/game/func_0205f574.c:9-46), stores it at mgr+idx*4, clears entry+0x48, calls DS_VCALL(obj, 0x8u, obj) to initialize it, and flushes queued commands via func_0205ffb8(mgr) (src/game/func_0205ffb8.c:7-50).",
         "src/game/func_0205f45c.c:39-47 clears bit (4 << idx) in data_027e02a8, calls func_02063a90(idx, 0) (src/game/func_02063a90.c:13-22) when entry+0x64 == 0, and sets bit (0x10 << idx) in data_027e02a8. Called per slot from src/game/func_0205ed08.c:119-122."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205f520",
+      "address": "0x0205f520",
+      "native_name": "game_state_render_slot",
+      "subsystem": "state",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205f520.c:5-12; identity include/ds_symbols.h:4517, src/hle/ds_fn_table.c:1844.",
+        "src/game/func_0205f520.c:5-12 ignores arg0, sets DS_GLOBAL(s32, data_027e02a4) = arg1 (slot/engine index 0 or 1), steps and draws the slot scene list via func_0200f744((arg1 * 0x38) + DS_ADDR(data_021019f4)) (src/game/func_0200f744.c:59-189), updates 5 palette/fade channels via func_020636d4(arg1) (src/game/func_020636d4.c:5-13), updates 4 2D BG layers via func_02053d50(DS_ADDR(data_02101b78) + ((u32)arg1 << 5)) (src/game/func_02053d50.c:7-15), updates OAM/sprite state via func_02055c78(arg1) (src/game/func_02055c78.c:5-7), and sets data_0210283c[arg1] = 1 after writing 0x200 to active entries in data_02103374 + arg1 * 0x724 via func_02060c18(arg1) (src/game/func_02060c18.c:9-24). Returns void.",
+        "Called for each non-busy slot in the normal per-frame render pass at src/game/func_0205ed08.c:140-145 and for passes 0 and 1 in dual-screen 3D capture mode at src/game/func_0205f1f0.c:47,83."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205f574",
+      "address": "0x0205f574",
+      "native_name": "game_state_create_object",
+      "subsystem": "state",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205f574.c:9-339; identity include/ds_symbols.h:4518, src/hle/ds_fn_table.c:1845.",
+        "src/game/func_0205f574.c:44-338 invokes ds_parity_state_factory(arg1, arg2, &arg3, arg4) (src/hle/ds_parity.c:24-26), switches on state ID arg1 across 36 cases (0x4..0x39), allocates the state object from heap 3 with 4-byte alignment via func_0205e80c(size, 3, 4) (src/game/func_0205e80c.c:5-7), constructs it inline (cases 0x4, 0xF, 0x1E, 0x39; case 0x4 reads DS_FIELD_R(s32, arg0, 0x58) into +0x14) or delegates to the state-specific constructor with (obj, arg1, arg2, arg3, arg4), and returns the new ds_ptr (or 0 on unknown ID or allocation failure).",
+        "Sole caller is game_state_create_slot at src/game/func_0205f45c.c:25-32, which passes (mgr, entry+0x48..+0x54) and stores the returned object pointer at mgr + idx * 4."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0205ffb8",
+      "address": "0x0205ffb8",
+      "native_name": "game_state_flush_slot_messages",
+      "subsystem": "state",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0205ffb8.c:7-50; identity include/ds_symbols.h:4520, src/hle/ds_fn_table.c:1847.",
+        "src/game/func_0205ffb8.c:10-28 reads count = DS_FIELD_R(u32, self + g0 * 4u, 0xd4u) for active slot g0 = DS_GLOBAL(u32, data_027e02a4), returns early if count == 0, clears the count, and copies count * 4 bytes from self + 0x94u + g0 * 32u to a 0x20-byte DS scratch-stack buffer via func_0205e6e0 (src/game/func_0205e6e0.c:10-17). Returns void.",
+        "src/game/func_0205ffb8.c:30-49 iterates packed (lo = (u16)packed, lo_hi = packed >> 16) message entries, invokes DS_VCALL(obj, 0x14u, ..., obj, lo, item, lo_hi) on the slot object *(self + data_027e02a4 * 4), and falls back to func_0205fe58((s32)self, lo, item, (s32)lo_hi) (src/game/func_0205fe58.c:5-40) when the vcall returns 0. Called by game_state_step_slot at src/game/func_0205f168.c:18 and game_state_create_slot at src/game/func_0205f45c.c:37."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02060158",
+      "address": "0x02060158",
+      "native_name": "game_state_queue_slot_message",
+      "subsystem": "state",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02060158.c:6-26; identity include/ds_symbols.h:4523, src/hle/ds_fn_table.c:1850.",
+        "src/game/func_02060158.c:7-25 allocates a3 * 4 bytes on the DS scratch stack when a3 > 0, copies a3 variadic s32 arguments via va_start/va_arg/va_end, forwards ((ds_ptr)(u32)a0, a1, a2, a3, args_va) to func_02060084 (src/game/func_02060084.c:27-45), and restores the stack, returning void. func_02060084 appends packed header a2 | (a3 << 16) and the a3 payload words into o->rows[a1] (+0x94 + a1 * 0x20) while incrementing o->counts[a1] (+0xd4 + a1 * 4).",
+        "Called by 32 callers targeting state manager data_02102900 with slot index a1, message ID a2, and variadic arg count a3, including src/game/func_02059d5c.c:6-7, src/game/func_02068598.c:75, src/game/func_020687b4.c:171-172, and src/game/func_0206adbc.c:13; queued messages are consumed by func_0205ffb8."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020601ac",
+      "address": "0x020601ac",
+      "native_name": "game_dialog_open",
+      "subsystem": "dialog",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020601ac.c:8-10; identity include/ds_symbols.h:4526, src/hle/ds_fn_table.c:1853.",
+        "src/game/func_020601ac.c:8-10 ignores a0 (passed as DS_ADDR(data_02102900) by callers) and forwards (DS_ADDR(data_021029e0), a1, a2, a3, a4, a5) to func_0206b934 (src/game/func_0206b934.c:53-190), returning void.",
+        "src/game/func_0206b934.c:66-188 initializes the framed dialog window at data_021029e0 (stepped per frame by src/game/func_0206c670.c:25-132; layout in src/game/func_0206bc7c.c:40-59) for slot a1 with body_msg a2, title_msg a3, panel_mode a4, and a5, renders the frame/text tilemap via func_0206bc7c, and transitions OBJ_STATE (+0x60) to 2 (or defers to 1 when data_027e02a8 & 0x30 != 0). Called by 12 callers including src/game/func_02059710.c:6, src/game/func_0207c054.c:13, and src/game/func_0208b3f0.c:10."
       ],
       "status": "approved",
       "reviewer": "google/gemini-4-neon#high"
@@ -721,6 +1074,20 @@
       "reviewer": "openai/gpt-6.3-astra#high"
     },
     {
+      "symbol": "func_02066708",
+      "address": "0x02066708",
+      "native_name": "game_text_decode_string",
+      "subsystem": "text",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02066708.c:5-10; identity include/ds_symbols.h:4734, src/hle/ds_fn_table.c:2061.",
+        "src/game/func_02066708.c:5-10 passes text ID arg0, the shared 0x400-byte static buffer DS_ADDR(data_02104918), and capacity 0x400 to src/game/func_0205cd20.c:13-68, returning DS_ADDR(data_02104918) on success (return 0) or 0u on error (1 if data_020fe5c8.data is null, 2 on buffer overflow). src/game/func_0205cd20.c:27-67 Huffman-decodes the string from data_020fe5c8 (offsets, data, tree from root 0x100) until NUL (including 0xF0+ two-byte codes).",
+        "Called across 108 sites for string lookup/rendering, including src/game/func_02054e78.c:86 (game_error_show_message), src/game/func_02066470.c:13 (@<digit> placeholder expansion), src/game/func_02064b3c.c:11 (text measurement), and src/game/func_0206bc7c.c:138,145 (dialog title and body text)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
       "symbol": "func_02069cac",
       "address": "0x02069cac",
       "native_name": "game_save_activate_slot",
@@ -730,6 +1097,20 @@
         "Revision f4aaa1b96fd0975276124bbb4afacbb4848a5417; definition src/game/func_02069cac.c:5-16; identity include/ds_symbols.h:4837, src/hle/ds_fn_table.c:2164.",
         "src/game/func_02069cac.c:6-15 checks slot occupancy via src/game/func_020861a0.c:5-10 (data_021043ac[arg1] != 0), resets data_02104d90 via src/game/func_02085948.c:82-170 and loads the slot via src/game/func_02085e88.c:5-33.",
         "On load success, src/game/func_02069cac.c:9-12 marks the active slot via src/game/func_02086184.c:5-8, dispatches two requests via src/game/func_0205ecc4.c:5-9 and returns 1; otherwise returns 0. arg0 is unused. Called from src/game/func_0206962c.c:15-18."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0206c670",
+      "address": "0x0206c670",
+      "native_name": "game_dialog_update",
+      "subsystem": "dialog",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0206c670.c:25-132; identity include/ds_symbols.h:4873, src/hle/ds_fn_table.c:2200.",
+        "src/game/func_0206c670.c:34-131 steps the state machine at CTX_STATE (+0x60) on the global dialog window object data_021029e0 (void return): state 1 waits for (data_027e02a8 & 0x33) == 0 then opens slot 0/1 (FLAGS_OFF bit 10) via src/game/func_0206b934.c:53-190; state 3 reveals the window via src/game/func_0206cf14.c:5-21 (setting FLAGS_OFF bit 4), then delegates button/touch input to src/game/func_0206c8e8.c:71-190 when CTX_MODE < 3 or counts down CTX_CNT (+0x882) when CTX_MODE != 5 to enter state 4; state 4 collapses the window via src/game/func_0206cf9c.c:5-18 and hides/clears the BG layer (src/game/func_020536a8, src/game/func_020536ec, src/game/func_0206ced8.c:5-8).",
+        "src/game/func_0206c670.c:66-99 handles state 7 (dispatching indexed world/script callbacks for +0x18 and +0x1A + CTX_SEL*2 via func_020675d8 (src/game/func_020675d8.c:5-22)) and falls through to state 6, which restores BG visibility, invokes DS_VCALL(obj, 0x0u, ..., obj, 0, which) with CTX_SEL (+0x886) or -1, restores state via src/game/func_0206d00c.c:5-18, and resets CTX_STATE to 0. Sole caller is game_frame_step at src/game/func_0205ed08.c:78."
       ],
       "status": "approved",
       "reviewer": "google/gemini-4-neon#high"
@@ -776,6 +1157,95 @@
         "src/game/func_02080b28.c:408-516 ticks 5 button timers and touch highlights, dispatches btn[0]/btn[1] scroll (func_02081bf0), btn[2] randomize (func_02081a10), btn[4] accept/save (func_02081994, data_02104d48, state requests 0x1f/0xc), and btn[3] cancel/restore (self->color, requests 4/0x30), and steps scroll f124 by 5.",
         "src/game/func_02080b28.c:518-589 rebuilds self->model when f130 != 0 by releasing the old model via DS_VCALL slot 0x04, constructing a 0x834-byte actor via func_0200d6f4(m, 1, n + 0x49, 0, 1, rec_va), clearing slots 4/5 via func_0200c834, invoking DS_VCALL slot 0x24(0x63, 0, 1, 0), laying out the grid via func_02082648, and returning void.",
         "Indirect-call role: virtual slot 0x0C of vtable data_020ff320 (state type 0xA constructed by src/game/func_020801d8.c:8-36, dispatched by src/game/func_0205f168.c:33-35 via DS_VCALL(obj, 0x0cu))."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02085594",
+      "address": "0x02085594",
+      "native_name": "game_save_get_studs",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02085594.c:5-8; identity include/ds_symbols.h:5284, src/hle/ds_fn_table.c:2611.",
+        "src/game/func_02085594.c:5-8 takes ds_ptr arg0_va and returns the s32 value at offset +0x00 (*arg0), which is the banked/total stud count in a 12-byte record within data_02104d94 (data_02104d90 + 4).",
+        "src/game/func_02085fb8.c:35-37 (game_save_store_slot) computes rec_va = slot * 12 + arg0 + 4 and stores func_02085594(rec_va) into data_02104374[arg1] as the saved slot stud total; src/game/func_0208f0c8.c:9-12 serializes func_02085594(arg0) followed by func_0208559c(arg0) to the save stream.",
+        "src/game/func_02078030.c:8-13 checks func_02085594(...) >= arg1 before deducting arg1 via func_020855ac for purchases; src/game/func_0208b0b8.c:50-54 reads func_02085594(DS_ADDR(data_02104d94)) for HUD display in mode 0x10."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0208559c",
+      "address": "0x0208559c",
+      "native_name": "game_save_get_level_studs",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0208559c.c:5-7; identity include/ds_symbols.h:5285, src/hle/ds_fn_table.c:2612.",
+        "src/game/func_0208559c.c:5-7 takes ds_ptr arg0 and returns DS_FIELD_R(s32, arg0, 8), the current-level/session stud count at offset +0x08 of a 12-byte stud record in data_02104d94.",
+        "src/game/func_02087bf4.c:17-35, src/game/func_0207cab8.c:74-77, and src/game/func_0207e108.c:39-42 divide func_0208559c(DS_ADDR(data_02104d94)) by the level target returned by func_02094038 to compute True Jedi meter and completion percentages.",
+        "src/game/func_0203764c.c:419-454 reads func_0208559c(...) on player death (kind == 1) to compute dropped studs and deducts them via func_020855ac; src/game/func_0208f0c8.c:9-12 writes func_0208559c(arg0) to the save stream."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020855ac",
+      "address": "0x020855ac",
+      "native_name": "game_save_add_studs",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020855ac.c:5-32; identity include/ds_symbols.h:5287, src/hle/ds_fn_table.c:2614.",
+        "src/game/func_020855ac.c:10-31 adds signed delta arg1 to the s32 fields at +0x00 (banked studs) and +0x08 (level studs), clamping each to [0, 0x98967F] (9,999,999); when arg1 > 0, also adds arg1 to +0x04 (cumulative earned studs) clamped to 0x98967F. Returns void.",
+        "src/game/func_02095240.c:64-68 adds pickup values tab.v[kind] to DS_ADDR(data_02104d94) via func_020855ac and plays SFX 0x1A; src/game/func_020787b0.c:48-51 adds 0x7a120 (500,000) or 10 via cheat codes.",
+        "src/game/func_02078030.c:9-12 and src/game/func_0203764c.c:453 pass negative arg1 values to deduct studs on shop purchases or player death."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0208580c",
+      "address": "0x0208580c",
+      "native_name": "game_save_init_state",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0208580c.c:9-51; identity include/ds_symbols.h:5294, src/hle/ds_fn_table.c:2621.",
+        "src/game/main.c:93-97 calls func_0208580c once at boot from ds_main with DS_ADDR(data_02104d90) (global save/progress state object) immediately before game_card_init() and game_save_init(). Returns void.",
+        "src/game/func_0208580c.c:18-45 initializes the 0x443E/0x4448 customizer tables to sentinels 0xFA/0x28, allocates and initializes four sub-objects via func_0205e80c at +0x2AD0 (0xB4, func_0209b61c), +0x2AD4 (0x14, func_0206ac84), +0x2BB8 (0x14, func_020b0c74), and +0x2AD8 (0x40, func_0207f488).",
+        "src/game/func_0208580c.c:46-50 clears +0x2BB4, calls func_0208642c(arg0) (src/game/func_0208642c.c:5-16), resets state fields via func_02085948(arg0), reads masked RTC datetime into arg0 + 0x44AC, and initializes arg0 + 0x2BC0 via func_0208d218 (src/game/func_0208d218.c:5-11)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02085948",
+      "address": "0x02085948",
+      "native_name": "game_save_reset_state",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02085948.c:82-170; identity include/ds_symbols.h:5295, src/hle/ds_fn_table.c:2622.",
+        "src/game/func_02085948.c:97-169 resets the save/progress state Obj (data_02104d90) to new-game defaults: reads RTC datetime into dt (+0x4490), clears counters/arrays (f4340, f4488, f0034 via func_0208c60c, f4524, f2ba6, f2adc via func_02095e8c, f4514..f4520, f44cc, f44dc), sets f2bb0=0x28, f2bb2=0xE, f451c|=0x30000, calls func_02086e1c(arg0_va, 0) and starter unlockers func_02086330/func_020863a4/func_020863e4, computes packed timestamp f44c8 from dt2 and data_020f86f8, and initializes f4344/f430c/f433c/f0052. Returns void.",
+        "src/game/func_0208580c.c:48, src/game/func_02085e88.c:9, src/game/func_02069cac.c:7, and src/game/func_0208c888.c:32-34 call this during startup state init, at the start of game_save_load_slot and game_save_activate_slot, and on mode-5 reset in func_0208c888."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02085cb0",
+      "address": "0x02085cb0",
+      "native_name": "game_save_try_store_active_slot",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02085cb0.c:5-13; identity include/ds_symbols.h:5296, src/hle/ds_fn_table.c:2623.",
+        "src/game/func_02085cb0.c:5-13 checks whether the active-slot flag at arg0+0x443C is nonzero; if set, it calls game_save_store_slot(arg0, data_02104364+0x4E) (discarding its return value) and returns 1. Otherwise it calls game_state_request_transition(DS_ADDR(data_02102900), 0x13, 1, arg1, 0, 0), clears arg0+0x2BB5 to 0, and returns 0.",
+        "src/game/func_02086184.c:5-8 sets data_02104364+0x4E to the active slot index and arg0+0x443C to 1; src/game/func_02085fb8.c:17-77 implements game_save_store_slot.",
+        "Callers src/game/func_020771bc.c:41, src/game/func_020771bc.c:81, src/game/func_020787b0.c:803, src/game/func_0207bb54.c:132, src/game/func_0208ea58.c:74, and src/game/func_0208ea58.c:139 invoke this on DS_ADDR(data_02104d90) to persist progress or branch on the 1/0 return value."
       ],
       "status": "approved",
       "reviewer": "google/gemini-4-neon#high"
@@ -852,6 +1322,537 @@
       "reviewer": "google/gemini-4-neon#high"
     },
     {
+      "symbol": "func_02086184",
+      "address": "0x02086184",
+      "native_name": "game_save_set_active_slot",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086184.c:5-8; identity include/ds_symbols.h:5304, src/hle/ds_fn_table.c:2631.",
+        "src/game/func_02086184.c:5-8 writes s8 arg1 to DS_ADDR(data_02104364)+0x4E (selected/active save slot index) and writes 1 to arg0+0x443C (active-slot-loaded flag on data_02104d90); returns void.",
+        "src/game/func_02085948.c:138 clears f443c to 0 on reset; src/game/func_02085e88.c:11 writes data_02104364+0x4E during game_save_load_slot; src/game/func_02085cb0.c:6-7 reads both arg0+0x443C and data_02104364+0x4E.",
+        "Called by game_save_activate_slot (src/game/func_02069cac.c:9) on load success and by src/game/func_02069d4c.c:9 before game_save_store_slot."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020861a0",
+      "address": "0x020861a0",
+      "native_name": "game_save_is_slot_empty",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020861a0.c:5-10; identity include/ds_symbols.h:5305, src/hle/ds_fn_table.c:2632.",
+        "src/game/func_020861a0.c:5-10 ignores arg0 and returns 1 if DS_PTR(u8, DS_ADDR(data_021043ac))[arg1] == 0, else 0.",
+        "Callers src/game/func_02069cac.c:6 (game_save_activate_slot skips loading when nonzero), src/game/func_02069a8c.c:26-32 (selects empty-slot string 0x2B vs occupied-slot string 0x27), and src/game/func_020696f0.c:127-175 (refuses loading an empty slot or selects confirm prompt ID based on emptiness)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020861bc",
+      "address": "0x020861bc",
+      "native_name": "game_save_set_flag",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020861bc.c:15-22; identity include/ds_symbols.h:5306, src/hle/ds_fn_table.c:2633.",
+        "src/game/func_020861bc.c:15-22 indexes the u32 bit array at arg0+0x4488 using word index (arg1 >> 5) and bit (arg1 & 0x1F), clearing the bit and setting it to 1 if arg2 != 0 (0 otherwise); returns void.",
+        "src/game/func_02085948.c:103-105 zeroes the two u32 words at f4488; src/game/func_02085fb8.c:57-61 (game_save_store_slot) serializes 8 bytes from +0x4488 (clearing bits 0x400 and 0x800 of word 0) and src/game/func_02085e88.c:19 (game_save_load_slot) deserializes 8 bytes into +0x4488. Matching predicate is src/game/func_02086204.c:5-16.",
+        "Called on DS_ADDR(data_02104d90) across gameplay and UI callers such as src/game/func_02057064.c:5-7, src/game/func_02089a78.c:23, and src/game/func_020b10a8.c:13."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086204",
+      "address": "0x02086204",
+      "native_name": "game_save_has_flag",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086204.c:5-16; identity include/ds_symbols.h:5307, src/hle/ds_fn_table.c:2634.",
+        "src/game/func_02086204.c:5-16 tests bit (arg1 & 0x1F) of the u32 at arg0 + ((arg1 >> 5) * 4) + 0x4488 and returns 1 if set, 0 if cleared.",
+        "src/game/func_02085948.c:103-105 zeroes f4488[0..1], src/game/func_02085fb8.c:57-61 serializes 8 bytes from +0x4488, and src/game/func_02085e88.c:19 deserializes 8 bytes into +0x4488; matching setter is src/game/func_020861bc.c:15-22.",
+        "Called on DS_ADDR(data_02104d90) or arg0 across callers such as src/game/func_02057084.c:6, src/game/func_0207de1c.c:14, src/game/func_02086740.c:24, and src/game/func_02088b84.c:148-150."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086244",
+      "address": "0x02086244",
+      "native_name": "game_save_get_byte_flag",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086244.c:5-7; identity include/ds_symbols.h:5309, src/hle/ds_fn_table.c:2636.",
+        "src/game/func_02086244.c:5-7 reads and returns the u8 byte at arg0 + arg1 + 0x4524. src/game/func_02085948.c:69,107 defines f4524 as a 0x39-byte (57-byte) array on the save/progress state object data_02104d90, zero-initialized on reset and omitted from slot serialization in src/game/func_02085fb8.c:61-70.",
+        "All 25 callers pass DS_ADDR(data_02104d90) as arg0: src/game/func_02088b84.c:151-153 copies all 57 bytes (FLAG_COUNT) into State.flags alongside +0x4488 and +0x4518 bits; src/game/func_0205854c.c:10, src/game/func_020585d8.c:11-12, src/game/func_02058694.c:6, src/game/func_020586c0.c:7, src/game/func_020586f0.c:7, src/game/func_020589cc.c:11-26, and src/game/func_02058a48.c:8-29 read and update byte flags."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086278",
+      "address": "0x02086278",
+      "native_name": "game_save_unlock_all_characters",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086278.c:5-18; identity include/ds_symbols.h:5311, src/hle/ds_fn_table.c:2638.",
+        "src/game/func_02086278.c:9-18 iterates var_r4 from 0 to 0x63 (100 entries) over data_020eedac with stride 0x14, calling func_02086458(arg0, var_r4) (src/game/func_02086458.c:5-40) whenever the entry's leading u8 byte is not 6. Returns void.",
+        "Sole game caller src/game/func_020787b0.c:38-40 invokes this from case 2 of the cheat-code/unlock dispatcher with DS_ADDR(data_02104d90); also invoked by debug unlock in src/platform/main.c:108."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020862b8",
+      "address": "0x020862b8",
+      "native_name": "game_save_unlock_all_parts",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020862b8.c:5-13; identity include/ds_symbols.h:5312, src/hle/ds_fn_table.c:2639.",
+        "src/game/func_020862b8.c:8-12 loops var_r4 from 0 to 0xF9 (< 0xFA, 250 entries) calling func_020865ac(arg0, var_r4) (src/game/func_020865ac.c:5-15) to set every bit in the +0x44EC bitset (f44ec[8] in src/game/func_02085948.c:63, serialized at src/game/func_02085fb8.c:64). Returns void.",
+        "src/game/func_020863a4.c:8-15 initializes default/free entries of the 250-entry part table data_020f4910 via func_020865ac. Sole game caller src/game/func_020787b0.c:41-43 invokes func_020862b8 from case 3 of the cheat-code/unlock dispatcher with DS_ADDR(data_02104d90); also invoked by debug unlock in src/platform/main.c:112."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020862e0",
+      "address": "0x020862e0",
+      "native_name": "game_save_unlock_all_weapons",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020862e0.c:5-13; identity include/ds_symbols.h:5313, src/hle/ds_fn_table.c:2640.",
+        "src/game/func_020862e0.c:8-12 loops var_r4 from 0 to 0x27 (< 0x28, 40 entries) calling func_02086600(arg0, var_r4) (src/game/func_02086600.c:5-15) to set every bit in the +0x450C bitset (f450c[2] in src/game/func_02085948.c:64, serialized at src/game/func_02085fb8.c:65). Returns void.",
+        "src/game/func_020863e4.c:12-20 initializes free entries of the 40-entry weapon/held-item table data_020f6ba8 (equipped into actor slots 4/5 in src/game/func_02004404.c:25-44) via func_02086600. Sole game caller src/game/func_020787b0.c:44-46 invokes func_020862e0 from case 4 of the cheat-code/unlock dispatcher with DS_ADDR(data_02104d90); also invoked by debug unlock in src/platform/main.c:113."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086308",
+      "address": "0x02086308",
+      "native_name": "game_save_unlock_all_extras",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086308.c:5-13; identity include/ds_symbols.h:5314, src/hle/ds_fn_table.c:2641.",
+        "src/game/func_02086308.c:8-12 loops var_r4 from 0 to 0x1C (29 entries) and calls func_02086654(arg0, var_r4) on each index, returning void.",
+        "src/game/func_020787b0.c:35-46 (cheat-code switch case 1) calls func_02086308(DS_ADDR(data_02104d90)) alongside the bulk-unlock cheats src/game/func_02086278.c:5-18 (characters), src/game/func_020862b8.c:5-13 (250 customizer parts), and src/game/func_020862e0.c:5-13 (40 weapons); src/game/func_02086654.c:5-34 unlocks each shop extra/hint bit in +0x4514. Also invoked by debug unlock in src/platform/main.c:114."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086458",
+      "address": "0x02086458",
+      "native_name": "game_save_unlock_character",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086458.c:5-40; identity include/ds_symbols.h:5319, src/hle/ds_fn_table.c:2646.",
+        "src/game/func_02086458.c:13-22 sets bit `bit` in the unlocked-character bitset at base + 0x44CC (f44cc[4] in src/game/func_02085948.c:61, tested by src/game/func_02086534.c:5-13), checks src/game/func_02086588.c:5-13 on base + 0x44DC (available-for-purchase bitset), and clears bit `bit` in +0x44DC if set. Both bitsets are serialized at src/game/func_02085fb8.c:62-63. Returns void.",
+        "src/game/func_02086458.c:24-39 unlocks up to 5 u16 part IDs from data_020eedac + entry*20 + 8 and 5 u8 part IDs from data_020eebb8 + entry*5 (skipping sentinel 0xFA) via src/game/func_020865ac.c:5-15 (+0x44EC), plus 1 weapon ID from data_020ef581 + entry*24 (skipping sentinel 0x28) via src/game/func_02086600.c:5-15 (+0x450C).",
+        "82 callers on data_02104d90 include starter initialization (src/game/func_02086330.c:11-12), shop purchase (src/game/func_020771bc.c:34-38), level-progress unlock (src/game/func_020599ac.c:19-20), customizer slot save (src/game/func_0207bb54.c:127), cheat codes (src/game/func_020787b0.c:56-389), and unlock-all (src/game/func_02086278.c:12-14)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086534",
+      "address": "0x02086534",
+      "native_name": "game_save_is_character_unlocked",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086534.c:5-13; identity include/ds_symbols.h:5320, src/hle/ds_fn_table.c:2647.",
+        "src/game/func_02086534.c:8-12 tests bit (1 << (arg1 & 0x1F)) in word (arg1 >> 5) * 4 at arg0 + 0x44CC (Obj.f44cc in src/game/func_02085948.c:61,129-131; serialized as 13 bytes at src/game/func_02085fb8.c:62 and src/game/func_02085e88.c:20), returning 1 if set and 0 if clear.",
+        "src/game/func_020771bc.c:20-38 and src/game/func_02077414.c:27-37 query it on data_02104d90 in character shop mode (MODE == 1) alongside func_02086588 (+0x44DC shop availability); src/game/func_020687b4.c:76-98 and src/game/func_02068fbc.c:89-105 gate character-grid selection and icon display (data_020ef57c vs locked data_020eddac) on it, and src/game/func_020599ac.c:13-26 and src/game/func_020787b0.c:54-61 guard character unlocks with it."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086558",
+      "address": "0x02086558",
+      "native_name": "game_save_set_character_purchasable",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086558.c:5-15; identity include/ds_symbols.h:5321, src/hle/ds_fn_table.c:2648.",
+        "src/game/func_02086558.c:10-14 sets bit (1U << (bit & 0x1F)) in word (bit >> 5) at base + 0x44DC (Obj.f44dc in src/game/func_02085948.c:62,132-134; serialized as 13 bytes at src/game/func_02085fb8.c:63 and src/game/func_02085e88.c:21), returning void.",
+        "src/game/func_02086588.c:5-13 tests the same +0x44DC bitset and src/game/func_02086458.c:13-22 clears the bit from +0x44DC when moving a character into +0x44CC upon purchase; src/game/func_020771bc.c:21-46 uses +0x44DC to show the character price and allow purchase; src/game/func_02086330.c:8-17, src/game/func_020599ac.c:18-26, and src/game/func_020787b0.c:54-60 call func_02086558 when the character table flag is 0 (shop-purchasable rather than immediately unlocked)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086654",
+      "address": "0x02086654",
+      "native_name": "game_save_unlock_extra",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086654.c:5-34; identity include/ds_symbols.h:5327, src/hle/ds_fn_table.c:2654.",
+        "src/game/func_02086654.c:10-33 sets bit arg1 in the 32-bit bitset at self + 0x4514 (0x114 + 0x4400, Obj.f4514 in src/game/func_02085948.c:65,112; serialized at src/game/func_02085fb8.c:66 and src/game/func_02085e88.c:24), then scans data_020f4910 (250 entries) for f0 == 3 && f2 == arg1 to call func_020865ac (src/game/func_020865ac.c:5-15) and data_020f6ba8 (40 entries) for f20 == 3 && f22 == arg1 to call func_02086600 (src/game/func_02086600.c:5-15), returning void.",
+        "src/game/func_020771bc.c:49-82 and src/game/func_02077414.c:39-61 unlock shop items 0..0x15 (mode 2) and 0x16..0x1C (mode 0) via func_02086654 after checking func_0208671c (+0x4514); src/game/func_020787b0.c:710-796 and src/game/func_02086308.c:8-12 unlock indices 0..28, and src/game/func_02087124.c:20-29 counts set bits in +0x4514 toward the 221 (0xDD) completion total."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020867ec",
+      "address": "0x020867ec",
+      "native_name": "game_save_is_extra_enabled",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020867ec.c:5-13; identity include/ds_symbols.h:5331, src/hle/ds_fn_table.c:2658.",
+        "src/game/func_020867ec.c:5-13 tests bit (arg1 & 0x1F) in word (arg1 >> 5) * 4 at arg0 + 0x4518, returning 1 if set and 0 if clear. Offset +0x4518 (Obj.f4518) immediately follows the unlocked-extras bitfield +0x4514 (src/game/func_02085948.c:65-66,112-113) and is serialized as 4 bytes in src/game/func_02085e88.c:25 and src/game/func_02085fb8.c:67.",
+        "Gameplay callers query active toggleable extras on DS_ADDR(data_02104d90): src/game/func_02004f7c.c:91-94 checks bit 1 alongside ds_debug_god_mode() for player invincibility; src/game/func_02003cb8.c:11,118 checks bit 13 (FLAG_QUARTER); src/game/func_02004404.c:8-21 and src/game/func_020063d4.c:50,64 check bit 0xF for weapon/item remapping; src/game/func_0208c888.c:125-155 checks bits 2, 4, 5, 6, 7, and 8 for HUD/camera/modifier behavior.",
+        "src/game/func_02088b84.c:154-156 snapshots enabled-extra states via func_020867ec, and src/game/func_02089a78.c:32-40 compares indices 0..0x11 against saved snapshot bytes and calls func_02086810 to reconcile mismatches."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086e1c",
+      "address": "0x02086e1c",
+      "native_name": "game_save_unlock_level",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086e1c.c:5-15; identity include/ds_symbols.h:5333, src/hle/ds_fn_table.c:2660.",
+        "src/game/func_02086e1c.c:5-15 sets bit (bit & 0x1F) in the 32-bit word at base + 0x451C + ((bit >> 5) << 2) and returns void. On data_02104d90 (SAVE_BASE_ADDR, src/hle/ds_debug.c:13), offset +0x451C is zeroed and initialized with bits 0, 16, and 17 in src/game/func_02085948.c:67,120-128, and serialized as 3 bytes in src/game/func_02085e88.c:26 and src/game/func_02085fb8.c:68.",
+        "All 7 game call sites target data_02104d90 (plus debug unlock in src/platform/main.c:121): src/game/func_02085948.c:128 unlocks initial level 0 at reset; src/game/func_0207f2b0.c:5-31 pairs func_02086ea0 (+0x4520 completed level) with func_02086e1c to unlock levels 1, 5, and 0xA after level 0, level 0xF after episode finales 4, 9, or 0xE (when func_02086e4c returns 1), or level id+1 otherwise; src/game/func_0207cab8.c:78-83 sets ALL_SET_BIT (0x13) in both +0x4520 and +0x451C when all 16 entries of data_02104dc4 are set."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086ea0",
+      "address": "0x02086ea0",
+      "native_name": "game_save_complete_level",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086ea0.c:10-26; identity include/ds_symbols.h:5335, src/hle/ds_fn_table.c:2662.",
+        "src/game/func_02086ea0.c:16-25 sets bit (1U << (bit & 0x1F)) in word (bit >> 5) at base + 0x4520 (Obj.f4520 in src/game/func_02085948.c:68,121; serialized as 3 bytes at src/game/func_02085fb8.c:69 and src/game/func_02085e88.c:27), then scans data_020f4910 (250 entries) for f0 == 4 && f2 == bit to call func_020865ac (src/game/func_020865ac.c:5-15), returning void.",
+        "src/game/func_0207f2b0.c:5-31 calls func_02086ea0 on data_02104d90 with func_02093fd0(*(arg0 + 4)) before unlocking subsequent levels in +0x451C via func_02086e1c; src/game/func_0207cab8.c:80-83 calls it with 0x13 when all 16 entries of data_02104dc4 are set; src/game/func_02087124.c:15-29 counts set bits in +0x4520 toward the 221 (0xDD) completion total."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086f7c",
+      "address": "0x02086f7c",
+      "native_name": "game_save_request_rtc_datetime",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086f7c.c:5-7; identity include/ds_symbols.h:5338, src/hle/ds_fn_table.c:2665.",
+        "src/game/func_02086f7c.c:5-7 calls game_rtc_read_datetime_async(arg0 + 0x44AC, DS_ADDR(func_02086f98)) (src/game/func_02062e80.c:5-7) to asynchronously read the RTC DateTime into Obj.dt2 (+0x44AC, src/game/func_02085948.c:59) with completion callback func_02086f98, returning void.",
+        "Sole caller src/game/func_020013a4.c:5-10 invokes func_02086f7c(DS_ADDR(data_02104d90)) (SAVE_BASE_ADDR, src/hle/ds_debug.c:13) every 20 frames (data_02102988[slot] % 20 == 0)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02086f98",
+      "address": "0x02086f98",
+      "native_name": "game_save_update_rtc_timestamp",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02086f98.c:5-22; identity include/ds_symbols.h:5339, src/hle/ds_fn_table.c:2666.",
+        "src/game/func_02086f98.c:5-22 takes void and returns void; it reads the DateTime fields at data_02108d84 + 0x4B8..0x4D0 (0x0210923C, aliasing data_02104d90 + 0x44AC..0x44C4, Obj.dt2 in src/game/func_02085948.c:59), computes (days - 1) * 86400 + 0x80000000 + (second + minute * 60 + hour * 3600) using month-day table data_020f86f8 (matching src/game/func_02085948.c:145-153), and writes the 32-bit timestamp to data_02108d84 + 0x4D4 (data_02104d90 + 0x44C8, Obj.f44c8 in src/game/func_02085948.c:60).",
+        "Sole reference is DS_ADDR(func_02086f98) passed as the async RTC completion callback in src/game/func_02086f7c.c:5-7."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02087124",
+      "address": "0x02087124",
+      "native_name": "game_save_update_completion_percent",
+      "subsystem": "save",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02087124.c:5-30; identity include/ds_symbols.h:5343, src/hle/ds_fn_table.c:2670.",
+        "src/game/func_02087124.c:13-29 sums func_0208c840(base_va + 0x34) (src/game/func_0208c840.c:9-20) plus popcounts of the 32-bit bitfields at base + 0x4520 and base + 0x4514, stores (total * 100) / 0xDD (or 0 when total == 0) into base[0x455F], and returns void.",
+        "Sole game caller src/game/func_02085fb8.c:38-40 (game_save_store_slot; also invoked by debug unlock in src/platform/main.c:135) invokes func_02087124(arg0) before copying byte +0x455F into data_0210436f[arg1]; src/hle/ds_debug.c:13,662 reads SAVE_BASE_ADDR + 0x455Fu (0x02104D90 + 0x455F) as save_percent."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0208cdb0",
+      "address": "0x0208cdb0",
+      "native_name": "game_state_step_level",
+      "subsystem": "state",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0208cdb0.c:6-38; identity include/ds_symbols.h:5452, src/hle/ds_fn_table.c:2779.",
+        "src/game/func_0208cdb0.c:9-25 returns early when data_027e02a8 & 3 or ds_debug_is_world_frozen() is set; otherwise updates data_027e03a0 (func_020613e8), steps the world/party manager data_0210930c via func_02090c1c (src/game/func_02090c1c.c:12-52), updates HUD at arg0 + 0x2C via func_0208b0b8 (src/game/func_0208b0b8.c:30-150) when arg0+8 != 0x10, and steps auxiliary managers data_027e0864, data_027e0bd0, data_02104434, and data_0210db30.",
+        "src/game/func_0208cdb0.c:26-37 guards against overlay loading state 0x1E (OVERLAY_LOADING in src/hle/ds_debug.c:19-20) on data_02102900+4 and checks Start-button pause eligibility via func_02093bd8 (src/game/func_02093bd8.c:5-30) before calling func_0208cecc(arg0) (src/game/func_0208cecc.c:5-11; compare LEVEL_STATE == 4 in src/game/func_02090c1c.c:18-21 and src/game/func_020b1248.c:832).",
+        "Indirect-call role: virtual slot +0x0C of level state vtable data_020ff478 (state type 0x4 constructed in src/game/func_0205f574.c:109-128, dispatched via DS_VCALL(obj, 0x0Cu) in game_state_step_slot at src/game/func_0205f168.c:33-35)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02091604",
+      "address": "0x02091604",
+      "native_name": "game_party_tick_pending_swaps",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02091604.c:12-34; identity include/ds_symbols.h:5553, src/hle/ds_fn_table.c:2880.",
+        "src/game/func_02091604.c:18-33 iterates over the 4 party slots (+0x4c, matching PLAYER_TABLE_ADDR 0x02109358 = 0x0210930c + 0x4c in src/hle/ds_debug.c:15): decrements nonzero per-slot cooldown timers (+0x932), and when a slot pointer is non-null with a non-negative pending selector (+0x92e) and timer == 0, calls func_020917c8(arg0_va, i, v), resets +0x92e to -1, and sets +0x932 to 10; empty slots reset +0x92e to -1. Returns void.",
+        "Called once per frame on data_0210930c at src/game/func_02090c1c.c:42 during the party manager update before notifying the 4 slot pointers (src/game/func_02090c1c.c:43-48)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02091688",
+      "address": "0x02091688",
+      "native_name": "game_party_poll_triggers",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02091688.c:33-97; identity include/ds_symbols.h:5554, src/hle/ds_fn_table.c:2881.",
+        "src/game/func_02091688.c:49-95 walks the linked list at arg0+0x4 (Node91688 {ent, next}) for entities with type (+0x1c) in 5..10, testing each of the 4 party slots at arg0+0x4c..0x58 that lack flags 0x802 (+0x8), pass func_0204a880(slot+0x5ce) (src/game/func_0204a880.c:8-19), and return nonzero from DS_VCALL(ent, 0x0c, ..., ent, slot+0xb0). On hit, it calls func_020976e0(ent, slot) (src/game/func_020976e0.c:9-37); when triggered, it sets bit 1 on ent+0x28 via func_0209678c (src/game/func_0209678c.c:5-7) if data_027e02a8 & 0x40 is clear, or appends a 0x1b record with ent+0x24 to data_0210794c via func_020b04f0 (src/game/func_020b04f0.c:15-67). Clears ent+0x38 to 0 when no slot hits. Returns void.",
+        "Called once per frame during party holder update at src/game/func_02090c1c.c:37-39 when data_021027f8+0x2a is 0."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020917b4",
+      "address": "0x020917b4",
+      "native_name": "game_world_get_level_id",
+      "subsystem": "world",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020917b4.c:5-13; identity include/ds_symbols.h:5555, src/hle/ds_fn_table.c:2882.",
+        "src/game/func_020917b4.c:8-12 reads pointer arg0+0x68 (temp_r0); if non-null, returns the u8 at temp_r0+0x479, otherwise returns 0x4A (74, sentinel past the 0..73 level range).",
+        "Callers pass DS_ADDR(data_0210930c) and use the returned ID to index level-property tables via func_02093fd0 (src/game/func_02093fd0.c:5-7) and func_02093fa8 (src/game/func_02093fa8.c:5-9) or compare against specific level IDs in src/game/func_02003cb8.c:99-105, src/game/func_02030d88.c:44-49, src/game/func_02048748.c:44-49, src/game/func_0208c888.c:66-70, and src/game/func_020929a0.c:30."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020917c8",
+      "address": "0x020917c8",
+      "native_name": "game_party_swap_slot_character",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020917c8.c:42-86; identity include/ds_symbols.h:5556, src/hle/ds_fn_table.c:2883.",
+        "src/game/func_020917c8.c:52-55 checks !ds_debug_bypass_swap_fit() (src/hle/ds_debug.c:567-569) && func_02091904(arg0_va, arg1, arg2) == 0, playing denied SFX game_audio_play_sfx(0xb7, 0) and returning the unchanged arg0->slots[arg1] on fit failure.",
+        "src/game/func_020917c8.c:57-85 copies the current slot actor's position (+0xb0), +0x6a0 vector, and +0x804 field, spawns the replacement via func_02091b88(DS_ADDR(data_0210930c), arg1, arg2, sp10_va, 1), restores +0x6a0 and +0x804, updates the camera via func_020a0370(game_camera_get(), r4) (src/game/func_020a0370.c:8-33) if arg1 == data_021027f8.active, clears +0x7fc across active slots, spawns the swap effect via func_02091a78(arg0_va, r4 + 0xb0) (src/game/func_02091a78.c:15-48), and returns r4. Called by src/game/func_02091604.c:26, src/game/func_020687b4.c:147, src/game/func_0207fdec.c:241, src/game/func_02089ba8.c:14, src/game/func_0208a31c.c:54, src/game/func_0208c888.c:93, and src/game/func_020b1248.c:453."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02091904",
+      "address": "0x02091904",
+      "native_name": "game_party_check_swap_fit",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02091904.c:61-111; identity include/ds_symbols.h:5557, src/hle/ds_fn_table.c:2884.",
+        "src/game/func_02091904.c:67-96 resolves target character id from data_020ef57c (CHAR_AUX_ADDR in src/hle/ds_debug.c:18) and row from data_020eb7b8, returning 1 immediately if row->key matches current actor info+0x28; otherwise constructs a temporary 0x1bc-byte probe entity via func_0205e80c + func_0200ff50 (src/game/func_0200ff50.c:5-30), returning 1 (and releasing via vtable slot 0x04) if its shape extents (+0x20) are <= the current actor's on all 3 axes.",
+        "src/game/func_02091904.c:97-110 tests entity overlap via func_01ffa188(a_va, q_va, DS_ADDR(data_020ff9b4)) (src/game/func_01ffa188.c:79-109, returning 0 on hit), builds a bounding box via func_0204c5fc (src/game/func_0204c5fc.c:15-41), releases the probe, and returns func_0204c8a8(self->owner+0x384, box_va) == 0 (src/game/func_0204c8a8.c:98-190, 1 if clear of world geometry, 0 if blocked). Called solely by src/game/func_020917c8.c:52 gated by !ds_debug_bypass_swap_fit() (src/hle/ds_debug.c:567-569)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02091a78",
+      "address": "0x02091a78",
+      "native_name": "game_party_spawn_slot_effect",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02091a78.c:15-48; identity include/ds_symbols.h:5558, src/hle/ds_fn_table.c:2885.",
+        "src/game/func_02091a78.c:20-47 ignores arg0, allocates 0x3a0 bytes via func_0205e80c and constructs it via func_020bbfe8 (src/game/func_020bbfe8.c:74-125), loads resources 0x5a9 and 0x5aa via func_020bbeb0 (src/game/func_020bbeb0.c:25-53) and func_020bbf78 (src/game/func_020bbf78.c:5-18), sets position (+0x24..+0x2c) to (p_va->x, p_va->y + 0x4000, p_va->z) with dirty flag +0x45 = 1, steps via func_020bc4cc(n, 1) (src/game/func_020bc4cc.c:9-27), and sets bit 0x80000000 in +0x384. Returns void.",
+        "Called at src/game/func_02056744.c:31-35 after spawning a party slot into data_0210930c and at src/game/func_020917c8.c:66-85 after swapping/recreating a party slot at r4+0xb0."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02091b68",
+      "address": "0x02091b68",
+      "native_name": "game_party_clear_slot",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02091b68.c:5-12; identity include/ds_symbols.h:5559, src/hle/ds_fn_table.c:2886.",
+        "src/game/func_02091b68.c:5-12 reads slot pointer obj = *(ds_ptr *)(arg0 + (arg1 << 2) + 0x4c), sets bit 2 (PRIOR_ENTITY_FLAG) in *(u32 *)(obj + 0x8), and writes 0u to *(u32 *)(arg0 + (arg1 << 2) + 0x4c). Returns void.",
+        "Called on data_0210930c at src/game/func_020565d4.c:30-33 after swapping a removed party member to the final occupied slot, and at src/game/func_020897f8.c:143-145 when clearing an inactive/sentinel party slot. Matches the slot-retirement pattern in src/game/func_02091b88.c:62-70."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02091b88",
+      "address": "0x02091b88",
+      "native_name": "game_party_spawn_slot_actor",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02091b88.c:32-136; identity include/ds_symbols.h:5560, src/hle/ds_fn_table.c:2887.",
+        "src/game/func_02091b88.c:62-82 optionally retires the prior occupant of holder->slots[slot_index] (+0x4c) when replace_existing != 0 (saving vtable slot 0x08 result, setting flag 2, clearing the slot), allocates 0x834 bytes via func_0205e80c, builds a transform record at source_position with unit scale 0x1000 via func_020accac, and initializes the playable actor via game_actor_init_playable.",
+        "src/game/func_02091b88.c:84-135 configures auxiliary sub-state at +0x5e0, attaches the camera via func_020a0370(game_camera_get(), entity) (src/game/func_020a0370.c:8-33) when slot_index is the active/selected slot, invokes vtable slot 0x24 via dispatch_setup(entity) (src/game/func_02091b88.c:14-18), stores entity in holder->slots[slot_index] (+0x4c), restores preserved_value at +0x1b4 if != -1, and returns entity. Called by src/game/func_020917c8.c:66, src/game/func_02091e30.c:205, src/game/func_020922f4.c:169-170, src/game/func_020897f8.c:135, src/game/func_02089ba8.c:26, and src/game/func_0208a31c.c:61."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02091e30",
+      "address": "0x02091e30",
+      "native_name": "game_party_replace_slot_entity",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02091e30.c:109-242; identity include/ds_symbols.h:5562, src/hle/ds_fn_table.c:2889.",
+        "src/game/func_02091e30.c:143-146 delegates to slot-swap func_020922f4(self_va, idx, target->f5da) (src/game/func_020922f4.c:88-200) when target->mode == 1. Otherwise, src/game/func_02091e30.c:158-241 saves the current slot entity's state and non-default items[] relative to data_020eebb8, recreates slot idx with target's selector and position via func_02091b88(self_va, idx, selT, posT_va, 1) (src/game/func_02091b88.c:32-136), sets target->flags |= 2, spawns a replacement 0x6f8-byte world entity with the old selector/pose via func_020029c4, cross-restores saved items[] via func_020063d4, updates data_02102900, and clears f7fc across active slots. Returns void.",
+        "Called from src/game/func_020927f0.c:28 when replacing active holder slot idx with a validated target entity at self+0x928."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020922f4",
+      "address": "0x020922f4",
+      "native_name": "game_party_swap_slots",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020922f4.c:88-200; identity include/ds_symbols.h:5563, src/hle/ds_fn_table.c:2890.",
+        "src/game/func_020922f4.c:123-167 saves each slot entity's pos, v6a0, rot, selector, f6b6, f804, and non-default items[] entries differing from its selector's data_020eebb8 row.",
+        "src/game/func_020922f4.c:169-198 recreates slots a and b crosswise via func_02091b88 (src/game/func_02091b88.c:32-136), restores swapped v6a0/rot/f6b4, preserves each slot's f6b6, cross-applies saved items[] via func_020063d4, restores f804 (slot b taking active slot's value), and clears f7fc on active slots. Returns void.",
+        "Called by src/game/func_020565d4.c:30-33, src/game/func_0205665c.c:24-27, src/game/func_020566d0.c:24-26, src/game/func_02068b90.c:67-70, src/game/func_02091e30.c:143-146, src/game/func_0209289c.c:36, and src/game/func_020b1248.c:828-830."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020927f0",
+      "address": "0x020927f0",
+      "native_name": "game_party_replace_with_target",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020927f0.c:5-34; identity include/ds_symbols.h:5564, src/hle/ds_fn_table.c:2891.",
+        "src/game/func_020927f0.c:6-27 reads the queued target entity at self+0x928, verifies target active/flag bits, checks target+0x5da != slot index self+0x92d, and verifies slot readiness ((flags & 0x803) == 1 && [0x40] != 0).",
+        "src/game/func_020927f0.c:28-33 calls func_02091e30(self, idx, target) (src/game/func_02091e30.c:109-242) to replace the slot occupant with target and then invokes func_020b95bc(0xa8, slot) (src/game/func_020b95bc.c:5-13). Returns void.",
+        "Queued by src/game/func_020929a0.c:68-72 and dispatched per frame by src/game/func_02090c1c.c:33-36 before clearing +0x928."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_0209289c",
+      "address": "0x0209289c",
+      "native_name": "game_party_swap_nearby_slots",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_0209289c.c:11-42; identity include/ds_symbols.h:5565, src/hle/ds_fn_table.c:2892.",
+        "src/game/func_0209289c.c:20-35 checks proximity and angle threshold between slots +0x92d and +0x92c via func_02017fb8 (src/game/func_02017fb8.c:15-20) with radius 0x14000 and angle 0x2aaa, then verifies both slots are ready.",
+        "src/game/func_0209289c.c:36-41 calls func_020922f4(self, idx1, idx2) (src/game/func_020922f4.c:88-200) to swap the slots and invokes func_020b95bc(0xa8, slot) (src/game/func_020b95bc.c:5-13). Returns void.",
+        "Queued by src/game/func_020929a0.c:90-96 and dispatched per frame by src/game/func_02090c1c.c:30-32 before clearing +0x925."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020929a0",
+      "address": "0x020929a0",
+      "native_name": "game_party_find_switch_target",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020929a0.c:29-100; identity include/ds_symbols.h:5566, src/hle/ds_fn_table.c:2893.",
+        "src/game/func_020929a0.c:30-73 checks func_02093fd0(func_020917b4(arg0)) == 0x10; if so, iterates data_021019f4[data_027e02a4].f4 for active nodes with kind 1 or 2, node+0x40 != 0, (flags & 0x2000802) == 0, (flags & 1) == 1, node+0x5da != arg1 (and >= func_02073034() when data_027e02a8 & 0x40), and tests proximity/angle against slot arg1 via func_02017fb8(..., 0x14000, 0x2aaa) (src/game/func_02017fb8.c:15-20), writing node to arg0+0x928 and arg1 to arg0+0x92d and returning 1.",
+        "src/game/func_020929a0.c:74-99 otherwise loops i = 0..3 over party slots arg0 + i*4 + 0x4c (excluding i == arg1, null slots, and i < func_02073034() when data_027e02a8 & 0x40), tests func_02017fb8(..., 0x14000, 0x2aaa), and on match writes arg1 to arg0+0x92d, i to arg0+0x92c, and 1 to arg0+0x925, returning 1 (else 0).",
+        "Called from src/game/func_0204a1d4.c:80-82; consumed per frame in src/game/func_02090c1c.c:30-36 by src/game/func_0209289c.c:11-42 (which calls func_020922f4 in src/game/func_020922f4.c:88-200 to swap slots) and src/game/func_020927f0.c:5-34 (which calls func_02091e30 in src/game/func_02091e30.c:109-242 to replace the slot)."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02092b68",
+      "address": "0x02092b68",
+      "native_name": "game_party_queue_slot_selector",
+      "subsystem": "party",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02092b68.c:5-7; identity include/ds_symbols.h:5567, src/hle/ds_fn_table.c:2894.",
+        "src/game/func_02092b68.c:5-7 writes s8 arg2 into the pending slot-selector byte at arg0 + arg1 + 0x92E and returns void.",
+        "src/game/func_02091604.c:5-10 and src/game/func_02091604.c:18-33 define s8 slot[4] at +0x92E and u8 timer[4] at +0x932: when slot[i] >= 0 and timer[i] == 0, it applies the character selector change via func_020917c8 (src/game/func_020917c8.c:42-86) and resets slot[i] to -1.",
+        "Called by src/game/func_02029f34.c:423-429 on DS_ADDR(data_0210930c) for slot mode < 4."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02092b74",
+      "address": "0x02092b74",
+      "native_name": "game_physics_step_actor",
+      "subsystem": "physics",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02092b74.c:27-154; identity include/ds_symbols.h:5568, src/hle/ds_fn_table.c:2895.",
+        "src/game/func_02092b74.c:35-63 validates owner_va = arg0_va+0x68 and owner_val = owner_va+0x384, computes scaled velocity (vx, vy, vz) from arg1_va+0x60 * scale(+0xBC) + acc(+0x6C), and resets +0x6C..0x74 to zero (data_020ff9b4).",
+        "src/game/func_02092b74.c:65-103 applies debug move_speed/noclip/moon_jump overrides for the active player, and if debug_noclip is active or !((flags & 4) && node_va && node_va+0x26), writes (vx, vy, vz) directly to arg1_va+0x78..0x80 and calls vtable +0x18 (notify).",
+        "src/game/func_02092b74.c:106-153 resolves world collision against owner_val via func_0204fa60 (src/game/func_0204fa60.c:41-163), func_0204f39c (src/game/func_0204f39c.c:39-92), or func_0204c5fc + func_0204dbd8 (src/game/func_0204c5fc.c:15-41, src/game/func_0204dbd8.c:101-310) depending on flags 0x2000/0x100/0x80, writing the resolved displacement to +0x78..0x80 and calling notify. Called by src/game/func_0200f744.c:111-112 and src/game/func_02093690.c:18-21."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_02092eb0",
+      "address": "0x02092eb0",
+      "native_name": "game_physics_move_with_collision",
+      "subsystem": "physics",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_02092eb0.c:55-140; identity include/ds_symbols.h:5569, src/hle/ds_fn_table.c:2896.",
+        "src/game/func_02092eb0.c:78-108 reads world/child at arg0_va+0x68 and its collision model at +0x388; when non-zero, builds a 0.25-half-extent AABB at arg1 via func_0204c594 (src/game/func_0204c594.c:21-39) and func_0204c6e8 (src/game/func_0204c6e8.c:5-12) and sweeps it along arg2 via func_01ff9188 (src/game/func_01ff9188.c:125-166).",
+        "src/game/func_02092eb0.c:119-138 scales displacement d by hit fraction r->b via fx_mul and shifts the box via func_0204c74c (src/game/func_0204c74c.c:5-12) when r->b < 0x2000, otherwise applies full d; when the collision model is 0, adds arg2 directly to arg1. Returns void.",
+        "Called twice by src/game/func_020a1450.c:49-76 on DS_ADDR(data_0210930c) for vertical and horizontal position resolution."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020a0370",
+      "address": "0x020a0370",
+      "native_name": "game_camera_set_target",
+      "subsystem": "camera",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020a0370.c:8-33; identity include/ds_symbols.h:5848, src/hle/ds_fn_table.c:3175.",
+        "src/game/func_020a0370.c:13-32 stores entity at manager+0x1D0 (Cam base/target pointer, matching src/game/func_020a09a0.c:26), copies the 3-word position at entity+0xB0 into manager+0x1D8..0x1E0, detaches/frees any prior node at manager+0x1D4 via src/game/func_020aa7c0.c:5-25, allocates a new node at entity+0xB0 via src/game/func_020aa8f0.c:8-12 (params 6, 0, 0xFF, 0), saves it at manager+0x1D4, and copies manager+0x2BC..0x2C4 into newNode+0x10..0x18; returns void.",
+        "All 11 call sites pass game_camera_get() (data_02109c88) and an active/selected entity pointer, including src/game/func_02058840.c:12, src/game/func_02058874.c:11, src/game/func_020897f8.c:137, src/game/func_0208cfb0.c:12, src/game/func_020917c8.c:72, src/game/func_02091b88.c:119,123, and src/game/func_02099344.c:91,164,186."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
       "symbol": "func_020a0440",
       "address": "0x020a0440",
       "native_name": "game_camera_update",
@@ -862,6 +1863,20 @@
         "src/game/func_020a0440.c:10-14 forwards (arg0, arg1, arg2) to func_020a0630, calls func_020a9158(arg0), increments the frame counter s32[arg0+0x200], and returns void.",
         "src/game/func_020a0630.c:41-65 ignores arg1, copies pos (+0x28) and rot (+0x40..+0x44) into +0x300, applies ds_debug_freecam_apply (include/ds_debug.h:88, src/hle/ds_debug.c:398-427) when freecam is active, or dispatches on camera mode byte u8[arg0+arg2+0x208]. src/game/func_020a9158.c:5-81 updates camera offset/shake mode +0x30C and countdown +0x204.",
         "src/game/func_0205ed08.c:83-89 calls this per frame on the global camera object data_02109c88 (returned by src/game/func_020aaeb4.c:5-7) with player index u8[data_021027f8+0x2a]; src/game/func_0207c834.c:83-135, src/game/func_0207d394.c:115-116, and src/game/func_0207617c.c:150-151 also invoke it on data_02109c88."
+      ],
+      "status": "approved",
+      "reviewer": "google/gemini-4-neon#high"
+    },
+    {
+      "symbol": "func_020a0630",
+      "address": "0x020a0630",
+      "native_name": "game_camera_step_mode",
+      "subsystem": "camera",
+      "basis": "descriptive",
+      "evidence": [
+        "Revision c1384f0f418180d01b5fac5d62718f592bed61ee; definition src/game/func_020a0630.c:41-188; identity include/ds_symbols.h:5853, src/hle/ds_fn_table.c:3180.",
+        "src/game/func_020a0630.c:45-64 ignores unused (arg1), stores player entity data_02109358[arg & 0xFF] into self->f1fc (+0x1FC), snapshots pos (+0x28) and rot (+0x40..+0x44) into self->f300 (+0x34C..+0x35C), reads mode byte u8[self_va + arg + 0x208], and checks ds_debug_freecam_mode() (include/ds_debug.h:83): DS_FREECAM_REGULAR delegates to ds_debug_freecam_apply (src/hle/ds_debug.c:398-440), while DS_FREECAM_SOURCE forces mode 2 (func_020a41f4).",
+        "src/game/func_020a0630.c:65-187 dispatches camera modes 1..10 and 12 (updating follow, orbit, fixed, target, and spline helpers such as func_020a4830, func_020a41f4, func_020a9a30, func_020a3a48, func_020a1b64, func_020a09a0), clears transient flags f23f/f240, and calls src/game/func_020a0478.c:95-112 to sync curPos/curRot/rotMtx when arg matches active player u8[data_021027f8+0x2A]; returns void. Sole caller is game_camera_update at src/game/func_020a0440.c:11."
       ],
       "status": "approved",
       "reviewer": "google/gemini-4-neon#high"

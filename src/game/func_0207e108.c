@@ -36,7 +36,7 @@ s32 func_0207e108(ds_ptr self_va) {
         s32 produced;
         s32 total;
         s32 scaled;
-        produced = func_0208559c(DS_ADDR(data_02104d94));
+        produced = game_save_get_level_studs(DS_ADDR(data_02104d94));
         total = func_02094038((s32)DS_FIELD_R(u32, self_va, 0u));
         scaled = produced * PERCENT;
         pct = _s32_div_f(scaled, total);
@@ -78,7 +78,7 @@ s32 func_0207e108(ds_ptr self_va) {
         /* bl func_02066708 (0xbc) first, result -> stack[0]; then r0=1 ->
          * stack[4]; then bl func_02065be8 (0xdc). Explicit temp preserves order. */
         {
-            s32 op = func_02066708(0x154);
+            s32 op = game_text_decode_string(0x154);
             func_02065be8(DS_FIELD_R(ds_ptr, self_va, 0x0Cu), 0x8C, 0x80, 0x23,
                           op, 1);
         }

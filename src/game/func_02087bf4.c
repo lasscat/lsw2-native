@@ -16,7 +16,7 @@ void func_02087bf4(ds_ptr p) {
     }
     if ((DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, p, 0xd4), 8) & 1u) == 1u) {
         s32 den = (s32)((u32)DS_FIELD_R(s32, p, 0xe0) << 12);
-        s32 num = (s32)((u32)func_0208559c(DS_ADDR(data_02104d94)) << 12);
+        s32 num = (s32)((u32)game_save_get_level_studs(DS_ADDR(data_02104d94)) << 12);
         s32 q   = FX_Div(num, den);
         scale   = 100 << 12;
         v       = ((s32)(((s64)q * (s64)scale + 0x800) >> 12)) >> 12;
@@ -27,7 +27,7 @@ void func_02087bf4(ds_ptr p) {
     if ((DS_FIELD_R(u32, DS_FIELD_R(ds_ptr, p, 0xd4), 8) & 1u) == 1u) {
         return;
     }
-    w = func_0208559c(DS_ADDR(data_02104d94));
+    w = game_save_get_level_studs(DS_ADDR(data_02104d94));
     if (w == DS_FIELD_R(s32, p, 0xdc)) {
         return;
     }

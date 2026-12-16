@@ -48,7 +48,7 @@ void func_0208e874(ds_ptr file_va, s32 flag) {
     if (flag != 0) {
         func_0206574c(text_va, 6, 6 - 8);
         DS_FIELD_W(u32, file_va, 0xe4u,
-                   func_02065be8(text_va, 0x3c, 0x80, 8, func_02066708(0x3f), 1));
+                   func_02065be8(text_va, 0x3c, 0x80, 8, game_text_decode_string(0x3f), 1));
     }
 
     /* params is a u16[2] on the DS stack (ARM passes sp+8 to func_02064b3c). */
@@ -65,7 +65,7 @@ void func_0208e874(ds_ptr file_va, s32 flag) {
         }
         y = 0x28 + (s32) i * 0x19;
         handle = func_02065be8(text_va, (s32) handle, 0x80, y,
-                               func_02066708(ids[i]), 1);
+                               game_text_decode_string(ids[i]), 1);
         if (DS_FIELD_R(u8, file_va, 0xe2u) == 0) {
             DS_FIELD_W(u16, params_va, 0, 0x80);
             DS_FIELD_W(u16, params_va, 2, (u16) y);

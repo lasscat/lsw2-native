@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02091b68(s32 arg0, s32 arg1) {
+void game_party_clear_slot(s32 arg0, s32 arg1) {
     /* add r3,r0,r1,lsl#2 -> entry ds_ptr; cast to u32 before the shift. */
     ds_ptr entry = (ds_ptr)((u32)arg0 + ((u32)arg1 << 2));
     ds_ptr obj = DS_FIELD_R(u32, entry, 0x4c);

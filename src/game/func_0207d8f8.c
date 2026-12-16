@@ -17,7 +17,7 @@ void func_0207d8f8(ds_ptr self) {
         func_0207f2b0(self);
         func_0205365c(DS_FIELD_R(s32, self, 0x10), 0);
         DS_FIELD_W(u8, self, 0x27, 6);
-        func_020861bc(DS_ADDR(data_02104d90), 0xa, 0);
+        game_save_set_flag(DS_ADDR(data_02104d90), 0xa, 0);
         game_state_request_transition(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
         game_state_request_transition(DS_ADDR(data_02102900), 0x1c, 1, 0x1a, 0xe, 0);
     } else {

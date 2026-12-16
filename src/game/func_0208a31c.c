@@ -42,7 +42,7 @@ void func_0208a31c(ds_ptr base_va, s32 idx, s32 sel) {
     if (DS_FIELD_R(u8, w0 + 0x2000u, 0x1ffu) == 0) {
         return;
     }
-    if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) != 0 && idx != 0) {
+    if (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) != 0 && idx != 0) {
         if ((DS_GLOBAL(s32, data_027e02a8) & STATUS_FLAG_40) == 0) {
             return;
         }
@@ -51,14 +51,14 @@ void func_0208a31c(ds_ptr base_va, s32 idx, s32 sel) {
     kind = DS_FIELD_R(s16, w0 + 0x2100u, 0xe4u);
     if (actor != 0u && kind != SLOT_KIND_SKIP) {
         id = DS_FIELD_R(u16, actor, 0xca);
-        func_020917c8(DS_ADDR(data_0210930c), idx, kind);
+        game_party_swap_slot_character(DS_ADDR(data_0210930c), idx, kind);
         actor_set_id(idx, id);
         actor_set_id2(idx, id);
         actor = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32)idx * 4u);
         DS_FIELD_W(u16, actor + 0x600u, 0xb6u,
                    DS_FIELD_R(u8, w0 + 0x2000u, 0x1feu));
     } else if (kind != SLOT_KIND_SKIP) {
-        func_02091b88(DS_ADDR(data_0210930c), idx, kind,
+        game_party_spawn_slot_actor(DS_ADDR(data_0210930c), idx, kind,
                       DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x4cu) + 0xb0u, 0);
     }
 

@@ -85,7 +85,7 @@ enum {
  * saved ids crosswise via func_020063d4, restores f804 (slot b takes the
  * active slot's value), and clears f7fc on the first DS_GLOBAL(Config, data_021027f8).count slots.
  */
-void func_020922f4(ds_ptr self_va, s32 a, s32 b) {
+void game_party_swap_slots(ds_ptr self_va, s32 a, s32 b) {
     Holder *self = (self_va != 0u) ? DS_PTR(Holder, self_va) : NULL;
     ds_ptr mark;
     ds_ptr posA_va;
@@ -166,8 +166,8 @@ void func_020922f4(ds_ptr self_va, s32 a, s32 b) {
         }
     }
 
-    func_02091b88(self_va, a, selB, posB_va, 1);
-    func_02091b88(self_va, b, selA, posA_va, 1);
+    game_party_spawn_slot_actor(self_va, a, selB, posB_va, 1);
+    game_party_spawn_slot_actor(self_va, b, selA, posA_va, 1);
     func_0200b938(ds_host_to_va(&eA->f69c), 3);
     vec_set(&eA->v6a0, &v6a0B);
     vec_set(&eB->v6a0, &v6a0A);
@@ -190,7 +190,7 @@ void func_020922f4(ds_ptr self_va, s32 a, s32 b) {
     func_02004800(self->slots[b]);
     eA->f804 = a804;
     eB->f804 = c804;
-    func_02060158(DS_ADDR(data_02102900), 0, 0x11, 0);
+    game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x11, 0);
     func_0200ee88(self->slots[a]);
     func_0200ee88(self->slots[b]);
     for (k = 0; k < DS_GLOBAL(Config, data_021027f8).count; k++) {

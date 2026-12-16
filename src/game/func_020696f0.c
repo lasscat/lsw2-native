@@ -124,7 +124,7 @@ s32 func_020696f0(ds_ptr self_va) {
                 if (self->sel > 2) {
                     game_audio_play_sfx(VOICE_ACCEPT, 0);
                     back = 1;
-                } else if (self->f28 == 0 && func_020861a0(DS_ADDR(data_02104d90), self->sel)) {
+                } else if (self->f28 == 0 && game_save_is_slot_empty(DS_ADDR(data_02104d90), self->sel)) {
                     game_audio_play_sfx(VOICE_REFUSED, 0);
                 } else {
                     game_audio_play_sfx(VOICE_ACCEPT, 0);
@@ -149,7 +149,7 @@ s32 func_020696f0(ds_ptr self_va) {
             if (self->sel > 2) {
                 game_audio_play_sfx(VOICE_ACCEPT, 0);
                 back = 1;
-            } else if (self->f28 == 0 && func_020861a0(DS_ADDR(data_02104d90), self->sel)) {
+            } else if (self->f28 == 0 && game_save_is_slot_empty(DS_ADDR(data_02104d90), self->sel)) {
                 game_audio_play_sfx(VOICE_REFUSED, 0);
             } else {
                 game_audio_play_sfx(VOICE_ACCEPT, 0);
@@ -170,15 +170,15 @@ s32 func_020696f0(ds_ptr self_va) {
     if (confirm) {
         s32 id = REQ_CONFIRM;
         if (self->f28) {
-            id = func_020861a0(DS_ADDR(data_02104d90), self->sel) ? REQ_CONFIRM_F28_SET : REQ_CONFIRM_F28_CLR;
+            id = game_save_is_slot_empty(DS_ADDR(data_02104d90), self->sel) ? REQ_CONFIRM_F28_SET : REQ_CONFIRM_F28_CLR;
         }
-        func_020601ac(DS_ADDR(data_02102900), 1, id, -1, 2, 0);
+        game_dialog_open(DS_ADDR(data_02102900), 1, id, -1, 2, 0);
     } else if (back) {
         s32 id = self->f28 == 1 ? REQ_BACK_F28 : REQ_BACK;
         if (id == REQ_BACK_F28 && DS_PTR(Opts, DS_PTR(Game, DS_ADDR(data_02106d90))->opts)->f6) {
             id = REQ_BACK_F28_OPT;
         }
-        func_020601ac(DS_ADDR(data_02102900), 1, id, -1, 2, 0);
+        game_dialog_open(DS_ADDR(data_02102900), 1, id, -1, 2, 0);
     }
     return 0;
 }

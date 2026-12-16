@@ -29,7 +29,7 @@ enum {
     SPECIAL_ENTITY_STRIDE       = 12
 };
 
-ds_ptr func_02091b88(ds_ptr holder, s32 slot_index, s32 entity_selector,
+ds_ptr game_party_spawn_slot_actor(ds_ptr holder, s32 slot_index, s32 entity_selector,
                      s32 source_position, u8 replace_existing) {
     ds_ptr mark;
     ds_ptr scratch;
@@ -116,11 +116,11 @@ ds_ptr func_02091b88(ds_ptr holder, s32 slot_index, s32 entity_selector,
         selected = DS_VCALL(manager, 0x1cu, s32 (*)(ds_ptr), manager);
         if (slot_index == selected) {
             context = game_camera_get();
-            func_020a0370(context, entity);
+            game_camera_set_target(context, entity);
         }
     } else if (slot_index == 0) {
         context = game_camera_get();
-        func_020a0370(context, entity);
+        game_camera_set_target(context, entity);
     }
 
     dispatch_setup(entity);

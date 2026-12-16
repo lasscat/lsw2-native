@@ -24,9 +24,9 @@ ds_ptr func_020509b8(ds_ptr p_va, s32 a1, s32 a2) {
     mode = p->fa;
     /* smulbb r5,r4,#0x18; ldrh r5,[data_020ef58a + r5] */
     w = DS_FIELD_R(u16, DS_ADDR(data_020ef58a) + (u32)mode * 24u, 0);
-    if (func_020867ec((s32)DS_ADDR(data_02104d90), 0xe)) {
+    if (game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 0xe)) {
         mode = func_0207b68c(mode) ? 0x43 : 0x10;
-    } else if (func_020867ec((s32)DS_ADDR(data_02104d90), 0x10)) {
+    } else if (game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 0x10)) {
         mode = func_0207b68c(mode) ? 0x20 : 0x9;
     }
 
@@ -46,12 +46,12 @@ ds_ptr func_020509b8(ds_ptr p_va, s32 a1, s32 a2) {
         if (p->fd == 0xb) {
             DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 9, 1, 1, 0);
         }
-        if (p->fd == 8 && func_020867ec((s32)DS_ADDR(data_02104d90), 9)) {
+        if (p->fd == 8 && game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 9)) {
             func_02004404(obj, 6);
         }
     }
-    if (func_020867ec((s32)DS_ADDR(data_02104d90), 0xe) ||
-        func_020867ec((s32)DS_ADDR(data_02104d90), 0x10)) {
+    if (game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 0xe) ||
+        game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 0x10)) {
         func_02003998(obj, (s8)(w & 0xffu));
     }
     return obj;

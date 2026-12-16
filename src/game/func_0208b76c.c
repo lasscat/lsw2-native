@@ -172,7 +172,7 @@ void func_0208b76c(ds_ptr self_va, u8 idx, u32 flag) {
         alt.z = 0;
         src   = &alt;
         vec_set(&pos, src);
-        if (func_020917b4(DS_ADDR(data_0210930c)) >= 0x47 && func_020917b4(DS_ADDR(data_0210930c)) <= 0x48) {
+        if (game_world_get_level_id(DS_ADDR(data_0210930c)) >= 0x47 && game_world_get_level_id(DS_ADDR(data_0210930c)) <= 0x48) {
             pos.x = 0x1a000;
         }
     }

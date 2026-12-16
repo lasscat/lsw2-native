@@ -28,18 +28,18 @@ void func_02090c1c(ds_ptr obj_va) {
         func_02093a00(obj_va);
         func_0208fb24(child);
         if (DS_FIELD_R(u8, obj_va, 0x925) != 0) {
-            func_0209289c(obj_va);
+            game_party_swap_nearby_slots(obj_va);
             DS_FIELD_W(u8, obj_va, 0x925, 0);
         } else if (DS_FIELD_R(s32, obj_va, 0x928) != 0) {
-            func_020927f0(obj_va);
+            game_party_replace_with_target(obj_va);
             DS_FIELD_W(s32, obj_va, 0x928, 0);
         }
         if (DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a) == 0) {
-            func_02091688(obj_va);
+            game_party_poll_triggers(obj_va);
         }
         func_020914d0(obj_va);
         func_0209679c(obj_va);
-        func_02091604(obj_va);
+        game_party_tick_pending_swaps(obj_va);
         for (i = 0; i < SLOT_COUNT; i++) {
             ds_ptr slot = DS_FIELD_R(ds_ptr, (u32)obj_va + (u32)i * 4, 0x4c);
             if (slot != 0u) {

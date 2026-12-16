@@ -121,7 +121,7 @@ void func_0207ce0c(ds_ptr self) {
     func_0206574c(ds_host_to_va(o->sub), 0xc, -1);
     func_020661b4((s32) ds_host_to_va(o->sub), level);
     o->fa0 = func_02065be8(ds_host_to_va(o->sub), o->fa0, 0x28, 0xa6,
-                           func_02066708(0x241), 1);
+                           game_text_decode_string(0x241), 1);
     if (level == 0) {
         return;
     }

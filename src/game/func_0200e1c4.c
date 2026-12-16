@@ -82,7 +82,7 @@ void func_0200e1c4(ds_ptr self) {
     /* f6ea == 0x47 -> check the 0x800 mask and clear f6c2 on failure. */
     f6ea = DS_FIELD_R(u16, self, OBJ_F6EA);
     if (f6ea == 0x47) {
-        if (func_0205d060((s32)DS_ADDR(data_021027f8), 0x800,
+        if (game_input_is_held((s32)DS_ADDR(data_021027f8), 0x800,
                           (s32)DS_FIELD_R(u8, self, OBJ_F5DA)) == 0) {
             DS_FIELD_W(u8, self, OBJ_F6C2, 0);
         }
@@ -103,7 +103,7 @@ void func_0200e1c4(ds_ptr self) {
     idx = DS_FIELD_R(u8, self, OBJ_F6C3);
     if (DS_PTR(Row8, DS_ADDR(data_020f6bab))[idx].v == 1 &&
         f6ea == 0x47 &&
-        func_0205d060((s32)DS_ADDR(data_021027f8), 0x800,
+        game_input_is_held((s32)DS_ADDR(data_021027f8), 0x800,
                       (s32)DS_FIELD_R(u8, self, OBJ_F5DA)) != 0) {
         ctr = (u8)(DS_FIELD_R(u8, self, OBJ_F6C2) + 1);
         DS_FIELD_W(u8, self, OBJ_F6C2, ctr);

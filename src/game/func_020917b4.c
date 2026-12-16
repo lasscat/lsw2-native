@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-u8 func_020917b4(ds_ptr arg0) {
+u8 game_world_get_level_id(ds_ptr arg0) {
     ds_ptr temp_r0;
 
     temp_r0 = DS_FIELD_R(ds_ptr, arg0, 0x68);

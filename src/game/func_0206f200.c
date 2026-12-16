@@ -14,12 +14,12 @@ void func_0206f200(ds_ptr arg0) {
     } else {
         func_0206574c(arg0 + 0x54, 0, -2);
     }
-    temp_r5_2 = func_02065be8(arg0 + 0x54, temp_r5, 0x40, 0x78, func_02066708(0x56), 1);
+    temp_r5_2 = func_02065be8(arg0 + 0x54, temp_r5, 0x40, 0x78, game_text_decode_string(0x56), 1);
     if (DS_FIELD_R(u8, arg0, 0x90) == 2) {
         func_0206574c(arg0 + 0x54, 3, -2);
     } else {
         func_0206574c(arg0 + 0x54, 0, -2);
     }
-    func_02065be8(arg0 + 0x54, temp_r5_2, 0xC0, 0x78, func_02066708(0x57), 1);
+    func_02065be8(arg0 + 0x54, temp_r5_2, 0xC0, 0x78, game_text_decode_string(0x57), 1);
     func_0206574c(arg0 + 0x54, 0, -2);
 }

@@ -40,9 +40,9 @@ s32 func_0208cfec(ds_ptr arg0_va, s32 arg1, ds_ptr arg2_va) {
             return 1;
         case 19:
             func_0208bfec(sub);
-            func_02001688(0);
+            game_state_push_slot(0);
             func_0208aaf0(sub);
-            func_020016c0();
+            game_state_pop_slot();
             return 1;
         case 20:
             func_0208b54c(sub, DS_FIELD_R(ds_ptr, arg2_va, 0u));

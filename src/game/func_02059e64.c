@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02059e64(ds_ptr arg0, s32 arg1) {
+void game_input_update_record(ds_ptr arg0, s32 arg1) {
     if (DS_FIELD_R(u8, arg0, 8) != 0) {
         func_02059e4c(arg0);
         return;

@@ -21,7 +21,7 @@ s32 func_02086740(s32 arg0, s32 arg1) {
     } else {
         goto ret1;
     }
-    return func_02086204(arg0, 0xA);
+    return game_save_has_flag(arg0, 0xA);
 ret1:
     return 1;
 ret0:

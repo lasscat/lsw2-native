@@ -45,7 +45,7 @@ void func_02072700(ds_ptr self) {
         if (func_0207300c() != 0) {
             return;
         }
-        func_0205ce5c(DS_ADDR(data_021027f8), 2);
+        game_input_set_player_count(DS_ADDR(data_021027f8), 2);
         func_020730d0(2);
         func_02073054(2);
         return;

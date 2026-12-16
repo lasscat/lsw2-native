@@ -47,7 +47,7 @@ ds_ptr func_02069350(ds_ptr self_va, s32 arg1, ds_ptr arg2, s32 arg3, s32 arg4) 
         }
     }
     if (DS_FIELD_R(u8, self_va, 0x2b) != 0u) {
-        func_020601ac(DS_ADDR(data_02102900), 1, 0x25, -1, 0, 0);
+        game_dialog_open(DS_ADDR(data_02102900), 1, 0x25, -1, 0, 0);
     } else {
         func_02069a8c((s32)self_va, 1);
     }

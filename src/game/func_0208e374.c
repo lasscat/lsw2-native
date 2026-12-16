@@ -21,7 +21,7 @@ void func_0208e374(ds_ptr self) {
     func_0206653c(1, 0, 1, 3, 6, 7, 0);
     func_02055a18(0x8f9, 4, 3, 3, 6, 15);
 
-    ver = func_020917b4(DS_ADDR(data_0210930c));
+    ver = game_world_get_level_id(DS_ADDR(data_0210930c));
     if (ver >= 9 && ver <= 14) {
         DS_FIELD_W(u8, self, 0xe1, 1);
         DS_FIELD_W(s32, self, 0xe8, 6);
@@ -31,7 +31,7 @@ void func_0208e374(ds_ptr self) {
 
     sz.v = 0x43000;
 
-    uv.v = (0x6c - func_02065840(self + 0x3c, func_02066708(0x3c)) / 2) << 12;
+    uv.v = (0x6c - func_02065840(self + 0x3c, game_text_decode_string(0x3c)) / 2) << 12;
     func_0201ad50(self + 0x30, 2, DS_ADDR(data_020f4cfa), uv.v, sz.v, 0, 1);
 
     func_020601d8(DS_ADDR(data_02102900), self + 0x34, 1, 5, 0);

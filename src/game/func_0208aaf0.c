@@ -68,7 +68,7 @@ void func_0208aaf0(ds_ptr p) {
         value = DS_FIELD_R(u8, row, 0x6bb);
         func_0208b76c(p, value, 0);
     }
-    if (func_020917b4(DS_ADDR(data_0210930c)) >= 9 && func_020917b4(DS_ADDR(data_0210930c)) <= 14 && DS_FIELD_R(u32, p, 0x64) == 0) {
+    if (game_world_get_level_id(DS_ADDR(data_0210930c)) >= 9 && game_world_get_level_id(DS_ADDR(data_0210930c)) <= 14 && DS_FIELD_R(u32, p, 0x64) == 0) {
         func_0208bbd8(p);
     }
     DS_FIELD_R(u32, p, 0x78) &= ~0x14u;

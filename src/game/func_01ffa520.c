@@ -36,7 +36,7 @@ void func_01ffa520(ds_ptr grid_va, ds_ptr pos_va, s32 flags) {
     scale    = ds_stack_alloc(4);
     color    = ds_stack_alloc(2);
 
-    if ((DS_GLOBAL(u32, data_02104d90) & 2) || func_020867ec((s32)DS_ADDR(data_02104d90), 2) != 0) {
+    if ((DS_GLOBAL(u32, data_02104d90) & 2) || game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 2) != 0) {
         func_02061a9c(grid_va, 3);
         ds_stack_restore(mark);
         return;

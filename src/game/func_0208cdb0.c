@@ -3,7 +3,7 @@
 #include "ds_debug.h"
 #include "game_protos.h"
 
-void func_0208cdb0(ds_ptr arg0) {
+void game_state_step_level(ds_ptr arg0) {
     s32 var_r0;
 
     if (DS_GLOBAL(s32, data_027e02a8) & 3) {
@@ -12,7 +12,7 @@ void func_0208cdb0(ds_ptr arg0) {
     if (ds_debug_is_world_frozen()) {
         return;
     }
-    if ((func_020867ec(DS_ADDR(data_02104d90), 2) != 0) || (DS_GLOBAL(s32, data_02104d90) & 2)) {
+    if ((game_save_is_extra_enabled(DS_ADDR(data_02104d90), 2) != 0) || (DS_GLOBAL(s32, data_02104d90) & 2)) {
         func_020613e8(DS_ADDR(data_027e03a0));
     }
     func_02090c1c(DS_ADDR(data_0210930c));

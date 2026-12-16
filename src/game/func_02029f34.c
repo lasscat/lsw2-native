@@ -420,10 +420,10 @@ void func_02029f34(ds_ptr self_va, ds_ptr ctx_va) {
                         }
                     } else {
                         can_move = 0;
-                        if (func_02086204((s32)DS_ADDR(data_02104d90), 10) != 0) {
+                        if (game_save_has_flag((s32)DS_ADDR(data_02104d90), 10) != 0) {
                             mode = ctx->mode;
                             if (mode < 4) {
-                                func_02092b68((s32)DS_ADDR(data_0210930c), mode,
+                                game_party_queue_slot_selector((s32)DS_ADDR(data_0210930c), mode,
                                               (s8)func_02086f44((s32)DS_ADDR(data_02104d90), ctx->voice));
                             }
                         }

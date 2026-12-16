@@ -19,7 +19,7 @@ void func_02090f3c(ds_ptr arg0, s32 arg1, s32 arg2) {
     func_020903c4(DS_FIELD_R(ds_ptr, arg0, 0x68));
     func_0208fd24(DS_FIELD_R(ds_ptr, arg0, 0x68));
     func_0209468c(arg0 + 0xA4u, 1);
-    temp_r0 = (s32) func_02094010((s32) func_020917b4(arg0));
+    temp_r0 = (s32) func_02094010((s32) game_world_get_level_id(arg0));
     if (temp_r0 != 0xFFFF) {
         func_02061194(DS_ADDR(data_027e03a0), temp_r0, arg0 + 0x6Cu);
     }

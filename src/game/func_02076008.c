@@ -125,7 +125,7 @@ ds_ptr func_02076008(ds_ptr self_va, s32 a, s32 b, s32 c, s32 d) {
     half_set(&self->ang.x, target->ang.x);
     half_set(&self->ang.y, target->ang.y);
     half_set(&self->ang.z, target->ang.z);
-    func_02060158(DS_ADDR(data_02102900), 0, CMD_12, 0);
+    game_state_queue_slot_message(DS_ADDR(data_02102900), 0, CMD_12, 0);
     func_02063a90(0, 0);
     powcnt1 = DS_MMIO_R16(0x04000304u);
     DS_MMIO_W16(0x04000304u, (u16) (powcnt1 & (u16) ~POWCNT1_SWAP));

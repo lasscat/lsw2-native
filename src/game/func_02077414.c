@@ -30,7 +30,7 @@ void func_02077414(ds_ptr arg0) {
         } else {
             func_02077d04(arg0, DS_FIELD_R(u32, DS_ADDR(data_020eedb0), (u32)idx * 0x14));
         }
-        if (func_02086588(DS_ADDR(data_02104d90), idx) != 0 || func_02086534(DS_ADDR(data_02104d90), idx) != 0) {
+        if (func_02086588(DS_ADDR(data_02104d90), idx) != 0 || game_save_is_character_unlocked(DS_ADDR(data_02104d90), idx) != 0) {
             func_02077e60(arg0, idx + LABEL_BASE_A);
         } else {
             func_02077e60(arg0, LABEL_DEFAULT);

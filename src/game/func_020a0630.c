@@ -38,7 +38,7 @@ typedef struct {
     S_020a0630_Big f300;
 } S_020a0630_Self;
 
-void func_020a0630(ds_ptr self_va, ds_ptr unused, u32 arg) {
+void game_camera_step_mode(ds_ptr self_va, ds_ptr unused, u32 arg) {
     S_020a0630_Self *self = (self_va != 0u) ? DS_PTR(S_020a0630_Self, self_va) : NULL;
     u8 sel;
 

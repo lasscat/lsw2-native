@@ -30,7 +30,7 @@ void func_0206f5b4(ds_ptr arg0) {
                     ds_ptr p = buf_va;
                     do {
                         u32 word = DS_FIELD_R(u32, DS_ADDR(data_020ffa00), (u32) i * 4u);
-                        if (func_02086534((s32) DS_ADDR(data_02104d90), (s32) word) != 0) {
+                        if (game_save_is_character_unlocked((s32) DS_ADDR(data_02104d90), (s32) word) != 0) {
                             DS_FIELD_W(u8, p, 0u, (u8) word);
                         } else {
                             DS_FIELD_W(u8, p, 0u, 100u);

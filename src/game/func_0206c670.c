@@ -22,7 +22,7 @@ typedef enum Index {
     INDEX_1
 } Index;
 
-void func_0206c670(ds_ptr c) {
+void game_dialog_update(ds_ptr c) {
     s32 idx;
     s32 which;
     s32 ret;

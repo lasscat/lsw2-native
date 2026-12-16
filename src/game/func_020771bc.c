@@ -23,7 +23,7 @@ void func_020771bc(ds_ptr arg0, s32 arg1) {
         } else {
             func_02077d04(arg0, DS_FIELD_PTR(Rec, DS_ADDR(data_020eedb0), (u32)var_r5 * 0x14u)->f_0);
         }
-        if (func_02086588(DS_ADDR(data_02104d90), var_r5) != 0 || func_02086534(DS_ADDR(data_02104d90), var_r5) != 0) {
+        if (func_02086588(DS_ADDR(data_02104d90), var_r5) != 0 || game_save_is_character_unlocked(DS_ADDR(data_02104d90), var_r5) != 0) {
             func_02077e60(arg0, var_r5 + 0x1CB);
         } else {
             func_02077e60(arg0, 0x29A);
@@ -35,10 +35,10 @@ void func_020771bc(ds_ptr arg0, s32 arg1) {
             if (func_02078030(arg0, DS_FIELD_PTR(Rec, DS_ADDR(data_020eedb0), (u32)var_r5 * 0x14u)->f_0) == 0) {
                 return;
             }
-            func_02086458(DS_ADDR(data_02104d90), var_r5);
+            game_save_unlock_character(DS_ADDR(data_02104d90), var_r5);
             func_02077d04(arg0, 0);
             func_02077414(arg0);
-            func_02085cb0(DS_ADDR(data_02104d90), 0);
+            game_save_try_store_active_slot(DS_ADDR(data_02104d90), 0);
             temp_idx = arg1 + 13;
             temp_r1  = DS_FIELD_R(u32, arg0, (u32)temp_idx * 4u + 0xDCu);
             DS_FIELD_R(u32, temp_r1, 0x14) &= ~0xF000;
@@ -75,9 +75,9 @@ void func_020771bc(ds_ptr arg0, s32 arg1) {
         if (func_02078030(arg0, var_r4) == 0) {
             return;
         }
-        func_02086654(DS_ADDR(data_02104d90), var_r6);
+        game_save_unlock_extra(DS_ADDR(data_02104d90), var_r6);
         func_02077d04(arg0, 0);
         func_02077414(arg0);
-        func_02085cb0(DS_ADDR(data_02104d90), 0);
+        game_save_try_store_active_slot(DS_ADDR(data_02104d90), 0);
     }
 }

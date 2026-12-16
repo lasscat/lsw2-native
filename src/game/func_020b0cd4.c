@@ -92,8 +92,8 @@ void func_020b0cd4(ds_ptr self) {
             }
         } else {
             if (DS_FIELD_R(u32, DS_ADDR(data_0210930c), 0x68u) != 0) {
-                func_02088b84(DS_ADDR(data_02104df4), (u8)func_020917b4(DS_ADDR(data_0210930c)));
-                game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 14, (s32)func_020917b4(DS_ADDR(data_0210930c)), 0);
+                func_02088b84(DS_ADDR(data_02104df4), (u8)game_world_get_level_id(DS_ADDR(data_0210930c)));
+                game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 14, (s32)game_world_get_level_id(DS_ADDR(data_0210930c)), 0);
                 game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             }
             func_020b111c(self, 0);
@@ -115,7 +115,7 @@ void func_020b0cd4(ds_ptr self) {
     if (c > 1 && DS_FIELD_R(u8, self, 14u) != c) {
         ds_ptr sp_mark = ds_stack_mark();
         ds_ptr bufA_va = ds_stack_alloc(0x1cu);
-        func_0205ce5c(DS_ADDR(data_021027f8), (s32)(count & 0xffu));
+        game_input_set_player_count(DS_ADDR(data_021027f8), (s32)(count & 0xffu));
         func_02073054(DS_FIELD_R(u8, DS_ADDR(data_02104d2c), 6u));
         DS_FIELD_W(u8, bufA_va, 1u, (u8)func_02073044());
         DS_FIELD_W(u8, bufA_va, 0u, DS_FIELD_R(u8, DS_ADDR(data_02104d2c), 6u));

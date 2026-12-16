@@ -79,7 +79,7 @@ static void vec_set(Vec3 *d, const Vec3 *s) {
     }
 }
 
-void func_02085948(ds_ptr arg0_va) {
+void game_save_reset_state(ds_ptr arg0_va) {
     Obj *arg0 = DS_PTR(Obj, arg0_va);
     const Vec3 *one = DS_PTR(Vec3, DS_ADDR(data_020ff9b4));
     s32 i;
@@ -125,7 +125,7 @@ void func_02085948(ds_ptr arg0_va) {
     flags = (flags & ~0x20000u) | 0x20000u;
     arg0->f451c = flags;
     arg0->f2bb4 = 0;
-    func_02086e1c(arg0_va, 0);
+    game_save_unlock_level(arg0_va, 0);
     for (i = 0; i < 4; i++) {
         arg0->f44cc[i] = 0;
     }

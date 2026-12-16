@@ -44,11 +44,11 @@ void func_020852c8(ds_ptr p_va) {
 
     id = (s32) DS_FIELD_R(u32, p_va, 0x20);
     while (id < 0x12 && id < (s32) (DS_FIELD_R(u32, p_va, 0x20) + 8)) {
-        sprintf(text_va, DS_ADDR(data_020ff400), func_02066708(id + 0x243));
+        sprintf(text_va, DS_ADDR(data_020ff400), game_text_decode_string(id + 0x243));
         if (func_0208671c(DS_ADDR(data_02104d90), id) != 0) {
-            strcat(text_va, func_02066708(func_020867ec(DS_ADDR(data_02104d90), id) + 0x53));
+            strcat(text_va, game_text_decode_string(game_save_is_extra_enabled(DS_ADDR(data_02104d90), id) + 0x53));
         } else {
-            strcat(text_va, func_02066708(0x240));
+            strcat(text_va, game_text_decode_string(0x240));
         }
         strcat(text_va, DS_ADDR(data_020ff408));
         if (DS_FIELD_R(s32, p_va, 0x1c) == id) {

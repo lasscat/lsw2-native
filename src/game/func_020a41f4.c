@@ -150,18 +150,18 @@ void func_020a41f4(ds_ptr c_va) {
     func_01ffac98(m_va, fwd_va, fwd_va);
     func_01ffac98(m_va, side_va, side_va);
 
-    if (func_0205d060(DS_ADDR(data_021027f8), PAD_L, PAD_CURRENT)) {
+    if (game_input_is_held(DS_ADDR(data_021027f8), PAD_L, PAD_CURRENT)) {
         Vec3 p;
         vec_sub(&p, &c->pos, fwd);
         cam_set_pos(c, &p);
-    } else if (func_0205d060(DS_ADDR(data_021027f8), PAD_R, PAD_CURRENT)) {
+    } else if (game_input_is_held(DS_ADDR(data_021027f8), PAD_R, PAD_CURRENT)) {
         Vec3 p;
         vec_add(&p, &c->pos, fwd);
         cam_set_pos(c, &p);
     }
 
-    if (func_0205d060(DS_ADDR(data_021027f8), PAD_LEFT, PAD_CURRENT)) {
-        if (func_0205d060(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
+    if (game_input_is_held(DS_ADDR(data_021027f8), PAD_LEFT, PAD_CURRENT)) {
+        if (game_input_is_held(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
             Vec3 p;
             vec_sub(&p, &c->pos, side);
             cam_set_pos(c, &p);
@@ -171,8 +171,8 @@ void func_020a41f4(ds_ptr c_va) {
             func_02007f24(rad_va, 0.04); /* turn step in radians */
             cam_set_ry(c, angle_add(&c->ry, rad_to_angle(*rad, &delta), &sum));
         }
-    } else if (func_0205d060(DS_ADDR(data_021027f8), PAD_RIGHT, PAD_CURRENT)) {
-        if (func_0205d060(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
+    } else if (game_input_is_held(DS_ADDR(data_021027f8), PAD_RIGHT, PAD_CURRENT)) {
+        if (game_input_is_held(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
             Vec3 p;
             vec_add(&p, &c->pos, side);
             cam_set_pos(c, &p);
@@ -187,8 +187,8 @@ void func_020a41f4(ds_ptr c_va) {
     up.x = 0;
     up.y = MOVE_STEP;
     up.z = 0;
-    if (func_0205d060(DS_ADDR(data_021027f8), PAD_DOWN, PAD_CURRENT)) {
-        if (func_0205d060(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
+    if (game_input_is_held(DS_ADDR(data_021027f8), PAD_DOWN, PAD_CURRENT)) {
+        if (game_input_is_held(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
             Vec3 p;
             vec_sub(&p, &c->pos, &up);
             cam_set_pos(c, &p);
@@ -198,8 +198,8 @@ void func_020a41f4(ds_ptr c_va) {
             func_02007f24(rad_va, 0.03); /* pitch step in radians */
             cam_set_rx(c, angle_sub(&c->rx, rad_to_angle(*rad, &delta), &sum));
         }
-    } else if (func_0205d060(DS_ADDR(data_021027f8), PAD_UP, PAD_CURRENT)) {
-        if (func_0205d060(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
+    } else if (game_input_is_held(DS_ADDR(data_021027f8), PAD_UP, PAD_CURRENT)) {
+        if (game_input_is_held(DS_ADDR(data_021027f8), PAD_Y, PAD_CURRENT)) {
             Vec3 p;
             vec_add(&p, &c->pos, &up);
             cam_set_pos(c, &p);

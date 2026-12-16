@@ -28,11 +28,11 @@ loop_5:
         sp4[0] = DS_FIELD_R(s32, temp_r0, 0xB0u);
         sp4[1] = DS_FIELD_R(s32, temp_r0, 0xB4u);
         sp4[2] = DS_FIELD_R(s32, temp_r0, 0xB8u);
-        func_02091b88(DS_ADDR(data_0210930c), (s32) var_r1,
+        game_party_spawn_slot_actor(DS_ADDR(data_0210930c), (s32) var_r1,
                       (s32) DS_FIELD_R(u8, temp_r0, 0x6BBu),
                       (s32) sp4_va, 0u);
         DS_FIELD_W(s32, temp_r0, 0x8u, DS_FIELD_R(s32, temp_r0, 0x8u) | 2);
-        func_02091a78(DS_ADDR(data_0210930c), sp4_va);
+        game_party_spawn_slot_effect(DS_ADDR(data_0210930c), sp4_va);
         ds_stack_restore(mark);
         return;
     }

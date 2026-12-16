@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_02086534(s32 arg0, s32 arg1) {
+s32 game_save_is_character_unlocked(s32 arg0, s32 arg1) {
     s32 var_r0;
 
     var_r0 = 1;

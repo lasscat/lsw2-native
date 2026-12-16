@@ -4,7 +4,7 @@
 
 void func_0208f014(ds_ptr self) {
     func_0200faf8();
-    func_02001688(0);
+    game_state_push_slot(0);
     func_0200faf8();
-    func_020016c0();
+    game_state_pop_slot();
 }

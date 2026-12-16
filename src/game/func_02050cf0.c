@@ -31,7 +31,7 @@ s32 func_02050cf0(ds_ptr arg0) {
                 DS_FIELD_W(u32, DS_ADDR(data_02106fcc), off, (u32) -1);
             }
             DS_FIELD_W(u8, st, off, 0);
-            func_02001688(0);
+            game_state_push_slot(0);
             p = DS_ADDR(data_02106fb4) + off;
 
             /* func_02091b88 receives the address of sp4 as a 32-bit s32 arg,
@@ -42,10 +42,10 @@ s32 func_02050cf0(ds_ptr arg0) {
             sp4[0] = DS_FIELD_R(u32, p, 0);
             sp4[1] = DS_FIELD_R(u32, p, 4);
             sp4[2] = DS_FIELD_R(u32, p, 8);
-            func_02091b88(DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 8),
+            game_party_spawn_slot_actor(DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 8),
                           DS_FIELD_R(s16, DS_ADDR(data_02106fd8), off),
                           (s32) sp4_va, 1);
-            func_020016c0();
+            game_state_pop_slot();
             ds_stack_restore(mark);
         }
     }

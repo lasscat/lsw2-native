@@ -85,7 +85,7 @@ void func_0208f14c(ds_ptr self_va, ds_ptr list_va, s32 arg2, s32 arg3, u32 arg4)
     self->obj = obj_va;
     func_020100ec(obj_va, list_va, 0x276);
 
-    if (arg2 != 0xffff && func_020867ec(DS_ADDR(data_02104d90), 3) == 0) {
+    if (arg2 != 0xffff && game_save_is_extra_enabled(DS_ADDR(data_02104d90), 3) == 0) {
         if (DS_FIELD_R(s32, obj_va, 0xe0) == 0) {
             func_020ab238((s32) ((u32) obj_va + 0xd8u), arg2);
             self->f20 = 1;

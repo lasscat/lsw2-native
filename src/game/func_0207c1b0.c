@@ -46,7 +46,7 @@ void func_0207c1b0(ds_ptr arg0_va, s32 arg1) {
             var_flags = DS_FIELD_R(u32, var_ch, 8);
             func_02060cd0(var_ch, 2, (var_flags & 0x80000000u) ? 0u : 1u);
         }
-        if (func_02086534((s32)DS_ADDR(data_02104d90), arg1 + 0x49) != 0) {
+        if (game_save_is_character_unlocked((s32)DS_ADDR(data_02104d90), arg1 + 0x49) != 0) {
             var_e = DS_ADDR(data_02104de2) + (u32)arg1 * 6;
             DS_FIELD_W(u16, name_va, 0, DS_FIELD_R(u8, var_e, 0));
             DS_FIELD_W(u16, name_va, 2, DS_FIELD_R(u8, var_e, 2));
@@ -56,7 +56,7 @@ void func_0207c1b0(ds_ptr arg0_va, s32 arg1) {
             func_0208dd40(name_va, buf_va, 0x40);
             var_str = buf_va;
         } else {
-            var_str = func_02066708(0x34);
+            var_str = game_text_decode_string(0x34);
         }
         var_widget = arg0_va + 0x38;
         var_r8 = arg1 * 0x40 + 0x40;

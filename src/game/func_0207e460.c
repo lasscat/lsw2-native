@@ -69,10 +69,10 @@ void func_0207e460(ds_ptr menu_va) {
     r       = DS_FIELD_R(ds_ptr, pair_va, 0x24);
     DS_FIELD_W(u32, r, 8, DS_FIELD_R(u32, r, 8) | PART_FLAG_LOCK);
     func_0206574c(DS_FIELD_R(ds_ptr, menu_va, 0xC), 9, -2);
-    func_02065be8(DS_FIELD_R(ds_ptr, menu_va, 0xC), 0x8C, 0x80, 0x3C, func_02066708(0x156), 1);
+    func_02065be8(DS_FIELD_R(ds_ptr, menu_va, 0xC), 0x8C, 0x80, 0x3C, game_text_decode_string(0x156), 1);
     func_0206574c(DS_FIELD_R(ds_ptr, menu_va, 0x8), 6, -2);
-    first = func_0208559c(DS_ADDR(data_02104d94));
-    last  = func_02085594(DS_ADDR(data_02104d94));
+    first = game_save_get_level_studs(DS_ADDR(data_02104d94));
+    last  = game_save_get_studs(DS_ADDR(data_02104d94));
     func_0207ed20(menu_va, last - first, last);
     DS_FIELD_W(u8, menu_va, 0x27, MENU_STATE_READY);
 }

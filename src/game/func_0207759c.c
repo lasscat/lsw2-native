@@ -71,7 +71,7 @@ void func_0207759c(ds_ptr self_va) {
     func_0205365c(self + 0x28u, 0);
     func_0206574c(self + 0xa0u, 9, -1);
     mode = DS_FIELD_R(u8, self, OBJ_MODE);
-    DS_FIELD_W(ds_ptr, frame, 0x0u, func_02066708(mode_text_ids[mode]));
+    DS_FIELD_W(ds_ptr, frame, 0x0u, game_text_decode_string(mode_text_ids[mode]));
     DS_FIELD_W(s32, frame, 0x4u, 1);
     func_02065be8(self + 0xa0u, 1, 0x80, 0x3d,
                   DS_FIELD_R(ds_ptr, frame, 0x0u), 1);

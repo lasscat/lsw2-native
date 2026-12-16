@@ -85,7 +85,7 @@ void func_0206f848(ds_ptr self_va) {
     OS_GetOwnerInfo(info_va);
     func_0206fbf4(self_va);
     if (DS_GLOBAL(Info, data_02104d2c).count > 1 && self->f94 != DS_GLOBAL(Info, data_02104d2c).count) {
-        func_0205ce5c(DS_ADDR(data_021027f8), (s8)DS_GLOBAL(Info, data_02104d2c).count);
+        game_input_set_player_count(DS_ADDR(data_021027f8), (s8)DS_GLOBAL(Info, data_02104d2c).count);
         func_02073054(DS_GLOBAL(Info, data_02104d2c).count);
         DS_FIELD_W(u8, msg_va, 1, (u8)func_02073044());
         DS_FIELD_W(u8, msg_va, 0, DS_GLOBAL(Info, data_02104d2c).count);
@@ -128,13 +128,13 @@ void func_0206f848(ds_ptr self_va) {
             func_0206574c(ctx_va, 0, -2);
         }
         pos = self->fa0;
-        pos = func_02065be8(ctx_va, pos, 0x56, 0x98, func_02066708(0x69), 1);
+        pos = func_02065be8(ctx_va, pos, 0x56, 0x98, game_text_decode_string(0x69), 1);
         if (self->f9c == 0) {
             func_0206574c(ctx_va, 3, -2);
         } else {
             func_0206574c(ctx_va, 0, -2);
         }
-        func_02065be8(ctx_va, pos, 0xaa, 0x98, func_02066708(0x8a), 1);
+        func_02065be8(ctx_va, pos, 0xaa, 0x98, game_text_decode_string(0x8a), 1);
         func_02065600(ctx_va, 3);
         func_0206574c(ctx_va, 9, -2);
     }

@@ -97,7 +97,7 @@ void func_02089e60(ds_ptr self_va) {
         func_0208a31c(self_va, 1, -1);
         return;
     }
-    func_02001688(0);
+    game_state_push_slot(0);
     zone = func_0208a5b4(self_va);
     if (zone != -1 && self->busy == 0 && self->zones[zone].active != 0) {
         func_0208a114(self_va, zone);
@@ -120,7 +120,7 @@ void func_02089e60(ds_ptr self_va) {
         }
     }
     if (zone == -1 || self->busy != 0 || self->zones[zone].active == 0) {
-        func_020016c0();
+        game_state_pop_slot();
         self->busy = 0;
         return;
     }
@@ -157,6 +157,6 @@ void func_02089e60(ds_ptr self_va) {
         }
     }
     DS_GLOBAL(s32, data_02101ad4) = self->counter;
-    func_020016c0();
+    game_state_pop_slot();
     ds_stack_restore(mark);
 }

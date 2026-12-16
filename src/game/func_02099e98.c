@@ -187,13 +187,13 @@ void func_02099e98(ds_ptr self_va) {
                           (ds_ptr) DS_GLOBAL(s32, data_027e02a4));
             game_sprite_set_frame(self->f68[slot], 4);
         }
-        func_02001688(0);
+        game_state_push_slot(0);
         kind   = 0;
         player = DS_PTR(PlayerTab, DS_ADDR(data_0210930c))->f4c[slot];
         if (player != 0u) {
             kind = DS_FIELD_R(u8, player, 0x6bbu);
         }
-        func_020016c0();
+        game_state_pop_slot();
         if (player != 0u) {
             p3_4.v = 0x8000;
             p4_4.v = (s32) (((u32) slot * 0x30u + 8u) << FX_SHIFT);

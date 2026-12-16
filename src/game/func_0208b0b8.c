@@ -48,9 +48,9 @@ void func_0208b0b8(ds_ptr self_va) {
     }
 
     slot  = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2au);
-    state = func_0208559c(DS_ADDR(data_02104d94));
-    if (func_02093fd0(func_020917b4(DS_ADDR(data_0210930c))) == 0x10) {
-        state = func_02085594(DS_ADDR(data_02104d94));
+    state = game_save_get_level_studs(DS_ADDR(data_02104d94));
+    if (func_02093fd0(game_world_get_level_id(DS_ADDR(data_0210930c))) == 0x10) {
+        state = game_save_get_studs(DS_ADDR(data_02104d94));
     }
 
     if (DS_FIELD_R(s32, self, OBJ_STATE) != state) {

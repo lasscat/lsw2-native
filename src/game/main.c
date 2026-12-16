@@ -90,7 +90,7 @@ void ds_main(void) {
         func_0205aff8(block);
     }
     func_0206299c();
-    func_0208580c(DS_ADDR(data_02104d90));
+    game_save_init_state(DS_ADDR(data_02104d90));
     func_02065458();
     func_02066614();
     game_card_init();
@@ -119,7 +119,7 @@ void ds_main(void) {
     game_state_request_transition((s32)DS_ADDR(data_02102900), 6, 0, 0, 0, 0);
     game_state_request_transition((s32)DS_ADDR(data_02102900), 0xF, 1, 0, 0, 0);
     for (;;) {
-        func_020013a4();
+        game_frame_tick();
         game_system_check_sleep();
         DS_GLOBAL(Counter, data_02102824).b++;
     }

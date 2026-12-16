@@ -62,7 +62,7 @@ void func_02095240(ds_ptr self_va, ds_ptr evt) {
                     func_0209d0c4((s32)w, DS_FIELD_R(u8, evt, 0x5dau));
                 }
             } else {
-                func_020855ac(DS_ADDR(data_02104d94), tab.v[kind]);
+                game_save_add_studs(DS_ADDR(data_02104d94), tab.v[kind]);
                 func_020b9584(SFX_NORMAL, it_va);
                 DS_FIELD_W(u8, self_va, 0xf6u, kind);
             }

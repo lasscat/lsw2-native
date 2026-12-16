@@ -58,7 +58,7 @@ void func_0209c4cc(ds_ptr arg0) {
 
     func_02065600(arg0 + TEXT_OFF, 4);
     func_0206574c(arg0 + TEXT_OFF, 6, -1);
-    pos = func_02065be8(arg0 + TEXT_OFF, 1, 0x80, 8, func_02066708(TITLE_STR_ID), 1);
+    pos = func_02065be8(arg0 + TEXT_OFF, 1, 0x80, 8, game_text_decode_string(TITLE_STR_ID), 1);
     func_0206574c(arg0 + TEXT_OFF, 0, -1);
     str_id0 = func_0209d840(DS_FIELD_R(s32, DS_GLOBAL(ds_ptr, data_02107860), 0x10),
                             DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a), 0);
@@ -79,7 +79,7 @@ void func_0209c4cc(ds_ptr arg0) {
     width1_slot_va = ds_stack_alloc((u32) 4);
 
     if (str_id0 != NO_STRING) {
-        *DS_PTR(ds_ptr, text0_slot_va) = func_02066708(str_id0);
+        *DS_PTR(ds_ptr, text0_slot_va) = game_text_decode_string(str_id0);
         *DS_PTR(s32, width0_slot_va) = WIDTH_UNLIMITED;
         line = 0;
         /* ARM: ldrb r1,[text_slot] then cmp #0 - no helper, same loop shape. */
@@ -91,7 +91,7 @@ void func_0209c4cc(ds_ptr arg0) {
         }
     }
     if (str_id1 != NO_STRING) {
-        *DS_PTR(ds_ptr, text1_slot_va) = func_02066708(str_id1);
+        *DS_PTR(ds_ptr, text1_slot_va) = game_text_decode_string(str_id1);
         *DS_PTR(s32, width1_slot_va) = WIDTH_UNLIMITED;
         line = 0;
         while (*DS_PTR(u8, *DS_PTR(ds_ptr, text1_slot_va)) != 0u) {

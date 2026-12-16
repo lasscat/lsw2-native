@@ -16,5 +16,5 @@ void func_020598f0(void) {
     if (var_r0 != 4) {
         return;
     }
-    func_02060158(base, 0, 0x14, 1, 0);
+    game_state_queue_slot_message(base, 0, 0x14, 1, 0);
 }

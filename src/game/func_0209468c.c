@@ -94,7 +94,7 @@ void func_0209468c(ds_ptr self_va, u8 assign_ids)
 
         DS_FIELD_W(u8, self_va, SPAWNER_ID_MODE, 0u);
         ids_used = DS_FIELD_R(u16, self_va, SPAWNER_IDS_USED);
-        index = func_020917b4(DS_ADDR(data_0210930c));
+        index = game_world_get_level_id(DS_ADDR(data_0210930c));
         base_entry = 2u + (u32)index * 2u; /* 0x02107702 + index * 2 (ARM: @228 + lsl #1) */
         if (DS_FIELD_R(u16, DS_ADDR(data_02107700), base_entry) == BASE_UNASSIGNED) {
             DS_FIELD_W(u16, DS_ADDR(data_02107700), base_entry,

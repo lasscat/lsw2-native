@@ -8,6 +8,6 @@ void func_0207c118(ds_ptr arg0) {
         game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
         return;
     }
-    func_020601ac(DS_ADDR(data_02102900), 1, 0x36, -1, 2, 0);
+    game_dialog_open(DS_ADDR(data_02102900), 1, 0x36, -1, 2, 0);
     DS_FIELD_W(s8, arg0, 0xDE, 1);
 }

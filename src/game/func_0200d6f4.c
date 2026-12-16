@@ -60,7 +60,7 @@ ds_ptr game_actor_init_playable(ds_ptr self, s32 a1, s32 a2, s8 a3, s32 a4, ds_p
     OneWord w;
     u32 slot_off;
 
-    func_02001d20(self, a1, (u32)a2, a4, a5);
+    game_actor_init_character_base(self, a1, (u32)a2, a4, a5);
     DS_FIELD_W(ds_ptr, self, 0x0, DS_ADDR(data_020fcf28));
     w.v = 0x78000;
     func_02075be0((s32)((u32)self + 0x6f8u), (s32)w.v);
@@ -104,7 +104,7 @@ ds_ptr game_actor_init_playable(ds_ptr self, s32 a1, s32 a2, s8 a3, s32 a4, ds_p
             DS_FIELD_W(u32, o, 0x8, DS_FIELD_R(u32, o, 0x8) & ~1u);
         }
     }
-    if (func_020867ec((s32)DS_ADDR(data_02104d90), 0xc) != 0 &&
+    if (game_save_is_extra_enabled((s32)DS_ADDR(data_02104d90), 0xc) != 0 &&
         func_0204a880((u32)self + 0x5ceu) != 0) {
         obj = func_0205e80c(0x1bcu, 0u, 4);
         if (obj != 0u) {

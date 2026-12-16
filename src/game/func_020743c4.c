@@ -20,7 +20,7 @@ void func_020743c4(ds_ptr arg0, s32 arg1) {
             func_0206574c((ds_ptr)((u32)arg0 + 0x40), 0, -2);
         }
         val = func_02065be8((ds_ptr)((u32)arg0 + 0x40), val, 0x80, off,
-                            func_02066708(i + 3), 1);
+                            game_text_decode_string(i + 3), 1);
         if (DS_FIELD_R(u8, arg0, 0xAA) == 0) {
             DS_FIELD_W(s16, pair, 0, 0x80);
             DS_FIELD_W(s16, pair, 2, (s16)off);

@@ -35,7 +35,7 @@ void func_0209cd18(ds_ptr this_va) {
     Obj *this = (this_va != 0u) ? DS_PTR(Obj, this_va) : NULL;
     u8 i;
     s32 *g;
-    func_02001688(0);
+    game_state_push_slot(0);
     g = DS_PTR(s32, DS_ADDR(data_02109258));
     for (i = 0; i < 4; i++) {
         Vec3 *src;
@@ -76,5 +76,5 @@ void func_0209cd18(ds_ptr this_va) {
     for (i = 0; i < 30; i++) {
         this->flags[i] = -1;
     }
-    func_020016c0();
+    game_state_pop_slot();
 }

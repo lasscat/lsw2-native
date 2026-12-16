@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_0208559c(ds_ptr arg0) {
+s32 game_save_get_level_studs(ds_ptr arg0) {
     return DS_FIELD_R(s32, arg0, 8);
 }

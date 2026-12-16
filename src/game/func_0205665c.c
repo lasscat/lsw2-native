@@ -23,6 +23,6 @@ void func_0205665c(s32 arg0, ds_ptr arg1_va) {
     } while (i < 4);
     last = i - 1;
     if ((last != found) && (found != -1)) {
-        func_020922f4(DS_ADDR(data_0210930c), found, last);
+        game_party_swap_slots(DS_ADDR(data_0210930c), found, last);
     }
 }

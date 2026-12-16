@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02087124(ds_ptr base_va) {
+void game_save_update_completion_percent(ds_ptr base_va) {
     u8 *base = (base_va != 0u) ? DS_PTR(u8, base_va) : NULL;
     u32 total;
     s32 i;

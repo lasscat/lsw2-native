@@ -126,7 +126,7 @@ void func_02088b84(ds_ptr st_va, u8 mode) {
     ds_ptr count_va = ds_stack_alloc(4u);
     u16 *count = DS_PTR(u16, count_va);
 
-    func_02001688(0);
+    game_state_push_slot(0);
     func_02089648(st_va, mode);
     idx = func_0208960c(st_va, mode);
     if (DS_GLOBAL(Game, data_0210930c).level != 0u) {
@@ -146,15 +146,15 @@ void func_02088b84(ds_ptr st_va, u8 mode) {
     st->slots[idx].f9 = 1;
     func_02089388(st_va, idx);
     for (j = 0; j < FLAG_COUNT; j++) {
-        set_bit(st->bits, j, func_02086204(DS_ADDR(data_02104d90), j));
+        set_bit(st->bits, j, game_save_has_flag(DS_ADDR(data_02104d90), j));
     }
     for (j = 0; j < FLAG_COUNT; j++) {
-        st->flags[j] = (u8) func_02086244(DS_ADDR(data_02104d90), j);
+        st->flags[j] = (u8) game_save_get_byte_flag(DS_ADDR(data_02104d90), j);
     }
     for (j = 0; j < VAL_COUNT; j++) {
-        st->vals[j] = (u8) func_020867ec(DS_ADDR(data_02104d90), j);
+        st->vals[j] = (u8) game_save_is_extra_enabled(DS_ADDR(data_02104d90), j);
     }
-    st->f2868         = func_0208559c(DS_ADDR(data_02104d94));
+    st->f2868         = game_save_get_level_studs(DS_ADDR(data_02104d94));
     *count            = 0;
     *count            = (u16) func_0208933c((s32) st_va, idx);
     st->slots[idx].f2 = (u16) (*count + func_0208926c(st_va));
@@ -175,6 +175,6 @@ void func_02088b84(ds_ptr st_va, u8 mode) {
     st->f2864 = DS_GLOBAL(s32, data_02109c70);
     st->f2860 = DS_GLOBAL(s32, data_02101ad4);
     st->f286c = mode;
-    func_020016c0();
+    game_state_pop_slot();
     ds_stack_restore(sp_mark);
 }

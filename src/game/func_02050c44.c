@@ -25,7 +25,7 @@ s32 func_02050c44(ds_ptr arg0) {
     pos->y = vy;
     pos->z = vz;
     idx   = DS_FIELD_R(u8, arg0, 8);
-    if (func_02086204(DS_ADDR(data_02104d90), 10) != 0) {
+    if (game_save_has_flag(DS_ADDR(data_02104d90), 10) != 0) {
         n = 0;
         for (i = 0; i < 4; i++) {
             if (DS_GLOBAL(Tbl, data_0210930c).vals[i] != 0) {
@@ -36,5 +36,5 @@ s32 func_02050c44(ds_ptr arg0) {
             return 0;
         }
     }
-    return func_02091b88(DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 9), idx, pos_va, 1);
+    return game_party_spawn_slot_actor(DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 9), idx, pos_va, 1);
 }

@@ -30,7 +30,7 @@ void func_0206ed3c(ds_ptr arg0) {
     func_02066168(arg0 + 0x54, DS_FIELD_R(s32, DS_ADDR(data_02106d90), 0xad0u) + 0x69);
     i                      = 0;
     DS_FIELD_W(u8, arg0, 0x90, 0);
-    *DS_PTR(ds_ptr, p_va)  = func_02066708(0x7c);
+    *DS_PTR(ds_ptr, p_va)  = game_text_decode_string(0x7c);
     *DS_PTR(u32, f_va)     = 0x7FFFFFFF;
     while (DS_PTR(u8, *DS_PTR(ds_ptr, p_va))[0] != 0) {
         DS_FIELD_W(s32, arg0, 0x8c, func_02065af8(arg0 + 0x54, DS_FIELD_R(s32, arg0, 0x8c), 0x80, i * 0x19 + 8, 0xff, p_va, 1, f_va));

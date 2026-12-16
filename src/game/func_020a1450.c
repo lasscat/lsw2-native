@@ -49,7 +49,7 @@ void func_020a1450(ds_ptr obj_va) {
     DS_FIELD_W(s32, v, 0, 0);
     DS_FIELD_W(s32, v, 4, 0xC000);
     DS_FIELD_W(s32, v, 8, 0);
-    func_02092eb0(DS_ADDR(data_0210930c), off, v);
+    game_physics_move_with_collision(DS_ADDR(data_0210930c), off, v);
 
     z  = obj->pos.z - DS_FIELD_R(s32, off, 8);
     y  = DS_FIELD_R(s32, off, 4);
@@ -65,7 +65,7 @@ void func_020a1450(ds_ptr obj_va) {
     DS_FIELD_W(s32, v, 8, d.z);
     vy = DS_FIELD_R(s32, v, 4);
     DS_FIELD_W(s32, v, 4, 0);
-    func_02092eb0(DS_ADDR(data_0210930c), off, v);
+    game_physics_move_with_collision(DS_ADDR(data_0210930c), off, v);
 
     DS_FIELD_W(s32, off, 4, DS_FIELD_R(s32, off, 4) + vy + dy);
     if (vec_ne(&obj->pos, off)) {

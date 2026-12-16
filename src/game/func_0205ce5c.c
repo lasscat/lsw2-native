@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0205ce5c(ds_ptr arg0, s8 arg1) {
+void game_input_set_player_count(ds_ptr arg0, s8 arg1) {
     DS_FIELD_W(s8, arg0, 0x29, arg1);
 }

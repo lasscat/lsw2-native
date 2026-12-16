@@ -88,7 +88,7 @@ void func_02099344(ds_ptr self_va) {
                           (s32) DS_FIELD_R(s8, self_va, OFF_B07) + 0x32);
         DS_FIELD_W(ds_ptr, self_va, OFF_B1C, p);
         if (p != 0u) {
-            func_020a0370(game_camera_get(), p);
+            game_camera_set_target(game_camera_get(), p);
             func_020a1664(game_camera_get());
         }
         if (DS_GLOBAL(s32, data_027e02a4) == 0) {
@@ -135,7 +135,7 @@ void func_02099344(ds_ptr self_va) {
                     cur = CHOICE_COUNT - 1;
                 }
                 choice = (u32) cur;
-            } while (func_02086534((s32) DS_ADDR(data_02104d90),
+            } while (game_save_is_character_unlocked((s32) DS_ADDR(data_02104d90),
                                    (s32) *DS_PTR(u32, (ds_ptr) DS_ADDR(data_020ffa00) +
                                                       (choice << 2))) == 0);
         } else if (game_input_is_just_pressed((s32) DS_ADDR(data_021027f8), 0x10,
@@ -147,7 +147,7 @@ void func_02099344(ds_ptr self_va) {
                     cur = 0;
                 }
                 choice = (u32) cur;
-            } while (func_02086534((s32) DS_ADDR(data_02104d90),
+            } while (game_save_is_character_unlocked((s32) DS_ADDR(data_02104d90),
                                    (s32) *DS_PTR(u32, (ds_ptr) DS_ADDR(data_020ffa00) +
                                                       (choice << 2))) == 0);
         }
@@ -161,7 +161,7 @@ void func_02099344(ds_ptr self_va) {
             p = func_02093154((s32) DS_ADDR(data_0210930c),
                               (s32) DS_FIELD_R(s8, self_va, OFF_B07) + 0x32);
             if (p != 0u) {
-                func_020a0370(game_camera_get(), p);
+                game_camera_set_target(game_camera_get(), p);
             }
             func_020a15b8(game_camera_get(), (s8) dir);
             if (DS_GLOBAL(s32, data_027e02a4) == 0) {
@@ -183,7 +183,7 @@ void func_02099344(ds_ptr self_va) {
             p = func_02093154((s32) DS_ADDR(data_0210930c),
                               (s32) DS_FIELD_R(s8, self_va, OFF_B07) + 0x32);
             if (p != 0u) {
-                func_020a0370(game_camera_get(), p);
+                game_camera_set_target(game_camera_get(), p);
             }
             if (DS_GLOBAL(s32, data_027e02a4) == 0) {
                 DS_GLOBAL(s32, data_027e02a4) = 1;
@@ -203,7 +203,7 @@ void func_02099344(ds_ptr self_va) {
             func_020661b4((s32) (self_va + (u32) OFF_ACC),
                           (s32) (COUNTDOWN_LIMIT - (now - DS_FIELD_R(s32, self_va, OFF_B18))));
             func_02065be8(self_va + (u32) OFF_ACC, 1, 0x80, 0x48,
-                          func_02066708(0x296), 1);
+                          game_text_decode_string(0x296), 1);
         }
     }
 

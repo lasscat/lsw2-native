@@ -56,7 +56,7 @@ enum {
  * to fB0 and fD1 is set when fB0 changes. Pass 3 (list): slot 0x10 when a
  * 0x101000 flag is set and (flags & 3) == 1. The tail runs only when
  * DS_GLOBAL(s32, data_027e02a4) is 0. */
-void func_0200f744(ds_ptr list_va) {
+void game_world_step_object_list(ds_ptr list_va) {
     ds_ptr node;
     ds_ptr obj;
     ds_ptr p;
@@ -109,7 +109,7 @@ void func_0200f744(ds_ptr list_va) {
         if ((DS_FIELD_R(u32, obj, 8u) & 0x100000u) != 0u && /* tst r0,#0x100000 */
             (DS_FIELD_R(u32, obj, 8u) & 0x240002u) == 0u) { /* tst r0,r4 */
             if ((DS_FIELD_R(u32, obj, 8u) & 4u) == 4u) {     /* and r0,r0,#4 */
-                func_02092b74(DS_ADDR(data_0210930c), obj);
+                game_physics_step_actor(DS_ADDR(data_0210930c), obj);
             } else {
                 u32 px, py, pz;
                 /* vec_set(&obj->f78, &obj->f60): three word ldr/str pairs. */

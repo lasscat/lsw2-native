@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02086654(ds_ptr self, s32 arg1) {
+void game_save_unlock_extra(ds_ptr self, s32 arg1) {
     u16 i;
     u32 idx;
     u32 bit;

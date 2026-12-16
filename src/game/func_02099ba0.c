@@ -7,7 +7,7 @@
 
 /* arg1 is the payload kind (only 3 and 9 do anything); arg2 holds the payload bytes. */
 void func_02099ba0(ds_ptr arg0_va, s32 arg1, ds_ptr arg2) {
-    func_02001688(1);
+    game_state_push_slot(1);
     /* ARM tests kind 9 first (0x1c..0x38) then kind 3 (0x80), so the two
      * branches are kept in that exact textual/evaluation order. */
     if (arg1 == 9) {
@@ -65,5 +65,5 @@ void func_02099ba0(ds_ptr arg0_va, s32 arg1, ds_ptr arg2) {
             game_state_request_transition(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
         }
     }
-    func_020016c0();
+    game_state_pop_slot();
 }

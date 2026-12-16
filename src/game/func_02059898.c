@@ -26,5 +26,5 @@ void func_02059898(s32 arg0, ds_ptr arg1) {
         return;
     }
     /* The result of func_02067080 is homed at [sp,#0] and passed as arg 5. */
-    func_02060158(base, 0, 0x14, 1, temp_r0);
+    game_state_queue_slot_message(base, 0, 0x14, 1, temp_r0);
 }

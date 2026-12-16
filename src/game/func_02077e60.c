@@ -9,5 +9,5 @@ void func_02077e60(s32 arg0, s32 arg1) {
     if (arg1 >= 0x535) {
         return;
     }
-    func_02065a78(arg0 + 0x70, 0x89, 0x80, 0x8D, 0xB4, func_02066708(arg1), 1);
+    func_02065a78(arg0 + 0x70, 0x89, 0x80, 0x8D, 0xB4, game_text_decode_string(arg1), 1);
 }

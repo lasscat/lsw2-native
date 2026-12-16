@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 void func_0208e7e0(s32 arg0) {
-    func_0205eb98((ds_ptr) arg0);
+    game_state_clear_substate((ds_ptr) arg0);
     func_02072e54();
     func_0208f014((ds_ptr) arg0);
     func_0200fa74(((u32) DS_GLOBAL(s32, data_027e02a4) * 0x38u) + DS_ADDR(data_021019f4));

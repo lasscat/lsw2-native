@@ -8,7 +8,7 @@ typedef struct {
 typedef struct {
     s32 v;} WordArg;
 
-void func_0209289c(ds_ptr self) {
+void game_party_swap_nearby_slots(ds_ptr self) {
     HalfWordArg ha;
     WordArg wa;
     u32 idx1;
@@ -33,7 +33,7 @@ void func_0209289c(ds_ptr self) {
     if (ready1 == 0 || ready2 == 0) {
         return;
     }
-    func_020922f4(self, idx1, idx2);
+    game_party_swap_slots(self, idx1, idx2);
     slot = DS_FIELD_R(ds_ptr, self + (DS_FIELD_R(u8, self, 0x92d) << 2), 0x4C);
     if (slot == 0) {
         return;

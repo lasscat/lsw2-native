@@ -6,8 +6,8 @@ void func_0203a6e8(ds_ptr arg0) {
     ds_ptr temp_r0;
     ds_ptr temp_r0_2;
 
-    if ((func_0205d060(DS_ADDR(data_021027f8), 0xF0, DS_FIELD_R(s32, arg0, 0x14)) != 0) &&
-        (DS_FIELD_R(s32, arg0, 0x18) == func_0205d140(DS_ADDR(data_021027f8), DS_FIELD_R(s32, arg0, 0x14)))) {
+    if ((game_input_is_held(DS_ADDR(data_021027f8), 0xF0, DS_FIELD_R(s32, arg0, 0x14)) != 0) &&
+        (DS_FIELD_R(s32, arg0, 0x18) == game_input_get_held(DS_ADDR(data_021027f8), DS_FIELD_R(s32, arg0, 0x14)))) {
         temp_r0 = DS_FIELD_R(ds_ptr, arg0, 0x10);
         if (temp_r0 == 0) {
             return;

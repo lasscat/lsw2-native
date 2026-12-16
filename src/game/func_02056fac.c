@@ -9,7 +9,7 @@ void func_02056fac(void) {
     s32 var_r5;
 
     for (var_r5 = 0; var_r5 < 3; var_r5++) {
-        if (func_02086534(DS_ADDR(data_02104d90), var_r5 + 0x49) != 0) {
+        if (game_save_is_character_unlocked(DS_ADDR(data_02104d90), var_r5 + 0x49) != 0) {
             game_state_request_transition(DS_ADDR(data_02102900), 0x1F, 0, 0, 0, 0);
             game_state_request_transition(DS_ADDR(data_02102900), 0xB, 1, 0, 0, 0);
             return;

@@ -33,7 +33,7 @@ void func_0209e6f4(ds_ptr arg0_va, s32 arg1, ds_ptr arg2) {
     u32 v;
     u8 i;
 
-    func_02001688(1);
+    game_state_push_slot(1);
     if (arg1 == 3) {
         dst = data_02107654_ptr();
         // FAKE: always-true null test; keeps DS_ADDR(data_02107654) in its own register (no copy propagation into
@@ -56,5 +56,5 @@ void func_0209e6f4(ds_ptr arg0_va, s32 arg1, ds_ptr arg2) {
         game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 0xf, 4, 0);
         game_state_request_transition(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
     }
-    func_020016c0();
+    game_state_pop_slot();
 }

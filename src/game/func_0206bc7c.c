@@ -135,14 +135,14 @@ void func_0206bc7c(ds_ptr w_va, ds_ptr ctx) {
     w->row     = 1;
     if (w->title_msg != MSG_NONE) {
         /* centred title; text y is row * 8 + 3 pixels */
-        func_02065798(ctx, func_02066708(w->title_msg), w_va + 0x892u); /* &text */
+        func_02065798(ctx, game_text_decode_string(w->title_msg), w_va + 0x892u); /* &text */
         glyph_tile = func_02065be8(ctx, glyph_tile, w->width >> 1, w->row * 8 + 3, w_va + 0x892u, ALIGN_CENTER);
         w->row += 4;
     }
     body_lines = 0;
     if (w->body_msg != MSG_NONE) {
         /* wrapped to the width minus 16 pixels; left aligned at x 12 unless it fits on one line */
-        func_02065798(ctx, func_02066708(w->body_msg), w_va + 0x892u); /* &text */
+        func_02065798(ctx, game_text_decode_string(w->body_msg), w_va + 0x892u); /* &text */
         align      = ALIGN_LEFT;
         x          = 12;
         body_lines = func_02065980(ctx, (s32)(w_va + 0x892u), w->width - 16); /* &text */

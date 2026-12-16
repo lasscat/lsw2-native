@@ -103,7 +103,7 @@ void func_0209b27c(ds_ptr arg0, ds_ptr ref, ds_ptr target) {
     s32 *scale_out;
     Ang ang;
 
-    func_02001688(0);
+    game_state_push_slot(0);
     obj = DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358),
                      (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a) * 4u);
     px  = DS_FIELD_R(s32, obj, 0xb0);
@@ -172,6 +172,6 @@ void func_0209b27c(ds_ptr arg0, ds_ptr ref, ds_ptr target) {
     } else {
         DS_GLOBAL(s32, data_027e02a4) = 0;
     }
-    func_020016c0();
+    game_state_pop_slot();
     ds_stack_restore(scale_mark);
 }

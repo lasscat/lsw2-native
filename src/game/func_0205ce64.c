@@ -13,8 +13,8 @@ typedef struct Value21092f4 {
 /* Lowered decl-only C++ vtable class Item21092f4 to DS_VCALL */
 
 void game_input_update(ds_ptr obj) {
-    if (func_0205d058(obj) != 0) {
-        func_0205cf50(obj);
+    if (game_input_is_disabled(obj) != 0) {
+        game_input_clear_all_records(obj);
         return;
     }
     if (DS_FIELD_R(u8, obj, 0x29) >= 2) {
@@ -22,7 +22,7 @@ void game_input_update(ds_ptr obj) {
         for (i = 0; i < 4; i++) {
             ds_ptr item_obj = DS_GLOBAL(ds_ptr, data_021092f4);
             ds_ptr item = DS_VCALL(item_obj, 0u, ds_ptr (*)(ds_ptr, s32), item_obj, i);
-            func_02059e64(obj + 10 * i, DS_FIELD_R(u16, item, 0x64));
+            game_input_update_record(obj + 10 * i, DS_FIELD_R(u16, item, 0x64));
         }
         u16 key   = DS_MMIO_R16(0x04000130u);
         u16 flags = *DS_PTR(u16, 0x027fffa8u);
@@ -34,6 +34,6 @@ void game_input_update(ds_ptr obj) {
         u16 key   = DS_MMIO_R16(0x04000130u);
         u16 flags = *DS_PTR(u16, 0x027fffa8u);
         u16 value = (u16) (((key | flags) ^ 0x2fffu) & 0x2fffu);
-        func_02059e64(obj + 10 * DS_FIELD_R(u8, obj, 0x2a), (u16)(value | ds_parity_buttons()));
+        game_input_update_record(obj + 10 * DS_FIELD_R(u8, obj, 0x2a), (u16)(value | ds_parity_buttons()));
     }
 }

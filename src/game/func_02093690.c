@@ -17,7 +17,7 @@ void func_02093690(ds_ptr arg0, ds_ptr arg1) {
         func_02055128(arg0 + 0x1A0, arg1);
         while ((DS_FIELD_R(u8, arg1, 0x40) == 0) && ((var_r5 += 1) < 0xA)) {
             DS_FIELD_W(s32, arg1, 0x64, -0x5000);
-            func_02092b74(arg0, arg1);
+            game_physics_step_actor(arg0, arg1);
         }
     }
 }

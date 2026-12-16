@@ -29,9 +29,9 @@ ds_ptr func_020714bc(ds_ptr this_va, s32 a, s32 b, s32 c, s32 d) {
     func_0205e624(this_va + 0xBCu, 0u, 0x3Cu);
     func_0205e624(this_va + 0xF8u, 0u, 0x80u);
     func_0205e624(this_va + 0x178u, 0u, 0x100u);
-    p = func_02066708(func_020666f8() + 0x15);
+    p = game_text_decode_string(func_020666f8() + 0x15);
     func_02066b84(p, (u32)(func_020e0db0(p) + 1), this_va + 0xF8u);
-    p = func_02066708(func_020666f8() + 0x1c);
+    p = game_text_decode_string(func_020666f8() + 0x1c);
     func_02066b84(p, (u32)(func_020e0db0(p) + 1), this_va + 0x178u);
     DS_FIELD_W(ds_ptr, this_va, 0xBCu, DS_ADDR(data_020edfa4));
     DS_FIELD_W(ds_ptr, this_va, 0xC0u, this_va + 0xF8u);  /* address of ff8 */

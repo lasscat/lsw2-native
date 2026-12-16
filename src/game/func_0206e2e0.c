@@ -42,7 +42,7 @@ void func_0206e2e0(ds_ptr obj_va) {
                 ds_stack_restore(mark);
                 return;
             }
-            func_020861bc(DS_ADDR(data_02104d90), 10, 0);
+            game_save_set_flag(DS_ADDR(data_02104d90), 10, 0);
             game_state_request_transition(DS_ADDR(data_02102900), 15, 0, 0, 0, 0);
             game_state_request_transition(DS_ADDR(data_02102900), 28, 1, obj->f14, obj->f18, obj->f29);
             DS_GLOBAL(u32, data_02104d90) &= ~1;
@@ -58,13 +58,13 @@ void func_0206e2e0(ds_ptr obj_va) {
                 ds_stack_restore(mark);
                 return;
             }
-            func_020861bc(DS_ADDR(data_02104d90), 10, 1);
-            func_02060158(DS_ADDR(data_02102900), 1, 24, 2, obj->f1C, obj->f2A);
+            game_save_set_flag(DS_ADDR(data_02104d90), 10, 1);
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 1, 24, 2, obj->f1C, obj->f2A);
             return;
         case 4:
             obj->f28 = 5;
             func_020660c0(obj->f0C, 1, 9, 220, 0);
-            func_02060158(DS_ADDR(data_02102900), 1, 11, 0);
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 1, 11, 0);
             func_02087044(DS_ADDR(data_02104d90));
             return;
     }

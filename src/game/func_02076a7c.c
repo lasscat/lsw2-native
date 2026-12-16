@@ -30,7 +30,7 @@ void func_02076a7c(ds_ptr self) {
     func_0206574c(self + 0x54u, 0, 0);
     DS_FIELD_W(u16, self, 0x84,
                (u16)func_02065be8(self + 0x54u, 0x10e, 0x80, 8,
-                                  func_02066708(0xb), 1));
+                                  game_text_decode_string(0xb), 1));
     func_02076bc0(self, 0);
     ds_stack_restore(mark);
 }

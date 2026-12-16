@@ -3,6 +3,6 @@
 #include "game_protos.h"
 
 void func_02059d5c(s32 arg0, ds_ptr arg1) {
-    func_02060158(DS_ADDR(data_02102900), 0, 0x15, 3, (s32) DS_FIELD_R(u8, arg1, 0), (s32) DS_FIELD_R(u8, arg1, 1),
+    game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x15, 3, (s32) DS_FIELD_R(u8, arg1, 0), (s32) DS_FIELD_R(u8, arg1, 1),
                   (s32) DS_FIELD_R(u8, arg1, 2));
 }

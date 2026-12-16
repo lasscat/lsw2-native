@@ -23,12 +23,12 @@ void func_0206ded4(ds_ptr arg0) {
             }
         }
     }
-    if (func_020867ec(DS_ADDR(data_02104d90), 4) == 0) {
-        func_02060158(DS_ADDR(data_02102900), 0, 0x13, 0);
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 4) == 0) {
+        game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x13, 0);
     } else {
         game_display_clear_control_bits(DS_ADDR(data_02101b78), 0x200);
     }
-    func_02001688(0);
+    game_state_push_slot(0);
     {
         ds_ptr flag = DS_ADDR(data_02107944);
         u8 val = DS_FIELD_R(u8, flag, 0);
@@ -39,14 +39,14 @@ void func_0206ded4(ds_ptr arg0) {
             DS_FIELD_W(u8, flag, 0, 0);
         }
     }
-    func_020016c0();
+    game_state_pop_slot();
     DS_FIELD_W(u32, DS_ADDR(data_02104d18), 4, 0);
     DS_FIELD_W(u32, DS_ADDR(data_02104d18), 0, 0);
-    if (func_020867ec(DS_ADDR(data_02104d90), 7) != 0) {
+    if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 7) != 0) {
         func_0208d478(DS_ADDR(data_021093a0), 1);
-    } else if (func_020867ec(DS_ADDR(data_02104d90), 8) != 0) {
+    } else if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 8) != 0) {
         func_0208d478(DS_ADDR(data_021093a0), 2);
-    } else if (func_020867ec(DS_ADDR(data_02104d90), 5) != 0) {
+    } else if (game_save_is_extra_enabled(DS_ADDR(data_02104d90), 5) != 0) {
         func_0208d478(DS_ADDR(data_021093a0), 0);
     }
 }

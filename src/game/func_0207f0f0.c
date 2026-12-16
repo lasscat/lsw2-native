@@ -19,7 +19,7 @@ s32 func_0207f0f0(ds_ptr o) {
             func_02066118(DS_FIELD_R(s32, o, 8), 2, 1, 0x1e);
             func_02066118(DS_FIELD_R(s32, o, 8), 2, 2, 0x1e);
             func_020661b4(DS_FIELD_R(s32, o, 8), DS_FIELD_R(s32, o, 0x30));
-            text = func_02066708(0x241);
+            text = game_text_decode_string(0x241);
             DS_FIELD_W(s32, o, 0x2c, func_02065be8(DS_FIELD_R(ds_ptr, o, 8),
                                                     0xf0, 0x80, 0xa, text, 1));
             if (DS_FIELD_R(s32, o, 0x30) >= DS_FIELD_R(s32, o, 0x34) ||
@@ -37,7 +37,7 @@ s32 func_0207f0f0(ds_ptr o) {
         func_02066118(DS_FIELD_R(s32, o, 8), 2, 1, 0x1e);
         func_02066118(DS_FIELD_R(s32, o, 8), 2, 2, 0x1e);
         func_020661b4(DS_FIELD_R(s32, o, 8), DS_FIELD_R(s32, o, 0x30));
-        text = func_02066708(0x241);
+        text = game_text_decode_string(0x241);
         DS_FIELD_W(s32, o, 0x2c, func_02065be8(DS_FIELD_R(ds_ptr, o, 8),
                                                 0xf0, 0x80, 0xa, text, 1));
         DS_VCALL(ent, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), ent,

@@ -320,7 +320,7 @@ void func_020140f8(ds_ptr self_va) {
     }
     mode = (u8)dir;
     vec_set(pos, obj_pos(self));
-    switch (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c)))) {
+    switch (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c)))) {
         case 0:
         case 1:
             if (mode == 2) {

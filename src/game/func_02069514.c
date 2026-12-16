@@ -50,7 +50,7 @@ void func_02069514(ds_ptr obj_va, s32 a1, s32 a2) {
             Inner4 *p4;
             Inner24 *p24;
             func_0205365c(obj->p14, 0);
-            func_02060158(DS_ADDR(data_02102900), 1, 1, 0);
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 1, 1, 0);
             p4 = DS_PTR(Inner4, obj->p4);
             p4->flags20 |= 4u;
             p24 = DS_PTR(Inner24, p4->p24);

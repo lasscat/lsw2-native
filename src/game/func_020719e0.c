@@ -23,10 +23,10 @@ void func_020719e0(ds_ptr self) {
              DS_GLOBAL(ds_ptr, data_0210b348));
     func_0206574c(self + 0x64, 6, -2);
     func_02065600(self + 0x64, 4);
-    func_02065be8(self + 0x64, 1, 0x7f, 0xc, func_02066708(0x67), 1);
+    func_02065be8(self + 0x64, 1, 0x7f, 0xc, game_text_decode_string(0x67), 1);
     func_0206574c(self + 0x64, 0, -2);
-    func_02065be8(self + 0x64, 0x61, 0x56, 0x98, func_02066708(0x69), 1);
-    func_02065be8(self + 0x64, 1 + 0x100, 0xaa, 0x98, func_02066708(0x8a), 1);
+    func_02065be8(self + 0x64, 0x61, 0x56, 0x98, game_text_decode_string(0x69), 1);
+    func_02065be8(self + 0x64, 1 + 0x100, 0xaa, 0x98, game_text_decode_string(0x8a), 1);
     func_02065600(self + 0x64, 3);
     func_0206574c(self + 0x64, 9, -2);
     DS_FIELD_W(u8, DS_ADDR(data_02104d2c), 6, 0);

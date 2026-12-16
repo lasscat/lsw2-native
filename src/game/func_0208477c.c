@@ -80,7 +80,7 @@ void func_0208477c(ds_ptr self_va, s32 arg1) {
     *DS_PTR(s32, char_budget_va) = 0x7FFFFFFF;
 
     if (self->cur == 0 && self->index < self->count) {
-        self->cur = func_02066708(self->base + self->index);
+        self->cur = game_text_decode_string(self->base + self->index);
         if (self->colour_codes) {
             func_0206574c(font, COLOUR_DEFAULT, COLOUR_KEEP);
             text = DS_PTR(u8, self->cur);

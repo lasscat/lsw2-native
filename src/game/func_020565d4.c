@@ -28,7 +28,7 @@ end_1:
         return;
     }
     if (var_ip != var_r1) {
-        func_020922f4(DS_ADDR(data_0210930c), var_r1, var_ip);
+        game_party_swap_slots(DS_ADDR(data_0210930c), var_r1, var_ip);
     }
-    func_02091b68(DS_ADDR(data_0210930c), var_ip);
+    game_party_clear_slot(DS_ADDR(data_0210930c), var_ip);
 }

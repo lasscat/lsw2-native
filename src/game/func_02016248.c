@@ -135,7 +135,7 @@ void func_02016248(ds_ptr self_va) {
     if (kind == 0xd6 || kind == 0x5d || kind == 0x68 || kind == 0xd5 || kind == 0x5c || kind == 0x67 || kind == 0x184) {
         return;
     }
-    if (func_02093fd0(func_020917b4(DS_ADDR(data_0210930c))) == RESTRICTED_MODE && self->kind != KIND_ALT_EMITTER) {
+    if (func_02093fd0(game_world_get_level_id(DS_ADDR(data_0210930c))) == RESTRICTED_MODE && self->kind != KIND_ALT_EMITTER) {
         return;
     }
     {
@@ -167,7 +167,7 @@ void func_02016248(ds_ptr self_va) {
     }
     if (useMount) {
         vec_set(pos, &mount->position);
-        if (func_02093fa8(func_020917b4(DS_ADDR(data_0210930c))) == 0) {
+        if (func_02093fa8(game_world_get_level_id(DS_ADDR(data_0210930c))) == 0) {
             pos->y += mount->height;
         }
     } else {

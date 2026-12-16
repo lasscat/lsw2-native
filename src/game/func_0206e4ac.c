@@ -103,12 +103,12 @@ void func_0206e4ac(ds_ptr obj_va) {
     } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), PAD_A, 4) != 0) {
         obj->f28 = 6;
         obj->f26 = 8;
-    } else if (func_0205d0f8(DS_ADDR(data_021027f8), PAD_B) != 0) {
+    } else if (game_input_is_any_just_pressed(DS_ADDR(data_021027f8), PAD_B) != 0) {
         obj->f25 = 4;
         obj->f28 = 6;
         obj->f26 = 4;
     }
     if (obj->f28 == 6 && obj->f25 == 0) {
-        func_02060158(DS_ADDR(data_02102900), 1, 28, 0);
+        game_state_queue_slot_message(DS_ADDR(data_02102900), 1, 28, 0);
     }
 }

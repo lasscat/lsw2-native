@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_02085cb0(ds_ptr arg0, s32 arg1) {
+s32 game_save_try_store_active_slot(ds_ptr arg0, s32 arg1) {
     if (DS_FIELD_R(u8, arg0, 0x443C) != 0) {
         game_save_store_slot(arg0, DS_FIELD_R(u8, DS_ADDR(data_02104364), 0x4E));
         return 1;

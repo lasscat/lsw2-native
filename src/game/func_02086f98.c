@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02086f98(void) {
+void game_save_update_rtc_timestamp(void) {
     s32 y;
     s32 month;
     s32 idx;

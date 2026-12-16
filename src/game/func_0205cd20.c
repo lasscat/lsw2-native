@@ -10,7 +10,7 @@ typedef struct HuffState {
     ds_ptr data;
     ds_ptr tree;} HuffState;
 
-s32 func_0205cd20(s32 idx, ds_ptr out_va, s32 size) {
+s32 game_text_decompress_huffman(s32 idx, ds_ptr out_va, s32 size) {
     u8 *out = (out_va != 0u) ? DS_PTR(u8, out_va) : NULL;
     u8 *buf;
     u8 *src;

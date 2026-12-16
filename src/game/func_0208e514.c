@@ -98,7 +98,7 @@ void func_0208e514(ds_ptr self_va) {
         func_0208e874(self_va, 1);
         menu_va = self->menu;
         DS_FIELD_W(u32, menu_va, 8, DS_FIELD_R(u32, menu_va, 8) | 1);
-        DS_FIELD_W(s32, menu_va, 0x4c, (0x6c - func_02065840(self_va + 0x3c, func_02066708(0x3c)) / 2) << 12);
+        DS_FIELD_W(s32, menu_va, 0x4c, (0x6c - func_02065840(self_va + 0x3c, game_text_decode_string(0x3c)) / 2) << 12);
         base = self_va;
         if (self_va != 0u) {
             base = self_va + 0x28;

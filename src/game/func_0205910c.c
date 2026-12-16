@@ -34,6 +34,6 @@ void func_0205910c(s32 arg0, ds_ptr arg1_va) {
         if (var_r0 != 4) {
             return;
         }
-        func_02060158(DS_ADDR(data_02102900), 0, 0x19, 1, *arg1);
+        game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x19, 1, *arg1);
     }
 }

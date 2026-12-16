@@ -18,7 +18,7 @@ static inline bool IsSet(s32 idx) {
 
 static inline bool HasRoom(s32 cnt) {
     /* lsl r0,r0,#1 (stride 2), ldrh at data_02107700+2 + index*2. */
-    s32 lim = (s32)DS_PTR(u16, DS_ADDR(data_02107700) + 2u)[func_020917b4(DS_ADDR(data_0210930c))];
+    s32 lim = (s32)DS_PTR(u16, DS_ADDR(data_02107700) + 2u)[game_world_get_level_id(DS_ADDR(data_0210930c))];
     if (lim == 0xffff) {
         return true;
     }

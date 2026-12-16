@@ -58,11 +58,11 @@ void func_0207d684(ds_ptr arg0) {
             if (!func_0207dba4()) {
                 return;
             }
-            func_02060158(DS_ADDR(data_02102900), 0, 0x1D, 0);
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x1D, 0);
             if (func_0207e108(self)) {
                 return;
             }
-            func_02060158(DS_ADDR(data_02102900), 0, 0x1E, 0);
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x1E, 0);
             func_0207e460(self);
             break;
         case 13:
@@ -74,7 +74,7 @@ void func_0207d684(ds_ptr arg0) {
             if (!func_0207dba4()) {
                 return;
             }
-            func_02060158(DS_ADDR(data_02102900), 0, 0x1E, 0);
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x1E, 0);
             func_0207e460(self);
             break;
         case 15:
@@ -86,11 +86,11 @@ void func_0207d684(ds_ptr arg0) {
             if (!func_0207dba4()) {
                 return;
             }
-            func_02060158(DS_ADDR(data_02102900), 0, 0x1F, 0);
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x1F, 0);
             if (func_0207e590(self)) {
                 return;
             }
-            func_02060158(DS_ADDR(data_02102900), 0, 0x20, 0);
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x20, 0);
             func_0207e840(self);
             break;
         case 17:
@@ -102,7 +102,7 @@ void func_0207d684(ds_ptr arg0) {
             if (!func_0207dba4()) {
                 return;
             }
-            func_02060158(DS_ADDR(data_02102900), 0, 0x20, 0);
+            game_state_queue_slot_message(DS_ADDR(data_02102900), 0, 0x20, 0);
             func_0207e840(self);
             break;
         case 7:

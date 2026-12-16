@@ -9,6 +9,6 @@ void func_02058840(s32 arg0, ds_ptr arg1) {
     if (temp_r0 == 0) {
         return;
     }
-    func_020a0370(game_camera_get(), temp_r0);
+    game_camera_set_target(game_camera_get(), temp_r0);
     func_020a99a8(game_camera_get());
 }

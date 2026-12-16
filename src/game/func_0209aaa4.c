@@ -105,9 +105,9 @@ void func_0209aaa4(ds_ptr obj_va) {
         u16 a, b, c;
         u8 rank;
         ds_ptr mgr = DS_FIELD_R(ds_ptr, DS_ADDR(data_02107860), 0u);
-        func_02001688(0);
+        game_state_push_slot(0);
         entry = DS_GLOBAL(Tab, data_0210930c).entries[i];
-        func_020016c0();
+        game_state_pop_slot();
         if (entry == 0u) {
             continue;
         }

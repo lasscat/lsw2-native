@@ -7,8 +7,8 @@ void func_02067fd8(ds_ptr arg0) {
     if (DS_FIELD_R(s8, arg0, 0x38) == -1) {
         return;
     }
-    func_02001688(1);
+    game_state_push_slot(1);
     func_0200fa74((DS_GLOBAL(s32, data_027e02a4) * 0x38) + DS_ADDR(data_021019f4));
-    func_020016c0();
+    game_state_pop_slot();
     DS_FIELD_W(s8, arg0, 0x38, -1);
 }

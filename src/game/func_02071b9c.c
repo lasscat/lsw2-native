@@ -91,13 +91,13 @@ void func_02071b9c(ds_ptr self) {
         } else {
             func_0206574c(self + 0x64, 0, -2);
         }
-        func_02065be8(self + 0x64, 0x61, 0x56, 0x98, func_02066708(0x69), 1);
+        func_02065be8(self + 0x64, 0x61, 0x56, 0x98, game_text_decode_string(0x69), 1);
         if (DS_FIELD_R(s32, self, 0xb0) == 0) {
             func_0206574c(self + 0x64, 3, -2);
         } else {
             func_0206574c(self + 0x64, 0, -2);
         }
-        func_02065be8(self + 0x64, 0x101, 0xaa, 0x98, func_02066708(0x8a), 1);
+        func_02065be8(self + 0x64, 0x101, 0xaa, 0x98, game_text_decode_string(0x8a), 1);
         func_02065600(self + 0x64, 3);
         func_0206574c(self + 0x64, 9, -2);
     }
@@ -189,7 +189,7 @@ void func_02071b9c(ds_ptr self) {
             }
             DS_GLOBAL(State, data_02104d2c).count = n;
             if (n == DS_FIELD_R(s32, self, 0xac)) {
-                func_0205ce5c(DS_ADDR(data_021027f8), DS_GLOBAL(State, data_02104d2c).count);
+                game_input_set_player_count(DS_ADDR(data_021027f8), DS_GLOBAL(State, data_02104d2c).count);
                 func_02073054(DS_GLOBAL(State, data_02104d2c).count);
                 mark   = ds_stack_mark();
                 msg_va = ds_stack_alloc(sizeof(Msg));
