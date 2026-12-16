@@ -48,7 +48,7 @@ void func_020b0cd4(ds_ptr self) {
                     if ((DS_GLOBAL(s32, data_027e02a8) & 0x40) == 0 && DS_FIELD_R(u8, self, 8u) == 0 && DS_FIELD_R(u8, self, 13u) == 0) {
                         if (func_02060198(DS_ADDR(data_02102900)) == 0 && DS_FIELD_R(u8, world, 0x5d6u) == 0) {
                             ds_ptr obj_b348 = DS_GLOBAL(ds_ptr, data_0210b348);
-                            func_0205ecc4(DS_ADDR(data_02102900), 0x23, 1, 0, 0, 0);
+                            game_state_request_transition(DS_ADDR(data_02102900), 0x23, 1, 0, 0, 0);
                             DS_VCALL(obj_b348, 0x4Cu, void (*)(ds_ptr, s32), obj_b348, 0);
                         }
                     }
@@ -93,8 +93,8 @@ void func_020b0cd4(ds_ptr self) {
         } else {
             if (DS_FIELD_R(u32, DS_ADDR(data_0210930c), 0x68u) != 0) {
                 func_02088b84(DS_ADDR(data_02104df4), (u8)func_020917b4(DS_ADDR(data_0210930c)));
-                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 14, (s32)func_020917b4(DS_ADDR(data_0210930c)), 0);
-                func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 14, (s32)func_020917b4(DS_ADDR(data_0210930c)), 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             }
             func_020b111c(self, 0);
             func_020b10a8(self);

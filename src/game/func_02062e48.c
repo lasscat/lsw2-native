@@ -2,13 +2,13 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02062e48(s32 arg0, s32 arg1) {
+void game_rtc_read_datetime_masked(s32 arg0, s32 arg1) {
     if ((arg1 & 3) == 3) {
-        func_02062e38(arg0);
+        game_rtc_read_datetime(arg0);
         return;
     }
     if (arg1 & 1) {
-        func_02062e1c(arg0);
+        game_rtc_read_time(arg0);
         return;
     }
     if (!(arg1 & 2)) {

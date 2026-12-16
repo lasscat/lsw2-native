@@ -49,7 +49,7 @@ s32 func_020784b8(ds_ptr self_va) {
     if (self->f_d9 > 0) {
         self->f_d9 = self->f_d9 - 1;
         if (self->f_d9 == 0) {
-            func_0201b318(self->f_12c, 0);
+            game_sprite_set_frame(self->f_12c, 0);
         }
     }
     changed = 0;
@@ -86,55 +86,55 @@ s32 func_020784b8(ds_ptr self_va) {
                     func_02077a88((s32)self_va);
                 }
             }
-            func_020b8f70(0xb6, 0);
+            game_audio_play_sfx(0xb6, 0);
         } else if (idx == 18) {
             self->f_d9 = 5;
-            func_0201b318(self->f_12c, 1);
+            game_sprite_set_frame(self->f_12c, 1);
             func_020787b0(self_va);
             changed = 1;
         } else if (idx < 19) {
             self->f_d2 = idx - 12;
             func_02077b38(self_va);
             changed = 1;
-            func_020b8f70(0xb6, 0);
+            game_audio_play_sfx(0xb6, 0);
         }
         if (changed) {
             return 1;
         }
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x10, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x10, 4)) {
         self->f_d2 = self->f_d2 + 1;
         if (self->f_d2 >= 6) {
             self->f_d2 = 5;
         }
         func_02077b38(self_va);
         changed = 1;
-        func_020b8f70(0xb6, 0);
+        game_audio_play_sfx(0xb6, 0);
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x20, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x20, 4)) {
         self->f_d2 = self->f_d2 - 1;
         if (self->f_d2 <= 0) {
             self->f_d2 = 0;
         }
         func_02077b38(self_va);
         changed = 1;
-        func_020b8f70(0xb6, 0);
+        game_audio_play_sfx(0xb6, 0);
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x40, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x40, 4)) {
         func_0207a3e0(self_va);
         func_02077a88((s32)self_va);
         changed = 1;
-        func_020b8f70(0xb4, 0);
+        game_audio_play_sfx(0xb4, 0);
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x80, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x80, 4)) {
         func_0207a230(self_va);
         func_02077a88((s32)self_va);
         changed = 1;
-        func_020b8f70(0xb4, 0);
+        game_audio_play_sfx(0xb4, 0);
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x01, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x01, 4)) {
         self->f_d9 = 5;
-        func_0201b318(self->f_12c, 1);
+        game_sprite_set_frame(self->f_12c, 1);
         func_020787b0(self_va);
         changed = 1;
     }

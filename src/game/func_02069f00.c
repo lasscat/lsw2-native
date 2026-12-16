@@ -91,7 +91,7 @@ void func_02069f00(ds_ptr self) {
     func_0206653c(0, 0, 7, 7, 7, 7, 0);
     func_0206574c(self + (u32) 0x50u, 3, -1);
     func_02065be8(self + (u32) 0x50u, 1, 0x80, 0x50, func_02066708(2), 1);
-    mgr = func_020aaeb4();
+    mgr = game_camera_get();
     func_020a99bc(mgr, 0);
 
     pos.x = 0;
@@ -108,7 +108,7 @@ void func_02069f00(ds_ptr self) {
     zero->z = 0;
     func_020a019c(mgr, zero_va);
     scale = 0x1000;
-    func_020a0440(mgr, scale, DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2au));
+    game_camera_update(mgr, scale, DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2au));
     color = 0x199;
     func_020ad13c(out_va, mgr + (u32) 0x4cu, color);
     DS_FIELD_W(u32, self, 0x34u, (u32) *out);

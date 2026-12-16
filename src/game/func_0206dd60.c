@@ -14,7 +14,7 @@ void func_0206dd60(void) {
     func_020ce878();
     func_020ce878();
     func_02053f24(DS_ADDR(data_02101b78), 5);
-    func_02053f60(DS_ADDR(data_02101b78), 0x200);
+    game_display_clear_control_bits(DS_ADDR(data_02101b78), 0x200);
     func_02053f44(DS_ADDR(data_02101b78), 0x400);
     func_02053d90(DS_ADDR(data_02101b78));
     DS_FIELD_W(s32, DS_ADDR(data_02104d18), 4, GX_GetBankForBG());

@@ -3,6 +3,6 @@
 #include "game_protos.h"
 
 void func_02059d08(void) {
-    func_0205ecc4(DS_ADDR(data_02102900), 0xF, 0, 0, 0, 0);
-    func_0205ecc4(DS_ADDR(data_02102900), 0x1C, 1, 0x1A, 0xE, 0);
+    game_state_request_transition(DS_ADDR(data_02102900), 0xF, 0, 0, 0, 0);
+    game_state_request_transition(DS_ADDR(data_02102900), 0x1C, 1, 0x1A, 0xE, 0);
 }

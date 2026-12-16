@@ -4,5 +4,5 @@
 
 void func_02057bc8(s32 arg0, ds_ptr arg1_va) {
     u8 *arg1 = (arg1_va != 0u) ? DS_PTR(u8, arg1_va) : NULL;
-    func_020a99bc(func_020aaeb4(), *arg1);
+    func_020a99bc(game_camera_get(), *arg1);
 }

@@ -43,7 +43,7 @@ void func_02075e60(ds_ptr obj_va) {
     Quad q4;
 
     for (i = 0; i < 4; i++) {
-        func_0201b318(obj->items[i], 0);
+        game_sprite_set_frame(obj->items[i], 0);
     }
     if (DS_GLOBAL(Global, data_021044a4).flagA) {
         obj->f1c = (u32) DS_GLOBAL(Global, data_021044a4).v42 << 12;
@@ -75,16 +75,16 @@ void func_02075e60(ds_ptr obj_va) {
         d2 = hi - (s32) obj->f20;
         d1 = ((s32) g42 << 12) - (s32) obj->f1c;
         if (d1 > 0) {
-            func_0201b318(obj->items[3], 1);
+            game_sprite_set_frame(obj->items[3], 1);
         }
         if (d1 < 0) {
-            func_0201b318(obj->items[2], 1);
+            game_sprite_set_frame(obj->items[2], 1);
         }
         if (d2 < 0) {
-            func_0201b318(obj->items[0], 1);
+            game_sprite_set_frame(obj->items[0], 1);
         }
         if (d2 > 0) {
-            func_0201b318(obj->items[1], 1);
+            game_sprite_set_frame(obj->items[1], 1);
         }
         {
             ds_ptr mark  = ds_stack_mark();
@@ -92,7 +92,7 @@ void func_02075e60(ds_ptr obj_va) {
             Quad *q4p    = DS_PTR(Quad, q4_va);
             q4p->c       = d1;
             q4p->d       = d2;
-            func_020a0eb0(func_020aaeb4(), q4_va + (u32) offsetof(Quad, c));
+            func_020a0eb0(game_camera_get(), q4_va + (u32) offsetof(Quad, c));
             ds_stack_restore(mark);
         }
         return;

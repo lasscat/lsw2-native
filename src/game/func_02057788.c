@@ -12,11 +12,11 @@ void func_02057788(s32 arg0, ds_ptr arg1) {
     s32 temp_r0;
     s32 temp_r0_2;
 
-    DS_FIELD_W(s8, func_020aaeb4(), 0x2D4, 1);
+    DS_FIELD_W(s8, game_camera_get(), 0x2D4, 1);
     temp_r0                                  = DS_FIELD_R(u8, arg1, 0) << 0xC;
     sp4                                      = temp_r0;
-    DS_FIELD_W(s32, func_020aaeb4(), 0x2D8, sp4);
+    DS_FIELD_W(s32, game_camera_get(), 0x2D8, sp4);
     temp_r0_2                                = DS_FIELD_R(u8, arg1, 1) << 0xC;
     sp0                                      = temp_r0_2;
-    DS_FIELD_W(s32, func_020aaeb4(), 0x2DC, sp0);
+    DS_FIELD_W(s32, game_camera_get(), 0x2DC, sp0);
 }

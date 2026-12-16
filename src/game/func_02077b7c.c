@@ -57,7 +57,7 @@ void func_02077b7c(ds_ptr arg0_va) {
         }
         set_on(obj, flag);
         set_on(obj2, flag);
-        func_0201b318(obj2, 0);
+        game_sprite_set_frame(obj2, 0);
         pos += 12;
     }
 }

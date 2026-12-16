@@ -12,7 +12,7 @@ void func_0206962c(ds_ptr arg0) {
             func_020601ac(DS_ADDR(data_02102900), 1, 0x24, -1, 5, 0);
             return;
         }
-        if (func_02069cac(arg0, DS_FIELD_R(s32, arg0, 0x1C)) != 0) {
+        if (game_save_activate_slot(arg0, DS_FIELD_R(s32, arg0, 0x1C)) != 0) {
             return;
         }
         func_020601ac(DS_ADDR(data_02102900), 1, 0x23, -1, 5, 0);

@@ -50,7 +50,7 @@ ds_ptr func_020917c8(ds_ptr arg0_va, s32 arg1, s32 arg2) {
     u32 i;
 
     if (!ds_debug_bypass_swap_fit() && func_02091904(arg0_va, arg1, arg2) == 0) {
-        func_020b8f70(0xb7, 0);
+        game_audio_play_sfx(0xb7, 0);
         return arg0->slots[arg1];
     }
 
@@ -69,7 +69,7 @@ ds_ptr func_020917c8(ds_ptr arg0_va, s32 arg1, s32 arg2) {
     vec_set(DS_PTR(Vec3, (ds_ptr)((u32)r4 + 0x6a0)), &sp4);
 
     if (arg1 == (s32)DS_GLOBAL(PadState, data_021027f8).active) {
-        func_020a0370(func_020aaeb4(), r4);
+        func_020a0370(game_camera_get(), r4);
     }
 
     DS_FIELD_W(s32, r4, 0x804, v804);

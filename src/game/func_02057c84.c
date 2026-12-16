@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 void func_02057c84(void) {
-    func_020a9920(func_020aaeb4());
+    func_020a9920(game_camera_get());
 }

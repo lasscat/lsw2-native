@@ -62,9 +62,9 @@ static inline void Refresh(ds_ptr self, s32 notify) {
             func_02093c9c(DS_ADDR(data_0210930c), 0);
         }
         func_02088b84((ds_ptr)(self + 0x64), func_020917b4(DS_ADDR(data_0210930c)));
-        func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0x12,
+        game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 0x12,
                       DS_FIELD_R(u8, self, 0x28D0), 0);
-        func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
     }
 }
 
@@ -78,9 +78,9 @@ static inline void RefreshAll(ds_ptr self, s32 notify) {
         for (i = 0; i < 4; i++) {
             DS_FIELD_W(u16, self, 0x2250u + (u32)i * 0x40u, 0xFAu);
         }
-        func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0x12,
+        game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 0x12,
                       DS_FIELD_R(u8, self, 0x28D0), 0);
-        func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
     }
 }
 

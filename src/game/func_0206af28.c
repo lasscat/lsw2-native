@@ -17,7 +17,7 @@ s32 func_0206af28(ds_ptr transition_state) {
     viewport_y1                                    = 0xBF - DS_FIELD_R(s16, transition_state, 0x10);
     viewport_x2                                    = DS_FIELD_R(s16, transition_state, 0xE);
     viewport_x1                                    = DS_FIELD_R(s16, transition_state, 0xA);
-    shared_graphics_state                          = func_020aaeb4();
+    shared_graphics_state                          = game_camera_get();
     DS_FIELD_W(s32, shared_graphics_state, 0x1B4, viewport_y1);
     DS_FIELD_W(s32, shared_graphics_state, 0x1B8, (s32) viewport_x1);
     DS_FIELD_W(s32, shared_graphics_state, 0x1BC, viewport_y2);

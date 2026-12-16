@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020ba7e0(void) {
+void game_card_halt_on_rom_mismatch(void) {
     u32 v;
     s32 r0;
     if (DS_FIELD_R(u32, DS_ADDR(data_027e02a8), 0) & 0x800) {
@@ -17,7 +17,7 @@ void func_020ba7e0(void) {
     r0 = 0;
 L1:
     if (r0 != 0) {
-        func_02054e78(0);
+        game_error_show_message(0);
         for (;;) {
         }
     }

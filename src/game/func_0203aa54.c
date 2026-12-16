@@ -34,5 +34,5 @@ void func_0203aa54(ds_ptr arg0) {
     }
     DS_FIELD_W(s8, arg0, 0xD, 3);
     func_02063ae0(0, 0);
-    func_0205ecc4(DS_ADDR(data_02102900), 0x32, 1, 0, 0, 0);
+    game_state_request_transition(DS_ADDR(data_02102900), 0x32, 1, 0, 0, 0);
 }

@@ -193,7 +193,7 @@ s32 func_0207e108(ds_ptr self_va) {
                 }
             }
             /* bl func_0201b318 (0x320): r0 = model, r1 = frame. */
-            func_0201b318(model_va, (u8)frame);
+            game_sprite_set_frame(model_va, (u8)frame);
         }
         ds_stack_restore(mark);
         return 1;

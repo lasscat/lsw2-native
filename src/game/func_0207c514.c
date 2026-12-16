@@ -49,8 +49,8 @@ void func_0207c514(ds_ptr arg0) {
     func_02053f44(DS_ADDR(data_02101b78), 0x1100);
     func_0209320c(DS_ADDR(data_0210930c));
     G3X_SetClearColor(0, 0, 0x7fff, 0x3f, 0);
-    func_020a9a24(func_020aaeb4(), 0, 0);
-    func_020a9a24(func_020aaeb4(), 0, 1);
+    func_020a9a24(game_camera_get(), 0, 0);
+    func_020a9a24(game_camera_get(), 0, 1);
 
     /* BG0CNT RMW: ldrh r3,[ip] @ 0x04000008; bic r3,#3; strh r3,[ip].
      * Exact address 0x04000008 and 16-bit width/order preserved. */

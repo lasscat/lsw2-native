@@ -49,7 +49,7 @@ void func_0201e95c(ds_ptr obj, s32 arg1, ...) {
                         if (func_0201eec4(obj + 0xb0u, other_pos, PROXIMITY_RADIUS) != 0) {
                             DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0x56, 0, 1, 0);
                             DS_FIELD_W(u8, obj, 0x1bc, 1);
-                            func_020b8f70(0xba, 0);
+                            game_audio_play_sfx(0xba, 0);
                             break;
                         }
                     }

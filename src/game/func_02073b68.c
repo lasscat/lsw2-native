@@ -148,12 +148,12 @@ void func_02073b68(ds_ptr self_va) {
     xf1  = DS_PTR(Xform, xf1_va);
     xf2  = DS_PTR(Xform, xf2_va);
 
-    func_020a99bc(func_020aaeb4(), 0);
+    func_020a99bc(game_camera_get(), 0);
     target.x = 0;
     target.y = 0;
     target.z = -0x1000;
     pv       = &target;
-    cam_va   = func_020aaeb4();
+    cam_va   = game_camera_get();
     if (vec_ne(&DS_PTR(Camera, cam_va)->target, pv)) {
         vec_set(&DS_PTR(Camera, cam_va)->target, pv);
         DS_FIELD_W(u8, cam_va, 0x49u, 1u);
@@ -161,9 +161,9 @@ void func_02073b68(ds_ptr self_va) {
     eye->x = 0;
     eye->y = 0;
     eye->z = 0x1e000;
-    func_020a019c(func_020aaeb4(), eye_va);
+    func_020a019c(game_camera_get(), eye_va);
     uv.v = 0x1000;
-    func_020a0440(func_020aaeb4(), uv.v, DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2Au));
+    game_camera_update(game_camera_get(), uv.v, DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2Au));
 
     func_020534f4(f30_va, 1, 2, DS_FIELD_R(u16, DS_ADDR(data_020ee020), 2u));
     func_0205365c(f30_va, 0);

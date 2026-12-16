@@ -14,7 +14,7 @@
  */
 /* Lowered decl-only C++ vtable class CreatedF45C to DS_VCALL */
 
-void func_0205f45c(ds_ptr mgr, s32 idx) {
+void game_state_create_slot(ds_ptr mgr, s32 idx) {
     ds_ptr state_base = (ds_ptr)((u32)mgr + 0x90u);
     if (DS_FIELD_R(u8, state_base, (u32)idx) != 1u) {
         return;

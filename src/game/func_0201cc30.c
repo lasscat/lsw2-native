@@ -4,7 +4,7 @@
 
 void func_0201cc30(ds_ptr obj_va, ds_ptr owner_va) {
     u8 slot = DS_FIELD_R(u8, owner_va, 0x5DA);
-    ds_ptr eng = func_020aaeb4();
+    ds_ptr eng = game_camera_get();
     ds_ptr g68 = DS_FIELD_R(ds_ptr, DS_ADDR(data_0210930c), 0x68);
     ds_ptr sh  = DS_FIELD_R(ds_ptr, g68, 0x38C);
     ds_ptr existing = DS_FIELD_R(ds_ptr, DS_ADDR(data_02101b24), (u32)slot << 2);

@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 void func_02086f7c(s32 arg0) {
-    func_02062e80(arg0 + 0x44AC, DS_ADDR(func_02086f98));
+    game_rtc_read_datetime_async(arg0 + 0x44AC, DS_ADDR(func_02086f98));
 }

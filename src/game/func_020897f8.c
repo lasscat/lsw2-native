@@ -134,7 +134,7 @@ void func_020897f8(ds_ptr arg0_va) {
             src_va = (ds_ptr)((u32)arg0_va + (u32)i * 64u + 0x21c0u);
             e_va = func_02091b88(DS_ADDR(data_0210930c), i, arg0->src[i].mode, (s32)src_va, 1);
             if (i == DS_GLOBAL(Other, data_021027f8).cur) {
-                func_020a0370(func_020aaeb4(), e_va);
+                func_020a0370(game_camera_get(), e_va);
             }
             set_pos(DS_PTR(Ent, e_va), &pos);
             sync_ang(DS_PTR(Ent, e_va), arg0, i);

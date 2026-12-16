@@ -36,7 +36,7 @@ void func_02023978(ds_ptr self, s32 arg1, ...) {
             b = DS_FIELD_R(s32, self, 0x21cu);
             if (a != b) {
                 if (a >= 1) {
-                    func_020b8f70(0x32, 0);
+                    game_audio_play_sfx(0x32, 0);
                     DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32),
                              self, 0x8c, 0, 1, 0);
                     v = DS_FIELD_R(u16, self, 0x212u);
@@ -67,7 +67,7 @@ void func_02023978(ds_ptr self, s32 arg1, ...) {
             if (a != b) {
                 DS_FIELD_W(s32, self, 0x218u, b);
             } else {
-                func_020b8f70(0x32, 0);
+                game_audio_play_sfx(0x32, 0);
                 DS_FIELD_W(s32, self, 0x21cu, 0);
                 DS_FIELD_W(s32, self, 0x218u, 0);
                 DS_VCALL(self, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32),

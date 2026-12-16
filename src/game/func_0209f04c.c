@@ -27,7 +27,7 @@ void func_0209f04c(ds_ptr obj_va) {
     s32 *a, *b;
     s32 dx, dy;
     for (i = 0; i < 4; i++) {
-        func_0201b318(obj->f68[i], 0);
+        game_sprite_set_frame(obj->f68[i], 0);
     }
     obj->f30 = 0;
     if (DS_GLOBAL(struct S_0209f04c_Data, data_021044a4).b2 == 0) {
@@ -50,15 +50,15 @@ void func_0209f04c(ds_ptr obj_va) {
     obj->f28 = dx;
     obj->f2c = dy;
     if (obj->f28 < 0) {
-        func_0201b318(obj->f68[3], 1);
+        game_sprite_set_frame(obj->f68[3], 1);
     }
     if (obj->f28 > 0) {
-        func_0201b318(obj->f68[2], 1);
+        game_sprite_set_frame(obj->f68[2], 1);
     }
     if (obj->f2c > 0) {
-        func_0201b318(obj->f68[0], 1);
+        game_sprite_set_frame(obj->f68[0], 1);
     }
     if (obj->f2c < 0) {
-        func_0201b318(obj->f68[1], 1);
+        game_sprite_set_frame(obj->f68[1], 1);
     }
 }

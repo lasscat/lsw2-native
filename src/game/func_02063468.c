@@ -31,7 +31,7 @@ s32 game_save_sync_header(void) {
     u32 *ref;
     u32 words_left;
 
-    result = func_02063610(HEADER_FIRST_BLOCK, HEADER_BLOCKS, (s32)fetched_va);
+    result = game_save_read_blocks(HEADER_FIRST_BLOCK, HEADER_BLOCKS, (s32)fetched_va);
     if (result == 0) {
         ds_stack_restore(mark);
         return 0;
@@ -49,7 +49,7 @@ s32 game_save_sync_header(void) {
         ref++;
     } while (--words_left != 0);
     if (words_left != 0) {
-        result = func_02063648(HEADER_FIRST_BLOCK, HEADER_BLOCKS, (s32)header_va);
+        result = game_save_write_blocks(HEADER_FIRST_BLOCK, HEADER_BLOCKS, (s32)header_va);
     }
     ds_stack_restore(mark);
     return result;

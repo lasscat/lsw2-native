@@ -42,7 +42,7 @@ void func_0205e984(ds_ptr a0_va, ds_ptr a1_va, s32 a2, ds_ptr a3) {
     fb = a1->fb;
     func_02060cd0(obj_va, fb, (obj->f8 & 0x80000000u) ? 0u : 1u);
     clearDataAndInstructionCache(obj_va, a1_va);
-    func_0201b318(obj_va, a1->fa);
+    game_sprite_set_frame(obj_va, a1->fa);
     obj->f4c = a1->f6 << 12;
     obj->f50 = a1->f8 << 12;
     a0->f6   = a0->f6 + 1;

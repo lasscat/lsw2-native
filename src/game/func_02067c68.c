@@ -11,5 +11,5 @@ void func_02067c68(ds_ptr arg0) {
     }
     shift = (u32)DS_FIELD_R(s32, arg0, 4);
     idx   = (u32)DS_FIELD_R(s32, arg0, 0);
-    func_02053f60(DS_ADDR(data_02101b78) + (idx << 5), (s32)(0x2000u << shift));
+    game_display_clear_control_bits(DS_ADDR(data_02101b78) + (idx << 5), (s32)(0x2000u << shift));
 }

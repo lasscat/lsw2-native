@@ -11,7 +11,7 @@ s32 func_020976e0(ds_ptr self, ds_ptr arg) {
         return 0;
     }
     if (DS_FIELD_R(u8, self, 0x2d) == 1 || DS_FIELD_R(u8, self, 0x2d) == 4) {
-        if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) == 0 || DS_FIELD_R(u8, arg, 0x5d6) != 0) {
+        if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) == 0 || DS_FIELD_R(u8, arg, 0x5d6) != 0) {
             return 0;
         }
     }

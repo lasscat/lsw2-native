@@ -14,7 +14,7 @@
  * used here.
  */
 
-s32 func_02085fb8(s32 arg0, u8 arg1) {
+s32 game_save_store_slot(s32 arg0, u8 arg1) {
     ds_ptr mark;
     ds_ptr buf_va;
     ds_ptr magic_va;

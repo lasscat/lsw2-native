@@ -14,7 +14,7 @@ ds_ptr func_0203a0a8(ds_ptr arg0) {
     }
     temp_r5 = DS_FIELD_R(s32, arg0, 0x20);
     if (temp_r5 != 0) {
-        func_020aa7c0(func_020aaeb4(), temp_r5);
+        func_020aa7c0(game_camera_get(), temp_r5);
     }
     var_r1 = DS_FIELD_R(ds_ptr, arg0, 0x10);
     if (var_r1 != 0) {

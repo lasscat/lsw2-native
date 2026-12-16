@@ -9,7 +9,7 @@ ds_ptr func_020082a4(s32 arg0, s32 arg1, s32 arg2) {
 
     p = DS_FIELD_R(ds_ptr, slot_va, 0);
     if (p == 0) {
-        p                          = func_0205e540(DS_GLOBAL(u16, data_021019c0), 3, 4);
+        p                          = game_heap_alloc(DS_GLOBAL(u16, data_021019c0), 3, 4);
         DS_FIELD_W(ds_ptr, slot_va, 0, p);
     }
     switch (arg1) {

@@ -27,7 +27,7 @@ void func_02057548(s32 arg0, ds_ptr arg1_va) {
     rot.newFlag.v                        = arg1->flag;
     rot.flag                             = rot.newFlag;
     rot.angle                            = rot.newAngle;
-    global                               = func_020aaeb4();
+    global                               = game_camera_get();
     DS_FIELD_W(UnkAngle, global, 0x27a, rot.angle);
     DS_FIELD_W(UnkFlag, global, 0x27c, rot.flag);
 }

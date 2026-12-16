@@ -90,7 +90,7 @@ ds_ptr func_0208dad8(u32 id) {
     return g_mock_dad8_ret;
 }
 
-void func_0200c834(s32 obj, s32 arg1) {
+void game_actor_clear_slot_flag(s32 obj, s32 arg1) {
     g_mock_calls += 100;
     g_mock_arg0 = (ds_ptr)obj;
     g_mock_arg2 = arg1;

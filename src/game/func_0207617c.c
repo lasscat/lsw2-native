@@ -108,7 +108,7 @@ void func_0207617c(ds_ptr arg0_va) {
     ds_ptr v2_va;
 
     G3X_SetClearColor(0, 0, CLEAR_DEPTH_MAX, CLEAR_POLYGON_ID, 0);
-    func_02053f60(DS_ADDR(data_02101b78), 0x1000);
+    game_display_clear_control_bits(DS_ADDR(data_02101b78), 0x1000);
     func_02001688(0);
     func_02055c48(0);
     func_0200fae8();
@@ -120,13 +120,13 @@ void func_0207617c(ds_ptr arg0_va) {
     DS_PTR(Sub, arg0->sub)->f8 &= ~0x40000u;
     DS_PTR(Sub, arg0->sub)->f8 |= 1u;
     func_020909e8(DS_GLOBAL(Tab, data_0210930c).f68, 0, 0);
-    func_020a99bc(func_020aaeb4(), 0);
+    func_020a99bc(game_camera_get(), 0);
 
     new_pos.x = 0;
     new_pos.y = 0;
     new_pos.z = -0x1000;
     pv        = &new_pos;
-    obj       = DS_PTR(Obj, func_020aaeb4());
+    obj       = DS_PTR(Obj, game_camera_get());
     if (vec_ne(&obj->pos, pv)) {
         vec_set(&obj->pos, pv);
         obj->f49 = 1;
@@ -142,12 +142,12 @@ void func_0207617c(ds_ptr arg0_va) {
     DS_FIELD_W(s32, v2_va, 0, v2.x);
     DS_FIELD_W(s32, v2_va, 4, v2.y);
     DS_FIELD_W(s32, v2_va, 8, v2.z);
-    func_020a019c(func_020aaeb4(), v2_va);
+    func_020a019c(game_camera_get(), v2_va);
 
     s.v = 0x1000;
     /* ARM: r2 = ldrb [data_021027f8 + 0x2a]; data_021027f8 is the verified
      * data literal at .L_230 (0x021027f8), not a host struct. */
-    func_020a0440(func_020aaeb4(), s.v,
+    game_camera_update(game_camera_get(), s.v,
                   DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a));
 
     sub       = DS_PTR(Sub, arg0->sub);

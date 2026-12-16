@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_0205d0d0(s32 arg0, s32 arg1, s32 arg2) {
+s32 game_input_is_just_pressed(s32 arg0, s32 arg1, s32 arg2) {
     s32 var_r2;
 
     var_r2 = arg2;

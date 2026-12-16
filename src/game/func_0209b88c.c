@@ -66,8 +66,8 @@ void func_0209b88c(ds_ptr self_va) {
             if (self->f0b2 != DS_FIELD_R(u16, obj, 0x66)) {
                 func_02072cd0();
                 self->f50 = 0;
-                func_0205ecc4(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
-                func_0205ecc4(DS_ADDR(data_02102900), 0x26, 1, 0, 0, 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 0x26, 1, 0, 0, 0);
                 DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x84, 1);
                 DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x64, 1);
                 ds_stack_restore(mark);

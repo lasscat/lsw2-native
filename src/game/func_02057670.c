@@ -40,7 +40,7 @@ void func_02057670(s32 arg0, ds_ptr arg1_va) {
     t->y = y;
     t->z = z;
 
-    g_va = func_020aaeb4();
+    g_va = game_camera_get();
     if (g_va + 0x250u == t_va) {
         ds_stack_restore(sp_mark);
         return;

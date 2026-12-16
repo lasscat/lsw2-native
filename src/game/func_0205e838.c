@@ -2,4 +2,4 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-ds_ptr func_0205e838(u32 size) { return func_0205e540(size, 3, 4); }
+ds_ptr func_0205e838(u32 size) { return game_heap_alloc(size, 3, 4); }

@@ -18,7 +18,7 @@ ds_ptr func_0204a02c(ds_ptr arg0, ds_ptr arg1, s32 arg2) {
     if (DS_FIELD_R(u8, arg1, 0x5DA) != DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A)) {
         var_r0 = 0;
     } else {
-        var_r0 = func_020aa8f0(func_020aaeb4(), arg2 + 0xB0, 1, 0, 0xFF, 0);
+        var_r0 = func_020aa8f0(game_camera_get(), arg2 + 0xB0, 1, 0, 0xFF, 0);
     }
     DS_FIELD_W(s32, arg0, 4, var_r0);
     return arg0;

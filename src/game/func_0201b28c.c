@@ -7,5 +7,5 @@ void func_0201b28c(ds_ptr arg0, s32 arg1) {
         DS_FIELD_W(s32, arg0, 0x20, arg1);
         DS_FIELD_W(s32, arg0, 8, (s32) (DS_FIELD_R(s32, arg0, 8) | 0x40));
     }
-    func_0201b318(arg0, 0);
+    game_sprite_set_frame(arg0, 0);
 }

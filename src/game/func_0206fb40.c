@@ -9,5 +9,5 @@ void func_0206fb40(ds_ptr arg0) {
         return;
     }
     func_02072bc8();
-    func_0205ecc4(DS_ADDR(data_02102900), 0x20, 1, 0, 0, 0);
+    game_state_request_transition(DS_ADDR(data_02102900), 0x20, 1, 0, 0, 0);
 }

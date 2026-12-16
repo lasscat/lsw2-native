@@ -52,7 +52,7 @@ static inline void cfg_init(Config *cfg) {
 }
 
 typedef enum { NO, YES } Bool;
-ds_ptr func_0200d6f4(ds_ptr self, s32 a1, s32 a2, s8 a3, s32 a4, ds_ptr a5) {
+ds_ptr game_actor_init_playable(ds_ptr self, s32 a1, s32 a2, s8 a3, s32 a4, ds_ptr a5) {
     ds_ptr mark = ds_stack_mark();
     ds_ptr cfgVa = ds_stack_alloc((u32)sizeof(Config));
     Config *cfg = DS_PTR(Config, cfgVa);

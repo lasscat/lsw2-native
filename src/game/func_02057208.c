@@ -23,6 +23,6 @@ void func_02057208(s32 arg0, ds_ptr arg1_va) {
 
     b   = arg1->b;
     a   = arg1->a;
-    obj = func_020aaeb4();
+    obj = game_camera_get();
     func_020a1434((s32) obj, a.v, b.v);
 }

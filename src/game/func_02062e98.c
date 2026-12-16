@@ -29,7 +29,7 @@ enum {
 
 /* Boot-time save data setup: allocates the shared buffer, initialises the three slot records,
  * then runs the save checks and ends in func_02062fbc (shutdown path) if any of them fail. */
-void func_02062e98(void) {
+void game_save_init(void) {
     u32 i;
     s32 r;
     u32 flags;
@@ -51,7 +51,7 @@ void func_02062e98(void) {
     } else if (flags & CHECK_NEEDS_SLOT_INIT) {
         if (func_0206353c() != 0) {
             for (i = 0; i < SLOT_COUNT; i++) {
-                r = func_02062fe0((s32) i);
+                r = game_save_reset_slot((s32) i);
                 if (r != 0) {
                     break;
                 }
@@ -64,7 +64,7 @@ void func_02062e98(void) {
         }
     }
     func_02066634(DS_GLOBAL(Block, data_02104364).language);
-    r = func_02063324();
+    r = game_save_validate_slots();
     if (r == 1) {
         func_02062fbc(r);
     }

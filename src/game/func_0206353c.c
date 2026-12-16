@@ -17,5 +17,5 @@ enum {
 s32 func_0206353c(void) {
     func_0205e6e0(DS_ADDR(data_02104364), DS_ADDR(data_020edc58), HEADER_SIZE);
     DS_GLOBAL(Header, data_02104364).check = -func_02063510(DS_ADDR(data_02104364), HEADER_SIZE);
-    return func_02063648(0, 2, DS_ADDR(data_02104364));
+    return game_save_write_blocks(0, 2, DS_ADDR(data_02104364));
 }

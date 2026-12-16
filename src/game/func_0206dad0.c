@@ -131,7 +131,7 @@ void func_0206dad0(ds_ptr this) {
     p44 = DS_FIELD_R(ds_ptr, this, 0x44);
     if (p44 != 0) {
         if ((DS_GLOBAL(s32, data_027e02a8) & 0x40) == 0) {
-            func_020a3458(func_020aaeb4(), 1);
+            func_020a3458(game_camera_get(), 1);
             idx = DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a);
             o = DS_PTR(Obj, DS_FIELD_R(ds_ptr, DS_ADDR(data_02109358), (u32)idx << 2));
             sPtr = DS_FIELD_R(ds_ptr, p44, 0);
@@ -173,6 +173,6 @@ void func_0206dad0(ds_ptr this) {
     }
     DS_FIELD_W(s32, this, 0x40, (s32)*DS_PTR(u16, SUB_BG_PALETTE));
     *DS_PTR(u16, SUB_BG_PALETTE) = 0;
-    func_020b8f70(0x95, 0);
+    game_audio_play_sfx(0x95, 0);
     DS_FIELD_W(s32, this, 0x3c, 5);
 }

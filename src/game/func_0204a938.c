@@ -244,7 +244,7 @@ static inline s32 player_id(void) {
 }
 
 static inline void cam_set_offset(const Vec3 *v) {
-    Cam *cam = DS_PTR(Cam, func_020aaeb4());
+    Cam *cam = DS_PTR(Cam, game_camera_get());
     vec_set(&cam->offset, v);
 }
 
@@ -290,8 +290,8 @@ void func_0204a938(ds_ptr arg0_va) {
                 arg0->flags_c |= 1u;
                 return;
             }
-            func_0200c834((s32)obj_va, 5);
-            func_0200c834((s32)obj_va, 4);
+            game_actor_clear_slot_flag((s32)obj_va, 5);
+            game_actor_clear_slot_flag((s32)obj_va, 4);
             obj->field_6ba = 1;
             obj->flags |= 0x800000u;
             obj->flags |= 0x2000000u;
@@ -315,7 +315,7 @@ void func_0204a938(ds_ptr arg0_va) {
             src    = &zero;
             set_vel(obj, src);
             arg0->field_4d = (u8)player_id();
-            arg0->field_4c = func_020aae08((s32)func_020aaeb4(), DS_GLOBAL(Globals, data_021027f8).field_2a);
+            arg0->field_4c = func_020aae08((s32)game_camera_get(), DS_GLOBAL(Globals, data_021027f8).field_2a);
             if (obj->player == DS_GLOBAL(Globals, data_021027f8).field_2a) {
                 if (DS_GLOBAL(u32, data_027e02a8) & 0x40u) {
                     ds_ptr mark   = ds_stack_mark();
@@ -324,7 +324,7 @@ void func_0204a938(ds_ptr arg0_va) {
                     func_020b04f0(DS_ADDR(data_0210794c), 0x44u, buf_va, 0xFFu);
                     ds_stack_restore(mark);
                 }
-                func_020a99bc(func_020aaeb4(), 10u);
+                func_020a99bc(game_camera_get(), 10u);
                 switch (DS_PTR(const Entity, arg0->target)->kind) {
                     case 0x166: {
                         Vec3 off;

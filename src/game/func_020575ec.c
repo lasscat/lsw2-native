@@ -29,17 +29,17 @@ void func_020575ec(s32 arg0, ds_ptr arg1_va) {
     s32 temp_r0_3;
 
     flag                                    = arg1->flag;
-    DS_FIELD_W(u8, func_020aaeb4(), 0x242, flag);
+    DS_FIELD_W(u8, game_camera_get(), 0x242, flag);
     if (arg1->flag == 0) {
         return;
     }
     temp_r0                                  = arg1->z << 12;
     sp8                                      = temp_r0;
-    DS_FIELD_W(s32, func_020aaeb4(), 0x244, sp8);
+    DS_FIELD_W(s32, game_camera_get(), 0x244, sp8);
     temp_r0_2                                = arg1->y << 12;
     sp4                                      = temp_r0_2;
-    DS_FIELD_W(s32, func_020aaeb4(), 0x248, sp4);
+    DS_FIELD_W(s32, game_camera_get(), 0x248, sp4);
     temp_r0_3                                = arg1->x << 12;
     sp0                                      = temp_r0_3;
-    DS_FIELD_W(s32, func_020aaeb4(), 0x24c, sp0);
+    DS_FIELD_W(s32, game_camera_get(), 0x24c, sp0);
 }

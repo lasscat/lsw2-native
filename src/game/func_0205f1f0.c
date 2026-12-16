@@ -42,7 +42,7 @@ void func_0205f1f0(ds_ptr arg0, ds_ptr flags) {
     DS_GLOBAL(s32, data_027e02a4) = 0;
     func_020ac6a8(DS_ADDR(data_027e0874), func_020aaea8() + 0x4cu);
     if (DS_FIELD_R(u8, flags, 0u) != 0u) {
-        func_0205f168(arg0, 0);
+        game_state_step_slot(arg0, 0);
     }
     func_0205f520((s32)arg0, 0);
     func_020ac7bc(DS_ADDR(data_027e0874));
@@ -78,7 +78,7 @@ void func_0205f1f0(ds_ptr arg0, ds_ptr flags) {
     DS_GLOBAL(s32, data_027e02a4) = 1;
     func_020ac6a8(DS_ADDR(data_027e0874), func_020aaea8() + 0x4cu);
     if (DS_FIELD_R(u8, flags, 1u) != 0u) {
-        func_0205f168(arg0, 1);
+        game_state_step_slot(arg0, 1);
     }
     func_0205f520((s32)arg0, 1);
     func_020ac7bc(DS_ADDR(data_027e0874));

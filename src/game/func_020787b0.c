@@ -799,13 +799,13 @@ void func_020787b0(ds_ptr arg0_va) {
     }
 
     if (result != -1) {
-        func_020b8f70(0x6D, 0);
+        game_audio_play_sfx(0x6D, 0);
         if (func_02085cb0(DS_ADDR(data_02104d90), 0) == 0) {
             return;
         }
         func_02087044(DS_ADDR(data_02104d90));
-        func_0205ecc4((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 1, 0);
+        game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 1, 0);
     } else {
-        func_020b8f70(0x70, 0);
+        game_audio_play_sfx(0x70, 0);
     }
 }

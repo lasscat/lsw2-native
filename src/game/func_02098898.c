@@ -52,7 +52,7 @@ void func_02098898(ds_ptr self_va) {
     ds_ptr ent_va;
     Ent *e;
 
-    *DS_PTR(u8, func_020aaeb4() + 0x25cu) = 1;
+    *DS_PTR(u8, game_camera_get() + 0x25cu) = 1;
     func_02053ee8(DS_ADDR(data_02101b98), 0, 0);
     func_02053f44(DS_ADDR(data_02101b98), 0x1000);
     func_0206d6cc(self_va + 0x2aa0u);
@@ -73,10 +73,10 @@ void func_02098898(ds_ptr self_va) {
     } else {
         DS_GLOBAL(s32, data_027e02a4) = 0;
     }
-    func_020a99bc(func_020aaeb4(), 6);
+    func_020a99bc(game_camera_get(), 6);
     self->b1c = func_02093154((s32) DS_ADDR(data_0210930c), self->b07 + 0x32);
     if (self->b1c != 0) {
-        func_020a0370(func_020aaeb4(), self->b1c);
+        func_020a0370(game_camera_get(), self->b1c);
     }
     if (DS_GLOBAL(s32, data_027e02a4) == 0) {
         DS_GLOBAL(s32, data_027e02a4) = 1;

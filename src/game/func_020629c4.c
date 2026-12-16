@@ -24,7 +24,7 @@ typedef struct {
     s32 count;
     s32 seed;} Rng;
 
-void func_020629c4(void) {
+void game_rng_seed_from_rtc(void) {
     ds_ptr mark;
     ds_ptr date_va;
     ds_ptr time_va;
@@ -45,7 +45,7 @@ void func_020629c4(void) {
     seed    = (time->hour << 24) + (time->minute << 16) + (time->second << 8) + ((date->day + date->month) << 4) + time->second;
     r->seed = seed;
     r->count += 1;
-    func_02062b6c(seed);
+    game_rng_init_table(seed);
     DS_FIELD_W(u8, DS_ADDR(data_02104344), 0, 0);
     ds_stack_restore(mark);
 }

@@ -709,7 +709,7 @@ void func_02012744(ds_ptr self, s32 arg1, ...) {
         } else {
             vec_normalize(&dir, &dir);
         }
-        cam = func_020aaeb4();
+        cam = game_camera_get();
         dy  = DS_FIELD_R(s32, self, 0xb4) - DS_FIELD_R(s32, cam, 0x2c);
         dx  = DS_FIELD_R(s32, self, 0xb0) - DS_FIELD_R(s32, cam, 0x28);
         dz  = DS_FIELD_R(s32, self, 0xb8) - DS_FIELD_R(s32, cam, 0x30);

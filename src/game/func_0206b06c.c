@@ -89,7 +89,7 @@ void func_0206b06c(ds_ptr self_va) {
                 func_0206b5c4(self_va);
             } else if (self->f18 != i && self->arr[i].b != 0) {
                 self->f18 = i;
-                func_020b8f70(0xb6, 0);
+                game_audio_play_sfx(0xb6, 0);
                 func_0206b3e4(self_va, 0);
                 self->f20 = 0;
             }
@@ -101,35 +101,35 @@ void func_0206b06c(ds_ptr self_va) {
             return;
         }
         if (func_0205cfe8(DS_ADDR(data_021027f8), ds_host_to_va(&self->f18), 0, self->f24, 4)) {
-            func_020b8f70(0xb6, 0);
+            game_audio_play_sfx(0xb6, 0);
             func_0206b3e4(self_va, 0);
             self->f20 = 0;
             ds_stack_restore(loc_mark);
             return;
         }
-        if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4)) {
+        if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4)) {
             func_0206b5c4(self_va);
             self->f20 = 0;
             ds_stack_restore(loc_mark);
             return;
         }
-        if (func_0205d0d0(DS_ADDR(data_021027f8), 2, 4)) {
-            func_020b8f70(0xb5, 0);
+        if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 2, 4)) {
+            game_audio_play_sfx(0xb5, 0);
             DS_PTR(S_0206b06c_Flag, DS_PTR(S_0206b06c_Owner, self->p04)->p24)->f8 |= 1;
             DS_PTR(S_0206b06c_Owner, self->p04)->f20 |= 4;
             ds_stack_restore(loc_mark);
             return;
         }
         if (self->f18 <= 1) {
-            if (func_0205d0d0(DS_ADDR(data_021027f8), 0x330, 4)) {
+            if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x330, 4)) {
                 s32 a = 1;
                 s32 b = 0;
-                if (func_0205d0d0(DS_ADDR(data_021027f8), 0x10, 4)) {
+                if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x10, 4)) {
                     a = b;
-                } else if (func_0205d0d0(DS_ADDR(data_021027f8), 0x100, 4)) {
+                } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x100, 4)) {
                     a = b;
                     b = 1;
-                } else if (func_0205d0d0(DS_ADDR(data_021027f8), 0x200, 4)) {
+                } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x200, 4)) {
                     b = a;
                 }
                 if (func_0206b628(self_va, a, b) == 0) {

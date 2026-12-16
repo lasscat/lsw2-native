@@ -90,17 +90,17 @@ void func_0206e4ac(ds_ptr obj_va) {
             obj->f28 = 6;
             obj->f26 = 8;
         }
-    } else if (func_0205d0d0(DS_ADDR(data_021027f8), PAD_UP, 4) != 0) {
+    } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), PAD_UP, 4) != 0) {
         if (obj->f25 == 1) {
             obj->f25 = 0;
             func_0206e6cc(obj_va, 0);
         }
-    } else if (func_0205d0d0(DS_ADDR(data_021027f8), PAD_DOWN, 4) != 0) {
+    } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), PAD_DOWN, 4) != 0) {
         if (obj->f25 == 0 && obj->f24 != 0) {
             obj->f25 = 1;
             func_0206e6cc(obj_va, 1);
         }
-    } else if (func_0205d0d0(DS_ADDR(data_021027f8), PAD_A, 4) != 0) {
+    } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), PAD_A, 4) != 0) {
         obj->f28 = 6;
         obj->f26 = 8;
     } else if (func_0205d0f8(DS_ADDR(data_021027f8), PAD_B) != 0) {

@@ -4,7 +4,7 @@
 
 #define SELF (DS_GLOBAL(ds_ptr, data_0210b348))
 
-void func_02001480(void) {
+void game_system_check_sleep(void) {
     u8 flag;
     ds_ptr p;
     s32 v;
@@ -16,8 +16,8 @@ void func_02001480(void) {
     }
     if (DS_GLOBAL(s32, data_021092f4) != 0) {
         func_02072cd0();
-        func_0205ecc4(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
-        func_0205ecc4(DS_ADDR(data_02102900), 0x26, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x26, 1, 0, 0, 0);
         DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x84, 1);
         DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x64, 1);
     }
@@ -41,8 +41,8 @@ void func_02001480(void) {
                 DS_VCALL(SELF, 0x08u, s32 (*)(ds_ptr), SELF);
             } while (DS_VCALL(SELF, 0x50u, s32 (*)(ds_ptr), SELF) == 0);
         }
-        func_0205ecc4(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
-        func_0205ecc4(DS_ADDR(data_02102900), 0x26, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x26, 1, 0, 0, 0);
         DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x84, 1);
         DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x64, 1);
     }

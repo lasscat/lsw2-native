@@ -28,7 +28,7 @@ void func_020380e4(ds_ptr this) {
     func_0200ee24(o);
     func_0200e8f0(o, 0);
     if (DS_FIELD_R(u8, o, 0x5da) == DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a)) {
-        func_020aa84c(func_020aaeb4(), (s32)(o + 0xb0));
+        func_020aa84c(game_camera_get(), (s32)(o + 0xb0));
     }
 
     DS_FIELD_W(s32, v_va, 0, DS_FIELD_R(s32, o, 0x6a0));
@@ -48,7 +48,7 @@ void func_020380e4(ds_ptr this) {
             DS_FIELD_W(s32, v_va, 4, t1);
             DS_FIELD_W(s32, v_va, 8, t2);
         }
-        func_020a3458(func_020aaeb4(), 1);
+        func_020a3458(game_camera_get(), 1);
     }
 
     DS_FIELD_W(s32, frame, 0, 0);

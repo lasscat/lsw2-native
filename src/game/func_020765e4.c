@@ -179,7 +179,7 @@ static inline void self_set_ang_xv(Self *s, Half v) {
     obj_set_ang_x(DS_PTR(Obj, s->obj), v);
 }
 
-s32 func_020765e4(ds_ptr self_va) {
+s32 game_viewer_update_touch_rotation(ds_ptr self_va) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
     s32 touched = 0;
     if (DS_GLOBAL(Input, data_021044a4).touching) {

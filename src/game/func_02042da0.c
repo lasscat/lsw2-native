@@ -18,7 +18,7 @@ void func_02042da0(ds_ptr arg0) {
                 other = DS_FIELD_R(ds_ptr, arg0, 0x10u);
                 DS_VCALL(obj, 0x24u, obj_method_fn, obj, 0x6b, 1, 1, 0);
                 func_02001990(obj, 0);
-                DS_FIELD_W(s32, arg0, 0x14u, (s32)func_020aa8f0(func_020aaeb4(),
+                DS_FIELD_W(s32, arg0, 0x14u, (s32)func_020aa8f0(game_camera_get(),
                                                                (s32)(other + 0xb0u),
                                                                1, 0, 0xffu, 0u));
                 func_02018200(obj, other, 0);
@@ -53,7 +53,7 @@ void func_02042da0(ds_ptr arg0) {
         }
         case 4: {
             ds_ptr obj = DS_FIELD_R(ds_ptr, arg0, 0x04u);
-            func_020aa84c(func_020aaeb4(),
+            func_020aa84c(game_camera_get(),
                           (s32)(DS_FIELD_R(ds_ptr, arg0, 0x10u) + 0xb0u));
             DS_FIELD_W(u8, obj, 0x6bau, 0u);
             DS_VCALL(obj, 0x24u, obj_method_fn, obj, 0, 1, 1, 0);

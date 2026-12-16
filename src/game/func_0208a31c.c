@@ -74,10 +74,10 @@ void func_0208a31c(ds_ptr base_va, s32 idx, s32 sel) {
     }
     func_02004800(actor);
 
-    if (DS_FIELD_R(u8, func_020aaeb4(), 0x4au) == 0) {
+    if (DS_FIELD_R(u8, game_camera_get(), 0x4au) == 0) {
         return;
     }
-    if (DS_FIELD_R(u8, func_020aaeb4(), 0x25cu) != 0) {
+    if (DS_FIELD_R(u8, game_camera_get(), 0x25cu) != 0) {
         return;
     }
     if (sel == SEL_NONE) {

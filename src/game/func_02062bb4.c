@@ -13,7 +13,7 @@ u32 func_02062bb4(void) {
     s32 n;
 
     if (DS_FIELD_R(s32, DS_ADDR(data_02104344), 0x8) < -1) {
-        func_02062b6c(DS_FIELD_R(s32, DS_ADDR(data_02104344), 0x1C));
+        game_rng_init_table(DS_FIELD_R(s32, DS_ADDR(data_02104344), 0x1C));
     }
     DS_FIELD_W(s32, DS_ADDR(data_02104344), 0x8, 0x26F);
     DS_FIELD_W(ds_ptr, DS_ADDR(data_02104344), 0xC, st + 4);

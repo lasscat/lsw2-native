@@ -115,19 +115,19 @@ s32 func_020696f0(ds_ptr self_va) {
         }
         if (idx != ENTRY_COUNT) {
             if (self->sel != idx) {
-                func_020b8f70(VOICE_MOVE, 0);
+                game_audio_play_sfx(VOICE_MOVE, 0);
                 self->timer = HOLD_TICKS;
                 self->sel   = idx;
                 changed     = 1;
             } else if (--self->timer == 0 || DS_GLOBAL(Input, data_021044a4).b4) {
                 self->timer = HOLD_TICKS;
                 if (self->sel > 2) {
-                    func_020b8f70(VOICE_ACCEPT, 0);
+                    game_audio_play_sfx(VOICE_ACCEPT, 0);
                     back = 1;
                 } else if (self->f28 == 0 && func_020861a0(DS_ADDR(data_02104d90), self->sel)) {
-                    func_020b8f70(VOICE_REFUSED, 0);
+                    game_audio_play_sfx(VOICE_REFUSED, 0);
                 } else {
-                    func_020b8f70(VOICE_ACCEPT, 0);
+                    game_audio_play_sfx(VOICE_ACCEPT, 0);
                     confirm = 1;
                 }
             }
@@ -139,25 +139,25 @@ s32 func_020696f0(ds_ptr self_va) {
     }
     if (!touched) {
         if (func_0205cf78(DS_ADDR(data_021027f8), (s32)ds_host_to_va(&self->sel), 0, ENTRY_COUNT, CUR_RECORD)) {
-            func_020b8f70(VOICE_MOVE, 0);
+            game_audio_play_sfx(VOICE_MOVE, 0);
             changed = 1;
-        } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_UP_DOWN, CUR_RECORD)) {
-            func_020b8f70(VOICE_MOVE, 0);
-            self->sel = func_0205d0d0(DS_ADDR(data_021027f8), KEY_UP, CUR_RECORD) ? 0 : ENTRY_BACK;
+        } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_UP_DOWN, CUR_RECORD)) {
+            game_audio_play_sfx(VOICE_MOVE, 0);
+            self->sel = game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_UP, CUR_RECORD) ? 0 : ENTRY_BACK;
             changed   = 1;
-        } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_A, CUR_RECORD)) {
+        } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_A, CUR_RECORD)) {
             if (self->sel > 2) {
-                func_020b8f70(VOICE_ACCEPT, 0);
+                game_audio_play_sfx(VOICE_ACCEPT, 0);
                 back = 1;
             } else if (self->f28 == 0 && func_020861a0(DS_ADDR(data_02104d90), self->sel)) {
-                func_020b8f70(VOICE_REFUSED, 0);
+                game_audio_play_sfx(VOICE_REFUSED, 0);
             } else {
-                func_020b8f70(VOICE_ACCEPT, 0);
+                game_audio_play_sfx(VOICE_ACCEPT, 0);
                 confirm = 1;
             }
-        } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_B, CUR_RECORD)) {
+        } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_B, CUR_RECORD)) {
             if (self->sel != ENTRY_BACK) {
-                func_020b8f70(VOICE_CANCEL, 0);
+                game_audio_play_sfx(VOICE_CANCEL, 0);
                 self->sel = ENTRY_BACK;
                 changed   = 1;
             }

@@ -12,7 +12,7 @@ void func_0204b450(ds_ptr arg0) {
         if (DS_FIELD_R(u8, temp_r3, 0x5DA) != DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A)) {
             return;
         }
-        func_020a99bc(func_020aaeb4(), 9);
+        func_020a99bc(game_camera_get(), 9);
         return;
     }
     DS_FIELD_W(s8, arg0, 0xD, 0);

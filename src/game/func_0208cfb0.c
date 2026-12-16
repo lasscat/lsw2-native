@@ -9,5 +9,5 @@ void func_0208cfb0(s32 arg0) {
     if (temp_r4 == 0) {
         return;
     }
-    func_020a0370(func_020aaeb4(), temp_r4);
+    func_020a0370(game_camera_get(), temp_r4);
 }

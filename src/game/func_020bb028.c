@@ -15,10 +15,10 @@ void func_020bb028(void) {
     FS_OpenFile(DS_ADDR(data_0210db88), DS_ADDR(data_021009e8));
     func_020b3bb8();
     func_020ba778(0, 0);
-    func_020ba798(DS_ADDR(data_0210dbd0), 0x28);
+    game_audio_read_archive(DS_ADDR(data_0210dbd0), 0x28);
     for (i = 0; i < 10; i++) {
         func_020ba778(DS_PTR(s32, DS_ADDR(data_0210dbd0))[i], 0);
-        func_020ba798((s32)(DS_ADDR(data_0210dbf8) + (u32)i * 4), 4);
+        game_audio_read_archive((s32)(DS_ADDR(data_0210dbf8) + (u32)i * 4), 4);
     }
     DS_FIELD_W(s8, DS_ADDR(data_0210db84), 0xC0, 0x7F);
     DS_FIELD_W(s8, DS_ADDR(data_0210db84), 0xC1, 0x7F);

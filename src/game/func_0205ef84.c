@@ -6,7 +6,7 @@
  * Slots (byte offsets from frozen ARM): 0x10 (unknown10), 0x04 (unknown04),
  * 0x14 (unknown14) used twice. */
 
-s32 func_0205ef84(ds_ptr self, s32 index, ds_ptr out_va)
+s32 game_state_update_slot_transition(ds_ptr self, s32 index, ds_ptr out_va)
 {
     s32 result = 0;
     ds_ptr g = DS_ADDR(data_027e02a8);

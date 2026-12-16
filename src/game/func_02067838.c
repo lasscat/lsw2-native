@@ -23,7 +23,7 @@ void func_02067838(ds_ptr arg0, s32 arg1) {
     if (func_02096b0c(DS_ADDR(data_0210930c), DS_FIELD_R(u8, arg0, 4), arg1 & 0xff) != 0) {
         return;
     }
-    if (func_020aaa08(func_020aaeb4(), DS_FIELD_R(u8, arg0, 4), arg1 & 0xff) != 0) {
+    if (func_020aaa08(game_camera_get(), DS_FIELD_R(u8, arg0, 4), arg1 & 0xff) != 0) {
         return;
     }
     obj = elem->f4;

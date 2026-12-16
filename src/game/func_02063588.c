@@ -9,7 +9,7 @@ s32 func_02063588(void) {
     u8 *p;
     u8 *q;
 
-    if (func_02063610(0, 2, DS_ADDR(data_02104364)) == 0) {
+    if (game_save_read_blocks(0, 2, DS_ADDR(data_02104364)) == 0) {
         return 1;
     }
     flags = 0;

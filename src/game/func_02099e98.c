@@ -170,7 +170,7 @@ void func_02099e98(ds_ptr self_va) {
     func_0201ad50((ds_ptr) ((u32) self_va + 0x78u), 3,
                   DS_ADDR(data_020f76e8), p3_2.v, p4_2.v, 1,
                   (ds_ptr) DS_GLOBAL(s32, data_027e02a4));
-    func_0201b318((ds_ptr) ((u32) self_va + 0x78u), 4);
+    game_sprite_set_frame((ds_ptr) ((u32) self_va + 0x78u), 4);
 
     p3_5.v = 0x8000;
     for (slot = 0; slot < SLOT_COUNT; slot++) {
@@ -185,7 +185,7 @@ void func_02099e98(ds_ptr self_va) {
             func_0201ad50((ds_ptr) ((u32) self_va + 0x68u + ((u32) slot << 2)),
                           2, DS_ADDR(data_020f76f4), p3_3.v, p4_3.v, 1,
                           (ds_ptr) DS_GLOBAL(s32, data_027e02a4));
-            func_0201b318(self->f68[slot], 4);
+            game_sprite_set_frame(self->f68[slot], 4);
         }
         func_02001688(0);
         kind   = 0;

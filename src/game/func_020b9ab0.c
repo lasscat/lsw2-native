@@ -90,7 +90,7 @@ void func_020b9ab0(ds_ptr obj_va) {
     t->rot.z.v = 0;
     t->dirty   = 1;
     t->flag    = 1;
-    s          = DS_PTR(Src, func_020aaeb4());
+    s          = DS_PTR(Src, game_camera_get());
     if (!rot_eq(&s->rot, &t->rot)) {
         rot_set(&t->rot, &s->rot);
         t->dirty = 1;

@@ -40,9 +40,9 @@ void func_02099ba0(ds_ptr arg0_va, s32 arg1, ds_ptr arg2) {
             {
                 ds_ptr p = DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad0u);
                 u8 fv = DS_FIELD_R(u8, p, 0x40u);
-                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0xf, fv, 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 0xf, fv, 0);
             }
-            func_0205ecc4(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
             DS_FIELD_W(u16, arg0_va, 0x2b04u, DS_FIELD_R(u16, arg2, 4));
         } else {
             /* refresh() inlined: ARM 0x170..0x1a4 (no u16 store). */
@@ -60,9 +60,9 @@ void func_02099ba0(ds_ptr arg0_va, s32 arg1, ds_ptr arg2) {
             {
                 ds_ptr p = DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xad0u);
                 u8 fv = DS_FIELD_R(u8, p, 0x40u);
-                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0xf, fv, 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 0xf, fv, 0);
             }
-            func_0205ecc4(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
         }
     }
     func_020016c0();

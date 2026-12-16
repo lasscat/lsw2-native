@@ -92,13 +92,13 @@ static inline s32 cardChanged(void) {
 }
 static inline void allocationFailure(void) {
     if (cardChanged()) {
-        func_02054e78(0);
+        game_error_show_message(0);
         for (;;) {
         }
     }
 }
 
-void func_020b4b30(s32 heap) {
+void game_audio_load_instruments(s32 heap) {
     ds_ptr mark = ds_stack_mark();
     ds_ptr instrumentIndicesVa = ds_stack_alloc((u32)sizeof(u16) * 100u);
     ds_ptr instrumentHeaderVa = ds_stack_alloc((u32)sizeof(InstrumentHeader));
@@ -123,7 +123,7 @@ void func_020b4b30(s32 heap) {
     Player *player = DS_PTR(Player, loader->player);
     FileTables *tables = DS_PTR(FileTables, DS_ADDR(data_0210dbd0));
 
-    func_020ba798((s32)instrumentIndicesVa, (s32)player->instrumentCount * 2);
+    game_audio_read_archive((s32)instrumentIndicesVa, (s32)player->instrumentCount * 2);
     savedPosition = (u32)func_020ba7c8();
     for (i = 0; i < 100; i++) {
         sampleMapIndices[i] = 0xffff;
@@ -133,7 +133,7 @@ void func_020b4b30(s32 heap) {
         }
     }
     if (heap) {
-        player->instruments = func_0205e540(
+        player->instruments = game_heap_alloc(
             ((u32)player->instrumentCount + 1u) * (u32)sizeof(Instrument), 3u, 4);
         if (player->instruments == 0u) {
             allocationFailure();
@@ -150,7 +150,7 @@ void func_020b4b30(s32 heap) {
     for (i = 1; i < (s32)player->instrumentCount + 1; i++) {
         offset = (u32)tables->instruments + (u32)instrumentIndices[i - 1] * 0x18u;
         func_020ba778((s32)offset, 0);
-        func_020ba798((s32)instrumentHeaderVa, (s32)sizeof(InstrumentHeader));
+        game_audio_read_archive((s32)instrumentHeaderVa, (s32)sizeof(InstrumentHeader));
         instrumentVa = (u32)player->instruments + (u32)i * (u32)sizeof(Instrument);
         {
             Instrument *instrument = DS_PTR(Instrument, instrumentVa);
@@ -181,7 +181,7 @@ void func_020b4b30(s32 heap) {
             if (instrument->sampleMap == 0u) {
                 instrument->ownedData |= 1;
                 if (heap) {
-                    instrument->sampleMap = func_0205e540(120u, 3u, 4);
+                    instrument->sampleMap = game_heap_alloc(120u, 3u, 4);
                     if (instrument->sampleMap == 0u) {
                         allocationFailure();
                     }
@@ -194,7 +194,7 @@ void func_020b4b30(s32 heap) {
                 }
                 offset = (u32)tables->sampleMaps + (u32)sampleMapIndices[i] * 120u;
                 func_020ba778((s32)offset, 0);
-                instrument->sampleMap = (ds_ptr)func_020ba798((s32)instrument->sampleMap, 120);
+                instrument->sampleMap = (ds_ptr)game_audio_read_archive((s32)instrument->sampleMap, 120);
             }
 
             instrument->pitchMap = 0u;
@@ -208,7 +208,7 @@ void func_020b4b30(s32 heap) {
             if (instrument->pitchMap == 0u) {
                 instrument->ownedData |= 2;
                 if (heap) {
-                    instrument->pitchMap = func_0205e540(120u, 3u, 4);
+                    instrument->pitchMap = game_heap_alloc(120u, 3u, 4);
                     if (instrument->pitchMap == 0u) {
                         allocationFailure();
                     }
@@ -221,7 +221,7 @@ void func_020b4b30(s32 heap) {
                 }
                 offset = (u32)tables->pitchMaps + (u32)pitchMapIndices[i] * 120u;
                 func_020ba778((s32)offset, 0);
-                instrument->pitchMap = (ds_ptr)func_020ba798((s32)instrument->pitchMap, 120);
+                instrument->pitchMap = (ds_ptr)game_audio_read_archive((s32)instrument->pitchMap, 120);
             }
 
             for (envelopeSlot = 2; envelopeSlot >= 0; envelopeSlot--) {
@@ -243,9 +243,9 @@ void func_020b4b30(s32 heap) {
                         offset = (u32)tables->envelopes +
                                  (u32)envelopeIndices[i][envelopeSlot] * 12u;
                         func_020ba778((s32)offset, 0);
-                        func_020ba798((s32)envelopeHeaderVa, (s32)sizeof(EnvelopeHeader));
+                        game_audio_read_archive((s32)envelopeHeaderVa, (s32)sizeof(EnvelopeHeader));
                         if (heap) {
-                            instrument->envelopes[envelopeSlot] = func_0205e540(
+                            instrument->envelopes[envelopeSlot] = game_heap_alloc(
                                 16u + ((u32)envelopeHeader->pointCount + 1u) * 3u, 3u, 4);
                             if (instrument->envelopes[envelopeSlot] == 0u) {
                                 allocationFailure();
@@ -275,17 +275,17 @@ void func_020b4b30(s32 heap) {
                             values = DS_PTR(s8, envelope->values);
                             func_020ba778((s32)((u32)tables->envelopeTicks +
                                                  (u32)envelopeHeader->ticks * 4u), 0);
-                            func_020ba798((s32)offsetVa, 4);
+                            game_audio_read_archive((s32)offsetVa, 4);
                             offset = DS_FIELD_R(u32, offsetVa, 0);
                             func_020ba778((s32)offset, 0);
-                            func_020ba798((s32)envelope->ticks, (s32)envelope->pointCount * 2);
+                            game_audio_read_archive((s32)envelope->ticks, (s32)envelope->pointCount * 2);
                             ticks[envelope->pointCount] = ticks[envelope->pointCount - 1] + 1;
                             func_020ba778((s32)((u32)tables->envelopeValues +
                                                  (u32)envelopeHeader->values * 4u), 0);
-                            func_020ba798((s32)offsetVa, 4);
+                            game_audio_read_archive((s32)offsetVa, 4);
                             offset = DS_FIELD_R(u32, offsetVa, 0);
                             func_020ba778((s32)offset, 0);
-                            func_020ba798((s32)envelope->values, (s32)envelope->pointCount);
+                            game_audio_read_archive((s32)envelope->values, (s32)envelope->pointCount);
                             values[envelope->pointCount] = values[envelope->pointCount - 1];
                         }
                     }

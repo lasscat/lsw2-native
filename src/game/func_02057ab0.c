@@ -7,5 +7,5 @@ void func_02057ab0(s32 arg0, ds_ptr arg1_va) {
     u8 temp_r4;
 
     temp_r4                                 = *arg1;
-    DS_FIELD_W(u8, func_020aaeb4(), 0x241, temp_r4);
+    DS_FIELD_W(u8, game_camera_get(), 0x241, temp_r4);
 }

@@ -27,13 +27,13 @@ void func_02004034(ds_ptr o, s32 arg1, ...) {
         (DS_FIELD_R(u16, o, 0x1a8u) & 0x400u) != 0) {
         func_0200c848(o, 0xa);
     } else {
-        func_0200c834(o, 0xa);
+        game_actor_clear_slot_flag(o, 0xa);
     }
     if (func_020867ec(DS_ADDR(data_02104d90), 0xa) != 0 ||
         (DS_FIELD_R(u16, o, 0x1a8u) & 0x800u) != 0) {
         func_0200c848(o, 0xb);
     } else {
-        func_0200c834(o, 0xb);
+        game_actor_clear_slot_flag(o, 0xb);
     }
     DS_VCALL(o, 0x44u, void (*)(ds_ptr), o);
     DS_FIELD_W(u8, o, 0x6c0u, 0);
@@ -42,7 +42,7 @@ void func_02004034(ds_ptr o, s32 arg1, ...) {
         if (DS_FIELD_R(u16, info, 0x20u) != 0xc9u &&
             func_020b9304(DS_FIELD_R(s32, o, 0x6e4u)) == 0 &&
             func_02062b10(DS_FIELD_R(u16, info, 0x22u)) == 0) {
-            DS_FIELD_W(s32, o, 0x6e4u, func_020b8f70(DS_FIELD_R(u16, info, 0x20u), 0));
+            DS_FIELD_W(s32, o, 0x6e4u, game_audio_play_sfx(DS_FIELD_R(u16, info, 0x20u), 0));
             DS_FIELD_W(u8, o, 0x6f2u, (u8) DS_FIELD_R(u16, info, 0x24u));
         }
     }

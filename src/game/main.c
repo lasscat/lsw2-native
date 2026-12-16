@@ -93,8 +93,8 @@ void ds_main(void) {
     func_0208580c(DS_ADDR(data_02104d90));
     func_02065458();
     func_02066614();
-    func_02054e08();
-    func_02062e98();
+    game_card_init();
+    game_save_init();
     func_020abf98(DS_ADDR(data_027e0874));
     set_main_brightness(BRIGHTNESS_BLACK);
     set_sub_brightness(BRIGHTNESS_BLACK);
@@ -109,18 +109,18 @@ void ds_main(void) {
     game_touch_init(DS_ADDR(data_021044a4));
     func_020b8d80();
     func_0205d158();
-    func_020629c4();
+    game_rng_seed_from_rtc();
     func_020bbac0();
     func_020c0f68();
     func_02063a58(0, 0, (s16)SLOT_VALUE);
     func_02063a58(1, 0, (s16)SLOT_VALUE);
     func_02063a90(0, 0);
     func_02063a90(1, 0);
-    func_0205ecc4((s32)DS_ADDR(data_02102900), 6, 0, 0, 0, 0);
-    func_0205ecc4((s32)DS_ADDR(data_02102900), 0xF, 1, 0, 0, 0);
+    game_state_request_transition((s32)DS_ADDR(data_02102900), 6, 0, 0, 0, 0);
+    game_state_request_transition((s32)DS_ADDR(data_02102900), 0xF, 1, 0, 0, 0);
     for (;;) {
         func_020013a4();
-        func_02001480();
+        game_system_check_sleep();
         DS_GLOBAL(Counter, data_02102824).b++;
     }
 }

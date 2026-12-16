@@ -24,8 +24,8 @@ void func_02004758(ds_ptr arg0) {
             if ((((u32)DS_FIELD_R(u16, temp_r2, 0x7A) << 0x1E) >> 0x1F) != 1) {
                 return;
             }
-            func_0200c834((s32)arg0, 5);
-            func_0200c834((s32)arg0, 4);
+            game_actor_clear_slot_flag((s32)arg0, 5);
+            game_actor_clear_slot_flag((s32)arg0, 4);
             func_020045c8(arg0);
         }
     }

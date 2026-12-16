@@ -77,7 +77,7 @@ static inline s32 rom_id_mismatch(void) {
    heap (heap != 0) or the static arena, and loads instruments (func_020b4b30) and
    the two following tables. Halts if allocation fails/overflows and the card
    ROM ID changed. No-op when entry == NO_ENTRY. */
-void func_020b47c4(s32 entry, s32 heap) {
+void game_audio_load_sequence(s32 entry, s32 heap) {
     ds_ptr cur;
     ds_ptr mark;
     ds_ptr frame_va;
@@ -102,9 +102,9 @@ void func_020b47c4(s32 entry, s32 heap) {
     chanA        = DS_PTR(u8, (u32) frame_va + 0x44u);
     hdr          = DS_PTR(Hdr, (u32) frame_va + 0x84u);
 
-    func_020ba798((s32) frame_va, 4);
+    game_audio_read_archive((s32) frame_va, 4);
     func_020ba778(*headerOffset, 0);
-    func_020ba798((s32) ((u32) frame_va + 0x84u), HEADER_SIZE);
+    game_audio_read_archive((s32) ((u32) frame_va + 0x84u), HEADER_SIZE);
 
     DS_FIELD_W(u8, cur, 0x2a, hdr->b[0]);
     DS_FIELD_W(u8, cur, 0x2b, hdr->b[1]);
@@ -128,8 +128,8 @@ void func_020b47c4(s32 entry, s32 heap) {
     if (DS_FIELD_R(u8, cur, 0x24) > MAX_CHANNELS) {
         DS_FIELD_W(u8, cur, 0x24, MAX_CHANNELS);
     }
-    func_020ba798((s32) ((u32) frame_va + 0x44u), DS_FIELD_R(u8, cur, 0x24));
-    func_020ba798((s32) ((u32) frame_va + 4u), DS_FIELD_R(u8, cur, 0x24));
+    game_audio_read_archive((s32) ((u32) frame_va + 0x44u), DS_FIELD_R(u8, cur, 0x24));
+    game_audio_read_archive((s32) ((u32) frame_va + 4u), DS_FIELD_R(u8, cur, 0x24));
     for (i = 0; i < DS_FIELD_R(u8, cur, 0x24); i++) {
         ds_ptr ent_i = (ds_ptr) ((u32) cur + (u32) i * 0x24u);
         DS_FIELD_W(u8, ent_i, 0x42, chanA[i]);
@@ -137,10 +137,10 @@ void func_020b47c4(s32 entry, s32 heap) {
     }
 
     if (heap != 0) {
-        DS_FIELD_W(ds_ptr, cur, 8, func_0205e540(DS_FIELD_R(u8, cur, 0x2e), 3, 4));
+        DS_FIELD_W(ds_ptr, cur, 8, game_heap_alloc(DS_FIELD_R(u8, cur, 0x2e), 3, 4));
         if (DS_FIELD_R(ds_ptr, cur, 8) == 0u) {
             if (rom_id_mismatch()) {
-                func_02054e78(0);
+                game_error_show_message(0);
                 while (1) {
                 }
             }
@@ -153,22 +153,22 @@ void func_020b47c4(s32 entry, s32 heap) {
         DS_GLOBAL(Pool, data_0210daf0).used = used;
         if (used >= DS_GLOBAL(Pool, data_0210daf0).limit) {
             if (rom_id_mismatch()) {
-                func_02054e78(0);
+                game_error_show_message(0);
                 while (1) {
                 }
             }
         }
     }
-    DS_FIELD_W(ds_ptr, cur, 8, (ds_ptr) func_020ba798(
+    DS_FIELD_W(ds_ptr, cur, 8, (ds_ptr) game_audio_read_archive(
                                     (s32) DS_FIELD_R(ds_ptr, cur, 8),
                                     DS_FIELD_R(u8, cur, 0x2e)));
     ds_stack_restore(mark);
 
-    func_020b4b30(heap);
-    func_020b54c8(heap);
-    func_020b58a8(heap);
+    game_audio_load_instruments(heap);
+    game_audio_load_samples(heap);
+    game_audio_load_patterns(heap);
     if (rom_id_mismatch()) {
-        func_02054e78(0);
+        game_error_show_message(0);
         while (1) {
         }
     }

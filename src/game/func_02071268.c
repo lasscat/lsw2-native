@@ -93,7 +93,7 @@ void func_02071268(ds_ptr self) {
         /* ldr r1, [r0, #0x0]; ldr r1, [r1, #0xc]; blx r1 ; receiver r0 = self. */
         DS_VCALL(self, 0xCu, void (*)(ds_ptr), self);
     } else {
-        if (func_0205d0d0(DS_ADDR(data_021027f8), 0x40, 4) != 0) {
+        if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x40, 4) != 0) {
             s32 v = F90 - 1;
             F90   = v;
             if (v < 0 || v >= 4) {
@@ -102,7 +102,7 @@ void func_02071268(ds_ptr self) {
             func_02071184(self);
             return;
         }
-        if (func_0205d0d0(DS_ADDR(data_021027f8), 0x80, 4) != 0) {
+        if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x80, 4) != 0) {
             s32 v = F90 + 1;
             F90   = v;
             if (v < 0 || v >= 4) {
@@ -111,7 +111,7 @@ void func_02071268(ds_ptr self) {
             func_02071184(self);
             return;
         }
-        if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0) {
+        if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) != 0) {
             switch (F90) {
                 case 0:
                     F8C = 0xb;

@@ -19,6 +19,6 @@ s32 game_save_commit_slot(s32 arg0) {
     if (temp_r0 == 0) {
         return temp_r0;
     }
-    func_020630b8(arg0);
+    game_save_refresh_slot_record(arg0);
     return temp_r0;
 }

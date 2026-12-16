@@ -67,9 +67,9 @@ static void start_mode(u32 arg1, s32 arg2, s32 arg4)
 {
     if (arg4 != 0) {
         func_0206dd60();
-        func_0205ecc4(DS_ADDR(data_02102900), 0x1e, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x1e, 1, 0, 0, 0);
     }
-    func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 4, (s32)arg1, arg2);
+    game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 4, (s32)arg1, arg2);
     if (arg4 != 0) {
         DS_FIELD_W(s32, DS_ADDR(data_02102900), CTX_W84, 1);
         DS_FIELD_W(s32, DS_ADDR(data_02102900), CTX_W64, 1);
@@ -175,11 +175,11 @@ void func_02097cb8(u32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4)
          * Hoist the nested calls so source order matches the ARM call order exactly. */
         {
             s32 id1 = func_02093fd0((s32)arg1);
-            func_0205ecc4(DS_ADDR(data_02102900), 0x33, 0, 4, id1, (s32)arg0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x33, 0, 4, id1, (s32)arg0);
         }
         {
             s32 id2 = func_02093fd0((s32)arg1);
-            func_0205ecc4(DS_ADDR(data_02102900), 0x34, 1, 4, id2, (s32)arg0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x34, 1, 4, id2, (s32)arg0);
         }
         return;
     }

@@ -12,7 +12,7 @@ typedef struct Value21092f4 {
 // Declarations only: the original vtable remains in the ROM data.
 /* Lowered decl-only C++ vtable class Item21092f4 to DS_VCALL */
 
-void func_0205ce64(ds_ptr obj) {
+void game_input_update(ds_ptr obj) {
     if (func_0205d058(obj) != 0) {
         func_0205cf50(obj);
         return;

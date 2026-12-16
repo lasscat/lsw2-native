@@ -20,6 +20,6 @@ void func_02072f94(void) {
     obj = DS_GLOBAL(ds_ptr, data_0210b348);
     vtbl = DS_FIELD_R(ds_ptr, obj, 0);
     slot = DS_FIELD_R(ds_ptr, vtbl, 0x60);
-    func_0201b318(DS_FIELD_R(ds_ptr, DS_ADDR(data_02104d20), 4), DS_ICALL(slot, u32 (*)(ds_ptr), obj));
+    game_sprite_set_frame(DS_FIELD_R(ds_ptr, DS_ADDR(data_02104d20), 4), DS_ICALL(slot, u32 (*)(ds_ptr), obj));
     DS_FIELD_W(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_02104d20), 4), 8, (s32) (DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_02104d20), 4), 8) | 1));
 }

@@ -17,7 +17,7 @@ ds_ptr func_02072560(ds_ptr arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     DS_FIELD_W(s32, arg0, 0x24, 0);
     DS_FIELD_W(ds_ptr, arg0, 0, DS_ADDR(data_020feb50));
     DS_FIELD_W(s8, arg0, 0x30, 0);
-    temp_r0                        = func_0205e540(0xE0, 3, 4);
+    temp_r0                        = game_heap_alloc(0xE0, 3, 4);
     DS_FIELD_W(s32, arg0, 0x28, temp_r0);
     DS_FIELD_W(s32, arg0, 0x2C, (s32) ((temp_r0 + 0x1F) & ~0x1F));
     return arg0;

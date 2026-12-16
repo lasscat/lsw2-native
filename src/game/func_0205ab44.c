@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 ds_ptr func_0205ab44(u16 id) {
-    return func_0205aca0(id, 0, 0);
+    return game_resource_load(id, 0, 0);
 }

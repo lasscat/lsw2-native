@@ -94,7 +94,7 @@ void func_02085948(ds_ptr arg0_va) {
     Time *t;
     u32 flags;
 
-    func_02062e38((s32)(arg0_va + 0x4490u));
+    game_rtc_read_datetime((s32)(arg0_va + 0x4490u));
     arg0->f4560 = -1;
     arg0->f2bb6 = 0;
     for (j = 0; j < 4; j++) {

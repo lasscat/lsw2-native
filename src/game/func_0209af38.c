@@ -53,7 +53,7 @@ void func_0209af38(ds_ptr self_va) {
     volatile s32 scratch[2];
 
     for (i = 0; i < 4; ++i) {
-        func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xacu + (u32) i * 4u), 0);
+        game_sprite_set_frame(DS_FIELD_R(ds_ptr, self_va, 0xacu + (u32) i * 4u), 0);
     }
 
     if (((DS_FIELD_R(u8, vp, 0u) << 27u) >> 31u) != 0u) {
@@ -91,20 +91,20 @@ void func_0209af38(ds_ptr self_va) {
         diff_y = limit_y - DS_FIELD_R(s32, self_va, 0xc4u);
         diff_x = limit_x - DS_FIELD_R(s32, self_va, 0xc0u);
         if (diff_x > 0) {
-            func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xb8u), 1);
+            game_sprite_set_frame(DS_FIELD_R(ds_ptr, self_va, 0xb8u), 1);
         }
         if (diff_x < 0) {
-            func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xb0u), 1);
+            game_sprite_set_frame(DS_FIELD_R(ds_ptr, self_va, 0xb0u), 1);
         }
         if (diff_y < 0) {
-            func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xacu), 1);
+            game_sprite_set_frame(DS_FIELD_R(ds_ptr, self_va, 0xacu), 1);
         }
         if (diff_y > 0) {
-            func_0201b318(DS_FIELD_R(ds_ptr, self_va, 0xb4u), 1);
+            game_sprite_set_frame(DS_FIELD_R(ds_ptr, self_va, 0xb4u), 1);
         }
         DS_FIELD_W(s32, limits_va, 0u, diff_x);
         DS_FIELD_W(s32, limits_va, 4u, diff_y);
-        a = func_020aaeb4();
+        a = game_camera_get();
         func_020a0eb0(a, limits_va);
     } else {
         DS_FIELD_W(u8, self_va, 0xc8u, 0u);

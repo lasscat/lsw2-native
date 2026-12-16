@@ -37,7 +37,7 @@ void func_020578f4(s32 arg0, ds_ptr arg1_va) {
     l.newA                     = arg1->a;
     l.a                        = l.newA;
     flag                       = arg1->flag;
-    g                          = func_020aaeb4();
+    g                          = game_camera_get();
     DS_FIELD_W(u8, g, 0x378, flag);
     DS_FIELD_W(s32, g, 0x380, l.a.v);
     DS_FIELD_W(s32, g, 0x384, l.b.v);

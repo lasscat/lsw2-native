@@ -53,7 +53,7 @@ static inline void toggle_flag(void) {
    The result is inserted into the cache with id, arg1 and packed. Returns
    NULL when the lookup, seek or allocation fails; halts (func_02054e78)
    if the card ROM ID check fails after a failure or after the read. */
-ds_ptr func_0205aca0(u16 id, s32 arg1, s32 packed) {
+ds_ptr game_resource_load(u16 id, s32 arg1, s32 packed) {
     ds_ptr mark;
     ds_ptr key_slot;   /* ARM sp+4  */
     ds_ptr it_slot;    /* ARM sp+8  */
@@ -87,9 +87,9 @@ ds_ptr func_0205aca0(u16 id, s32 arg1, s32 packed) {
         data = DS_FIELD_R(ds_ptr, value, 0);
     }
     if (data == 0) {
-        if (func_0205abb4((s32)id, off_slot, size_slot) == 0) {
+        if (game_resource_lookup_entry((s32)id, off_slot, size_slot) == 0) {
             if (rom_id_mismatch()) {
-                func_02054e78(0);
+                game_error_show_message(0);
                 for (;;) {
                 }
             }
@@ -100,7 +100,7 @@ ds_ptr func_0205aca0(u16 id, s32 arg1, s32 packed) {
         offset = DS_FIELD_R(s32, off_slot, 0);
         if (FS_SeekFile(DS_ADDR(data_027e0340), offset, SEEK_FROM_START) == 0) {
             if (rom_id_mismatch()) {
-                func_02054e78(0);
+                game_error_show_message(0);
                 for (;;) {
                 }
             }
@@ -111,19 +111,19 @@ ds_ptr func_0205aca0(u16 id, s32 arg1, s32 packed) {
             toggle_flag();
         }
         size = DS_FIELD_R(s32, size_slot, 0);
-        data = func_0205e540((u32)size, 3, 4);
+        data = game_heap_alloc((u32)size, 3, 4);
         if (packed != 0) {
             toggle_flag();
         }
         if (data != 0) {
             func_020d2cbc(DS_ADDR(data_027e0340), data, size);
             if (rom_id_mismatch()) {
-                func_02054e78(0);
+                game_error_show_message(0);
                 for (;;) {
                 }
             }
             if (packed != 0) {
-                unpacked = func_0205e540((u32)DS_FIELD_R(u32, data, 0) >> PACKED_SIZE_SHIFT, 3, 4);
+                unpacked = game_heap_alloc((u32)DS_FIELD_R(u32, data, 0) >> PACKED_SIZE_SHIFT, 3, 4);
                 func_02059efc(data, unpacked);
                 func_0205e5b0((s32)data);
                 data = unpacked;
@@ -131,7 +131,7 @@ ds_ptr func_0205aca0(u16 id, s32 arg1, s32 packed) {
             DS_FIELD_W(s8, DS_ADDR(data_027e0340), FILE_ACTIVE_BYTE, 0);
             func_0205b01c((s32)DS_GLOBAL(ds_ptr, data_021027f4), id, arg1, packed, (s32)data);
         } else if (rom_id_mismatch()) {
-            func_02054e78(0);
+            game_error_show_message(0);
             for (;;) {
             }
         }

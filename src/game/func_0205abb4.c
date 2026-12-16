@@ -35,7 +35,7 @@ static inline s32 card_id_mismatch(void) {
    the first as the offset and the difference as the size. Returns 0 if the seek
    or the 8-byte read fails, else 1. If the offset is -1 and the card ROM ID
    check fails, halts in func_02054e78. */
-s32 func_0205abb4(s32 idx, ds_ptr out_off_va, ds_ptr out_size_va) {
+s32 game_resource_lookup_entry(s32 idx, ds_ptr out_off_va, ds_ptr out_size_va) {
     s32 *out_off = (out_off_va != 0u) ? DS_PTR(s32, out_off_va) : NULL;
     s32 *out_size = (out_size_va != 0u) ? DS_PTR(s32, out_size_va) : NULL;
     s32 *hdr;
@@ -52,7 +52,7 @@ s32 func_0205abb4(s32 idx, ds_ptr out_off_va, ds_ptr out_size_va) {
     *out_size = hdr[1] - *out_off;
     if (*out_off == -1) {
         if (card_id_mismatch() != 0) {
-            func_02054e78(0);
+            game_error_show_message(0);
             for (;;) {
             }
         }

@@ -14,8 +14,8 @@ void func_020742a4(ds_ptr this_va, s32 kind) {
 
     switch (kind) {
         case 0:
-            func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 5, 14, 0);
-            func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 5, 14, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             break;
         case 1:
             func_0205365c(ds_host_to_va(obj->sub30), 0);

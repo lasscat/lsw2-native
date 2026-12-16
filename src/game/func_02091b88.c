@@ -60,7 +60,7 @@ ds_ptr func_02091b88(ds_ptr holder, s32 slot_index, s32 entity_selector,
 
     /* Replace the requested holder slot's prior occupant. */
     if (DS_FIELD_R(ds_ptr, slot_va, 0x4cu) != 0 && replace_existing != 0) {
-        func_020aaeb4();
+        game_camera_get();
         related_object = DS_FIELD_R(ds_ptr, slot_va, 0x4cu);
         /* ldr r1,[r0] ; ldr r1,[r1,#8] -> vtable slot 0x08. */
         preserved_value = DS_VCALL(related_object, 0x8u,
@@ -78,7 +78,7 @@ ds_ptr func_02091b88(ds_ptr holder, s32 slot_index, s32 entity_selector,
         DS_FIELD_W(u16, zeros, 2u, 0);
         DS_FIELD_W(u16, zeros, 4u, 0);
         func_020accac(record, (ds_ptr) source_position, zeros, units);
-        entity = func_0200d6f4(entity, 1, entity_selector, (s8) slot_index, 0, record);
+        entity = game_actor_init_playable(entity, 1, entity_selector, (s8) slot_index, 0, record);
     }
 
     if (func_0204a880(entity + 0x5ceu) != 0) {
@@ -115,11 +115,11 @@ ds_ptr func_02091b88(ds_ptr holder, s32 slot_index, s32 entity_selector,
         manager = DS_GLOBAL(ds_ptr, data_021092f4);
         selected = DS_VCALL(manager, 0x1cu, s32 (*)(ds_ptr), manager);
         if (slot_index == selected) {
-            context = func_020aaeb4();
+            context = game_camera_get();
             func_020a0370(context, entity);
         }
     } else if (slot_index == 0) {
-        context = func_020aaeb4();
+        context = game_camera_get();
         func_020a0370(context, entity);
     }
 

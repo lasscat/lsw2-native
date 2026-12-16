@@ -31,7 +31,7 @@ s32 func_0209fa28(ds_ptr self, s32 type, u32 val, ds_ptr other) {
             break;
         case 3:
             if (val < 0xc9) {
-                func_020b8f70(val, 0);
+                game_audio_play_sfx(val, 0);
             }
             break;
         case 4:
@@ -108,11 +108,11 @@ s32 func_0209fa28(ds_ptr self, s32 type, u32 val, ds_ptr other) {
             }
             break;
         case 22:
-            func_0200c834(other, (u8) val);
+            game_actor_clear_slot_flag(other, (u8) val);
             if (val - 4 <= 1) {
                 if (func_020047d4(other) != 0) {
-                    func_0200c834(other, 4);
-                    func_0200c834(other, 5);
+                    game_actor_clear_slot_flag(other, 4);
+                    game_actor_clear_slot_flag(other, 5);
                 }
             }
             break;
@@ -137,7 +137,7 @@ s32 func_0209fa28(ds_ptr self, s32 type, u32 val, ds_ptr other) {
             func_02004b68(other, 0xa, 0, 3);
             break;
         case 28:
-            func_020a95d4(func_020aaeb4(), 2, val);
+            func_020a95d4(game_camera_get(), 2, val);
             break;
     }
     return 0;

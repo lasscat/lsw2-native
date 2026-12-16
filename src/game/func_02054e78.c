@@ -37,7 +37,7 @@ static inline u16 ime_restore(u16 ime) {
     return prev;
 }
 
-void func_02054e78(s32 arg0) {
+void game_error_show_message(s32 arg0) {
     ds_ptr mark = ds_stack_mark();
     ds_ptr col_va = ds_stack_alloc(sizeof(Col));
     ds_ptr objs_va = ds_stack_alloc(sizeof(Obj) * 2);

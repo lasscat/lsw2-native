@@ -12,7 +12,7 @@ s32 func_02088014(ds_ptr a0, u32 a1, ds_ptr a2, ds_ptr a3) {
     switch (a1) {
         case 0x16:
             DS_FIELD_W(u8, a0, 0xcc, 1);
-            func_020b8f70(0x66, 0);
+            game_audio_play_sfx(0x66, 0);
             return 1;
         case 0x13:
             if (DS_FIELD_R(u8, a0, 0xca) == 0) {

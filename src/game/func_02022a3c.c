@@ -23,7 +23,7 @@ void func_02022a3c(ds_ptr obj, s32 arg) {
             if (func_020b9304(DS_FIELD_R(u32, obj, 0x248)) != 0) {
                 func_020b9068(DS_FIELD_R(u32, obj, 0x248));
             }
-            func_020b8f70(0xb8, 0);
+            game_audio_play_sfx(0xb8, 0);
         }
 
         if (DS_FIELD_R(u32, obj, 0x194) & 0x100000) {
@@ -44,7 +44,7 @@ void func_02022a3c(ds_ptr obj, s32 arg) {
                 if (DS_FIELD_R(u32, obj, 0x218) == 0) {
                     DS_FIELD_W(u32, DS_FIELD_R(u32, obj, 0x220), 0x6ac, (u32) obj);
                     func_02004b78(DS_FIELD_R(u32, obj, 0x220), 0x2d);
-                    DS_FIELD_W(u32, obj, 0x248, func_020b8f70(0x6e, 0));
+                    DS_FIELD_W(u32, obj, 0x248, game_audio_play_sfx(0x6e, 0));
                 }
                 DS_FIELD_W(u32, obj, 0x218, DS_FIELD_R(u32, obj, 0x21c));
             }

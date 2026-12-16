@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_0205ab98(s32 arg0) {
+void game_resource_sweep_cache(s32 arg0) {
     func_0205b308(DS_GLOBAL(s32, data_021027f4), arg0);
 }

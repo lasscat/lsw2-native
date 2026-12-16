@@ -13,7 +13,7 @@ u8 func_020ba86c(s32 a0) {
     sp_mark = ds_stack_mark();
     buf_va = ds_stack_alloc(0x24u);
     func_020ba778((s32)((u32)DS_FIELD_R(s32, DS_ADDR(data_0210db84), 0x7c) + (u32)a0 * 0x24u), 0);
-    func_020ba798(buf_va, 0x24);
+    game_audio_read_archive(buf_va, 0x24);
     result = (DS_FIELD_R(u8, buf_va, 5) & 0x10u) ? 1u : 0u;
     ds_stack_restore(sp_mark);
     return result;

@@ -9,7 +9,7 @@
 // Partial interface for the helper object stored at offset 0x24.
 /* Lowered decl-only C++ vtable class Helper5F1 to DS_VCALL */
 
-void func_0205f168(ds_ptr arg0, s32 index) {
+void game_state_step_slot(ds_ptr arg0, s32 index) {
     // Declaration order matters: it decides the r4/r5 split of the two
     // pointers in the generated code (helper in r5, obj in r4).
     ds_ptr helper;

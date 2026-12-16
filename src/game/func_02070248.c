@@ -94,12 +94,12 @@ void func_02070248(ds_ptr self_va) {
     func_020709d4(self_va);
     mgr_va = DS_GLOBAL(ds_ptr, data_0210b348);
     count = (u16)DS_VCALL(mgr_va, 0x5cu, s32 (*)(ds_ptr), mgr_va);
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x80, 4) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x80, 4) != 0) {
         if (++self->sel == (s32)count) {
             func_0206574c(self_va + 0x5cu, 3, -2);
             func_02065be8(self_va + 0x5cu, self->title, 0x80, 0x98, func_02066708(0x69), 1);
         }
-    } else if (func_0205d0d0(DS_ADDR(data_021027f8), 0x40, 4) != 0) {
+    } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x40, 4) != 0) {
         if (--self->sel < 0) {
             self->sel = 0;
         }
@@ -130,7 +130,7 @@ void func_02070248(ds_ptr self_va) {
                 continue;
             }
             if ((hit_rect(tx, ty, &rects[i]) && self->sel == j) ||
-                (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0 && self->sel == j)) {
+                (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) != 0 && self->sel == j)) {
                 DS_VCALL(mgr_va, 0x44u, void (*)(ds_ptr), mgr_va);
                 if (DS_VCALL(mgr_va, 0x10u, s32 (*)(ds_ptr, s32, ds_ptr, s32), mgr_va, 5, slot_va, 1) != 0) {
                     self->state = 9;
@@ -177,9 +177,9 @@ void func_02070248(ds_ptr self_va) {
         menu_counts[2] = 0u;
         func_0207094c(self_va, 0);
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 2, 4) == 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 2, 4) == 0) {
         if (!(tx >= 0x70 && tx < 0x90 && ty >= 0x90 && ty < 0xa0) &&
-            func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) == 0) {
+            game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) == 0) {
             ds_stack_restore(mark);
             return;
         }

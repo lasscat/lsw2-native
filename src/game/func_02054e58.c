@@ -6,5 +6,5 @@ void func_02054e58(s32 arg0) {
     if (!(DS_GLOBAL(s32, data_027e02a8) & 0x800)) {
         return;
     }
-    func_02054e78(arg0);
+    game_error_show_message(arg0);
 }

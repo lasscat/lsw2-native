@@ -53,7 +53,7 @@ void func_02067908(ds_ptr arg0_va, s32 arg1) {
             v->y  = c;
             v->z  = b;
         }
-        func_020aa890(func_020aaeb4(), v_va);
+        func_020aa890(game_camera_get(), v_va);
         ds_stack_restore(mark);
         return;
     }

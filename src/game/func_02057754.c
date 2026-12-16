@@ -11,5 +11,5 @@ void func_02057754(s32 arg0, ds_ptr arg1_va) {
     } else {
         var_r4 = 0;
     }
-    DS_FIELD_W(s8, func_020aaeb4(), 0x3D9, var_r4);
+    DS_FIELD_W(s8, game_camera_get(), 0x3D9, var_r4);
 }

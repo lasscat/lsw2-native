@@ -7,7 +7,7 @@ void func_0206ded4(ds_ptr arg0) {
     u32 i;
 
     func_02067c68(arg0 + 0x2C);
-    func_02053f60(DS_ADDR(data_02101b78), 0x400);
+    game_display_clear_control_bits(DS_ADDR(data_02101b78), 0x400);
     func_02053f44(DS_ADDR(data_02101b78), 0x200);
     func_02053f24(DS_ADDR(data_02101b78), 0);
     GX_SetBankForBG(DS_FIELD_R(s32, DS_ADDR(data_02104d18), 4));
@@ -26,7 +26,7 @@ void func_0206ded4(ds_ptr arg0) {
     if (func_020867ec(DS_ADDR(data_02104d90), 4) == 0) {
         func_02060158(DS_ADDR(data_02102900), 0, 0x13, 0);
     } else {
-        func_02053f60(DS_ADDR(data_02101b78), 0x200);
+        game_display_clear_control_bits(DS_ADDR(data_02101b78), 0x200);
     }
     func_02001688(0);
     {

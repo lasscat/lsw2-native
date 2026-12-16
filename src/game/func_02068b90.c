@@ -49,7 +49,7 @@ body:
             goto cont;
         }
     }
-    func_020b8f70(0xB7, 0);
+    game_audio_play_sfx(0xB7, 0);
     return 0;
 cont:
     func_02001688(0);
@@ -61,12 +61,12 @@ cont:
         goto cont2;
     }
 err2:
-    func_020b8f70(0xB7, 0);
+    game_audio_play_sfx(0xB7, 0);
     goto fin;
 cont2:
     if (!(DS_GLOBAL(s32, data_027e02a8) & 0x40)) {
         func_020922f4(DS_ADDR(data_0210930c), OBJ_IDX, arg1);
-        func_020b8f70(0xB4, 0);
+        game_audio_play_sfx(0xB4, 0);
         goto fin;
     } else {
         ds_ptr mark = ds_stack_mark();
@@ -75,7 +75,7 @@ cont2:
         DS_PTR(u8, buf)[1] = (u8)arg1;
         func_020b04f0(DS_ADDR(data_0210794c), 0x2A, buf, 0xFF);
         ds_stack_restore(mark);
-        func_020b8f70(0xB4, 0);
+        game_audio_play_sfx(0xB4, 0);
     }
 fin:
     func_020016c0();

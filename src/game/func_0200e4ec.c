@@ -17,7 +17,7 @@ void func_0200e4ec(ds_ptr self) {
         return;
     }
     s32 flag = 0;
-    if (DS_FIELD_R(u8, func_020aaeb4(), 0x4a) == 0 || DS_FIELD_R(u8, func_020aaeb4(), 0x25c) != 0) {
+    if (DS_FIELD_R(u8, game_camera_get(), 0x4a) == 0 || DS_FIELD_R(u8, game_camera_get(), 0x25c) != 0) {
         flag = 1;
     }
     ds_ptr found = 0;

@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 s32 func_02063444(s32 arg0) {
-    return func_02063648((arg0 * 0xA) + 2, 0xA, DS_FIELD_R(s32, DS_ADDR(data_02104364), 0x20));
+    return game_save_write_blocks((arg0 * 0xA) + 2, 0xA, DS_FIELD_R(s32, DS_ADDR(data_02104364), 0x20));
 }

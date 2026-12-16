@@ -6,7 +6,7 @@ void func_02057880(s32 arg0, ds_ptr arg1_va) {
     s32 x = (s32) ((u32) (s32) DS_FIELD_R(s16, arg1_va, 0u) << 12);
     s32 y = (s32) ((u32) (s32) DS_FIELD_R(s16, arg1_va, 2u) << 12);
     s32 z = (s32) ((u32) (s32) DS_FIELD_R(s16, arg1_va, 4u) << 12);
-    ds_ptr g = func_020aaeb4();
+    ds_ptr g = game_camera_get();
 
     DS_FIELD_W(s32, g, 0x2BCu, x);
     DS_FIELD_W(s32, g, 0x2C0u, y);

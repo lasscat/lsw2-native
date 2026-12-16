@@ -8,9 +8,9 @@ typedef struct {
 s32 func_02078030(s32 arg0, s32 arg1) {
     if (func_02085594(DS_ADDR(data_02104d94) + (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 0xC) >= arg1) {
         func_020855ac(DS_ADDR(data_02104d94) + (u32)DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 0xC, 0 - arg1);
-        func_020b8f70(0x1A, 0);
+        game_audio_play_sfx(0x1A, 0);
         return 1;
     }
-    func_020b8f70(0xB7, 0);
+    game_audio_play_sfx(0xB7, 0);
     return 0;
 }

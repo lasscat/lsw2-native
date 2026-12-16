@@ -96,12 +96,12 @@ void func_0207376c(ds_ptr arg0, s32 arg1, ds_ptr arg2) {
                 type                                 = 0x11;
             }
             if (DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0x1C, s32 (*)(ds_ptr), DS_GLOBAL(ds_ptr, data_021092f4)) != 0) {
-                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, type, DS_FIELD_R(u8, base9c, 0x286C), 0);
-                func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 4, 0, type, DS_FIELD_R(u8, base9c, 0x286C), 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
                 DS_FIELD_W(u16, arg0, 0xE0B2, DS_FIELD_R(u16, arg2, 4));
             } else {
-                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, type, DS_FIELD_R(u8, base9c, 0x286C), 0);
-                func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 4, 0, type, DS_FIELD_R(u8, base9c, 0x286C), 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             }
             break;
     }

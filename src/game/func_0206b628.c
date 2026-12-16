@@ -18,7 +18,7 @@ s32 func_0206b628(ds_ptr arg0, s32 arg1, s32 arg2) {
     }
     if (arg1 != 0) {
         if (v != 0) {
-            func_020b8f70(0xb6, 0);
+            game_audio_play_sfx(0xb6, 0);
             if (arg2 == 0) {
                 v = v - 1;
             } else {
@@ -28,7 +28,7 @@ s32 func_0206b628(ds_ptr arg0, s32 arg1, s32 arg2) {
         }
     } else {
         if (v < 0x7f) {
-            func_020b8f70(0xb6, 0);
+            game_audio_play_sfx(0xb6, 0);
             if (arg2 == 0) {
                 v = v + 1;
             } else {

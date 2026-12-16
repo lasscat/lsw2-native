@@ -35,7 +35,7 @@ void func_02072700(ds_ptr self) {
             return;
         }
         func_02072cd0();
-        func_0205ecc4((s32)DS_ADDR(data_02102900), 38, 1, 0, 1, 0);
+        game_state_request_transition((s32)DS_ADDR(data_02102900), 38, 1, 0, 1, 0);
         return;
     }
 
@@ -54,5 +54,5 @@ void func_02072700(ds_ptr self) {
     obj = DS_GLOBAL(ds_ptr, data_0210b348);
     DS_VCALL(obj, 0x8u, void (*)(ds_ptr), obj);
     func_02072cd0();
-    func_0205ecc4((s32)DS_ADDR(data_02102900), 38, 1, 0, 1, 0);
+    game_state_request_transition((s32)DS_ADDR(data_02102900), 38, 1, 0, 1, 0);
 }

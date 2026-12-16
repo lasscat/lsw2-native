@@ -9,7 +9,7 @@
 /* Lowered decl-only C++ vtable class DsEntity to DS_VCALL */
 
 void func_0206eb90(ds_ptr obj) {
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0 || func_0205d0d0(DS_ADDR(data_021027f8), 2, 4) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) != 0 || game_input_is_just_pressed(DS_ADDR(data_021027f8), 2, 4) != 0) {
         DS_FIELD_W(s32, obj, 0x68, 4);
         DS_VCALL(obj, 0x0cu, void (*)(ds_ptr), obj);
     }

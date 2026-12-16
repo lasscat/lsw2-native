@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_020016f0(void) {
+void game_state_drain_slot_stack(void) {
     if (DS_GLOBAL(s32, data_027e02a0) == 0) {
         return;
     }

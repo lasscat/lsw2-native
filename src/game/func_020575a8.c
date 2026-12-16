@@ -10,5 +10,5 @@ void func_020575a8(s32 arg0, ds_ptr arg1_va) {
     UnkVal sp0;
 
     sp0.v = (u16) ((*arg1 << 16) / 360);
-    func_020a2064(func_020aaeb4(), sp0.v);
+    func_020a2064(game_camera_get(), sp0.v);
 }

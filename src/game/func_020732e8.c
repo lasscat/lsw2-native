@@ -20,6 +20,6 @@ void func_020732e8(ds_ptr arg0) {
     if ((u32) var_r1 >= 0x15U) {
         var_r1 = 0x14;
     }
-    func_0201b318(DS_FIELD_R(s32, arg0, 0x94), var_r1);
+    game_sprite_set_frame(DS_FIELD_R(s32, arg0, 0x94), var_r1);
     func_02072f94();
 }

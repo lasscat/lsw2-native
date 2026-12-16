@@ -98,9 +98,9 @@ void func_0208c888(ds_ptr self_va) {
 
     if (DS_FIELD_R(s32, self_va, 0x08) == 0x10) {
         func_0208cfb0(DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2a));
-        func_020a99bc(func_020aaeb4(), 6);
+        func_020a99bc(game_camera_get(), 6);
         {
-            ds_ptr p = func_020aaeb4();
+            ds_ptr p = game_camera_get();
             DS_FIELD_W(u8, p, 0x25c, 1);
         }
     } else {

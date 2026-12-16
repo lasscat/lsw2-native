@@ -40,9 +40,9 @@ static bool execute_debug_warp(u32 slot) {
     DS_FIELD_W(u8, DS_ADDR(data_02104d90), 0x50u, 0u);
     DS_FIELD_W(s8, DS_ADDR(data_02104d90), 0x51u, -1);
     DS_GLOBAL(u32, data_02104d90) &= ~1u;
-    func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 4, (s32)slot, 0);
+    game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 4, (s32)slot, 0);
     if (st.overlay_state != 0x30u) {
-        func_0205ecc4((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+        game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
     }
     return true;
 }
@@ -137,7 +137,7 @@ static bool execute_debug_unlock_100(void) {
     if (CARD_IsAvailable() != 0 && DS_FIELD_R(ds_ptr, DS_ADDR(data_02104364), 0x20u) != 0u) {
         u8 slot = DS_FIELD_R(u8, DS_ADDR(data_02104364), 0x4Eu);
         if (slot < 3u) {
-            func_02085fb8((s32)base, slot);
+            game_save_store_slot((s32)base, slot);
         }
     }
     return true;

@@ -19,7 +19,7 @@ void func_020818fc(ds_ptr arg0_va) {
         func_0205e860(v);
     }
     DS_FIELD_W(s32, arg0_va, 0x15C, 0);
-    p = func_020aaeb4();
+    p = game_camera_get();
     DS_FIELD_W(s8, p, 0x1B0, 0);
     DS_FIELD_W(s32, p, 0x1AC, (s32) (DS_FIELD_R(s32, p, 0x1AC) | 4));
     G3X_SetClearColor(0, 0x1F, 0x7FFF, 0x3F, 0);

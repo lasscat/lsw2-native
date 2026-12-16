@@ -120,8 +120,8 @@ void func_0207641c(ds_ptr c_va) {
     func_0200faf8();
     func_02076c50(c_va, 1);
     func_020016c0();
-    func_020a99bc(func_020aaeb4(), 1);
-    func_020a3458(func_020aaeb4(), 1);
+    func_020a99bc(game_camera_get(), 1);
+    func_020a3458(game_camera_get(), 1);
     func_02060158(DS_ADDR(data_02102900), 0, ARG_13, 0);
     func_02063a90(0, 0);
     {

@@ -7,7 +7,7 @@ void func_020536a8(ds_ptr arg0, s32 arg1) {
         func_02053f44(DS_ADDR(data_02101b78) + ((u32)DS_FIELD_R(s32, arg0, 0) << 5),
                       0x100U << DS_FIELD_R(s32, arg0, 4));
     } else {
-        func_02053f60(DS_ADDR(data_02101b78) + ((u32)DS_FIELD_R(s32, arg0, 0) << 5),
+        game_display_clear_control_bits(DS_ADDR(data_02101b78) + ((u32)DS_FIELD_R(s32, arg0, 0) << 5),
                       0x100U << DS_FIELD_R(s32, arg0, 4));
     }
 }

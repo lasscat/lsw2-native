@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02054e08(void) {
+void game_card_init(void) {
     CARD_SetPulledOutCallback(DS_ADDR(func_0205509c));
     DS_GLOBAL(s32, data_027e02a8) |= 0x800;
     MIi_LockCard();

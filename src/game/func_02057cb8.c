@@ -19,5 +19,5 @@ void func_02057cb8(s32 arg0, ds_ptr arg1_va) {
     DS_FIELD_W(s32, sp0, 0, a);
     DS_FIELD_W(s32, sp0, 4, b);
     DS_FIELD_W(s32, sp0, 8, c);
-    func_020a98f8((s32) func_020aaeb4(), sp0);
+    func_020a98f8((s32) game_camera_get(), sp0);
 }

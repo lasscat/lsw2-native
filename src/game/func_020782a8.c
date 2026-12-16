@@ -70,43 +70,43 @@ s32 func_020782a8(ds_ptr self_va) {
                 self->f_d4 = 0;
                 func_0207a230(self_va);
                 ok = 1;
-                func_020b8f70(0xb6, 0);
+                game_audio_play_sfx(0xb6, 0);
                 break;
             case 0:
                 self->f_d3 = 0xd;
                 self->f_d4 = 1;
                 func_0207a3e0(self_va);
                 ok = 1;
-                func_020b8f70(0xb6, 0);
+                game_audio_play_sfx(0xb6, 0);
                 break;
             case 2:
                 func_020771bc(self_va, self->f_d2);
                 ok = 1;
-                func_020b8f70(0xb4, 0);
+                game_audio_play_sfx(0xb4, 0);
                 break;
         }
         if (ok) {
             return 1;
         }
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x10, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x10, 4)) {
         self->f_d3 = 0xd;
         self->f_d4 = 0;
         func_0207a230(self_va);
-        func_020b8f70(0xb6, 0);
+        game_audio_play_sfx(0xb6, 0);
         return 1;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x20, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x20, 4)) {
         self->f_d3 = 0xd;
         self->f_d4 = 1;
         func_0207a3e0(self_va);
-        func_020b8f70(0xb6, 0);
+        game_audio_play_sfx(0xb6, 0);
         return 1;
     }
-    if (!func_0205d0d0(DS_ADDR(data_021027f8), 0x01, 4)) {
+    if (!game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x01, 4)) {
         return 0;
     }
     func_020771bc(self_va, self->f_d2);
-    func_020b8f70(0xb4, 0);
+    game_audio_play_sfx(0xb4, 0);
     return 1;
 }

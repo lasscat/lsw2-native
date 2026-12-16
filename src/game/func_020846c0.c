@@ -17,7 +17,7 @@ void func_020846c0(ds_ptr arg0) {
     func_0205e860(DS_FIELD_R(s32, arg0, 0xD08));
     func_02053f80(DS_ADDR(data_02101b98));
     func_0200fa74((DS_GLOBAL(s32, data_027e02a4) * 0x38) + DS_ADDR(data_021019f4));
-    func_02053f60(DS_ADDR(data_02101b98), 0x2000);
+    game_display_clear_control_bits(DS_ADDR(data_02101b98), 0x2000);
     func_02053f80(DS_ADDR(data_02101b78));
     func_020b9204();
     if (DS_FIELD_R(u8, arg0, 0xEBA) != 0) {

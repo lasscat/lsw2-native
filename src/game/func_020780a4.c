@@ -84,36 +84,36 @@ s32 func_020780a4(ds_ptr self_va) {
                 self->sel = idx;
                 func_0207759c(self_va);
                 handled = 1;
-                func_020b8f70(0xB4, 0);
+                game_audio_play_sfx(0xB4, 0);
                 break;
             case 4:
                 func_02087044(DS_ADDR(data_02104d90));
-                func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 1, 0);
-                func_0201b318(self->fdc, 1);
+                game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 1, 0);
+                game_sprite_set_frame(self->fdc, 1);
                 handled = 1;
-                func_020b8f70(0xB5, 0);
+                game_audio_play_sfx(0xB5, 0);
                 break;
         }
         if (handled) {
             return 1;
         }
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), MASK_SEL_PREV, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), MASK_SEL_PREV, 4)) {
         self->sel--;
         if (self->sel >= SEL_COUNT) {
             self->sel = SEL_COUNT - 1;
         }
         func_0207759c(self_va);
-        func_020b8f70(0xB4, 0);
+        game_audio_play_sfx(0xB4, 0);
         return 1;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), MASK_SEL_NEXT, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), MASK_SEL_NEXT, 4)) {
         self->sel++;
         if (self->sel >= SEL_COUNT) {
             self->sel = 0;
         }
         func_0207759c(self_va);
-        func_020b8f70(0xB4, 0);
+        game_audio_play_sfx(0xB4, 0);
         return 1;
     }
     return 0;

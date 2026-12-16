@@ -10,6 +10,6 @@ void func_02004acc(ds_ptr arg0) {
         return;
     }
     DS_FIELD_W(u8, arg0, 0x6C4, (u8) (temp_r1 | 2));
-    func_0200c834(arg0, 5);
-    func_0200c834(arg0, 4);
+    game_actor_clear_slot_flag(arg0, 5);
+    game_actor_clear_slot_flag(arg0, 4);
 }

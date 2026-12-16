@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-s32 func_02062fe0(s32 arg0) {
+s32 game_save_reset_slot(s32 arg0) {
     u32 temp_r4;
     ds_ptr entry_va;
 

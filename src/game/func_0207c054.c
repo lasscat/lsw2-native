@@ -5,8 +5,8 @@
 void func_0207c054(ds_ptr arg0) {
     if (DS_FIELD_R(u8, arg0, 0xDD) == 0) {
         func_02086534(DS_ADDR(data_02104d90), DS_FIELD_R(u8, arg0, 0xDC) + 0x49);
-        func_0205ecc4(DS_ADDR(data_02102900), 9, 0, DS_FIELD_R(u8, arg0, 0xDC), 0, 0);
-        func_0205ecc4(DS_ADDR(data_02102900), 0xA, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 9, 0, DS_FIELD_R(u8, arg0, 0xDC), 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0xA, 1, 0, 0, 0);
         return;
     }
     if (func_02086534(DS_ADDR(data_02104d90), DS_FIELD_R(u8, arg0, 0xDC) + 0x49) != 0) {

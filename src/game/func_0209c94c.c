@@ -65,7 +65,7 @@ void func_0209c94c(ds_ptr self) {
         func_0209cadc(self);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x40, 4) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x40, 4) != 0) {
         DS_FIELD_R(u8, self, 0x8c) -= 1;
         if (DS_FIELD_R(u8, self, 0x8c) >= 4) {
             DS_FIELD_W(u8, self, 0x8c, 3);
@@ -73,7 +73,7 @@ void func_0209c94c(ds_ptr self) {
         func_0209cadc(self);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x80, 4) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x80, 4) != 0) {
         DS_FIELD_R(u8, self, 0x8c) += 1;
         if (DS_FIELD_R(u8, self, 0x8c) >= 4) {
             DS_FIELD_W(u8, self, 0x8c, 0);
@@ -81,7 +81,7 @@ void func_0209c94c(ds_ptr self) {
         func_0209cadc(self);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) != 0) {
         func_0209cb94(self);
     }
 }

@@ -58,8 +58,8 @@ void func_0206ef0c(ds_ptr arg0) {
                                                0x66)) {
             m->f91 = 1;
             func_02072cd0();
-            func_0205ecc4(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
-            func_0205ecc4(DS_ADDR(data_02102900), 0x26, 1, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x26, 1, 0, 0, 0);
             DS_GLOBAL(Ctx, data_02102900).f84             = 1;
             DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x64, 1);
             return;
@@ -75,14 +75,14 @@ void func_0206ef0c(ds_ptr arg0) {
         x = DS_GLOBAL(Data, data_021044a4).f2a & 0xff;
         y = DS_GLOBAL(Data, data_021044a4).f2c & 0xff;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x20, 4) != 0 || in_a(x, y)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x20, 4) != 0 || in_a(x, y)) {
         m->f90 = 1;
         func_0206f200(arg0);
-    } else if (func_0205d0d0(DS_ADDR(data_021027f8), 0x10, 4) != 0 || (x >= 0xa4 && (s32) x < 0xe4 && y >= 0x70 && (s32) y < 0x90)) {
+    } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x10, 4) != 0 || (x >= 0xa4 && (s32) x < 0xe4 && y >= 0x70 && (s32) y < 0x90)) {
         m->f90 = 2;
         func_0206f200(arg0);
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) == 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) == 0) {
         if (m->f90 != old) {
             return;
         }
@@ -94,6 +94,6 @@ void func_0206ef0c(ds_ptr arg0) {
     }
     if (m->f90 != 0) {
         DS_FIELD_W(u8, DS_FIELD_R(ds_ptr, DS_ADDR(data_02106d90), 0xbb8), 0xd, m->f90);
-        func_0205ecc4(DS_ADDR(data_02102900), DS_FIELD_R(s32, DS_ADDR(data_02102900), 0x28), 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), DS_FIELD_R(s32, DS_ADDR(data_02102900), 0x28), 1, 0, 0, 0);
     }
 }

@@ -26,7 +26,7 @@ void func_02003ac4(ds_ptr obj) {
     }
     if (DS_FIELD_R(u16, obj, 0x180) == 0xb && DS_FIELD_R(u16, obj, 0x6e8) == 0x13) {
         DS_FIELD_W(u8, obj, 0x6f3, 0);
-        func_0200c834(obj, 3);
+        game_actor_clear_slot_flag(obj, 3);
     }
     func_02003b5c(obj);
 }

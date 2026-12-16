@@ -125,21 +125,21 @@ void func_02084348(ds_ptr self_va) {
     if (row > 8) {
         if (DS_GLOBAL(s32, data_027e02a8) & 0x40) {
             for (i = 0; i < func_02073034(); i++) {
-                if (func_0205d0d0(DS_ADDR(data_021027f8), KEYS_ALL_BUTTONS, i) != 0) {
+                if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEYS_ALL_BUTTONS, i) != 0) {
                     done = 1;
                 }
             }
-        } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEYS_ALL_BUTTONS, CUR_RECORD) != 0 || DS_GLOBAL(Bits, data_021044a4).b4) {
+        } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEYS_ALL_BUTTONS, CUR_RECORD) != 0 || DS_GLOBAL(Bits, data_021044a4).b4) {
             done = 1;
         }
     }
     if (DS_GLOBAL(s32, data_027e02a8) & 0x40) {
         for (i = 0; i < func_02073034(); i++) {
-            if (func_0205d0d0(DS_ADDR(data_021027f8), KEYS_ALL_BUTTONS, i) != 0) {
+            if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEYS_ALL_BUTTONS, i) != 0) {
                 done = 1;
             }
         }
-    } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEYS_ALL_BUTTONS, CUR_RECORD) != 0 || DS_GLOBAL(Bits, data_021044a4).b4) {
+    } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEYS_ALL_BUTTONS, CUR_RECORD) != 0 || DS_GLOBAL(Bits, data_021044a4).b4) {
         done = 1;
     }
     if (done == 0) {
@@ -149,15 +149,15 @@ void func_02084348(ds_ptr self_va) {
     DS_GLOBAL(Sel, data_02104d90).b = -1;
     if (self->colour_codes) {
         if (self->f0c != 0x4A) {
-            func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 4, self->f0c, 0);
-            func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 4, self->f0c, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
         } else {
-            func_0205ecc4(DS_ADDR(data_02102900), 0x11, 0, 0, 0, 0);
-            func_0205ecc4(DS_ADDR(data_02102900), 0xF, 1, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x11, 0, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0xF, 1, 0, 0, 0);
         }
     } else {
         func_02088b78(DS_ADDR(data_02104df4));
-        func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 4, self->f34, self->f10);
-        func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 4, self->f34, self->f10);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
     }
 }

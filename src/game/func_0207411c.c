@@ -8,13 +8,13 @@ void func_0207411c(ds_ptr this_va) {
     u32 i;
 
     if (func_0205cfe8(DS_ADDR(data_021027f8), this_va + 0x70, 0, 3, 0) != 0) {
-        func_020b8f70(0xB6, 0);
+        game_audio_play_sfx(0xB6, 0);
         func_020743c4(this_va, DS_FIELD_R(s32, this_va, 0x70) & 0xFF);
         ds_stack_restore(mark);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0) {
-        func_020b8f70(0xB4, 0);
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) != 0) {
+        game_audio_play_sfx(0xB4, 0);
         func_020742a4(this_va, DS_FIELD_R(s32, this_va, 0x70));
         ds_stack_restore(mark);
         return;
@@ -37,7 +37,7 @@ void func_0207411c(ds_ptr this_va) {
         }
         if ((sel == (s32) i && flag != 0) ||
             (s32) DS_FIELD_R(u16, ent, 0x2) >= 10) {
-            func_020b8f70(0xB4, 0);
+            game_audio_play_sfx(0xB4, 0);
             func_020742a4(this_va, DS_FIELD_R(s32, this_va, 0x70));
             ds_stack_restore(mark);
             return;
@@ -47,7 +47,7 @@ void func_0207411c(ds_ptr this_va) {
             return;
         }
         DS_FIELD_W(s32, this_va, 0x70, (s32) i);
-        func_020b8f70(0xB6, 0);
+        game_audio_play_sfx(0xB6, 0);
         func_020743c4(this_va, DS_FIELD_R(s32, this_va, 0x70) & 0xFF);
         ds_stack_restore(mark);
         return;

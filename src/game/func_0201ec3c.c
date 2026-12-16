@@ -15,7 +15,7 @@ void func_0201ec3c(ds_ptr obj) {
         return;
     }
     DS_FIELD_W(u8, obj, 0x1bc, 1);
-    func_020b8f70(0xba, 0);
+    game_audio_play_sfx(0xba, 0);
     DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0x56, 0, 1, 0);
     u16 v = DS_FIELD_R(u16, obj, 0x212);
     if (v == 0x60 || v == 0x19) {

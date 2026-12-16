@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 void func_02056068(s32 arg0, ds_ptr arg1) {
-    func_020b8f70(DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1));
+    game_audio_play_sfx(DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1));
 }

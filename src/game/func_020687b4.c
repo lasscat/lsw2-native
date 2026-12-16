@@ -71,10 +71,10 @@ void func_020687b4(ds_ptr a0_va, s32 arg1) {
             SETTOP(f14, 0xd000u);
             DS_FIELD_W(u32, e_va, 0x14, f14);
         }
-        func_020b8f70(0xb6, 0);
+        game_audio_play_sfx(0xb6, 0);
     } else {
         if (func_02086534(DS_ADDR(data_02104d90), letter) != 0) {
-            func_020b8f70(0xb6, 0);
+            game_audio_play_sfx(0xb6, 0);
             if (a0->f36 != 0xff) {
                 if (func_02086534(DS_ADDR(data_02104d90), tbl[a0->f36]) != 0) {
                     idx = a0->f36 + 2;
@@ -94,7 +94,7 @@ void func_020687b4(ds_ptr a0_va, s32 arg1) {
                 DS_FIELD_W(u32, e_va, 0x14, f14);
             }
         } else {
-            func_020b8f70(0xb7, 0);
+            game_audio_play_sfx(0xb7, 0);
         }
     }
 
@@ -167,7 +167,7 @@ void func_020687b4(ds_ptr a0_va, s32 arg1) {
             DS_FIELD_W(u8, DS_ADDR(data_02106d90), 0x2a2, 4);
             DS_FIELD_W(s8, DS_ADDR(data_02104d90), 0x50, 0);
             DS_FIELD_W(s8, DS_ADDR(data_02104d90), 0x51, -1);
-            func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 4, a0->f1c, a0->f37);
+            game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 4, a0->f1c, a0->f37);
             func_02060158(DS_ADDR(data_02102900), 1, 0x1c, 0);
             func_02060158(DS_ADDR(data_02102900), 1, 0xb, 0);
         }
@@ -180,7 +180,7 @@ void func_020687b4(ds_ptr a0_va, s32 arg1) {
         }
         a0->f36 = 0xff;
     } else {
-        func_020b8f70(0xb7, 0);
+        game_audio_play_sfx(0xb7, 0);
     }
     ds_stack_restore(mark);
 }

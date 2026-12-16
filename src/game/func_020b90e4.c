@@ -29,7 +29,7 @@ void func_020b90e4(u32 arg0, u8 arg1) {
     if (var_r4 == 0xFF) {
         var_r4 = temp_r0;
     }
-    func_020b3d08(0, temp_r1, temp_r2, var_r4);
+    game_audio_start_sequence(0, temp_r1, temp_r2, var_r4);
     DS_FIELD_W(u8, STATE, 0xA, (u8)(DS_FIELD_R(u8, STATE, 0xA) & ~2));
     if (!(DS_FIELD_R(u8, STATE, 0xA) & 1)) {
         DS_FIELD_W(u8, STATE, 9, (u8)var_r5);

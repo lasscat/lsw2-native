@@ -17,7 +17,7 @@ s32 func_020577e0(s32 arg0, ds_ptr arg1_va) {
     sp4                        = temp_r0;
     sp0                        = temp_r0;
     (void)sp0;
-    p                          = func_020aaeb4();
+    p                          = game_camera_get();
     DS_FIELD_W(s32, p, 0x374, sp4);
     return (s32) p;
 }

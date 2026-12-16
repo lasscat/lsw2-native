@@ -39,8 +39,8 @@ void func_02004404(ds_ptr arg0, u32 arg1) {
             func_02004b00(arg0);
         }
     } else {
-        func_0200c834((s32)arg0, 5);
-        func_0200c834((s32)arg0, 4);
+        game_actor_clear_slot_flag((s32)arg0, 5);
+        game_actor_clear_slot_flag((s32)arg0, 4);
     }
     if ((DS_FIELD_R(u16, DS_ADDR(data_020f6bc2), DS_FIELD_R(u8, arg0, 0x6C3) * 0x24) & 0x40) ||
         DS_FIELD_R(u16, arg0, 0x180) == 0xB) {

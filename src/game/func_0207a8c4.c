@@ -44,9 +44,9 @@ s32 func_0207a8c4(ds_ptr this_va) {
         off = (SLIDE_STEPS_MAX - this->count) * SLIDE_STEP_PIXELS;
         if (this->dir == 0) {
             off = -off;
-            func_0201b318(this->btnB, 1);
+            game_sprite_set_frame(this->btnB, 1);
         } else {
-            func_0201b318(this->btnA, 1);
+            game_sprite_set_frame(this->btnA, 1);
         }
         this->count--;
         e = DS_PTR(Ent, DS_ADDR(data_020ee580));
@@ -60,8 +60,8 @@ s32 func_0207a8c4(ds_ptr this_va) {
         }
         if (this->count == 0) {
             func_02077414(this_va);
-            func_0201b318(this->btnA, 0);
-            func_0201b318(this->btnB, 0);
+            game_sprite_set_frame(this->btnA, 0);
+            game_sprite_set_frame(this->btnB, 0);
         }
         return 1;
     }

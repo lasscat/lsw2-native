@@ -103,7 +103,7 @@ static inline UnkVal fx_init(UnkVal *d, s32 v) {
 }
 
 static inline void obj_setup(UnkVal f1c4, UnkVal f1c8, UnkVal f1a0, UnkVal f1a4) {
-    Obj *o  = DS_PTR(Obj, func_020aaeb4());
+    Obj *o  = DS_PTR(Obj, game_camera_get());
     o->f1c4 = f1c4.v;
     o->f1c8 = f1c8.v;
     o->f1a0 = f1a0.v;
@@ -154,7 +154,7 @@ static inline void obj_set_rot(Half x, Half y, Half z) {
     Rot3 *pr;
     Obj *o;
 
-    o  = DS_PTR(Obj, func_020aaeb4());
+    o  = DS_PTR(Obj, game_camera_get());
     pr = &r;
     /* Member copies keep the three dead Half argument stores of the target. */
     pr->x.v = x.v;
@@ -213,7 +213,7 @@ void func_0207fdec(ds_ptr arg0_va) {
     v.y = 0;
     v.z = 0;
     pv  = &v;
-    o   = DS_PTR(Obj, func_020aaeb4());
+    o   = DS_PTR(Obj, game_camera_get());
     if (vec_ne(&o->pos, pv)) {
         vec_set(&o->pos, pv);
         o->f49 = 1;
@@ -221,7 +221,7 @@ void func_0207fdec(ds_ptr arg0_va) {
     obj_set_rot(half_make(0), half_make(0), half_make(0));
 
     s.v = SCALED_1;
-    func_020a0440(func_020aaeb4(), s.v, DS_GLOBAL(Cfg, data_021027f8).f2a);
+    game_camera_update(game_camera_get(), s.v, DS_GLOBAL(Cfg, data_021027f8).f2a);
     func_02090c1c(DS_ADDR(data_0210930c));
     func_020b9c90(DS_ADDR(data_0210db30));
     if (arg0->f28 == 0) {

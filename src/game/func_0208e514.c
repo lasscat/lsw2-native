@@ -123,11 +123,11 @@ void func_0208e514(ds_ptr self_va) {
     for (i = 0; i < self->count; i++) {
         if (func_02064a58(self_va + 0x98 + (u32) i * 12, pos_va) != 0) {
             if ((self->sel == i && self->entries[i].enabled != 0) || (s32) self->entries[i].unk_02 >= 10) {
-                func_020b8f70(0xb4, 0);
+                game_audio_play_sfx(0xb4, 0);
                 func_0208ea58(self_va);
             } else if (self->sel != i && self->entries[i].enabled != 0) {
                 self->sel = i;
-                func_020b8f70(0xb6, 0);
+                game_audio_play_sfx(0xb6, 0);
                 func_0208e874(self_va, 0);
             }
             hit = 1;
@@ -139,20 +139,20 @@ void func_0208e514(ds_ptr self_va) {
         return;
     }
     if (func_02093bd8(DS_ADDR(data_0210930c)) != 0) {
-        func_020b8f70(0xb4, 0);
+        game_audio_play_sfx(0xb4, 0);
         self->sel = 0;
         func_0208ea58(self_va);
         ds_stack_restore(mark);
         return;
     }
     if (func_0205cfe8(DS_ADDR(data_021027f8), self_va + 0xec, 0, self->count, 4) != 0) {
-        func_020b8f70(0xb6, 0);
+        game_audio_play_sfx(0xb6, 0);
         func_0208e874(self_va, 0);
         ds_stack_restore(mark);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0) {
-        func_020b8f70(0xb4, 0);
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) != 0) {
+        game_audio_play_sfx(0xb4, 0);
         func_0208ea58(self_va);
     }
     ds_stack_restore(mark);

@@ -87,7 +87,7 @@ s32 func_02087844(ds_ptr self_va) {
     } else if (func_02088790(sub_va) != 4) {
         func_02088734(sub_va);
     } else if (func_0208868c(sub_va) != 4) {
-        func_020b8f70(0xb4, 0);
+        game_audio_play_sfx(0xb4, 0);
         if (func_02088774(sub_va) == 0) {
             func_02075fe0(self->obj);
             func_02088574(sub_va);

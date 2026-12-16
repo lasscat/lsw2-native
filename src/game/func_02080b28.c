@@ -239,7 +239,7 @@ static inline s32 pack_point(Point pt) {
     return (s32)((u32)pt.x | ((u32)pt.y << 16));
 }
 
-void func_02080b28(ds_ptr self_va) {
+void game_customizer_update(ds_ptr self_va) {
     Self *self = (self_va != 0u) ? DS_PTR(Self, self_va) : NULL;
     Color6 *colors = DS_PTR(Color6, DS_ADDR(data_02104de2));
     const u8 *slot_map = DS_PTR(const u8, DS_ADDR(data_020f020c));
@@ -271,14 +271,14 @@ void func_02080b28(ds_ptr self_va) {
     } else {
         DS_GLOBAL(s32, data_027e02a4) = 0;
     }
-    o       = DS_PTR(Cam, func_020aaeb4());
+    o       = DS_PTR(Cam, game_camera_get());
     o->f1b0 = 0;
     o->f1ac |= 4u;
     v.x = 0;
     v.y = 0x9000;
     v.z = 0x1e000;
     pv  = &v;
-    o   = DS_PTR(Cam, func_020aaeb4());
+    o   = DS_PTR(Cam, game_camera_get());
     if (vec_ne(&o->pos, pv)) {
         vec_set(&o->pos, pv);
         o->f49 = 1;
@@ -287,7 +287,7 @@ void func_02080b28(ds_ptr self_va) {
     q.y.v = 0;
     q.z.v = 0xfddeu;
     p     = q;
-    o     = DS_PTR(Cam, func_020aaeb4());
+    o     = DS_PTR(Cam, game_camera_get());
     pr    = &r;
     rot_swz(pr, &p);
     if (!rot_eq(pr, &o->rot)) {
@@ -296,7 +296,7 @@ void func_02080b28(ds_ptr self_va) {
     }
 
     s.v = 0x1000;
-    func_020a0440(func_020aaeb4(), s.v, DS_GLOBAL(Cfg, data_021027f8).f2a);
+    game_camera_update(game_camera_get(), s.v, DS_GLOBAL(Cfg, data_021027f8).f2a);
     if (DS_GLOBAL(s32, data_027e02a4) == 0) {
         DS_GLOBAL(s32, data_027e02a4) = 1;
     } else {
@@ -309,19 +309,19 @@ void func_02080b28(ds_ptr self_va) {
         pt.y = DS_GLOBAL(Touch, data_021044a4).f2c;
         if (game_touch_hit_test_rects((s32)DS_ADDR(data_021044a4), pack_point(pt), DS_ADDR(data_020f01cc), 6, hit_va)) {
             func_02081d00(self_va, *DS_PTR(const s32, hit_va));
-            func_020b8f70(0xb4, 0);
+            game_audio_play_sfx(0xb4, 0);
         } else if (game_touch_hit_test_rects((s32)DS_ADDR(data_021044a4), pack_point(pt), DS_ADDR(data_020f019c), 6, hit_va)) {
             s32 idx = *DS_PTR(const s32, hit_va) + self->tab[self->sel] * 2;
             if (self->back[idx % 8] != 0u && self->front[idx % 8] == 0u) {
-                func_020b8f70(0x12, 0);
+                game_audio_play_sfx(0x12, 0);
                 self->selected = idx;
             } else {
-                func_020b8f70(0xb7, 0);
+                game_audio_play_sfx(0xb7, 0);
             }
         } else if (game_touch_hit_test_rects((s32)DS_ADDR(data_021044a4), pack_point(pt), DS_ADDR(data_020f018c), 2, hit_va)) {
             s32 h = *DS_PTR(const s32, hit_va);
             if ((h == 0 && self->fec[4] != -1) || (h == 1 && self->fec[5] != -1)) {
-                func_020b8f70(0x12, 0);
+                game_audio_play_sfx(0x12, 0);
                 self->selected = h + 0x100;
             }
         }
@@ -339,7 +339,7 @@ void func_02080b28(ds_ptr self_va) {
                 c = 1;
             }
             if (c) {
-                func_020b8f70(0x11, 0);
+                game_audio_play_sfx(0x11, 0);
                 switch (self->selected) {
                     case 0x100:
                         if (self->sel == 3) {
@@ -355,7 +355,7 @@ void func_02080b28(ds_ptr self_va) {
                         break;
                 }
             } else {
-                func_020b8f70(0x13, 0);
+                game_audio_play_sfx(0x13, 0);
             }
         } else if (self->selected >= 0) {
             s32 c = 0, bb = 0, aa = 0;
@@ -369,7 +369,7 @@ void func_02080b28(ds_ptr self_va) {
                 c = 1;
             }
             if (c) {
-                func_020b8f70(0x13, 0);
+                game_audio_play_sfx(0x13, 0);
                 if (self->sel == 5) {
                     if (self->fec[5] != -1) {
                         mask |= 1 << (self->fec[5] / 2);
@@ -385,7 +385,7 @@ void func_02080b28(ds_ptr self_va) {
                 mask |= 1 << (self->selected / 2);
                 func_020831b0(self_va);
             } else {
-                func_020b8f70(0x11, 0);
+                game_audio_play_sfx(0x11, 0);
             }
         }
         for (i = 0; i < 3; i++) {
@@ -451,27 +451,27 @@ void func_02080b28(ds_ptr self_va) {
 
     if (DS_PTR(const Button, self->btn[0])->timer == 5) {
         func_02081bf0(self_va, -1);
-        func_020b8f70(0xb6, 0);
+        game_audio_play_sfx(0xb6, 0);
     } else if (DS_PTR(const Button, self->btn[1])->timer == 5) {
         func_02081bf0(self_va, 1);
-        func_020b8f70(0xb6, 0);
+        game_audio_play_sfx(0xb6, 0);
     } else if (DS_PTR(const Button, self->btn[2])->timer == 5) {
         func_02081a10(self_va);
-        func_020b8f70(0xb4, 0);
+        game_audio_play_sfx(0xb4, 0);
     } else if (DS_PTR(const Button, self->btn[4])->timer == 5) {
-        func_020b8f70(0xb4, 0);
+        game_audio_play_sfx(0xb4, 0);
         func_02081994(self_va, func_0207fcc0());
         color_set(DS_PTR(Color6, DS_ADDR(data_02104d48)), &colors[func_0207fcc0()]);
         color_set(&colors[func_0207fcc0()], &self->color);
-        func_0205ecc4((s32)DS_ADDR(data_02102900), 0x1f, 0, 0, 0, 0);
-        func_0205ecc4((s32)DS_ADDR(data_02102900), 0xc, 1, 0, 0, 0);
-        func_02053f60(DS_ADDR(data_02101b98), 0x100);
+        game_state_request_transition((s32)DS_ADDR(data_02102900), 0x1f, 0, 0, 0, 0);
+        game_state_request_transition((s32)DS_ADDR(data_02102900), 0xc, 1, 0, 0, 0);
+        game_display_clear_control_bits(DS_ADDR(data_02101b98), 0x100);
     } else if (DS_PTR(const Button, self->btn[3])->timer == 5) {
-        func_020b8f70(0xb5, 0);
+        game_audio_play_sfx(0xb5, 0);
         color_set(&colors[func_0207fcc0()], &self->color);
-        func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 4, 0xe, 1);
-        func_0205ecc4((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
-        func_02053f60(DS_ADDR(data_02101b98), 0x100);
+        game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 4, 0xe, 1);
+        game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+        game_display_clear_control_bits(DS_ADDR(data_02101b98), 0x100);
     }
 
     if (self->f124 != 0) {
@@ -538,12 +538,12 @@ void func_02080b28(ds_ptr self_va) {
             rec->rot.z.v = 0;
             rec->fcc     = 1;
             rec->fcd     = 1;
-            m            = func_0200d6f4(m, 1, n + 0x49, 0, 1, rec_va);
+            m            = game_actor_init_playable(m, 1, n + 0x49, 0, 1, rec_va);
         }
         self->model = m;
         func_0202c498(m + 0x5e0u, 0xb);
-        func_0200c834((s32)self->model, 4);
-        func_0200c834((s32)self->model, 5);
+        game_actor_clear_slot_flag((s32)self->model, 4);
+        game_actor_clear_slot_flag((s32)self->model, 5);
         model_p = DS_PTR(Part, self->model);
         model_p->f186 &= (u16)~2u;
         {

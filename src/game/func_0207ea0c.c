@@ -59,7 +59,7 @@ s32 func_0207ea0c(ds_ptr self) {
                        (ds_ptr) func_02065be8((ds_ptr) f8, 240, 128, 48,
                                               func_02066708(0x155), 1));
             if (f30 < 100) {
-                func_0201b318(DS_FIELD_R(ds_ptr, f14, 0x28), (u8) (f30 / 10));
+                game_sprite_set_frame(DS_FIELD_R(ds_ptr, f14, 0x28), (u8) (f30 / 10));
             }
         }
         if (f34 == 100) {
@@ -92,7 +92,7 @@ s32 func_0207ea0c(ds_ptr self) {
                        (ds_ptr) func_02065be8((ds_ptr) f8, 240, 128, 48,
                                               func_02066708(0x155), 1));
             if (f30 < 100) {
-                func_0201b318(DS_FIELD_R(ds_ptr, f14, 0x28), (u8) (f30 / 10));
+                game_sprite_set_frame(DS_FIELD_R(ds_ptr, f14, 0x28), (u8) (f30 / 10));
             }
         }
         if (f34 == 100) {

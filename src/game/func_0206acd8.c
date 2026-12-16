@@ -13,7 +13,7 @@ void func_0206acd8(ds_ptr transition_state) {
     s16 inverted_y2_before_step;
 
     if ((DS_FIELD_R(u8, transition_state, 8) != 0) && (DS_FIELD_R(u8, transition_state, 7) != 0)) {
-        func_02053f60(DS_ADDR(data_02101b78), 0x200);
+        game_display_clear_control_bits(DS_ADDR(data_02101b78), 0x200);
         if (DS_FIELD_R(u8, transition_state, 6) != 0) {
             inverted_y2_before_step                  = DS_FIELD_R(s16, transition_state, 0xC);
             DS_FIELD_W(s16, transition_state, 0xC, (s16) (inverted_y2_before_step + 5));

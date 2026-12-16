@@ -108,12 +108,12 @@ void func_0206f848(ds_ptr self_va) {
             self->f9c = 0;
         }
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_LEFT, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_LEFT, 4)) {
         self->f9c = 1;
-    } else if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_RIGHT, 4)) {
+    } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_RIGHT, 4)) {
         self->f9c = 0;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_A, 4)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_A, 4)) {
         if (self->f9c == 1) {
             func_0206fb40(self_va);
         } else if (self->f9c == 0) {

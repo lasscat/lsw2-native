@@ -186,7 +186,7 @@ void func_020b9768(ds_ptr e_va) {
     if (e->active == 0) {
         if (atten < ATTEN_STOP) {
             e->active = 1;
-            e->handle = func_020b8f70(e->sound, 0);
+            e->handle = game_audio_play_sfx(e->sound, 0);
         }
     } else if (atten >= ATTEN_STOP) {
         e->active = 0;

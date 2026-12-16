@@ -5,7 +5,7 @@
 /* Reconstructed from USA ARM9 at 0x020b8f70 (52 bytes).
  * Names and types are inferred from the binary.
  */
-s32 func_020b8f70(s32 arg0, s32 arg1) {
+s32 game_audio_play_sfx(s32 arg0, s32 arg1) {
     ds_ptr sp_mark = ds_stack_mark();
     ds_ptr sp4_va = ds_stack_alloc(12u);
     ds_vec3 sp4;

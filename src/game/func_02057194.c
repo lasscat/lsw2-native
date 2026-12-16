@@ -17,6 +17,6 @@ void func_02057194(s32 arg0, ds_ptr arg1_va) {
         return;
     }
     func_0206dd60();
-    func_0205ecc4(DS_ADDR(data_02102900), 0x1E, 1, temp_r4, 0, 0);
+    game_state_request_transition(DS_ADDR(data_02102900), 0x1E, 1, temp_r4, 0, 0);
     DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x84, 1);
 }

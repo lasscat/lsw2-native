@@ -12,7 +12,7 @@ s32 func_02057b88(s32 arg0, ds_ptr arg1_va) {
     ds_ptr p;
 
     temp_r0 = *arg1 << 0xC;
-    p = func_020aaeb4();
+    p = game_camera_get();
     DS_FIELD_W(u32, p, 0x364, temp_r0);
     return (s32)p;
 }

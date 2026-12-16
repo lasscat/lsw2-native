@@ -3,5 +3,5 @@
 #include "game_protos.h"
 
 void func_02057c64(s32 arg0, ds_ptr arg1) {
-    func_020a9974(func_020aaeb4(), DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1), DS_FIELD_R(u8, arg1, 2));
+    func_020a9974(game_camera_get(), DS_FIELD_R(u8, arg1, 0), DS_FIELD_R(u8, arg1, 1), DS_FIELD_R(u8, arg1, 2));
 }

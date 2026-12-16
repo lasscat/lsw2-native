@@ -8,7 +8,7 @@ void func_0207fd14(ds_ptr arg0) {
     func_02053ee8(DS_ADDR(data_02101b78), 0, 1);
     func_02053f44(DS_ADDR(data_02101b78), 0x1100);
     G3X_SetClearColor(0, 0, 0x7FFF, 0x3F, 0);
-    func_020a99bc(func_020aaeb4(), 0);
+    func_020a99bc(game_camera_get(), 0);
     func_02068148(DS_ADDR(data_027e0864));
     func_020b3ab0(DS_ADDR(data_027e0bd0));
     func_02090ae8(DS_ADDR(data_0210930c), 0xF, 1);

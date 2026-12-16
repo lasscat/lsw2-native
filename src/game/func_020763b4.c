@@ -3,9 +3,9 @@
 #include "game_protos.h"
 
 void func_020763b4(ds_ptr arg0) {
-    if ((func_020765e4(arg0) == 0) && (func_0205d0d0(DS_ADDR(data_021027f8), 0x400, 4) == 0)) {
+    if ((game_viewer_update_touch_rotation(arg0) == 0) && (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x400, 4) == 0)) {
         return;
     }
     func_02063ae0(0, 0);
-    func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+    game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
 }

@@ -43,7 +43,7 @@ void func_020771bc(ds_ptr arg0, s32 arg1) {
             temp_r1  = DS_FIELD_R(u32, arg0, (u32)temp_idx * 4u + 0xDCu);
             DS_FIELD_R(u32, temp_r1, 0x14) &= ~0xF000;
         } else {
-            func_020b8f70(0xB7, 0);
+            game_audio_play_sfx(0xB7, 0);
         }
     } else {
         if (DS_FIELD_R(u8, arg0, 0xD0) != 0 && DS_FIELD_R(u8, arg0, 0xD0) != 2) {

@@ -22,9 +22,9 @@ s32 func_020516f0(ds_ptr arg0, u8 arg1, u8 arg2) {
     DS_FIELD_W(s32, sp8, 4, b);
     DS_FIELD_W(s32, sp8, 8, c);
     if (DS_FIELD_R(u8, arg0, 9) != 0) {
-        func_020aa91c(func_020aaeb4(), sp8, 3, DS_FIELD_R(u8, arg0, 8), (s32) arg1, (s32) arg2);
+        func_020aa91c(game_camera_get(), sp8, 3, DS_FIELD_R(u8, arg0, 8), (s32) arg1, (s32) arg2);
     } else {
-        func_020aa91c(func_020aaeb4(), sp8, 2, DS_FIELD_R(u8, arg0, 8), (s32) arg1, (s32) arg2);
+        func_020aa91c(game_camera_get(), sp8, 2, DS_FIELD_R(u8, arg0, 8), (s32) arg1, (s32) arg2);
     }
     ds_stack_restore(mark);
     return 0;

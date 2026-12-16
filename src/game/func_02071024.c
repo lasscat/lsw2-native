@@ -16,20 +16,20 @@ void func_02071024(ds_ptr arg0) {
             break;
         case 11:
             func_0207281c();
-            func_0205ecc4(DS_ADDR(data_02102900), 0x21, 1, 0, 0, 1);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x21, 1, 0, 0, 1);
             break;
         case 12:
-            func_0205ecc4(DS_ADDR(data_02102900), 0x24, 1, 0, 0, 2);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x24, 1, 0, 0, 2);
             break;
         case 13:
-            func_0205ecc4(DS_ADDR(data_02102900), 0x22, 1, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x22, 1, 0, 0, 0);
             break;
         case 10:
             if ((DS_GLOBAL(s32, data_02102900) ? DS_FIELD_R(s32, DS_GLOBAL(s32, data_02102900), 4) : 0) != 4) {
-                func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 4, 9, 0);
+                game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 4, 9, 0);
             }
             func_02087044(DS_ADDR(data_02104d90));
-            func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             break;
     }
 }

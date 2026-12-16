@@ -4,7 +4,7 @@
 
 s32 func_0205509c(void) {
     if (DS_GLOBAL(u16, data_02101d78) == 0) {
-        func_02054e78(0);
+        game_error_show_message(0);
     }
     return 1;
 }

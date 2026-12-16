@@ -44,7 +44,7 @@ void func_02007408(ds_ptr self_va, s32 arg1, s32 arg2) {
     u8 ok;
     s32 r;
 
-    if (func_020aae08((s32) func_020aaeb4(), DS_FIELD_R(u8, self_va, 0x5da)) == 9) {
+    if (func_020aae08((s32) game_camera_get(), DS_FIELD_R(u8, self_va, 0x5da)) == 9) {
         func_020075ec(self_va);
         ds_stack_restore(mark);
         return;

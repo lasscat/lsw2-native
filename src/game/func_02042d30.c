@@ -8,7 +8,7 @@ ds_ptr func_02042d30(ds_ptr arg0) {
     DS_FIELD_W(ds_ptr, arg0, 0, DS_ADDR(data_020fe240));
     temp_r4                        = DS_FIELD_R(s32, arg0, 0x14);
     if (temp_r4 != 0) {
-        func_020aa7c0(func_020aaeb4(), temp_r4);
+        func_020aa7c0(game_camera_get(), temp_r4);
     }
     return arg0;
 }

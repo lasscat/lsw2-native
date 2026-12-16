@@ -457,8 +457,8 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             }
             break;
         case 8:
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 9, rec->u.b[0], rec->u.b[1]);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 9, rec->u.b[0], rec->u.b[1]);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             break;
         case 10:
             func_02062a40((s32)rec->u.h[2]);
@@ -466,20 +466,20 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             break;
         case 11:
             func_02072bc8();
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 0xe, 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 0xe, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             func_0205ce5c(DS_ADDR(data_021027f8), 1);
             break;
         case 12:
             func_02072bc8();
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 9, 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 9, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             func_0205ce5c(DS_ADDR(data_021027f8), 1);
             break;
         case 13: {
             ds_ptr s_va = DS_GLOBAL(Data, data_02104d90).f2ad0;
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 0xf, DS_PTR(const Sess, s_va)->f40, 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0xf, DS_PTR(const Sess, s_va)->f40, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
             func_0209b6e4(s_va);
             break;
         }
@@ -489,7 +489,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
         case 15: {
             ds_ptr world_va = DS_GLOBAL(Globals, data_0210930c).world;
             ds_ptr scene_va = DS_PTR(const World, world_va)->scene;
-            func_020a3458(func_020aaeb4(), 1);
+            func_020a3458(game_camera_get(), 1);
             e_va = ents[rec->u.b[1]];
             e    = DS_PTR(Ent, e_va);
             q_va = func_02066ff0(scene_va, rec->u.b[0], 0u);
@@ -549,8 +549,8 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
                 ds_ptr vobj_va = DS_GLOBAL(ds_ptr, data_021092f4);
                 DS_VCALL(vobj_va, 0x18u, void (*)(ds_ptr, s32), vobj_va, 0);
             }
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x2c, 1, 0, 0, 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x2b, 0, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x2c, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x2b, 0, 0, 0, 0);
             break;
         }
         case 19: {
@@ -561,8 +561,8 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             NameMsg *msg;
             ds_ptr vobj_va = DS_GLOBAL(ds_ptr, data_021092f4);
             if (node_kind(DS_GLOBAL(Pres, data_02102900).f4) == 0x22) {
-                func_0205ecc4((s32)DS_ADDR(data_02102900), 0x27, 1, 0, 0, 0);
-                func_0205ecc4((s32)DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), 0x27, 1, 0, 0, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
             }
             func_020730d0(rec->u.b[1]);
             func_02073054(rec->u.b[0]);
@@ -600,7 +600,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             }
             break;
         case 62:
-            func_020a3458(func_020aaeb4(), 1);
+            func_020a3458(game_camera_get(), 1);
             break;
         case 63:
             func_0208fa1c(DS_GLOBAL(Globals, data_0210930c).world, 0, (s8)rec->u.b[1], (s16)rec->u.b[0]);
@@ -610,11 +610,11 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             func_02093c6c((s32)DS_ADDR(data_0210930c), 0);
             if (DS_VCALL(vobj_va, 0x1cu, s32 (*)(ds_ptr), vobj_va) == 0) {
                 func_02088b84(DS_ADDR(data_02104df4), func_020917b4(DS_ADDR(data_0210930c)));
-                func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 0xe, func_020917b4(DS_ADDR(data_0210930c)), 0);
-                func_0205ecc4((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0xe, func_020917b4(DS_ADDR(data_0210930c)), 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
             } else {
-                func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 0xe, 0);
-                func_0205ecc4((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 0xe, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
             }
             if (DS_GLOBAL(Cfg, data_021027f8).local_id == 0) {
                 func_020b111c(DS_GLOBAL(Data, data_02104d90).menu, is_remote(idx));
@@ -771,8 +771,8 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
                 func_02088b84(DS_ADDR(data_02104df4), func_020917b4(DS_ADDR(data_0210930c)));
             }
             func_0206dd60();
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x1e, 1, 0, 0, 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 4, rec->u.b[0], rec->u.b[1]);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x1e, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 4, rec->u.b[0], rec->u.b[1]);
             break;
         case 34:
             if (rec->u.b[0] != 0) {
@@ -806,7 +806,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             ds_ptr mark   = ds_stack_mark();
             ds_ptr v35_va = ds_stack_alloc((u32)sizeof(Vec3));
             vec_make(DS_PTR(Vec3, v35_va), rec->u.v.x, rec->u.v.y, rec->u.v.z);
-            func_020aa890(func_020aaeb4(), v35_va);
+            func_020aa890(game_camera_get(), v35_va);
             ds_stack_restore(mark);
             break;
         }
@@ -833,15 +833,15 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             break;
         case 44:
             func_02093c6c((s32)DS_ADDR(data_0210930c), 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
             break;
         case 45:
             func_02093c6c((s32)DS_ADDR(data_0210930c), 0);
             if (idx == 0 || idx == DS_GLOBAL(Cfg, data_021027f8).local_id) {
-                func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 0xe, 0);
-                func_0205ecc4((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 0x11, 0xe, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
             } else {
-                func_0205ecc4((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
             }
             if (DS_GLOBAL(Cfg, data_021027f8).local_id == 0) {
                 func_020b111c(DS_GLOBAL(Data, data_02104d90).menu, 1);
@@ -863,8 +863,8 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             break;
         case 48:
             func_020861bc((s32)DS_ADDR(data_02104d90), 10, 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x1c, 1, rec->u.b[2], rec->u.b[3], rec->u.h[0]);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x1c, 1, rec->u.b[2], rec->u.b[3], rec->u.h[0]);
             break;
         case 49:
             func_020861bc((s32)DS_ADDR(data_02104d90), 10, 1);
@@ -875,8 +875,8 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
                 DS_PTR(const Hero, DS_GLOBAL(Globals, data_0210930c).hero[0])->f6bb;
             DS_GLOBAL(Data, data_02104d90).hud[1].level =
                 DS_PTR(const Hero, DS_GLOBAL(Globals, data_0210930c).hero[1])->f6bb;
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 4, rec->u.b[2], rec->u.h[0]);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 4, rec->u.b[2], rec->u.h[0]);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             break;
         case 50:
             if (node_kind(DS_GLOBAL(Pres, data_02102900).f0) != 4) {
@@ -939,7 +939,7 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
             break;
         }
         case 57:
-            func_020a9a24((s32)func_020aaeb4(), (s8)rec->u.b[1], rec->u.b[0]);
+            func_020a9a24((s32)game_camera_get(), (s8)rec->u.b[1], rec->u.b[0]);
             break;
         case 58: {
             ds_ptr mark   = ds_stack_mark();
@@ -970,8 +970,8 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
                     DS_GLOBAL(Data, data_02104d90).hud[i].f1b   = 1;
                 }
             }
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 4, 0, 4, 0xe, 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 4, 0, 4, 0xe, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), DS_GLOBAL(Pres, data_02102900).f28, 1, 0, 0, 0);
             break;
         case 64:
             func_0207d8f8(DS_GLOBAL(Pres, data_02102900).f4 + 0x28u);
@@ -988,18 +988,18 @@ void func_020b1248(ds_ptr mgr, ds_ptr rec_va, u8 idx) {
                 func_02072bc8();
             }
             if (i == idx) {
-                func_0205ecc4((s32)DS_ADDR(data_02102900), 0x11, 0, 0, 0, 0);
-                func_0205ecc4((s32)DS_ADDR(data_02102900), 0xf, 1, 0, 0, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), 0x11, 0, 0, 0, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), 0xf, 1, 0, 0, 0);
             } else {
-                func_0205ecc4((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+                game_state_request_transition((s32)DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
             }
             break;
         case 68:
-            cam_slots[rec->u.b[0]] = func_020aae08((s32)func_020aaeb4(), rec->u.b[0]);
+            cam_slots[rec->u.b[0]] = func_020aae08((s32)game_camera_get(), rec->u.b[0]);
             break;
         case 69:
             j = rec->u.b[0];
-            func_020a9a24((s32)func_020aaeb4(), (s8)cam_slots[j], j);
+            func_020a9a24((s32)game_camera_get(), (s8)cam_slots[j], j);
             break;
     }
 }

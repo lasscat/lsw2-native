@@ -194,7 +194,7 @@ void func_02045cf0(ds_ptr self_va) {
         cr.v = DS_FIELD_R(u16, self->f4, 0xCA);
         ang_lerp(&nv2, cr, DS_FIELD_R(u16, self->f4, 0x6B4));
         ent_set_rot(self->f4, nv2);
-        func_0200c834((s32)self->f4, 5); func_0200c834((s32)self->f4, 4);
+        game_actor_clear_slot_flag((s32)self->f4, 5); game_actor_clear_slot_flag((s32)self->f4, 4);
     } else {
         self->fE = 8;
         if (DS_FIELD_R(u8, self->f4, 0x6C4) & 2) {

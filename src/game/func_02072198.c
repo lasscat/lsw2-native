@@ -18,5 +18,5 @@ void func_02072198(s32 arg0) {
             obj = DS_GLOBAL(ds_ptr, data_0210b348);
         } while (DS_VCALL(obj, 0x50u, s32 (*)(ds_ptr), obj) == 0);
     }
-    func_0205ecc4(DS_ADDR(data_02102900), 0x20, 1, 0, 1, 0);
+    game_state_request_transition(DS_ADDR(data_02102900), 0x20, 1, 0, 1, 0);
 }

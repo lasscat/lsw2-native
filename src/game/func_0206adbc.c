@@ -16,5 +16,5 @@ void func_0206adbc(ds_ptr arg0) {
     DS_FIELD_W(s16, arg0, 0xE, 0xFF);
     DS_FIELD_W(s16, arg0, 0x10, 0xBF);
     DS_FIELD_W(u8, arg0, 7, 1U);
-    func_02053f60(DS_ADDR(data_02101b78), 0x200);
+    game_display_clear_control_bits(DS_ADDR(data_02101b78), 0x200);
 }

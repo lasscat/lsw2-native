@@ -140,7 +140,7 @@ void func_02036424(ds_ptr self_va) {
 
         for (i = 0; i < 4; i++) {
             if (me == DS_PTR(Part, DS_GLOBAL(Mgr, data_0210930c).ptrs[i]) && enabled) {
-                func_020a3458(func_020aaeb4(), 1);
+                func_020a3458(game_camera_get(), 1);
                 break;
             }
         }
@@ -159,7 +159,7 @@ void func_02036424(ds_ptr self_va) {
             return;
         }
         func_0206dd60();
-        func_0205ecc4(DS_ADDR(data_02102900), 0x1E, 1, func_02090668(DS_GLOBAL(Mgr, data_0210930c).anim, self->anim_id, 0), 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x1E, 1, func_02090668(DS_GLOBAL(Mgr, data_0210930c).anim, self->anim_id, 0), 0, 0);
         self->flags |= 1;
     }
 }

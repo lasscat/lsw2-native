@@ -104,7 +104,7 @@ void func_0207c834(void) {
     Rot3 *rot_src;
     Obj *o;
 
-    o       = DS_PTR(Obj, func_020aaeb4());
+    o       = DS_PTR(Obj, game_camera_get());
     o->f1b0 = 0;
     o->f1ac |= F1AC_FLAG;
 
@@ -112,7 +112,7 @@ void func_0207c834(void) {
     new_pos.y = NEW_POS_Y;
     new_pos.z = NEW_POS_Z;
     pos_src   = &new_pos;
-    o         = DS_PTR(Obj, func_020aaeb4());
+    o         = DS_PTR(Obj, game_camera_get());
     if (vec_ne(&o->pos, pos_src)) {
         vec_set(&o->pos, pos_src);
         o->pos_changed = 1;
@@ -123,7 +123,7 @@ void func_0207c834(void) {
     rot_rev.y.v  = 0;
     rot_rev.z.v  = NEW_ROT_X;
     rot_rev_copy = rot_rev;
-    o            = DS_PTR(Obj, func_020aaeb4());
+    o            = DS_PTR(Obj, game_camera_get());
     rot_src      = &new_rot;
     rot_swz(rot_src, &rot_rev_copy);
     if (!rot_eq(rot_src, &o->rot)) {
@@ -132,5 +132,5 @@ void func_0207c834(void) {
     }
 
     word.v = FORWARD_WORD;
-    func_020a0440(func_020aaeb4(), word.v, UPDATE_INDEX);
+    game_camera_update(game_camera_get(), word.v, UPDATE_INDEX);
 }

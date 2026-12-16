@@ -3,7 +3,7 @@
 #include "game_protos.h"
 
 ds_ptr func_0205e4f8(u32 size, u32 heap_index, s32 alignment) {
-    ds_ptr allocation = func_0205e540(size, heap_index, alignment);
+    ds_ptr allocation = game_heap_alloc(size, heap_index, alignment);
     if (allocation != 0u) {
         u32 divisor = (u32)alignment;
         u32 expanded = size + divisor - 1u;

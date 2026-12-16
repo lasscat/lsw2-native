@@ -10,6 +10,6 @@ void func_0201f694(ds_ptr obj) {
     if (DS_FIELD_R(u8, obj, 0x1bc) == 1 || DS_FIELD_R(u8, obj, 0x1bc) == 4) {
         DS_VCALL(obj, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32), obj, 0x56, 0, 1, 0);
         DS_FIELD_W(u8, obj, 0x1bc, 2);
-        func_020b8f70(0x32, 0);
+        game_audio_play_sfx(0x32, 0);
     }
 }

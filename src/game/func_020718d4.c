@@ -47,7 +47,7 @@ void func_020718d4(ds_ptr self) {
             return;
         }
         case 4:
-            func_0205ecc4((s32) DS_ADDR(data_02102900), 0x20, 1, 0, 1, 0);
+            game_state_request_transition((s32) DS_ADDR(data_02102900), 0x20, 1, 0, 1, 0);
             break;
         case 6:
             break;

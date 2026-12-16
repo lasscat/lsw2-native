@@ -160,7 +160,7 @@ void func_0206a1f4(ds_ptr o_va) {
             break;
         }
         case 6:
-            if (!(DS_GLOBAL(u8, data_021044a4) & 0x10u) && func_0205d0d0((s32)DS_ADDR(data_021027f8), 0x2f0f, 4) == 0) {
+            if (!(DS_GLOBAL(u8, data_021044a4) & 0x10u) && game_input_is_just_pressed((s32)DS_ADDR(data_021027f8), 0x2f0f, 4) == 0) {
                 break;
             }
             func_020660c0(o_va + 0x50u, 0, 0x11, 0xc0, 0u);
@@ -198,8 +198,8 @@ void func_0206a1f4(ds_ptr o_va) {
                 DS_VCALL(o->actor, 0x04u, void (*)(ds_ptr), o->actor);
             }
             o->actor = 0u;
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0x11, 0, 4, 0, 0);
-            func_0205ecc4((s32)DS_ADDR(data_02102900), 0xf, 1, 0, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0x11, 0, 4, 0, 0);
+            game_state_request_transition((s32)DS_ADDR(data_02102900), 0xf, 1, 0, 0, 0);
             DS_FIELD_W(ds_ptr, DS_ADDR(data_02102900), 0x50u, o->f88);
             DS_FIELD_W(ds_ptr, DS_ADDR(data_02102900), 0x54u, o->f8c);
             DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x64u, 1);

@@ -68,10 +68,10 @@ void func_02057330(void) {
         if (owner == 0u) {
             continue;
         }
-        if (DS_FIELD_R(u8, func_020aaeb4(), 0x4au) == 0u) {
+        if (DS_FIELD_R(u8, game_camera_get(), 0x4au) == 0u) {
             continue;
         }
-        if (DS_FIELD_R(u8, func_020aaeb4(), 0x25cu) != 0u) {
+        if (DS_FIELD_R(u8, game_camera_get(), 0x25cu) != 0u) {
             continue;
         }
         tp  = DS_ADDR(data_02104d90) + (u32) i + 0x433cu;

@@ -11,5 +11,5 @@ void func_0204a5bc(ds_ptr arg0_va, ds_ptr arg1) {
         *arg0 = 0;
         return;
     }
-    func_020aae4c(arg0_va, func_020aaeb4(), temp_r4);
+    func_020aae4c(arg0_va, game_camera_get(), temp_r4);
 }

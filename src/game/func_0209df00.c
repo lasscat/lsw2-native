@@ -109,7 +109,7 @@ void func_0209df00(ds_ptr arg0_va) {
         func_0209e1ac(arg0_va);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_UP, CUR_RECORD) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_UP, CUR_RECORD) != 0) {
         arg0->sel -= 1;
         if (arg0->sel >= ENTRY_COUNT) {
             arg0->sel = ENTRY_COUNT - 1;
@@ -117,7 +117,7 @@ void func_0209df00(ds_ptr arg0_va) {
         func_0209e1ac(arg0_va);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_DOWN, CUR_RECORD) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_DOWN, CUR_RECORD) != 0) {
         arg0->sel += 1;
         if (arg0->sel >= ENTRY_COUNT) {
             arg0->sel = 0;
@@ -125,15 +125,15 @@ void func_0209df00(ds_ptr arg0_va) {
         func_0209e1ac(arg0_va);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_LEFT, CUR_RECORD) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_LEFT, CUR_RECORD) != 0) {
         func_0209e338(arg0_va, -1);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_RIGHT, CUR_RECORD) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_RIGHT, CUR_RECORD) != 0) {
         func_0209e338(arg0_va, 1);
         return;
     }
-    if (func_0205d0d0(DS_ADDR(data_021027f8), KEY_A, CUR_RECORD) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), KEY_A, CUR_RECORD) != 0) {
         func_0209e338(arg0_va, 0);
     }
 }

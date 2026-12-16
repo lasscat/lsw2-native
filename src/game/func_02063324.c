@@ -2,7 +2,7 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-u32 func_02063324(void) {
+u32 game_save_validate_slots(void) {
     u32 var_r7;
     u32 var_r8;
     ds_ptr var_r9;
@@ -16,7 +16,7 @@ u32 func_02063324(void) {
     for (; var_r8 < 3U; var_r8++) {
         if (game_save_read_slot(var_r8) != 0) {
             if (func_020633dc(var_r8) != 0) {
-                func_020630b8(var_r8);
+                game_save_refresh_slot_record(var_r8);
                 temp_r1 = DS_FIELD_R(s32, var_r9, 0x24);
                 if ((temp_r1 != 0xFDDB597D) && (temp_r1 != 0x88CC44FF)) {
                     DS_FIELD_W(s8, var_r10, 0x48, 0);
@@ -26,7 +26,7 @@ u32 func_02063324(void) {
                     DS_FIELD_W(s8, var_r10, 0x48, 0);
                 }
             } else {
-                func_02062fe0(var_r8);
+                game_save_reset_slot(var_r8);
                 var_r7                         = 8;
                 DS_FIELD_W(s8, var_r10, 0x4B, 1);
             }

@@ -11,7 +11,7 @@ void func_02074034(ds_ptr self_va) {
     /* Frozen bl order: func_0205eb98, func_020aaeb4, func_020aa048. Hoist the
      * nested call so source order matches the ARM relocation order. */
     {
-        ds_ptr a = func_020aaeb4();
+        ds_ptr a = game_camera_get();
         func_020aa048(a);
     }
 

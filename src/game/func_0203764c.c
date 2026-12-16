@@ -328,8 +328,8 @@ void func_0203764c(ds_ptr obj_va) {
         case 17:
             obj->f12 = 1;
             snd      = 0x3b;
-            func_0200c834((s32) actor_va, 2);
-            func_0200c834((s32) actor_va, 3);
+            game_actor_clear_slot_flag((s32) actor_va, 2);
+            game_actor_clear_slot_flag((s32) actor_va, 3);
             break;
     }
 
@@ -382,7 +382,7 @@ void func_0203764c(ds_ptr obj_va) {
 
     for (i = 0; i < 12; i++) {
         if (i != 2 && i != 3) {
-            func_0200c834((s32) actor_va, i);
+            game_actor_clear_slot_flag((s32) actor_va, i);
         }
     }
 
@@ -401,7 +401,7 @@ void func_0203764c(ds_ptr obj_va) {
         DS_VCALL(actor_va, 0x24, ActorF24Fn, actor_va, 0x35, 0, 1, 0);
         if (snd != 0xc9) {
             if (a->f5da == DS_PTR(u8, DS_ADDR(data_021027f8))[0x2a]) {
-                func_020b8f70(snd, 0);
+                game_audio_play_sfx(snd, 0);
             } else {
                 (void) func_020b95bc((u16) snd, actor_va);
             }

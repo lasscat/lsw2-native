@@ -49,7 +49,7 @@ void func_0208ea58(ds_ptr file_va) {
         case 0:
             if (!(DS_GLOBAL(u32, data_027e02a8) & 0x40)) {
                 func_02093c6c(DS_ADDR(data_0210930c), 0);
-                func_0205ecc4(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
+                game_state_request_transition(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
                 return;
             }
             func_020b04f0(DS_ADDR(data_0210794c), 0x2c, 0, 0xff);
@@ -62,7 +62,7 @@ void func_0208ea58(ds_ptr file_va) {
                 } else {
                     func_020b111c(slot_va, 1);
                     func_02093c6c(DS_ADDR(data_0210930c), 0);
-                    func_0205ecc4(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
+                    game_state_request_transition(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
                 }
             } else {
                 if (DS_GLOBAL(u32, data_027e02a8) & 0x40) {
@@ -72,16 +72,16 @@ void func_0208ea58(ds_ptr file_va) {
                     func_02093c6c(DS_ADDR(data_0210930c), 0);
                     DS_FIELD_W(u8, DS_ADDR(data_02106d90), 0xbb2, func_020917b4(DS_ADDR(data_0210930c)));
                     if (func_02085cb0(DS_ADDR(data_02104d90), 0)) {
-                        func_0205ecc4(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
+                        game_state_request_transition(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
                     } else {
                         value = func_020917b4(DS_ADDR(data_0210930c));
                         func_02088b84(DS_ADDR(data_02104df4), value);
-                        func_0205ecc4(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
+                        game_state_request_transition(DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
                     }
                 }
             }
             func_0205365c(file_va + 0x34, 0);
-            func_020b8f70(0xb4, 0);
+            game_audio_play_sfx(0xb4, 0);
             func_0208e874(file_va, 1);
             return;
         case 2:
@@ -127,8 +127,8 @@ void func_0208ea58(ds_ptr file_va) {
                             }
                         }
                     }
-                    func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 4, 0xe, 0);
-                    func_0205ecc4(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
+                    game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 4, 0xe, 0);
+                    game_state_request_transition(DS_ADDR(data_02102900), file->unk_f0, 1, 0, 0, 0);
                     func_0208642c(DS_ADDR(data_02104d90));
                     return;
                 }
@@ -170,8 +170,8 @@ void func_0208ea58(ds_ptr file_va) {
             if (DS_FIELD_R(u8, slot_va, 6)) {
                 func_020b111c(slot_va, 1);
             }
-            func_0205ecc4(DS_ADDR(data_02102900), 0x11, 0, 0, 0, 0);
-            func_0205ecc4(DS_ADDR(data_02102900), 0xf, 1, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0x11, 0, 0, 0, 0);
+            game_state_request_transition(DS_ADDR(data_02102900), 0xf, 1, 0, 0, 0);
             return;
     }
 }

@@ -19,14 +19,14 @@ void func_02072cf4(s32 mode) {
     func_020861bc((s32) DS_ADDR(data_02104d90), 0xB, 1);
     func_0208d218(DS_ADDR(data_02107950));
     if (mode == MODE_0) {
-        func_0205ecc4(DS_ADDR(data_02102900), 0x28, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x28, 1, 0, 0, 0);
     } else if (mode != MODE_3) {
-        func_0205ecc4(DS_ADDR(data_02102900), 0xF, 0, 0, 0, 0);
-        func_0205ecc4(DS_ADDR(data_02102900), 0x36, 1, mode, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0xF, 0, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x36, 1, mode, 0, 0);
     } else {
         *flag = 1;
-        func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0x10, 9, 0);
-        func_0205ecc4(DS_ADDR(data_02102900), 0x29, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 0x10, 9, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x29, 1, 0, 0, 0);
     }
     DS_FIELD_W(u8, DS_ADDR(data_021027f8), 0x2A,
                DS_VCALL(DS_GLOBAL(ds_ptr, data_021092f4), 0x1C,

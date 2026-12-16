@@ -13,7 +13,7 @@ void func_0206de48(ds_ptr arg0_va) {
         return;
     }
     func_02067c68(arg0_va + 0x2Cu);
-    func_02053f60(DS_ADDR(data_02101b78), 0x400);
-    func_0205ecc4(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
+    game_display_clear_control_bits(DS_ADDR(data_02101b78), 0x400);
+    game_state_request_transition(DS_ADDR(data_02102900), 0x30, 1, 0, 0, 0);
     DS_FIELD_W(s32, DS_ADDR(data_02102900), 0x84, 1);
 }

@@ -4,7 +4,7 @@
 
 void func_020013a4(void) {
     u32 saved = DS_GLOBAL(u32, data_027e02a4);
-    func_0205ed08(DS_ADDR(data_02102900));
+    game_frame_step(DS_ADDR(data_02102900));
     if (DS_PTR(u32, DS_ADDR(data_02102988))[DS_GLOBAL(u32, data_027e02a4)] % 20 == 0) {
         func_02086f7c(DS_ADDR(data_02104d90));
     }

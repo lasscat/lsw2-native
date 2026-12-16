@@ -218,8 +218,8 @@ ds_ptr func_020029c4(ds_ptr self, s32 a1, u32 kind, s32 a3, ds_ptr a4) {
         func_0200c724(self, 0x1C8, 10, 9);
         func_0200c724(self, 0x1E2, 11, 9);
     }
-    func_0200c834(self, 10);
-    func_0200c834(self, 11);
+    game_actor_clear_slot_flag(self, 10);
+    game_actor_clear_slot_flag(self, 11);
     st = DS_FIELD_R(u16, self, 0x180);
     if (st == 8 || st == 0x10 || (u32) (st - 0x14) <= 1) {
         switch (DS_FIELD_R(u16, self, 0x6F0)) {

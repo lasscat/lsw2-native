@@ -23,7 +23,7 @@ void func_0204bf64(ds_ptr o)
             if (DS_FIELD_R(u8, ent, 0x5DA) != DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A)) {
                 return;
             }
-            rv = func_020aaeb4();
+            rv = game_camera_get();
             func_020aa8f0((s32)rv, (s32)(DS_FIELD_R(ds_ptr, o, 0x10) + (u32)0xB0u), 5, 0, 0xFF, 0);
         } else if ((flags & 0x1000u) && DS_FIELD_R(ds_ptr, o, 0x10) != 0) {
             /* vcall: r0=ent, r1=0x55, r2=0, r3=1, [sp]=0 */
@@ -32,7 +32,7 @@ void func_0204bf64(ds_ptr o)
             if (DS_FIELD_R(u8, ent, 0x5DA) != DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A)) {
                 return;
             }
-            rv = func_020aaeb4();
+            rv = game_camera_get();
             func_020aa8f0((s32)rv, (s32)(DS_FIELD_R(ds_ptr, o, 0x10) + (u32)0xB0u), 5, 0, 0xFF, 0);
         } else {
             DS_FIELD_W(u8, ent, 0x1AD, 0);

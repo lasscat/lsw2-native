@@ -88,14 +88,14 @@ void func_0207d394(ds_ptr arg0) {
     } else {
         DS_GLOBAL(s32, data_027e02a4) = 0;
     }
-    o       = DS_PTR(Obj, func_020aaeb4());
+    o       = DS_PTR(Obj, game_camera_get());
     o->f1b0 = 0;
     o->f1ac |= 4;
     v.x = 0;
     v.y = 0x9000;
     v.z = 0x1e000;
     pv  = &v;
-    o   = DS_PTR(Obj, func_020aaeb4());
+    o   = DS_PTR(Obj, game_camera_get());
     if (vec_ne(&o->pos, pv)) {
         vec_set(&o->pos, pv);
         o->f49 = 1;
@@ -104,7 +104,7 @@ void func_0207d394(ds_ptr arg0) {
     q.y.v = 0;
     q.z.v = 0xfdde;
     p     = q;
-    o     = DS_PTR(Obj, func_020aaeb4());
+    o     = DS_PTR(Obj, game_camera_get());
     pr    = &r;
     rot_swz(pr, &p);
     if (!rot_eq(pr, &o->rot)) {
@@ -113,7 +113,7 @@ void func_0207d394(ds_ptr arg0) {
     }
 
     s.v = 0x1000;
-    func_020a0440(func_020aaeb4(), s.v, DS_PTR(u8, DS_ADDR(data_021027f8))[0x2a]);
+    game_camera_update(game_camera_get(), s.v, DS_PTR(u8, DS_ADDR(data_021027f8))[0x2a]);
     if (DS_GLOBAL(s32, data_027e02a4) == 0) {
         DS_GLOBAL(s32, data_027e02a4) = 1;
     } else {

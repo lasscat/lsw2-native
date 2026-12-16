@@ -86,7 +86,7 @@ void func_0204b29c(ds_ptr arg0)
             func_020b04f0(DS_ADDR(data_0210794c), 0x45, buf, 0xFF);
             ds_stack_restore(mark);
         } else {
-            ds_ptr rv = func_020aaeb4();
+            ds_ptr rv = game_camera_get();
             func_020a99bc(rv, DS_FIELD_R(u8, arg0, 0x4C));
         }
     }

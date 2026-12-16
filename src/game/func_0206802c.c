@@ -6,8 +6,8 @@ void func_0206802c(ds_ptr arg0) {
     s32 temp_r2;
     s32 temp_r4;
 
-    temp_r4 = DS_FIELD_R(s32, func_020aaeb4(), 0x21C);
-    temp_r2 = DS_FIELD_R(s32, func_020aaeb4(), 0x220);
+    temp_r4 = DS_FIELD_R(s32, game_camera_get(), 0x21C);
+    temp_r2 = DS_FIELD_R(s32, game_camera_get(), 0x220);
     if ((DS_FIELD_R(s32, arg0, 0x48) == temp_r4) && (temp_r2 == DS_FIELD_R(s32, arg0, 0x4C))) {
         return;
     }

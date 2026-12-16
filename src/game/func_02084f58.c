@@ -88,7 +88,7 @@ void func_02084f58(ds_ptr self_va) {
                 || (s32) self->arr[i].s >= 10) {
                 f6 = 1;
             } else if (self->f1c != (s32) t && self->arr[i].b != 0) {
-                func_020b8f70(0xb6, 0);
+                game_audio_play_sfx(0xb6, 0);
                 self->f1c = (s32) t;
                 f5        = 1;
             }
@@ -134,12 +134,12 @@ void func_02084f58(ds_ptr self_va) {
                     self->f20 = (s32) (t - 1u);
                 }
             }
-            func_020b8f70(0xb6, 0);
+            game_audio_play_sfx(0xb6, 0);
             f5 = 1;
         } else {
-            if (func_0205d0d0(DS_ADDR(data_021027f8), 0x30, 4)) {
+            if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x30, 4)) {
                 f6 = 1;
-            } else if (func_0205d0d0(DS_ADDR(data_021027f8), 2, 4)
+            } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 2, 4)
                 || (DS_FIELD_R(s32, self->p2c, 0x94) == 1
                     && DS_GLOBAL(S_02084f58_Data, data_021044a4).b5)) {
                 DS_FIELD_W(u32, self->p24, 8,
@@ -148,7 +148,7 @@ void func_02084f58(ds_ptr self_va) {
                            DS_FIELD_R(u32, self->p28, 8) & ~1u);
                 DS_FIELD_W(u32, self->p2c, 8,
                            DS_FIELD_R(u32, self->p2c, 8) & ~1u);
-                func_020b8f70(0xb5, 0);
+                game_audio_play_sfx(0xb5, 0);
                 self->f08 = (u16) (self->f08 | 1u);
                 DS_FIELD_W(s32, self->p04, 0x20,
                            DS_FIELD_R(s32, self->p04, 0x20) | 4);
@@ -160,7 +160,7 @@ void func_02084f58(ds_ptr self_va) {
     }
     if (f6) {
         if (func_02086740(DS_ADDR(data_02104d90), self->f1c) != 0) {
-            func_020b8f70(0xb4, 0);
+            game_audio_play_sfx(0xb4, 0);
             if (DS_GLOBAL(u32, data_027e02a8) & 0x40u) {
                 DS_FIELD_W(s32, v_va, 0, self->f1c);
                 func_020b04f0(DS_ADDR(data_0210794c), 0x36, v_va, 0xff);
@@ -169,7 +169,7 @@ void func_02084f58(ds_ptr self_va) {
             }
             f5 = 1;
         } else {
-            func_020b8f70(0xb7, 0);
+            game_audio_play_sfx(0xb7, 0);
         }
     }
     if (!f5) {

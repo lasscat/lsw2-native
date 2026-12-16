@@ -163,7 +163,7 @@ void func_0209b27c(ds_ptr arg0, ds_ptr ref, ds_ptr target) {
         if (level >= 8) {
             level = 8;
         }
-        func_0201b318(target, level);
+        game_sprite_set_frame(target, level);
     } else {
         DS_FIELD_R(u32, target, 8) &= ~1;
     }

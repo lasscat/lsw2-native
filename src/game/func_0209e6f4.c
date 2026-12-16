@@ -53,8 +53,8 @@ void func_0209e6f4(ds_ptr arg0_va, s32 arg1, ds_ptr arg2) {
             } while (i < func_02073034());
         }
         DS_FIELD_W(u8, DS_ADDR(data_02106d90), 0xc28, 1);
-        func_0205ecc4(DS_ADDR(data_02102900), 4, 0, 0xf, 4, 0);
-        func_0205ecc4(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 4, 0, 0xf, 4, 0);
+        game_state_request_transition(DS_ADDR(data_02102900), 0x2a, 1, 0, 0, 0);
     }
     func_020016c0();
 }

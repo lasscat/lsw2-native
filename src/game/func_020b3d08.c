@@ -56,7 +56,7 @@ static inline s32 rom_id_mismatch(void) {
    zeroes it, runs the 0x20 + 0x10 init loops, then steps its position index
    past arg3 end marks in its sequence data. Halts if allocation fails/overflows
    and the card ROM ID check differs. No-op when arg1 == NO_ENTRY. */
-void func_020b3d08(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
+void game_audio_start_sequence(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
     s32 i;
     s32 j;
     s32 hasDyn;
@@ -88,10 +88,10 @@ void func_020b3d08(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
             break;
     }
     if (hasDyn) {
-        DS_GLOBAL(Pool, data_0210daf0).slots[arg0] = func_0205e540(CHAN_SIZE, 3, 4);
+        DS_GLOBAL(Pool, data_0210daf0).slots[arg0] = game_heap_alloc(CHAN_SIZE, 3, 4);
         if (DS_GLOBAL(Pool, data_0210daf0).slots[arg0] == 0u) {
             if (rom_id_mismatch()) {
-                func_02054e78(0);
+                game_error_show_message(0);
                 while (1) {
                 }
             }
@@ -106,7 +106,7 @@ void func_020b3d08(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
         if (DS_GLOBAL(Pool, data_0210daf0).used
             >= DS_GLOBAL(Pool, data_0210daf0).limit) {
             if (rom_id_mismatch()) {
-                func_02054e78(0);
+                game_error_show_message(0);
                 while (1) {
                 }
             }
@@ -122,7 +122,7 @@ void func_020b3d08(s32 arg0, u16 arg1, u8 arg2, u8 arg3) {
     for (j = 0; j < CHAN_INIT_LOOP_B; j++) {
         func_020b8d2c(j & 0xFF);
     }
-    func_020b47c4(arg1, hasDyn);
+    game_audio_load_sequence(arg1, hasDyn);
     DS_FIELD_W(u8, cur_va, 0x26, (u8) flags);
     DS_FIELD_W(u8, cur_va, 0x2d,
                (u8) (DS_FIELD_R(u8, cur_va, 0x2d) | F2D_FLAG));

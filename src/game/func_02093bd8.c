@@ -7,7 +7,7 @@ s32 func_02093bd8(s32 arg0) {
     s32 var_r0;
     u8 var_field;
 
-    if (!(DS_GLOBAL(s32, data_027e02a8) & 0x30) && (func_0205d0d0(DS_ADDR(data_021027f8), 8, 4) != 0)) {
+    if (!(DS_GLOBAL(s32, data_027e02a8) & 0x30) && (game_input_is_just_pressed(DS_ADDR(data_021027f8), 8, 4) != 0)) {
         var_field = DS_FIELD_R(u8, DS_FIELD_R(ds_ptr, (arg0 + (DS_FIELD_R(u8, DS_ADDR(data_021027f8), 0x2A) * 4)), 0x4C), 0x5D6);
         if (DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4) != 0u) {
             var_r1 = DS_FIELD_R(s32, DS_FIELD_R(ds_ptr, DS_ADDR(data_02102900), 4), 4);

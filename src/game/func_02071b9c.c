@@ -68,19 +68,19 @@ void func_02071b9c(ds_ptr self) {
         }
     }
 
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 0x20, 4) != 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x20, 4) != 0) {
         DS_FIELD_W(s32, self, 0xb0, 1);
-    } else if (func_0205d0d0(DS_ADDR(data_021027f8), 0x10, 4) != 0) {
+    } else if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 0x10, 4) != 0) {
         DS_FIELD_W(s32, self, 0xb0, 0);
     }
 
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 2, 4) != 0 ||
-        (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0 && DS_FIELD_R(s32, self, 0xb0) == 1)) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 2, 4) != 0 ||
+        (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) != 0 && DS_FIELD_R(s32, self, 0xb0) == 1)) {
         func_02072198(self);
         return;
     }
 
-    if (func_0205d0d0(DS_ADDR(data_021027f8), 1, 4) != 0 && DS_FIELD_R(s32, self, 0xb0) == 0) {
+    if (game_input_is_just_pressed(DS_ADDR(data_021027f8), 1, 4) != 0 && DS_FIELD_R(s32, self, 0xb0) == 0) {
         flag = 1;
     }
 
@@ -137,7 +137,7 @@ void func_02071b9c(ds_ptr self) {
                         DS_VCALL(DS_GLOBAL(ds_ptr, data_0210b348), 8, void (*)(ds_ptr),
                                  DS_GLOBAL(ds_ptr, data_0210b348));
                     }
-                    func_0205ecc4(DS_ADDR(data_02102900), 0x26, 1, 0, 7, 0);
+                    game_state_request_transition(DS_ADDR(data_02102900), 0x26, 1, 0, 7, 0);
                 } else if (func_020b006c() != 0) {
                     result = 0x14;
                     func_020536a8(self + 0x30, 1);
@@ -160,7 +160,7 @@ void func_02071b9c(ds_ptr self) {
                                  DS_GLOBAL(ds_ptr, data_0210b348));
                     }
                     func_0207281c();
-                    func_0205ecc4(DS_ADDR(data_02102900), 0x21, 1, 0, 0, 1);
+                    game_state_request_transition(DS_ADDR(data_02102900), 0x21, 1, 0, 0, 1);
                 } else {
                     func_020536a8(self + 0x30, 1);
                     result = (((s64) DS_FIELD_R(s32, DS_ADDR(data_02108d90), 0x4c8) - DS_FIELD_R(s32, self, 0x9c)) * 20) / 50 + 1;
@@ -204,5 +204,5 @@ void func_02071b9c(ds_ptr self) {
         }
     }
 
-    func_0201b318(DS_FIELD_R(ds_ptr, self, 0x98), result);
+    game_sprite_set_frame(DS_FIELD_R(ds_ptr, self, 0x98), result);
 }

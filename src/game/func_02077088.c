@@ -6,10 +6,10 @@ void func_02077088(ds_ptr arg0) {
     if (func_0207a8c4(arg0) != 0) {
         return;
     }
-    if (func_0205d0d0((s32) DS_ADDR(data_021027f8), 2, 4) != 0) {
+    if (game_input_is_just_pressed((s32) DS_ADDR(data_021027f8), 2, 4) != 0) {
         func_02087044((s32) DS_ADDR(data_02104d90));
-        func_0205ecc4((s32) DS_ADDR(data_02102900), 0x30, 1, 0, 1, 0);
-        func_020b8f70(0xb5, 0);
+        game_state_request_transition((s32) DS_ADDR(data_02102900), 0x30, 1, 0, 1, 0);
+        game_audio_play_sfx(0xb5, 0);
         return;
     }
     if (func_020780a4(arg0) != 0) {

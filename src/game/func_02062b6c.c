@@ -5,7 +5,7 @@
 /* Reconstructed from USA ARM9 at 0x02062b6c (72 bytes).
  * Names and types are inferred from the binary.
  */
-void func_02062b6c(s32 arg0) {
+void game_rng_init_table(s32 arg0) {
     ds_ptr ip;
     s32 var_r3;
     s32 var_r2;

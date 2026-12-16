@@ -105,7 +105,7 @@ s32 func_020ba9f0(u16 id, ds_vec3 arg) {
 
     DS_FIELD_W(s32, pos_va, 0, pos);
     func_020ba778(pos, 0);
-    func_020ba798((s32) hdr_va, SND_HDR_SIZE);
+    game_audio_read_archive((s32) hdr_va, SND_HDR_SIZE);
     slot->id = id;
     if (arg_kind == SND_KIND_REFCOUNTED) {
         slot->refs = 1;
@@ -126,7 +126,7 @@ s32 func_020ba9f0(u16 id, ds_vec3 arg) {
         slot->f0a = SND_F0A_DEFAULT;
     }
     func_020ba778(DS_FIELD_R(s32, DS_ADDR(data_0210db84), 0x5C) + (s32) ((u32) hdr->off << 2), 0);
-    func_020ba798((s32) pos_va, 4);
+    game_audio_read_archive((s32) pos_va, 4);
     pos = DS_FIELD_R(s32, pos_va, 0);
     ds_stack_restore(sp_mark);
 
@@ -145,7 +145,7 @@ s32 func_020ba9f0(u16 id, ds_vec3 arg) {
                     width <<= 1;
                 }
                 decoded   = 1;
-                slot->ptr = func_0205e540(width, SND_ALLOC_A, SND_ALLOC_B);
+                slot->ptr = game_heap_alloc(width, SND_ALLOC_A, SND_ALLOC_B);
                 if (slot->ptr == 0u) {
                     return SND_NO_ENTRY;
                 }
@@ -153,7 +153,7 @@ s32 func_020ba9f0(u16 id, ds_vec3 arg) {
         } else {
             size = (u32) slot->count << 2;
         }
-        data_va = func_0205e540(size, SND_ALLOC_A, SND_ALLOC_B);
+        data_va = game_heap_alloc(size, SND_ALLOC_A, SND_ALLOC_B);
         if (data_va == 0u) {
             if (slot->ptr != 0u) {
                 func_0205e5b0((s32) slot->ptr);
@@ -161,8 +161,8 @@ s32 func_020ba9f0(u16 id, ds_vec3 arg) {
             }
             return SND_NO_ENTRY;
         }
-        func_020ba798((s32) data_va, (s32) size);
-        func_020ba7e0();
+        game_audio_read_archive((s32) data_va, (s32) size);
+        game_card_halt_on_rom_mismatch();
         if (decoded == 1) {
             func_020b9cc4(slot->ptr, data_va, (u32) slot->count << 3, (u32) ((slot->flags & SND_FLAG_WIDE) != 0));
             func_0205e5b0((s32) data_va);

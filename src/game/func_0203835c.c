@@ -9,8 +9,8 @@ void func_0203835c(ds_ptr obj)
     /* mov r4,r0 ; ldr r0,[r4,#0x4] -> p = obj.field(0x4) */
     ds_ptr p = DS_FIELD_R(ds_ptr, obj, 0x4u);
 
-    func_0200c834((s32)p, 4);     /* mov r1,#0x4 ; bl func_0200c834 */
-    func_0200c834((s32)p, 5);     /* mov r1,#0x5 ; bl func_0200c834 */
+    game_actor_clear_slot_flag((s32)p, 4);     /* mov r1,#0x4 ; bl func_0200c834 */
+    game_actor_clear_slot_flag((s32)p, 5);     /* mov r1,#0x5 ; bl func_0200c834 */
 
     /* ldr r3,[r0,#0x0] -> vtable; ldr r3,[r3,#0x30] -> slot 0x30; blx r3
        args: r0=p, r1=0x20d, r2=1 */

@@ -40,7 +40,7 @@ void func_0203a1a0(ds_ptr obj) {
                         if (q2 != 0) {
                             q2 -= 4;
                         }
-                        res = func_020aa8f0((s32) func_020aaeb4(),
+                        res = func_020aa8f0((s32) game_camera_get(),
                                             (s32) (q2 + 0xb0u), 1, 0, 0xff, 0);
                     } else {
                         res = 0;
@@ -108,7 +108,7 @@ void func_0203a1a0(ds_ptr obj) {
         case 4: {
             ds_ptr p = DS_FIELD_R(ds_ptr, obj, 0x20);
             if (p != 0) {
-                func_020aa7c0(func_020aaeb4(), p);
+                func_020aa7c0(game_camera_get(), p);
             }
             DS_FIELD_W(u8, child, 0x6ba, 0);
             DS_VCALL(child, 0x24u, void (*)(ds_ptr, s32, s32, s32, s32),

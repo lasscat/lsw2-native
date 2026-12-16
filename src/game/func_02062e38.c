@@ -2,6 +2,6 @@
 #include "ds_compat.h"
 #include "game_protos.h"
 
-void func_02062e38(s32 arg0) {
+void game_rtc_read_datetime(s32 arg0) {
     RTC_GetDateTime(arg0, arg0 + 0x10);
 }

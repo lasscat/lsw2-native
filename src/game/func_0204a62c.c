@@ -46,7 +46,7 @@ void func_0204a62c(ds_ptr arg0, ds_ptr arg1) {
 
     if (DS_FIELD_R(u16, arg0, 0) & 0xF0) {
         /* ARM: bl func_020aaeb4, ldrb r1,[r5,#0xc], bl func_020aae08. */
-        ds_ptr a = func_020aaeb4();
+        ds_ptr a = game_camera_get();
         if (func_020aae08((s32)a, (s32)DS_FIELD_R(u8, arg0, 0xC)) == 9) {
             func_0204a804(arg0, arg1);
         } else if (r6 != 6 && r6 != 11) {

@@ -35,7 +35,7 @@ void func_02004908(ds_ptr self_va, s32 arg1) {
         }
         return;
     }
-    func_0200c834(self_va, 5);
-    func_0200c834(self_va, 4);
+    game_actor_clear_slot_flag(self_va, 5);
+    game_actor_clear_slot_flag(self_va, 4);
     func_020045c8(self_va);
 }

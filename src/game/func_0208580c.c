@@ -46,6 +46,6 @@ void func_0208580c(s32 arg0) {
     DS_FIELD_W(s8, arg0, 0x2BB4, 0);
     func_0208642c(arg0);
     func_02085948(arg0);
-    func_02062e48(arg0 + 0x44AC, 3);
+    game_rtc_read_datetime_masked(arg0 + 0x44AC, 3);
     func_0208d218(arg0 + 0x2BC0);
 }

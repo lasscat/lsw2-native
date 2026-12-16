@@ -188,8 +188,8 @@ void func_020b07e8(ds_ptr self_va) {
     }
     DS_GLOBAL(s32, data_027e02a8) &= ~(1 << DS_GLOBAL(s32, data_027e02a4));
     func_02072cd0();
-    func_0205ecc4((s32) DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
-    func_0205ecc4((s32) DS_ADDR(data_02102900), 0x26, 1, 0, 3, 0);
+    game_state_request_transition((s32) DS_ADDR(data_02102900), 0xf, 0, 0, 0, 0);
+    game_state_request_transition((s32) DS_ADDR(data_02102900), 0x26, 1, 0, 3, 0);
     DS_GLOBAL(TargetB07E8, data_02102900).unk84 = 1;
     DS_GLOBAL(TargetB07E8, data_02102900).unk64 = 1;
     ds_stack_restore(mark);
